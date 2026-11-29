@@ -1,6 +1,6 @@
 # MacroSnap — project handoff
 
-Last updated: 29 Nov 2026 · version `1.5.30+10534`
+Last updated: 29 Nov 2026 · version `1.5.31+10535`
 
 This file used to contain machine-specific paths, a personal email address and
 the filename of a service-account key. All of that has been removed: nothing

@@ -50,8 +50,17 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   static const List<_UpdateEntry> _changelog = [
     _UpdateEntry(
       version: UpdatesScreen.latestVersion,
-      date: '2026-11-27',
+      date: '2026-11-29',
       isLatest: true,
+      notes: [
+        'Deleting your account no longer says "failed" when it actually finished: a slow reply is checked once more before you are told',
+        'Leaderboard movement stops at 30,000 steps a day, and a finished day can no longer have its steps raised later',
+        'Point figures in the leaderboard screens now match what the board really pays',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.30',
+      date: '2026-11-27',
       notes: [
         'Your meal history is written safely now: a crash or a full disk can no longer leave you with an empty history',
         'Restoring after a reinstall brings back your newest meals first instead of an arbitrary slice of older ones',
