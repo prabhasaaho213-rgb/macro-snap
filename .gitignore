@@ -63,6 +63,14 @@ nul
 *.zip
 update_card_colors.py
 
+# rules_test/ is a tiny Node workspace for the Firestore emulator suite:
+# its lockfile is committed, its installs are not.
+rules_test/node_modules/
+rules_test/.firebase/
+rules_test/firestore.rules
+rules_test/firestore-debug.log
+rules_test/firebase-debug.log
+
 # Local env files — never commit secrets from a laptop build
 .env
 .env.*

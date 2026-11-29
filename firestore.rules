@@ -103,6 +103,26 @@ service cloud.firestore {
         && resource.data.uid == request.auth.uid;
     }
 
+    // ─── weightLog/{uid}/days/{day} — weigh-in evidence ────────────────
+    // Builds before 1.5.x mirrored one document per weigh-in here, and the
+    // backend reads it as proof that a day had a real weigh-in. The collection
+    // had NO rule at all, so every write was denied and the proof never
+    // existed. Owner-only, one shape, and the document id must be the day the
+    // document carries — "yesterday" as a string buys nothing.
+    match /weightLog/{uid} {
+      allow read: if signedIn() && isOwner(uid);
+      match /days/{day} {
+        allow read: if signedIn() && isOwner(uid);
+        allow write: if signedIn() && isOwner(uid)
+          && request.resource.data.size() <= 3
+          && request.resource.data.date is string
+          && request.resource.data.date == day
+          && request.resource.data.kg is number
+          && request.resource.data.kg > 0
+          && request.resource.data.kg <= 500;
+      }
+    }
+
     // ─── habitData/{uid} — one doc per user: habits[], waterLog, waterGoal ─
     // A free account may hold three habits. A write that does not GROW the
     // list is always allowed, so an account that was Pro and lapsed with six
@@ -257,46 +277,23 @@ service cloud.firestore {
     // Weekly fitness points, one document per user per scope (india,
     // state_<key>, district_<stateKey>_<districtKey>).
     //
+    // READ-ONLY for clients. Every row is written by the backend's
+    // POST /leaderboard/sync through the Admin SDK (which bypasses these
+    // rules) after it re-scores the week from meals, habits, water, weigh-ins
+    // and the server's own step log. Clients used to be allowed to write their
+    // own row, bounded to 1000 points, but a modified app could still claim
+    // any value up to that cap — so the write half is gone entirely.
+    //
     // The scope is part of the PATH, not a filter, so a board is read with a
     // single orderBy on `points` and needs no composite index: a composite
     // (week, scope, points) index would have to be deployed before the very
     // first query worked.
     //
-    // A user may write only their own entry, and only a small, well-typed
-    // payload. `points` is bounded to 1000 — the daily ceiling is 90, so a
-    // week is 630; the extra headroom leaves room for future buckets without
-    // letting a document carry a nonsense total.
-    //
-    // BE CLEAR ABOUT WHAT THIS DOES NOT DO: it does not verify the score. The
-    // client reports its own points, so a modified app can claim any value up
-    // to the cap, or write an entry for a district it is not in. Only a
-    // server-side scoring endpoint that recomputes from event documents can
-    // close that. The bounds below limit the damage, they do not prevent it.
-    function validLeaderboardEntry(uid) {
-      let d = request.resource.data;
-      return d.uid == uid
-        && d.points is int
-        && d.points >= 0
-        && d.points <= 1000
-        && d.week is string
-        && d.week.size() <= 12
-        && d.scope is string
-        && d.scope.size() <= 80
-        && d.name is string
-        && d.name.size() <= 40
-        && (!('stateKey' in d)
-          || (d.stateKey is string && d.stateKey.size() <= 60))
-        && (!('districtKey' in d)
-          || (d.districtKey is string && d.districtKey.size() <= 60));
-    }
-
+    // Public inside the app: that is what a leaderboard is. Only a signed-in
+    // account can read it, so the board is not an open directory.
     match /leaderboard/{week}/scopes/{scopeKey}/entries/{uid} {
-      // Public inside the app: that is what a leaderboard is. Only a signed-in
-      // account can read it, so the board is not an open directory.
       allow read: if signedIn();
-      allow write: if signedIn()
-        && isOwner(uid)
-        && validLeaderboardEntry(uid);
+      allow write: if false;
     }
   }
 }

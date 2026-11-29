@@ -169,28 +169,22 @@ void main() {
   });
 
   group('leaderboard entries', () {
-    test('a user can read the board but only write their own row', () {
+    test('the board is readable but server-write-only', () {
       final board = blockBody(
         'leaderboard/{week}/scopes/{scopeKey}/entries/{uid}',
       );
       expect(board, contains('allow read: if signedIn();'));
       expect(
         board,
-        contains('isOwner(uid)'),
-        reason: 'the document id must be the caller, so no one can write a '
-            'score for someone else',
+        contains('allow write: if false;'),
+        reason: 'points are scored and written by the backend only, so a '
+            'modified client cannot claim a score',
       );
-      expect(board, contains('validLeaderboardEntry(uid)'));
-    });
-
-    test('the reported score is typed and bounded', () {
-      expect(rules, contains('d.points is int'));
       expect(
-        rules,
-        contains('d.points <= 1000'),
-        reason: 'a week document cannot carry a nonsense total',
+        board,
+        isNot(contains('validLeaderboardEntry')),
+        reason: 'the old client-write branch must be gone, not just narrowed',
       );
-      expect(rules, contains('d.name.size() <= 40'));
     });
   });
 

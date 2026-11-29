@@ -88,6 +88,17 @@ jobs:
       - name: Test
         run: flutter test
 
+      # The security rules ship with the app, so a loosened rule fails the
+      # release here instead of reaching production. Runs the real rules
+      # against the Firestore emulator (rules_test/package.json).
+      - name: Install rules test dependencies
+        working-directory: rules_test
+        run: npm ci
+
+      - name: Firestore rules (emulator)
+        working-directory: rules_test
+        run: npm run test:rules
+
       - name: Build AAB (release)
         run: flutter build appbundle --release
 
