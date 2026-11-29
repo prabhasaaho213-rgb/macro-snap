@@ -3,8 +3,10 @@
 A Flutter (Android) calorie-tracking app: photograph or search a meal, get its
 nutrition, and keep a history, habits and streaks that survive a reinstall.
 
-Sign-in is **Google only** — there is no guest or anonymous mode, because every
-account needs a cloud backup and a subscription identity.
+Sign-in is a phone number verified by SMS, or Google. A **guest** can use the
+app with no account: guest data stays on the device only, so it is not backed up
+and cannot carry a subscription — signing in is what turns a guest into an
+account.
 
 ## What's in it
 
