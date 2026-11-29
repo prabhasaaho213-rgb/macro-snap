@@ -803,9 +803,16 @@ extension _HabitsSheets on _HabitsTabState {
                         );
                         await store.add(habit);
                         if (context.mounted) Navigator.pop(context);
+                        // The sheet is gone, so this goes through the app-level
+                        // messenger. Creating or editing a mission is a save,
+                        // and every save in the app now says so.
+                        showSavedOnApp(
+                          message: isEdit ? 'Changes saved' : 'Habit saved',
+                        );
                         return;
                       }
                       if (context.mounted) Navigator.pop(context);
+                      showSavedOnApp(message: 'Changes saved');
                     },
                     child: Text(
                       isEdit ? 'SAVE CHANGES' : 'CREATE MISSION',

@@ -414,6 +414,12 @@ Future<void> _backfillBadges() async {
     // launch noticed it.
     hitDates: await MealStreakService.bankedDates(),
   );
+  // Push the case even when the backfill found nothing new: an account whose
+  // trophies were all earned before this build shipped has a complete local
+  // map and no cloud copy at all, so an award-only upload would leave the
+  // reinstall hole open for exactly the people who have the most to lose.
+  // A guest (or an offline device) is a no-op inside this call.
+  unawaited(BadgeService.instance.syncToCloud());
 }
 
 Future<void> _initFirebase() async {
