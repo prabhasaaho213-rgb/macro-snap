@@ -57,6 +57,59 @@ blocker, not a known issue.
 4. Cancel the subscription from the Razorpay/Play surface and confirm the app
    returns to free at the end of the paid period.
 
+## Account deletion
+
+1. On account A, join the leaderboard, join a friends league and log a weigh-in,
+   meals and steps.
+2. Delete the account from Settings. It must report success, not "partly
+   deleted".
+3. From account B (or a second phone), open the public board: A's row must be
+   gone from the India, state and district boards, and from the league.
+4. Delete and reinstall, then sign in with A's identifier: it must create a
+   fresh account with no meals, weight, steps or board row. A's old data must
+   never come back.
+
+## Leaderboard join, move and leave
+
+1. Join from a fresh install: the row appears on all three boards and survives
+   a reinstall (sign in again and the board still shows you).
+2. Change district: the row must leave the old district board and appear on the
+   new one — never on both.
+3. Change district four times in one week: the fourth move is refused and the
+   row stays on the third area.
+4. Leave: the row disappears from every board and a reinstall still says you
+   left (it must not ask you to join again).
+
+## Friends-league invite on a fresh install
+
+1. From account A, create a league and share the invite link.
+2. Open that link on a phone where MacroSnap was just installed (never opened):
+   it must land on the invite screen with the league named, and joining must
+   put the account on the league board.
+3. Open the same link signed out, and again signed in as the league owner: both
+   must explain what the link is instead of failing silently or opening an
+   empty browser page.
+
+## App-link verification
+
+1. With the release build installed, run
+   `adb shell pm get-app-links <applicationId>`: the state must be `verified`
+   for the domain the invite links use, and the site must serve
+   `/.well-known/assetlinks.json` over HTTPS with the release signing
+   certificate's SHA-256.
+2. Tap a link from a message app (not the browser) and confirm it opens
+   MacroSnap rather than a chooser or a web page.
+
+## Play pre-launch report
+
+1. Upload the release AAB to a new internal-testing track and open the
+   pre-launch report.
+2. Read the **crashes**, **ANRs**, **accessibility** and **security** sections:
+   no new crash cluster, no ANR, and no unresolved "cleartext traffic" or
+   exported-component warning.
+3. Install the device-lab build and repeat the account-switch and offline-meal
+   checks above on at least one low-end device from the report.
+
 ## Staged rollout
 
 1. Publish to the Play Console at **10%**, watch the crash rate for 24 hours
