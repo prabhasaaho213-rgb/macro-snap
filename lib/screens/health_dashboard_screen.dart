@@ -124,6 +124,11 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen>
     // them, so changing the goal in the picker repaints this screen without
     // any state being copied twice.
     StepGoalService.instance.addListener(_onGoalChanged);
+    // Pro can be confirmed after this screen is built (the claim and the server
+    // check both answer late). Without this listener the free step ceiling
+    // stayed applied — and every target above 5,000 stayed locked — for a Pro
+    // account until the tab was rebuilt.
+    SubscriptionService.instance.addListener(_onGoalChanged);
     StepCounterService.instance.addListener(_onSensorChanged);
     _initialize();
   }
@@ -134,6 +139,7 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen>
     healthTabVisible.removeListener(_onTabVisibilityChanged);
     MealStore.instance.changeNotifier.removeListener(_onMealsChanged);
     StepGoalService.instance.removeListener(_onGoalChanged);
+    SubscriptionService.instance.removeListener(_onGoalChanged);
     StepCounterService.instance.removeListener(_onSensorChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -728,14 +734,14 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen>
             const SizedBox(height: 14),
             AnimatedEntrance(
               delayMs: 190,
-                                child: _buildBalanceCard(
-                    context,
-                    isDark,
-                    steps,
-                    cals,
-                    eaten,
-                    estimated: !_hasReadPermission,
-                  ),
+              child: _buildBalanceCard(
+                context,
+                isDark,
+                steps,
+                cals,
+                eaten,
+                estimated: !_hasReadPermission,
+              ),
             ),
             // Health Connect is optional, but the option has to stay visible
             // AFTER the phone sensor starts working — otherwise a user who

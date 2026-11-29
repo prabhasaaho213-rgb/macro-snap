@@ -38,79 +38,86 @@ extension _HomeMeals on _HomeScreenState {
                             tileCount)
                         .clamp(48.0, _quickActionWidth)
                         .toDouble();
-                return Wrap(
-                  spacing: spacing,
-                  runSpacing: spacing,
-                  alignment: WrapAlignment.spaceAround,
-                  children: [
-                    _quickAction(
-                      Icons.camera_alt_rounded,
-                      'Snap',
-                      MacroSnapTheme.neonGreen,
-                      isDark,
-                      () {
-                        // Switch to the Scan TAB instead of pushing a second
-                        // ScanScreen on top of the shell. Two live ScanScreens
-                        // meant two CameraControllers fighting for the same
-                        // hardware — the whole app came back black when the
-                        // pushed copy was closed. The tab already exists and
-                        // resumes its paused preview instantly.
-                        _refresh();
-                        openShellTab(1);
-                      },
-                      width: tileWidth,
-                    ),
-                    // Analysis replaced the Barcode tile: one tap now opens a
-                    // summary of EVERY activity (food, habits, water, steps,
-                    // weight) instead of a single-item lookup. Barcode
-                    // scanning itself is untouched — it still lives on the
-                    // Scan tab and in manual entry.
-                    _quickAction(
-                      Icons.insights_rounded,
-                      'Analysis',
-                      MacroSnapTheme.neonCyan,
-                      isDark,
-                      () {
-                        Navigator.push(
-                          context,
-                          habitFlowRoute(const ActivityAnalysisScreen()),
-                        );
-                      },
-                      width: tileWidth,
-                    ),
-                    _quickAction(
-                      Icons.auto_awesome_rounded,
-                      'Diet',
-                      MacroSnapTheme.neonPurple,
-                      isDark,
-                      () async {
-                        await DietPlanService.instance.load();
-                        if (context.mounted) {
+                // One centred group with equal gaps on both sides. The old
+                // spaceAround Wrap spread the leftover width unevenly once the
+                // tiles hit their maximum, leaving the group visibly left of
+                // centre instead of balanced under the title.
+                return Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _quickAction(
+                        Icons.camera_alt_rounded,
+                        'Snap',
+                        MacroSnapTheme.neonGreen,
+                        isDark,
+                        () {
+                          // Switch to the Scan TAB instead of pushing a second
+                          // ScanScreen on top of the shell. Two live ScanScreens
+                          // meant two CameraControllers fighting for the same
+                          // hardware — the whole app came back black when the
+                          // pushed copy was closed. The tab already exists and
+                          // resumes its paused preview instantly.
+                          _refresh();
+                          openShellTab(1);
+                        },
+                        width: tileWidth,
+                      ),
+                      const SizedBox(width: spacing),
+                      // Analysis replaced the Barcode tile: one tap now opens a
+                      // summary of EVERY activity (food, habits, water, steps,
+                      // weight) instead of a single-item lookup. Barcode
+                      // scanning itself is untouched — it still lives on the
+                      // Scan tab and in manual entry.
+                      _quickAction(
+                        Icons.insights_rounded,
+                        'Analysis',
+                        MacroSnapTheme.neonCyan,
+                        isDark,
+                        () {
                           Navigator.push(
                             context,
-                            habitFlowRoute(const DietPlanScreen()),
+                            habitFlowRoute(const ActivityAnalysisScreen()),
                           );
-                        }
-                      },
-                      width: tileWidth,
-                    ),
-                    // The leaderboard lives here and nowhere else: it is a
-                    // "how am I doing" page you reach from Home, not a fifth
-                    // tab competing with Home, Scan, Habits and Health.
-                    _quickAction(
-                      Icons.emoji_events_rounded,
-                      'Rank',
-                      MacroSnapTheme.neonOrange,
-                      isDark,
-                      () {
-                        Navigator.push(
-                          context,
-                          habitFlowRoute(const LeaderboardScreen()),
-                        );
-                      },
-                      width: tileWidth,
-                    ),
-                  ],
+                        },
+                        width: tileWidth,
+                      ),
+                      const SizedBox(width: spacing),
+                      _quickAction(
+                        Icons.auto_awesome_rounded,
+                        'Diet',
+                        MacroSnapTheme.neonPurple,
+                        isDark,
+                        () async {
+                          await DietPlanService.instance.load();
+                          if (context.mounted) {
+                            Navigator.push(
+                              context,
+                              habitFlowRoute(const DietPlanScreen()),
+                            );
+                          }
+                        },
+                        width: tileWidth,
+                      ),
+                      const SizedBox(width: spacing),
+                      // The leaderboard lives here and nowhere else: it is a
+                      // "how am I doing" page you reach from Home, not a fifth
+                      // tab competing with Home, Scan, Habits and Health.
+                      _quickAction(
+                        Icons.emoji_events_rounded,
+                        'Rank',
+                        MacroSnapTheme.neonOrange,
+                        isDark,
+                        () {
+                          Navigator.push(
+                            context,
+                            habitFlowRoute(const LeaderboardScreen()),
+                          );
+                        },
+                        width: tileWidth,
+                      ),
+                    ],
+                  ),
                 );
               },
             ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:io';
@@ -198,13 +199,30 @@ class DietProfile {
   }
 }
 
-class DietPlanService {
+class DietPlanService extends ChangeNotifier {
   static final DietPlanService _instance = DietPlanService._();
   static DietPlanService get instance => _instance;
   DietPlanService._();
 
   DietProfile? _profile;
   DietProfile? get profile => _profile;
+
+  /// Fingerprint of the profile the listeners were last told about.
+  ///
+  /// Home, Profile, Settings and the BMI calculator all read this store and
+  /// keep their own State. Without a change signal, a weight saved in the
+  /// calculator reached the disk while the Profile page — already built —
+  /// kept painting the old value, which read as "it did not save". Encoding
+  /// the profile means a re-read that returns the same values notifies nobody,
+  /// so a listener that reloads can never loop.
+  String? _notifiedJson;
+
+  void _notifyIfChanged() {
+    final json = _profile == null ? '' : jsonEncode(_profile!.toJson());
+    if (json == _notifiedJson) return;
+    _notifiedJson = json;
+    notifyListeners();
+  }
 
   /// The last disk write started by [save]. [load] waits for it, because the
   /// profile editor saves as it closes and Profile re-reads straight after —
@@ -214,7 +232,13 @@ class DietPlanService {
   /// The account whose profile is in memory. Null until the first [load].
   String? _loadedSuffix;
 
-  Future<void> load() async {
+  /// Reads this account's profile.
+  ///
+  /// [preferCloud] makes the ACCOUNT's cloud copy authoritative. Use it when
+  /// the active account has just changed (sign-in): the phone may have written
+  /// a profile before anyone was signed in, and that copy is not the account's
+  /// real one.
+  Future<void> load({bool preferCloud = false}) async {
     // Land any write already in flight before reading, or the caller sees the
     // values it just replaced and reports the edit as lost.
     await _pendingWrite;
@@ -235,6 +259,26 @@ class DietPlanService {
       final file = File(
         '${dir.path}/${AccountPartition.key('diet_profile', suffix)}.json',
       );
+      // A sign-in can ask for the account's own copy first. Without this, the
+      // profile onboarding writes before login is moved into the account's slot
+      // by `AccountPartition.ensureCurrent`, the local file then exists, and the
+      // cloud copy — the one holding the chosen avatar and the real body
+      // details — was never read again. That is how an avatar (and the numbers
+      // behind BMI) disappeared after a reinstall.
+      if (preferCloud && suffix.isNotEmpty) {
+        final cloudProfile = await MealSyncService.fetchDietProfile();
+        if (cloudProfile != null) {
+          _profile = DietProfile.fromJson(cloudProfile);
+          try {
+            await file.writeAsString(jsonEncode(cloudProfile));
+          } catch (e, st) {
+            logError('DietPlanService.load (cache cloud profile)', e, st);
+          }
+          _notifiedJson = jsonEncode(_profile!.toJson());
+          notifyListeners();
+          return;
+        }
+      }
       if (await file.exists()) {
         _profile = DietProfile.fromJson(jsonDecode(await file.readAsString()));
       } else {
@@ -272,13 +316,21 @@ class DietPlanService {
       // app cannot vouch for.
       if (!readSucceeded) _profile = null;
     }
+    _notifyIfChanged();
   }
 
-  Future<void> save(DietProfile profile) async {
+  /// Writes [profile] to disk and starts the cloud upload.
+  ///
+  /// Returns false when the LOCAL write failed. That failure used to be
+  /// swallowed (it only reached Crashlytics) while the caller still showed
+  /// "Saved", so an unwritable file looked exactly like a success.
+  Future<bool> save(DietProfile profile) async {
     _profile = profile;
     final write = _writeToDisk(profile);
-    _pendingWrite = write.catchError((_) {});
-    await write;
+    _pendingWrite = write;
+    final ok = await write;
+    _notifyIfChanged();
+    return ok;
   }
 
   /// Waits for the profile in memory to reach the cloud.
@@ -302,7 +354,7 @@ class DietPlanService {
     }
   }
 
-  Future<void> _writeToDisk(DietProfile profile) async {
+  Future<bool> _writeToDisk(DietProfile profile) async {
     try {
       final dir = await getApplicationDocumentsDirectory();
       final prefs = await SharedPreferences.getInstance();
@@ -315,8 +367,10 @@ class DietPlanService {
       await file.writeAsString(jsonEncode(profile.toJson()));
       // Auto-sync to cloud (fire-and-forget)
       unawaited(MealSyncService.syncDietProfile(profile.toJson()));
+      return true;
     } catch (e, st) {
       logError('DietPlanService.save', e, st);
+      return false;
     }
   }
 

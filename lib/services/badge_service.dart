@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_badge.dart';
 import 'account_partition.dart';
 import 'crash_reporting.dart';
+import 'meal_sync_service.dart';
 
 /// Awards and stores achievements.
 ///
@@ -153,7 +154,78 @@ class BadgeService extends ChangeNotifier {
     await _save();
     notifyListeners();
     justEarned.value = badge;
+    unawaited(syncToCloud());
     return true;
+  }
+
+  /// Key this account's trophy case is mirrored under in `userPreferences`.
+  static const String cloudKey = 'badges';
+
+  /// Uploads the whole trophy case to the account.
+  ///
+  /// Achievements were stored only on the phone, so a reinstall (or a second
+  /// device) started with an empty case even though the account had earned
+  /// them. The whole map is sent, merged on the server document, so a badge
+  /// earned on one device survives on the next.
+  Future<void> syncToCloud() async {
+    if (_earnedAt.isEmpty) return; // never overwrite a cloud copy with nothing
+    try {
+      await MealSyncService.syncPreferences({cloudKey: jsonEncode(_earnedAt)});
+    } catch (e, st) {
+      logError('BadgeService.syncToCloud', e, st);
+    }
+  }
+
+  /// Unions badges saved on the ACCOUNT into the local trophy case.
+  ///
+  /// [raw] is the JSON string stored under [cloudKey] (or anything else; a
+  /// malformed value is ignored rather than allowed to break the board). When
+  /// both copies hold the same badge the EARLIER date wins, so the card keeps
+  /// saying when it was really earned.
+  Future<bool> mergeFromCloud(Object? raw) async {
+    if (raw is! String || raw.trim().isEmpty) return false;
+    Object? decoded;
+    try {
+      decoded = jsonDecode(raw);
+    } catch (_) {
+      return false;
+    }
+    if (decoded is! Map) return false;
+    await load();
+    var changed = false;
+    decoded.forEach((key, value) {
+      final id = key.toString();
+      if (AppBadge.byId(id) == null || value is! String) return;
+      final local = _earnedAt[id];
+      if (local == null) {
+        _earnedAt[id] = value;
+        changed = true;
+        return;
+      }
+      final localDate = DateTime.tryParse(local);
+      final cloudDate = DateTime.tryParse(value);
+      if (localDate != null &&
+          cloudDate != null &&
+          cloudDate.isBefore(localDate)) {
+        _earnedAt[id] = value;
+        changed = true;
+      }
+    });
+    if (!changed) return false;
+    await _save();
+    notifyListeners();
+    return true;
+  }
+
+  /// Pulls the account's trophy case and merges it in. Best effort: offline is
+  /// not an error here, because the local copy still stands on its own.
+  Future<void> restoreFromCloud() async {
+    try {
+      final cloud = await MealSyncService.fetchPreferences();
+      await mergeFromCloud(cloud?[cloudKey]);
+    } catch (e, st) {
+      logError('BadgeService.restoreFromCloud', e, st);
+    }
   }
 
   /// Called after a meal is stored. [totalMeals] is the new total, so the
@@ -215,6 +287,10 @@ class BadgeService extends ChangeNotifier {
     if (_earnedAt.length != before) {
       await _save();
       notifyListeners();
+      // The backfill is how an account that earned badges before this build
+      // ever existed gets a cloud copy to restore from: every award path below
+      // pushes the whole map, so the first launch after updating uploads it.
+      unawaited(syncToCloud());
     }
   }
 

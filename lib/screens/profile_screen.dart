@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/haptics.dart';
+import '../core/save_feedback.dart';
 import '../core/theme.dart';
 import '../models/bmi.dart';
 import '../models/diet_profile.dart';
@@ -58,13 +59,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
     // — that swap was the flash the page opened with.
     _subscribed = SubscriptionService.instance.isSubscribed;
     SubscriptionService.instance.addListener(_onSubscriptionChanged);
+    // A weight saved in the BMI calculator (or in the diet editor) must repaint
+    // this page: it is built once and kept alive, so without this it went on
+    // showing the weight it opened with and the save looked lost.
+    DietPlanService.instance.addListener(_onProfileChanged);
     _load();
   }
 
   @override
   void dispose() {
     SubscriptionService.instance.removeListener(_onSubscriptionChanged);
+    DietPlanService.instance.removeListener(_onProfileChanged);
     super.dispose();
+  }
+
+  void _onProfileChanged() {
+    if (mounted) setState(() {});
   }
 
   /// A Pro grant can land while this screen is open (server check, admin
@@ -102,10 +112,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
       return;
     }
-    final chosen = await showSnapAvatarPicker(
-      context,
-      current: profile.avatar,
-    );
+    final chosen = await showSnapAvatarPicker(context, current: profile.avatar);
     if (chosen == null || !mounted) return;
     final saved = DietProfile(
       weightKg: profile.weightKg,
@@ -117,9 +124,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       diet: profile.diet,
       avatar: chosen,
     );
-    await DietPlanService.instance.save(saved);
+    final ok = await DietPlanService.instance.save(saved);
     // The local write is what this screen reads, so paint it at once.
     if (mounted) setState(() {});
+    if (mounted) {
+      if (ok) {
+        showSaved(context, message: 'Avatar saved');
+      } else {
+        showSaveFailed(context);
+      }
+    }
     // Then make sure the ACCOUNT's cloud copy has the new face. Logging out
     // seconds after choosing one used to cancel the fire-and-forget upload, so
     // a reinstall (or a second phone) came back with the old picture.
@@ -234,7 +248,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     userNameNotifier.value = newName;
     if (!mounted) return;
     setState(() => _name = newName);
-    // Same auto-sync the Settings name editor does.
+    showSaved(context, message: 'Name saved');
+    // Same auto-sync the Settings name editor used to do.
     unawaited(
       MealSyncService.syncPreferences({'name': newName, 'nickname': newName}),
     );

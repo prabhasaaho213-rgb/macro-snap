@@ -24,8 +24,6 @@ import '../services/account_partition.dart';
 import '../services/meal_streak_service.dart';
 import '../services/meal_store.dart';
 import '../services/weight_store.dart';
-import '../services/meal_sync_service.dart';
-import '../services/leaderboard_remote.dart';
 import '../services/habit_store.dart';
 import '../services/rate_us_service.dart';
 import '../services/subscription_service.dart';
@@ -583,60 +581,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _deleteAccount(BuildContext context, bool isDark) =>
       deleteAccountFlow(context, isDark: isDark);
 
-  Future<void> _editName() async {
-    final ctrl = TextEditingController(text: _name);
-    final newName = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? MacroSnapTheme.cardDark
-            : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Edit Name'),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          maxLength: 15,
-          decoration: const InputDecoration(
-            hintText: 'Your name (max 15 chars)',
-            border: OutlineInputBorder(),
-          ),
-          textCapitalization: TextCapitalization.words,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-    ctrl.dispose();
-    if (newName != null && newName.isNotEmpty && newName != _name) {
-      final prefs = await SharedPreferences.getInstance();
-      // Both identity keys move together: `nickname` is what login and the
-      // leaderboard read first, so updating only `name` made the edit look
-      // ignored everywhere except Settings itself.
-      await prefs.setString('name', newName);
-      await prefs.setString('nickname', newName);
-      userNameNotifier.value = newName;
-      if (!mounted) return;
-      setState(() => _name = newName);
-      // Auto-sync name to cloud.
-      unawaited(
-        MealSyncService.syncPreferences({'name': newName, 'nickname': newName}),
-      );
-      // Save it against the account so a reinstall restores THIS name.
-      unawaited(LeaderboardRemote.instance.saveName(newName));
-      // The leaderboard row carries this name too, so push it now.
-      unawaited(LeaderboardRemote.instance.syncWithServer());
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -703,44 +647,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                       const SizedBox(width: 14),
+                      // Read-only here. The name is edited on the Profile page
+                      // only: a second editor with its own pencil made it
+                      // unclear which copy was the real one.
                       Expanded(
-                        child: GestureDetector(
-                          onTap: _editName,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      _name.isNotEmpty ? _name : 'User',
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Colors.black,
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  const Icon(
-                                    Icons.edit_rounded,
-                                    color: Colors.black,
-                                    size: 16,
-                                  ),
-                                ],
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _name.isNotEmpty ? _name : 'User',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.black,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
                               ),
-                              if (_email.isNotEmpty)
-                                Text(
-                                  _email,
-                                  style: TextStyle(
-                                    color: Colors.black.withValues(alpha: 0.68),
-                                    fontSize: 13,
-                                    height: 1.3,
-                                  ),
+                            ),
+                            if (_email.isNotEmpty)
+                              Text(
+                                _email,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.black.withValues(alpha: 0.68),
+                                  fontSize: 13,
+                                  height: 1.3,
                                 ),
-                            ],
-                          ),
+                              ),
+                          ],
                         ),
                       ),
                     ],
@@ -890,7 +825,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     child: _settingTile(
                       Icons.star_rounded,
                       'Rate Us',
-                      'Tell us how MacroSnap is doing on Google Play',
+                      'Rate MacroSnap on Google Play',
                       () async {
                         // Await so a tap that could not open anything says so
                         // instead of looking like a dead row.

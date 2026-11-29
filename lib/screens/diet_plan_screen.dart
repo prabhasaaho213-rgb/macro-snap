@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/auth_http.dart';
+import '../core/save_feedback.dart';
 import '../core/theme.dart';
 import '../models/bmi.dart';
 import '../models/diet_profile.dart';
@@ -264,8 +265,17 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
       avatar: _avatar,
     );
     unawaited(HapticFeedback.heavyImpact());
-    unawaited(DietPlanService.instance.save(profile));
+    // Await the write so the confirmation is truthful: this used to fire and
+    // forget, so "Calculate & Save" showed nothing at all and a failed write
+    // was indistinguishable from a saved plan.
+    final saved = await DietPlanService.instance.save(profile);
+    if (!mounted) return;
     setState(() => _profile = profile);
+    if (saved) {
+      showSaved(context, message: 'Diet plan saved');
+    } else {
+      showSaveFailed(context);
+    }
   }
 
   Future<void> _generateAiPlan() async {

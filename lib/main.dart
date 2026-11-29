@@ -346,6 +346,10 @@ Future<void> _bootstrap() async {
             MealStreakService.jsonList(cloudStreak),
           );
         }
+        // Achievements belong to the account too. They used to live only in
+        // this phone's prefs, so a reinstall silently emptied the trophy case.
+        await BadgeService.instance.load();
+        await BadgeService.instance.mergeFromCloud(cloudPrefs['badges']);
       }
     }, 'Preferences cloud restore'),
   );

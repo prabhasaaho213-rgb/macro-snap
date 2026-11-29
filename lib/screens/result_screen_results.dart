@@ -335,6 +335,10 @@ extension _ResultResults on _ResultScreenState {
                               Navigator.of(
                                 context,
                               ).popUntil((route) => route.isFirst);
+                              // This action navigates home, so the confirmation
+                              // goes through the app-level messenger — every
+                              // save in the app says so, including this one.
+                              showSavedOnApp(message: 'Meal saved');
                             }
                           },
                         ),

@@ -29,8 +29,10 @@ class StepLimit {
     if (override != null) return !override;
     // Deliberately the synchronous flag: this is read from a sensor callback on
     // every batch, and the async claim check belongs to the gates that can
-    // await. The admin's lifetime grant is applied to this flag at startup.
-    return !SubscriptionService.instance.isSubscribed;
+    // await. [SubscriptionService.isPro] is that flag PLUS the admin's lifetime
+    // grant — reading `isSubscribed` alone capped a Pro owner at 5,000 steps
+    // until (and unless) the claim had been read and persisted.
+    return !SubscriptionService.instance.isPro;
   }
 
   /// [steps] as a free account may use them.

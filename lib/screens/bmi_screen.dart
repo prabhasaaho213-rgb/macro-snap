@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/save_feedback.dart';
 import '../core/theme.dart';
 import '../models/bmi.dart';
 import '../models/diet_profile.dart';
@@ -47,17 +48,33 @@ class _BmiScreenState extends State<BmiScreen> {
       _heightCm = profile.heightCm;
       _loadedProfile = true;
     }
+    // The profile can land after this screen opens (it is read from the cloud
+    // on a fresh install), and a weight saved here is also written elsewhere.
+    DietPlanService.instance.addListener(_onProfileChanged);
     _loadProfile();
   }
 
   @override
   void dispose() {
     WeightStore.instance.removeListener(_onWeightChanged);
+    DietPlanService.instance.removeListener(_onProfileChanged);
     super.dispose();
   }
 
   void _onWeightChanged() {
     if (mounted) setState(() {});
+  }
+
+  void _onProfileChanged() {
+    if (!mounted || _dirty) return;
+    final profile = DietPlanService.instance.profile;
+    setState(() {
+      _loadedProfile = profile != null;
+      if (profile != null) {
+        _weightKg = profile.weightKg;
+        _heightCm = profile.heightCm;
+      }
+    });
   }
 
   Future<void> _loadProfile() async {
@@ -111,20 +128,31 @@ class _BmiScreenState extends State<BmiScreen> {
       _dirty = true;
     });
     // Persist immediately: the dialog Save used to write widget state only,
-    // so leaving the screen dropped the change.
-    if (_profile != null) await _saveToProfile();
+    // so leaving the screen dropped the change. This used to run only when a
+    // diet profile already existed, which is why entering a weight before the
+    // plan was set up silently saved nothing.
+    await _saveToProfile();
   }
 
   /// Writes the entered numbers back to the diet profile so calorie targets
   /// and future suggestions use them too.
   Future<void> _saveToProfile() async {
     final profile = _profile;
-    if (profile == null) return;
+    // No plan yet: there is no profile to hold a weight, but the reading is
+    // still the user's own data. Keep it on the timeline and say what is
+    // missing instead of doing nothing at all.
+    if (profile == null) {
+      await WeightStore.instance.record(_weightKg);
+      if (!mounted) return;
+      setState(() => _dirty = false);
+      showSaved(context, message: 'Weight saved to your history');
+      return;
+    }
     // Only a real weight change belongs on the timeline. Recording on every
     // save meant correcting your HEIGHT counted as a weigh-in — and on a
     // fresh install could earn the "First Weigh-In" badge for it.
     final weightChanged = profile.weightKg != _weightKg;
-    await DietPlanService.instance.save(
+    final ok = await DietPlanService.instance.save(
       DietProfile(
         weightKg: _weightKg,
         heightCm: _heightCm,
@@ -136,17 +164,16 @@ class _BmiScreenState extends State<BmiScreen> {
         avatar: profile.avatar,
       ),
     );
+    if (!ok) {
+      if (mounted) showSaveFailed(context);
+      return;
+    }
     // Also land on the timeline: the profile holds "current", this holds
     // "over time" — the two together are what the trend line draws.
     if (weightChanged) await WeightStore.instance.record(_weightKg);
     if (!mounted) return;
     setState(() => _dirty = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Saved to your profile'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    showSaved(context, message: 'Saved to your profile');
   }
 
   @override
@@ -210,10 +237,12 @@ class _BmiScreenState extends State<BmiScreen> {
                       const SizedBox(height: 16),
                       _buildNumbersCard(context, isDark),
                     ],
-                    if (_dirty && _profile != null) ...[
+                    if (_dirty) ...[
                       const SizedBox(height: 18),
                       GradientButton(
-                        label: 'Save to my profile',
+                        label: _profile == null
+                            ? 'Save to my history'
+                            : 'Save to my profile',
                         icon: Icons.check_rounded,
                         onPressed: _saveToProfile,
                       ),

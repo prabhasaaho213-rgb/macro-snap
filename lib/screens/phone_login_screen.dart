@@ -155,7 +155,11 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
       // before navigating: Profile and Settings only re-read when the profile
       // is null, so without this the app kept showing the previous face (or
       // the default) after a logout/login.
-      await DietPlanService.instance.load();
+      //
+      // preferCloud: the account's saved profile must win over the one this
+      // phone wrote before sign-in (onboarding on a fresh install). Otherwise
+      // that local copy shadows the cloud one and the avatar looks lost.
+      await DietPlanService.instance.load(preferCloud: true);
       // The sensor measures the PHONE; the steps and the points belong to the
       // ACCOUNT. Rebasing here means this account starts counting from this
       // moment instead of inheriting the previous account's total into its
@@ -223,8 +227,14 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
       unawaited(PendingSyncQueue.instance.drain());
       unawaited(MealStore.instance.reload());
       // Badges are partitioned per account too — without this the previous
-      // account's trophy case stays on screen after a switch.
-      unawaited(BadgeService.instance.reload());
+      // account's trophy case stays on screen after a switch. The cloud copy is
+      // merged back afterwards: a reinstall has no local trophies, and the ones
+      // earned before it live on the account.
+      unawaited(
+        BadgeService.instance.reload().then(
+          (_) => BadgeService.instance.restoreFromCloud(),
+        ),
+      );
       unawaited(
         HabitStore.instance.reload().catchError((e) {
           debugPrint('HabitStore reload error: $e');

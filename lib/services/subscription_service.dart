@@ -76,6 +76,15 @@ class SubscriptionService extends ChangeNotifier {
   /// the next restart.
   bool get isSubscribed => isSubscribedAt(DateTime.now());
 
+  /// Synchronous Pro truth for code that cannot await a gate.
+  ///
+  /// [isSubscribed] is the persisted paid/referral flag; the admin's lifetime
+  /// Pro arrives as a Firebase claim ([adminKnown]) and is applied
+  /// asynchronously. Anything that must decide *now* — the step ceiling, the
+  /// step-goal chips, a Pro badge — has to honour both, or the owner is treated
+  /// as a free user until the claim check finishes.
+  bool get isPro => isSubscribed || _adminKnown == true;
+
   /// [now] is injectable so the expiry rules can be tested without waiting for
   /// a month to pass.
   bool isSubscribedAt(DateTime now) {
