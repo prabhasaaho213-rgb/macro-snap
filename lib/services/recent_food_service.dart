@@ -144,6 +144,17 @@ class RecentFoodService {
     unawaited(_syncFromCloud());
   }
 
+  /// Re-reads the ACTIVE account's list.
+  ///
+  /// [load] runs once at startup; sign-in, logout, guest upgrade and account
+  /// deletion all change the partition underneath this singleton. Without
+  /// this, the previous account's recents stayed on screen (and a fresh
+  /// install showed an empty list until the app was restarted).
+  Future<void> reload() async {
+    _foods = [];
+    await load();
+  }
+
   /// Save a scanned food to the top of the list.
   /// Deduplicates by name (case-insensitive) — replaces old entry if exists.
   Future<void> add(RecentFood food) async {

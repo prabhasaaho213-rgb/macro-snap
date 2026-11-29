@@ -71,8 +71,11 @@ class HabitStore extends ChangeNotifier {
             );
         }
       }
-    } catch (_) {
+    } catch (e, st) {
+      // Clearing is right (a broken blob must not crash the tab), but it wipes
+      // every habit, so it has to be visible rather than silent.
       habits.clear();
+      logError('HabitStore.load(habits)', e, st);
     }
 
     // Water log — same defensive parsing.
@@ -87,8 +90,9 @@ class HabitStore extends ChangeNotifier {
           });
         }
       }
-    } catch (_) {
+    } catch (e, st) {
       _waterLog.clear();
+      logError('HabitStore.load(water)', e, st);
     }
     waterGoal = p.getInt(AccountPartition.key('water_goal', suffix)) ?? 8;
 

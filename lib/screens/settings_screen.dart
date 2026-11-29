@@ -25,6 +25,8 @@ import '../services/meal_streak_service.dart';
 import '../services/meal_store.dart';
 import '../services/weight_store.dart';
 import '../services/habit_store.dart';
+import '../services/leaderboard_service.dart';
+import '../services/recent_food_service.dart';
 import '../services/rate_us_service.dart';
 import '../services/subscription_service.dart';
 import '../services/gemini_service.dart';
@@ -123,6 +125,8 @@ Future<void> _wipeAccountData(SharedPreferences prefs) async {
   await MealStore.instance.reload();
   await HabitStore.instance.reload();
   await WeightStore.instance.reload();
+  await RecentFoodService.instance.reload();
+  await LeaderboardService.instance.reload();
   await DietPlanService.instance.load();
 }
 
@@ -488,10 +492,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (phone != null && mounted) {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('phone', phone);
-      // Trigger cloud re-sync with new phone identifier
+      // Trigger cloud re-sync with new phone identifier. Every per-account
+      // store moves, not just the three that used to be listed here — weight
+      // history, recent foods and leaderboard state were left on the guest
+      // partition in memory until the next launch.
       await MealStore.instance.reload();
       await HabitStore.instance.reload();
       await BadgeService.instance.reload();
+      await WeightStore.instance.reload();
+      await RecentFoodService.instance.reload();
+      await LeaderboardService.instance.reload();
       // Those three reloads hit the network; the screen can be popped while
       // they run, so re-check before touching State.
       if (!mounted) return;
@@ -563,6 +573,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     unawaited(MealStore.instance.reload());
     unawaited(HabitStore.instance.reload());
     unawaited(BadgeService.instance.reload());
+    unawaited(WeightStore.instance.reload());
+    unawaited(RecentFoodService.instance.reload());
+    unawaited(LeaderboardService.instance.reload());
     unawaited(DietPlanService.instance.load());
     if (context.mounted) {
       Navigator.pushAndRemoveUntil(

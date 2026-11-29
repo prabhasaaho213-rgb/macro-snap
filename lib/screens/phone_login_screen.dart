@@ -16,7 +16,10 @@ import '../services/badge_service.dart';
 import '../services/meal_store.dart';
 import '../services/habit_store.dart';
 import '../services/leaderboard_remote.dart';
+import '../services/leaderboard_service.dart';
+import '../services/recent_food_service.dart';
 import '../services/step_counter_service.dart';
+import '../services/weight_store.dart';
 import '../services/subscription_service.dart';
 import '../services/account_partition.dart';
 import '../services/meal_streak_service.dart';
@@ -150,6 +153,21 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
       // collision-prone suffix → the current one). Move the local data NOW,
       // before anything reloads from it.
       await AccountPartition.ensureCurrent(prefs);
+      // EVERY per-account store has to be re-read here, not just the ones that
+      // happened to be wired up. Weight history, recent foods and the
+      // leaderboard kept the guest's (or the previous account's) copy in
+      // memory until the next cold start — which also meant a reinstall showed
+      // an empty weight trend and no recents right after signing in.
+      // The leaderboard goes FIRST: its sync listens to the weight store, so
+      // clearing its week before the other stores reload means no notification
+      // can score the new account with the old one's points.
+      await LeaderboardService.instance.reload();
+      await WeightStore.instance.reload();
+      await RecentFoodService.instance.reload();
+      // The Pro flag belongs to an account too. Without this read the new
+      // account inherits the previous one's Pro badge until some screen
+      // happens to reload it.
+      await SubscriptionService.instance.load();
       // The partition just changed, so any profile in memory belongs to the
       // guest or to the account that signed out. Reload it for THIS account
       // before navigating: Profile and Settings only re-read when the profile

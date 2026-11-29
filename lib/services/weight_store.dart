@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'account_partition.dart';
 import 'badge_service.dart';
+import 'crash_reporting.dart';
 
 /// One weigh-in. The date is stored as a calendar day (local midnight) so a
 /// day can only ever hold one value — re-weighing updates today's point
@@ -137,8 +138,12 @@ class WeightStore extends ChangeNotifier {
                 ..sort((a, b) => a.date.compareTo(b.date));
         }
       }
-    } catch (_) {
+    } catch (e, st) {
+      // A corrupt history resets the trend instead of crashing the BMI card,
+      // but it must leave a trace: the user's graph silently going flat is
+      // otherwise indistinguishable from "never recorded a weight".
       _entries = [];
+      logError('WeightStore.load', e, st);
     }
     _loaded = true;
     // Announce the load: Home builds as soon as the startup gate opens, so a
@@ -176,6 +181,10 @@ class WeightStore extends ChangeNotifier {
       _entries = _entries.sublist(_entries.length - maxEntries);
     }
     notifyListeners();
+    // Fire-and-forget on purpose: a weigh-in must not wait on a platform
+    // channel, and SharedPreferences' own cache makes the value readable
+    // immediately. The serialised chain is what stops two quick readings from
+    // landing out of order, with the newest history always written last.
     unawaited(_save());
     // Achievement side effect: one recorded weigh-in earns the badge, whatever
     // the number says. Fire-and-forget so the save is never gated on it.
@@ -237,16 +246,38 @@ class WeightStore extends ChangeNotifier {
     _prefs = null;
   }
 
+  /// Serialises writes so two quick readings can never land out of order.
+  ///
+  /// [record] is fire-and-forget (the screen must not wait on disk), so two
+  /// weigh-ins a moment apart started two independent writes; whichever
+  /// finished last won, and that could be the OLDER snapshot. The account key
+  /// is fixed when a write is queued (so a write started for one account still
+  /// lands in that account's partition if the person signs out mid-flight),
+  /// while the JSON is serialised when the write runs, so the newest history
+  /// is always what ends up on disk.
+  Future<void> _writeChain = Future<void>.value();
+
   Future<void> _save() async {
-    try {
-      final prefs = _prefs ??= await SharedPreferences.getInstance();
-      await prefs.setString(
-        AccountPartition.key(_prefsKey, _suffixOf(prefs)),
-        jsonEncode(_entries.map((e) => e.toJson()).toList()),
-      );
-    } catch (e) {
-      debugPrint('Error saving weight log: $e');
-    }
+    final prefs = _prefs ??= await SharedPreferences.getInstance();
+    // The account is bound when the write is queued (so a write started for
+    // one account cannot land in another's partition), while the JSON is read
+    // when the write actually runs — so the newest history always wins even if
+    // two readings were recorded a moment apart.
+    final key = AccountPartition.key(_prefsKey, _suffixOf(prefs));
+    final write = _writeChain.then((_) async {
+      try {
+        await prefs.setString(
+          key,
+          jsonEncode(_entries.map((e) => e.toJson()).toList()),
+        );
+      } catch (e, st) {
+        // A lost weigh-in is real data, so it goes to Crashlytics rather than
+        // a debugPrint nobody reads in release.
+        logError('WeightStore._save', e, st);
+      }
+    });
+    _writeChain = write;
+    await write;
   }
 
   static DateTime _startOfDay(DateTime d) => DateTime(d.year, d.month, d.day);

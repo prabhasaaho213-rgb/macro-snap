@@ -76,6 +76,26 @@ void main() {
     expect(WeightStore.instance.latestKg, 71.5);
   });
 
+  test('a reading reaches disk without waiting on the caller', () async {
+    await WeightStore.instance.record(70.4);
+    // The write is deliberately fire-and-forget; give it its turn.
+    await pumpEventQueue();
+    WeightStore.instance.resetForTest();
+    await WeightStore.instance.load();
+    expect(WeightStore.instance.latestKg, 70.4);
+  });
+
+  test('rapid readings keep the newest value on disk', () async {
+    // Two readings a moment apart used to start two independent writes, and
+    // whichever finished last won — possibly the older snapshot.
+    await WeightStore.instance.record(70);
+    await WeightStore.instance.record(72);
+    await pumpEventQueue();
+    WeightStore.instance.resetForTest();
+    await WeightStore.instance.load();
+    expect(WeightStore.instance.latestKg, 72);
+  });
+
   test('entries stay chronological whatever order they arrive in', () async {
     final today = DateTime.now();
     await WeightStore.instance.record(70, date: today);
