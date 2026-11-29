@@ -16,8 +16,11 @@ void main() {
     expect(LeaderboardService.movementPointsFor(9999), 10);
     expect(LeaderboardService.movementPointsFor(10000), 20);
     expect(LeaderboardService.movementPointsFor(25000), 50);
-    expect(LeaderboardService.movementPointsFor(49999), 90);
-    expect(LeaderboardService.movementPointsFor(50000), 100);
+    expect(LeaderboardService.movementPointsFor(30000), 60);
+    // The server scores at most 30,000 steps a day (60 points), so the local
+    // number must stop there too or the app would promise more than it pays.
+    expect(LeaderboardService.movementPointsFor(49999), 60);
+    expect(LeaderboardService.movementPointsFor(50000), 60);
   });
 
   test('a corrupt count cannot exceed the movement ceiling', () {
@@ -42,6 +45,6 @@ void main() {
           LeaderboardService.weighInPoints +
           LeaderboardService.calorieGoalPoints,
     );
-    expect(LeaderboardService.dailyMax, 170);
+    expect(LeaderboardService.dailyMax, 130);
   });
 }

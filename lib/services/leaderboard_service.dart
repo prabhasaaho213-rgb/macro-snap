@@ -23,7 +23,7 @@ import 'weight_store.dart';
 ///   * a meal pays once per meal id, capped at 3 meals a day
 ///   * a habit pays once per habit per day, capped at 3 habits a day
 ///   * water pays 1 point per logged glass (max 5) plus 5 for reaching the goal
-///   * movement pays 10 for every complete 5,000 steps, capped at 100
+///   * movement pays 10 for every complete 5,000 steps, capped at 60
 ///   * a real weigh-in pays 5, once a day
 ///   * meeting the calorie tracking goal pays 10, once a day
 ///
@@ -60,10 +60,13 @@ class LeaderboardService extends ChangeNotifier {
   static const int hydrationDailyCap = 10;
 
   /// Movement is paid per distance walked, not for crossing one target:
-  /// every complete 5,000 steps is 10 points. 50,000 steps (the cap) is 100.
+  /// every complete 5,000 steps is 10 points. 30,000 steps (the cap) is 60.
   static const int stepsPerAward = 5000;
   static const int stepAward = 10;
-  static const int movementDailyCap = 100;
+  /// 60 points = 30,000 steps, which is the most a day can score on the server
+  /// (`MAX_SCORED_DAY_STEPS`). The local number is what the app shows before a
+  /// sync, so it must never promise more than the board pays.
+  static const int movementDailyCap = 60;
 
   static const int weighInPoints = 5;
 
@@ -81,7 +84,7 @@ class LeaderboardService extends ChangeNotifier {
     return points > movementDailyCap ? movementDailyCap : points;
   }
 
-  /// The most a user can bank in one day with today's table (170).
+  /// The most a user can bank in one day with today's table (130).
   static const int dailyMax =
       mealDailyCap +
       habitDailyCap +

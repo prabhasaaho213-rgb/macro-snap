@@ -1355,7 +1355,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   Widget _buildRules(BuildContext context, bool isDark) {
     final titleColour = isDark ? Colors.white : const Color(0xFF1A1A1A);
     final rules = <({String label, String points, String limit})>[
-      (label: 'Walk 5,000 steps', points: '+10', limit: 'per 5k, up to 50k'),
+      (label: 'Walk 5,000 steps', points: '+10', limit: 'per 5k, up to 30k'),
       (label: 'Log a meal', points: '+10', limit: 'up to 3 meals'),
       (label: 'Meet your calorie goal', points: '+10', limit: 'once a day'),
       (label: 'Complete a habit', points: '+5', limit: 'up to 3 habits'),

@@ -205,8 +205,8 @@ String _deleteFailureMessage(int status) {
         'Check your connection and try again.';
   }
   if (status == 401 || status == 403) {
-    return 'Your sign-in expired, so nothing was deleted. '
-        'Sign in again and retry.';
+    return 'Your sign-in has expired. Sign in again to check whether the '
+        'account was deleted.';
   }
   if (status == 429) {
     return 'Too many attempts. Wait a minute and try again.';
@@ -280,19 +280,51 @@ Future<void> deleteAccountFlow(
   var incomplete = false;
   var authDeleted = false;
   var incompleteMessage = '';
-  try {
-    // The token identifies the account being deleted — nothing else is sent.
-    final uri = Uri.parse('${GeminiService.serverUrl}/account/delete');
-    final res = await AuthHttp.post(
-      uri,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(const <String, dynamic>{}),
-    ).timeout(const Duration(seconds: 20));
-    serverStatus = res.statusCode;
+
+  var timedOut = false;
+  Future<({int status, String body})?> sendDelete() async {
+    try {
+      // The token identifies the account being deleted — nothing else is sent.
+      final uri = Uri.parse('${GeminiService.serverUrl}/account/delete');
+      final res = await AuthHttp.post(
+        uri,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(const <String, dynamic>{}),
+      ).timeout(const Duration(seconds: 20));
+      return (status: res.statusCode, body: utf8.decode(res.bodyBytes));
+    } on TimeoutException catch (e, st) {
+      timedOut = true;
+      logError('deleteAccountFlow.server', e, st);
+      return null;
+    } catch (e, st) {
+      logError('deleteAccountFlow.server', e, st);
+      return null;
+    }
+  }
+
+  var reply = await sendDelete();
+  // A timeout does not mean nothing happened: the server can finish wiping the
+  // account after the app has stopped waiting, and it deletes the sign-in
+  // record last. Asking again is the only way to find out — that retry is
+  // refused with 401 once the Auth user is gone.
+  var afterTimeout = false;
+  if (reply == null && timedOut) {
+    afterTimeout = true;
+    timedOut = false;
+    reply = await sendDelete();
+  }
+  if (reply != null) {
+    serverStatus = reply.status;
+    if (afterTimeout && (serverStatus == 401 || serverStatus == 404)) {
+      // The first attempt finished the deletion; the retry was rejected because
+      // the account no longer exists. Treat it as deleted rather than showing
+      // "failed" for work that is already done.
+      serverStatus = 200;
+    }
     if (serverStatus == 202) {
       incomplete = true;
       try {
-        final body = jsonDecode(utf8.decode(res.bodyBytes));
+        final body = jsonDecode(reply.body);
         if (body is Map) {
           authDeleted = body['auth_deleted'] == true;
           final message = body['message'];
@@ -302,8 +334,6 @@ Future<void> deleteAccountFlow(
         }
       } catch (_) {}
     }
-  } catch (e, st) {
-    logError('deleteAccountFlow.server', e, st);
   }
 
   if (!context.mounted) return;

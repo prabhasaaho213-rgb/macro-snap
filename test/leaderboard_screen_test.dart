@@ -75,7 +75,7 @@ void main() {
           LeaderboardService.weighInPoints +
           LeaderboardService.calorieGoalPoints,
     );
-    expect(LeaderboardService.dailyMax, 170);
+    expect(LeaderboardService.dailyMax, 130);
   });
 
   test('DayPoints round-trips through JSON and sums its buckets', () {
