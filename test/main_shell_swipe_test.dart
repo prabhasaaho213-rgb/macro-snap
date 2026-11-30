@@ -70,6 +70,64 @@ void main() {
     shellTabIndex.value = 0;
   });
 
+  testWidgets('a guest cannot open the fifth tab by index', (tester) async {
+    await pumpShell(tester);
+    openShellTab(4);
+    await tester.pump();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.bySemanticsLabel('Admin'), findsNothing);
+  });
+
+  testWidgets(
+    'the selected navigation pill animates and fits its name at 2x text',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('nav_ab_variant', 'circle');
+      await pumpShell(tester);
+
+      Finder pill(String name) => find.byWidgetPredicate(
+        (widget) => widget is Semantics && widget.properties.label == name,
+      );
+      final home = pill('Home');
+      final scan = pill('Scan');
+      expect(
+        find.descendant(of: home, matching: find.text('Home')),
+        findsOneWidget,
+      );
+      final original = tester.getSize(scan).width;
+
+      await tester.tap(scan);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+      final during = tester.getSize(scan).width;
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(during, greaterThan(original));
+      expect(tester.getSize(scan).width, greaterThan(during));
+      expect(
+        find.descendant(of: scan, matching: find.text('Scan')),
+        findsOneWidget,
+      );
+
+      for (final name in ['Habits', 'Health', 'Home']) {
+        final tab = pill(name);
+        await tester.tap(tab);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 250));
+        expect(
+          find.descendant(of: tab, matching: find.text(name)),
+          findsOneWidget,
+        );
+      }
+      await flushEntranceTimers(tester);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   // ─── SWIPE-TO-SWITCH-TABS GESTURE ──────────────────────────
   //
   // NOTE: these tests fling at the center of MainShell. That is only safe

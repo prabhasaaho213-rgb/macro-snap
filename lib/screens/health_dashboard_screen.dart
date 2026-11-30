@@ -401,9 +401,12 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen>
                 const SizedBox(height: 18),
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.flag_rounded,
-                      color: MacroSnapTheme.neonGreen,
+                      color: MacroSnapTheme.accentText(
+                        context,
+                        MacroSnapTheme.neonGreen,
+                      ),
                       size: 20,
                     ),
                     const SizedBox(width: 8),
@@ -774,7 +777,10 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen>
                 style: TextStyle(
                   fontSize: 12.5,
                   height: 1.4,
-                  color: MacroSnapTheme.neonPink,
+                  color: MacroSnapTheme.accentText(
+                    context,
+                    MacroSnapTheme.neonPink,
+                  ),
                 ),
               ),
             ],
@@ -865,10 +871,13 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen>
                   color: MacroSnapTheme.neonOrange.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.lock_rounded,
                   size: 18,
-                  color: MacroSnapTheme.neonOrange,
+                  color: MacroSnapTheme.accentText(
+                    context,
+                    MacroSnapTheme.neonOrange,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -958,9 +967,12 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen>
                   color: MacroSnapTheme.neonCyan.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.watch_rounded,
-                  color: MacroSnapTheme.neonCyan,
+                  color: MacroSnapTheme.accentText(
+                    context,
+                    MacroSnapTheme.neonCyan,
+                  ),
                   size: 20,
                 ),
               ),
@@ -1001,7 +1013,10 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen>
               icon: const Icon(Icons.link_rounded, size: 18),
               label: const Text('Connect Health Connect'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: MacroSnapTheme.neonCyan,
+                foregroundColor: MacroSnapTheme.accentText(
+                  context,
+                  MacroSnapTheme.neonCyan,
+                ),
                 side: BorderSide(
                   color: MacroSnapTheme.neonCyan.withValues(alpha: 0.55),
                 ),
@@ -1076,13 +1091,13 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen>
                   color: Colors.white.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
                       Icons.directions_walk_rounded,
                       size: 14,
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                     SizedBox(width: 6),
                     Text(
@@ -1091,7 +1106,7 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen>
                         fontSize: 10.5,
                         letterSpacing: 1.1,
                         fontWeight: FontWeight.w800,
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                   ],
@@ -1104,10 +1119,10 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen>
                     : goalReached
                     ? 'Goal reached 🎉'
                     : '${(progress * 100).round()}%',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ],
@@ -1132,12 +1147,12 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen>
                   value: progress,
                   size: 108,
                   strokeWidth: 9,
-                  color: Colors.white,
-                  backgroundColor: Colors.white.withValues(alpha: 0.18),
-                  labelStyle: const TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  backgroundColor: MacroSnapTheme.borderSubtle(context),
+                  labelStyle: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w900,
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -1154,12 +1169,12 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen>
                         duration: const Duration(milliseconds: 700),
                         builder: (context, v) => Text(
                           _thousands(v.round()),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 44,
                             height: 1,
                             fontWeight: FontWeight.w900,
                             letterSpacing: -1.5,
-                            color: Colors.white,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                       ),
@@ -1173,7 +1188,7 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen>
                         fontSize: 12.5,
                         height: 1.35,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white.withValues(alpha: 0.82),
+                        color: MacroSnapTheme.heroMutedText(context),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -1196,25 +1211,25 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.flag_rounded,
                               size: 13,
-                              color: Colors.white,
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                             const SizedBox(width: 5),
                             Text(
                               'Goal ${_thousands(goal)}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w800,
-                                color: Colors.white,
+                                color: Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
                             const SizedBox(width: 4),
-                            const Icon(
+                            Icon(
                               Icons.edit_rounded,
                               size: 12,
-                              color: Colors.white70,
+                              color: MacroSnapTheme.heroMutedText(context),
                             ),
                           ],
                         ),
@@ -1249,9 +1264,12 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen>
               color: MacroSnapTheme.neonOrange.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.local_fire_department_rounded,
-              color: MacroSnapTheme.neonOrange,
+              color: MacroSnapTheme.accentText(
+                context,
+                MacroSnapTheme.neonOrange,
+              ),
               size: 24,
             ),
           ),
@@ -1310,10 +1328,13 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen>
               ),
               child: Text(
                 'Best $best',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w800,
-                  color: MacroSnapTheme.neonOrange,
+                  color: MacroSnapTheme.accentText(
+                    context,
+                    MacroSnapTheme.neonOrange,
+                  ),
                 ),
               ),
             ),
@@ -1544,7 +1565,7 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen>
             style: TextStyle(
               fontSize: 14.5,
               fontWeight: FontWeight.w900,
-              color: colour,
+              color: MacroSnapTheme.accentText(context, colour),
             ),
           ),
         ),

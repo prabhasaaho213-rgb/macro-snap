@@ -1,0 +1,295 @@
+import 'dart:convert';
+
+import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
+
+import 'auth_http.dart';
+import 'gemini_service.dart';
+
+enum DashboardPeriod {
+  month('1m', '1 month'),
+  quarter('3m', '3 months'),
+  halfYear('6m', '6 months'),
+  lifetime('lifetime', 'Lifetime');
+
+  const DashboardPeriod(this.key, this.label);
+
+  final String key;
+  final String label;
+}
+
+class DashboardPeriodTotals {
+  const DashboardPeriodTotals({
+    required this.grossRevenuePaise,
+    required this.recordedPayments,
+  });
+
+  factory DashboardPeriodTotals.fromJson(Map<String, dynamic> json) =>
+      DashboardPeriodTotals(
+        grossRevenuePaise: json['grossRevenuePaise'] as int,
+        recordedPayments: json['recordedPayments'] as int,
+      );
+
+  final int grossRevenuePaise;
+  final int recordedPayments;
+}
+
+class AdminDashboardSnapshot {
+  const AdminDashboardSnapshot({
+    required this.activeUsers,
+    required this.activeDays,
+    required this.freeUsers,
+    required this.proUsers,
+    required this.grossRevenuePaise,
+    required this.recordedPayments,
+    required this.asOf,
+    this.activeSubscribers,
+    this.activeProUsers,
+    this.periods = const {},
+    this.playConsoleTotals = const {},
+    this.playConsoleAsOf,
+  });
+
+  factory AdminDashboardSnapshot.fromJson(Map<String, dynamic> json) {
+    final play = json['googlePlay'] as Map<String, dynamic>;
+    final periods = json['periods'] as Map<String, dynamic>? ?? const {};
+    final playConsole = json['playConsole'] as Map<String, dynamic>?;
+    final reportTotals =
+        playConsole?['totals'] as Map<String, dynamic>? ?? const {};
+    return AdminDashboardSnapshot(
+      activeUsers: play['activeUsers'] as int,
+      activeDays: json['activeDays'] as int,
+      freeUsers: play['freeUsers'] as int,
+      proUsers: play['proUsers'] as int,
+      grossRevenuePaise: json['grossRevenuePaise'] as int,
+      recordedPayments: json['recordedPayments'] as int,
+      asOf: DateTime.parse(json['asOf'] as String),
+      activeSubscribers: json['activeSubscribers'] as int?,
+      activeProUsers: json['activeProUsers'] as int?,
+      playConsoleAsOf: playConsole?['asOf'] as String?,
+      playConsoleTotals: {
+        for (final period in DashboardPeriod.values)
+          if (reportTotals[period.key] case final int count) period: count,
+      },
+      periods: {
+        for (final period in DashboardPeriod.values)
+          if (periods[period.key] case final Map<String, dynamic> values)
+            period: DashboardPeriodTotals.fromJson(values),
+      },
+    );
+  }
+
+  final int activeUsers;
+  final int activeDays;
+  final int freeUsers;
+  final int proUsers;
+  final int grossRevenuePaise;
+  final int recordedPayments;
+  final DateTime asOf;
+  final int? activeSubscribers;
+  final int? activeProUsers;
+  final Map<DashboardPeriod, DashboardPeriodTotals> periods;
+  final Map<DashboardPeriod, int> playConsoleTotals;
+  final String? playConsoleAsOf;
+}
+
+class AdminDashboardService {
+  static const _timeout = Duration(seconds: 10);
+  static final _activitySent = <String, DateTime>{};
+  static const _adminAlerts = MethodChannel('macrosnap/admin_alerts');
+  static String? _registeredToken;
+  static DateTime? _registeredAt;
+  static Future<String>? _playInstallId;
+  static bool _reportingInstall = false;
+  static bool _installReported = false;
+
+  static Uri _url(String path) => Uri.parse('${GeminiService.serverUrl}$path');
+
+  /// Null means access could not be checked temporarily.
+  static Future<bool?> canView(User user) async {
+    try {
+      final response = await AuthHttp.get(
+        _url('/admin/dashboard/access'),
+      ).timeout(_timeout);
+      if (response.statusCode == 403) return false;
+      if (response.statusCode != 200) return null;
+      return (jsonDecode(response.body) as Map<String, dynamic>)['allowed'] ==
+          true;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String _accessKey(User user) => 'admin_dashboard_verified_${user.uid}';
+
+  static Future<bool> wasAllowed(User user) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!user.emailVerified || prefs.getBool(_accessKey(user)) != true) {
+        return false;
+      }
+      final token = await user.getIdTokenResult().timeout(_timeout);
+      return token.claims?['admin'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> rememberAccess(User user, bool allowed) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (allowed) {
+        await prefs.setBool(_accessKey(user), true);
+      } else if (prefs.containsKey(_accessKey(user))) {
+        await prefs.remove(_accessKey(user));
+      }
+    } catch (_) {
+      // The backend remains authoritative when preferences are unavailable.
+    }
+  }
+
+  static Future<void> registerAlerts(User user) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      final token = await _adminAlerts
+          .invokeMethod<String>('token')
+          .timeout(_timeout);
+      if (token == null || FirebaseAuth.instance.currentUser?.uid != user.uid) {
+        return;
+      }
+      final registration = '${user.uid}:$token';
+      final lastRegistration = _registeredAt;
+      if (_registeredToken == registration &&
+          lastRegistration != null &&
+          DateTime.now().difference(lastRegistration) <
+              const Duration(minutes: 15)) {
+        return;
+      }
+      final response = await AuthHttp.post(
+        _url('/admin/dashboard/notification-token'),
+        headers: const {'Content-Type': 'application/json'},
+        body: jsonEncode({'token': token}),
+      ).timeout(_timeout);
+      if (response.statusCode == 200) {
+        _registeredToken = registration;
+        _registeredAt = DateTime.now();
+      }
+    } catch (_) {
+      // Retry token registration on the next resume or auth refresh.
+    }
+  }
+
+  static Future<AdminDashboardSnapshot> fetch() async {
+    final response = await AuthHttp.get(
+      _url('/admin/dashboard'),
+    ).timeout(_timeout);
+    if (response.statusCode != 200) {
+      throw StateError('Dashboard data unavailable');
+    }
+    return AdminDashboardSnapshot.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
+  }
+
+  static Future<void> recordActivity(String uid) async {
+    final now = DateTime.now();
+    final previous = _activitySent[uid];
+    if (previous != null &&
+        now.difference(previous) < const Duration(hours: 6)) {
+      return;
+    }
+    _activitySent[uid] = now;
+    try {
+      final play = await _playActivity();
+      final response = await AuthHttp.post(
+        _url('/me/activity'),
+        headers: const {'Content-Type': 'application/json'},
+        body: jsonEncode({'accountUid': uid, ...play}),
+      ).timeout(_timeout);
+      if (response.statusCode == 200) return;
+    } catch (_) {
+      // Offline sessions retry on a later app resume.
+    }
+    _activitySent.remove(uid);
+  }
+
+  /// Reports a Play install on first launch, including before sign-in.
+  static Future<void> reportPlayLaunch() async {
+    if (_reportingInstall ||
+        _installReported ||
+        kIsWeb ||
+        defaultTargetPlatform != TargetPlatform.android) {
+      return;
+    }
+    _reportingInstall = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      const key = 'admin_play_install_reported';
+      if (prefs.getBool(key) == true) {
+        _installReported = true;
+        return;
+      }
+      final play = await _playActivity();
+      if (play['installedAt'] == null) return;
+      final token = await FirebaseAppCheck.instance.getToken().timeout(
+        _timeout,
+      );
+      if (token == null || token.isEmpty) return;
+      final response = await http
+          .post(
+            _url('/play-install'),
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Firebase-AppCheck': token,
+            },
+            body: jsonEncode(play),
+          )
+          .timeout(_timeout);
+      if (response.statusCode == 200 || response.statusCode == 400) {
+        _installReported = true;
+        await prefs.setBool(key, true);
+      }
+    } catch (_) {
+      // A real launch or resume retries after a temporary failure.
+    } finally {
+      _reportingInstall = false;
+    }
+  }
+
+  static Future<Map<String, Object>> _playActivity() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return {};
+    try {
+      final info = await PackageInfo.fromPlatform().timeout(_timeout);
+      if (info.installerStore != 'com.android.vending') return {};
+      final installed = info.installTime;
+      return {
+        'distribution': 'google_play',
+        if (installed != null) ...{
+          'installedAt': installed.millisecondsSinceEpoch,
+          'installId': await (_playInstallId ??= _readPlayInstallId()),
+        },
+      };
+    } catch (_) {
+      _playInstallId = null;
+      return {};
+    }
+  }
+
+  static Future<String> _readPlayInstallId() async {
+    final prefs = await SharedPreferences.getInstance();
+    const key = 'admin_play_install_id';
+    final existing = prefs.getString(key);
+    if (existing != null) return existing;
+    final id = const Uuid().v4();
+    if (!await prefs.setString(key, id)) {
+      throw StateError('Unable to store Play install identifier');
+    }
+    return id;
+  }
+}

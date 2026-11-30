@@ -322,7 +322,14 @@ class FriendsLeagueService {
       if (data is Map && data['error'] is String) {
         code = data['error'] as String;
       }
-    } catch (_) {}
+    } on FormatException catch (_, st) {
+      // FormatException can include the response body. Keep it out of logs.
+      logError(
+        'FriendsLeagueService._messageFor',
+        const FormatException('Invalid league error response'),
+        st,
+      );
+    }
 
     switch (status) {
       case 400:

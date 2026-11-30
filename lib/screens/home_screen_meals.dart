@@ -253,10 +253,13 @@ extension _HomeMeals on _HomeScreenState {
               decoration: MacroSnapTheme.emojiContainer(
                 MacroSnapTheme.neonGreen,
               ),
-              child: const Center(
+              child: Center(
                 child: Icon(
                   Icons.camera_alt_rounded,
-                  color: MacroSnapTheme.neonGreen,
+                  color: MacroSnapTheme.accentText(
+                    context,
+                    MacroSnapTheme.neonGreen,
+                  ),
                   size: 26,
                 ),
               ),
@@ -330,9 +333,12 @@ extension _HomeMeals on _HomeScreenState {
                     const SizedBox(height: 5),
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.local_fire_department_rounded,
-                          color: MacroSnapTheme.neonPink,
+                          color: MacroSnapTheme.accentText(
+                            context,
+                            MacroSnapTheme.neonPink,
+                          ),
                           size: 16,
                         ),
                         const SizedBox(width: 4),
@@ -403,7 +409,7 @@ extension _HomeMeals on _HomeScreenState {
                           onPressed: () => Navigator.pop(ctx, 'delete'),
                           style: FilledButton.styleFrom(
                             backgroundColor: MacroSnapTheme.neonPink,
-                            foregroundColor: Colors.black,
+                            foregroundColor: Colors.white,
                           ),
                           child: const Text(
                             'Delete',
@@ -457,9 +463,12 @@ extension _HomeMeals on _HomeScreenState {
                     color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.bolt_rounded,
-                    color: MacroSnapTheme.neonGreen,
+                    color: MacroSnapTheme.accentText(
+                      context,
+                      MacroSnapTheme.neonGreen,
+                    ),
                     size: 27,
                   ),
                 ),

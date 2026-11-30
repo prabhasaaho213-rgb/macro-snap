@@ -322,7 +322,7 @@ class LeaderboardRemote {
   /// Only a shipped id is sent: the server refuses anything else, and a legacy
   /// emoji avatar has no illustration to show on another person's phone.
   static String publicAvatar() {
-    final stored = DietPlanService.instance.profile?.avatar ?? '';
+    final stored = DietPlanService.instance.avatar ?? '';
     return SnapAvatars.byStored(stored) == null ? '' : stored;
   }
 
@@ -376,7 +376,8 @@ class LeaderboardRemote {
   /// habits, water and weigh-ins — to recompute points a profile edit cannot
   /// move. The server updates only rows that already exist, so an account that
   /// is on no board and in no league writes nothing.
-  Future<bool> pushAvatar() => _publish({'avatar': publicAvatar()}, 'pushAvatar');
+  Future<bool> pushAvatar() =>
+      _publish({'avatar': publicAvatar()}, 'pushAvatar');
 
   /// Publishes a rename to the boards and leagues, without scoring.
   ///

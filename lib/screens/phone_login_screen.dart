@@ -14,6 +14,7 @@ import '../models/diet_profile.dart';
 import '../services/gemini_service.dart';
 import '../services/badge_service.dart';
 import '../services/meal_store.dart';
+import '../services/meal_sync_service.dart';
 import '../services/habit_store.dart';
 import '../services/leaderboard_remote.dart';
 import '../services/leaderboard_service.dart';
@@ -98,7 +99,10 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
         idToken: googleAuth.idToken,
       );
 
-      await FirebaseAuth.instance.signInWithCredential(credential);
+      final signIn = await FirebaseAuth.instance.signInWithCredential(
+        credential,
+      );
+      final isNewUser = signIn.additionalUserInfo?.isNewUser == true;
       if (!mounted) return;
 
       final user = FirebaseAuth.instance.currentUser;
@@ -121,38 +125,17 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
         await prefs.remove('photo_url');
       }
 
-      // Returning user? A saved nickname marks them — they are never asked
-      // again. When local prefs are empty (reinstall / new device), try to
-      // restore the nickname saved on the server during a previous
-      // registration so an existing user isn't re-asked on a fresh install.
-      var nickname = prefs.getString('nickname');
-      if (nickname == null || nickname.trim().isEmpty) {
-        final restored = await NicknameStore.restoreFromServer(email);
-        if (restored != null && restored.trim().isNotEmpty) {
-          nickname = restored.trim();
-          await prefs.setString('nickname', nickname);
-        }
-      }
-      // The name was ALREADY asked during onboarding — never ask twice. If
-      // the user typed a name on the onboarding Name step, it becomes their
-      // nickname and the login prompt is skipped. (Only a completed
-      // onboarding counts, so a name picked by login itself can't suppress
-      // the prompt.)
-      final onboardingDone = prefs.getBool('onboarding_v2_done') ?? false;
-      final onboardingName = prefs.getString('name')?.trim() ?? '';
-      if ((nickname == null || nickname.trim().isEmpty) &&
-          onboardingDone &&
-          onboardingName.isNotEmpty) {
-        nickname = onboardingName;
-        await prefs.setString('nickname', nickname);
-      }
-
       await prefs.setString('phone', email);
       await prefs.setString('email', email);
+      await prefs.setBool('onboarding_v2_done', true);
       // The partition suffix just changed (a switch of account, or the old
       // collision-prone suffix → the current one). Move the local data NOW,
       // before anything reloads from it.
       await AccountPartition.ensureCurrent(prefs);
+      final restoreProfile = DietPlanService.instance.load(preferCloud: true);
+      final restorePreferences = MealSyncService.fetchPreferences();
+      final restoreNickname = NicknameStore.restoreFromServer(email);
+
       // EVERY per-account store has to be re-read here, not just the ones that
       // happened to be wired up. Weight history, recent foods and the
       // leaderboard kept the guest's (or the previous account's) copy in
@@ -168,16 +151,26 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
       // account inherits the previous one's Pro badge until some screen
       // happens to reload it.
       await SubscriptionService.instance.load();
-      // The partition just changed, so any profile in memory belongs to the
-      // guest or to the account that signed out. Reload it for THIS account
-      // before navigating: Profile and Settings only re-read when the profile
-      // is null, so without this the app kept showing the previous face (or
-      // the default) after a logout/login.
-      //
-      // preferCloud: the account's saved profile must win over the one this
-      // phone wrote before sign-in (onboarding on a fresh install). Otherwise
-      // that local copy shadows the cloud one and the avatar looks lost.
-      await DietPlanService.instance.load(preferCloud: true);
+      await Future.wait([
+        restoreProfile,
+        MealStore.instance.reload(),
+        HabitStore.instance.reload(),
+      ]);
+      final cloudPrefs = await restorePreferences;
+      final serverNickname = await restoreNickname;
+      final cloudName = cloudPrefs?['name'];
+      var nickname = prefs.getString('nickname');
+      if (nickname == null || nickname.trim().isEmpty) {
+        nickname =
+            serverNickname ?? (cloudName is String ? cloudName.trim() : null);
+      }
+      final onboardingName = prefs.getString('name')?.trim() ?? '';
+      if ((nickname == null || nickname.isEmpty) && onboardingName.isNotEmpty) {
+        nickname = onboardingName;
+      }
+      if (nickname != null && nickname.isNotEmpty) {
+        await prefs.setString('nickname', nickname);
+      }
       // The sensor measures the PHONE; the steps and the points belong to the
       // ACCOUNT. Rebasing here means this account starts counting from this
       // moment instead of inheriting the previous account's total into its
@@ -192,11 +185,8 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
       await NicknameStore.persistLoginName(prefs, name);
       if (photoUrl != null) await prefs.setString('photo_url', photoUrl);
 
-      // Brand-new users (no nickname anywhere) pick one once (limited to 15
-      // characters). Skipping never blocks login — they get asked again on
-      // a future login until they set one. A restored server nickname marks
-      // a returning user, so they are never asked.
-      if (NicknameStore.shouldAskNickname(prefs)) {
+      // A failed nickname lookup does not make a returning account new.
+      if (isNewUser && NicknameStore.shouldAskNickname(prefs)) {
         final chosen = mounted ? await showNicknamePrompt(context) : null;
         if (chosen != null && chosen.trim().isNotEmpty && mounted) {
           nickname = chosen.trim();
@@ -220,6 +210,9 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
         logError('PhoneLoginScreen._signInWithGoogle (register)', e, st);
       }
 
+      if (nickname != null && nickname.isNotEmpty) {
+        unawaited(MealSyncService.syncPreferences({'name': nickname}));
+      }
       if (mounted) {
         if (Navigator.of(context).canPop()) {
           Navigator.pop(context, email);
@@ -243,7 +236,6 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
       unawaited(LeaderboardRemote.instance.restoreFromServer());
       // Anything this account logged offline can upload now that it is active.
       unawaited(PendingSyncQueue.instance.drain());
-      unawaited(MealStore.instance.reload());
       // Badges are partitioned per account too — without this the previous
       // account's trophy case stays on screen after a switch. The cloud copy is
       // merged back afterwards: a reinstall has no local trophies, and the ones
@@ -252,11 +244,6 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
         BadgeService.instance.reload().then(
           (_) => BadgeService.instance.restoreFromCloud(),
         ),
-      );
-      unawaited(
-        HabitStore.instance.reload().catchError((e) {
-          debugPrint('HabitStore reload error: $e');
-        }),
       );
     } catch (e) {
       if (mounted) {
@@ -322,10 +309,13 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                             color: MacroSnapTheme.neonGreen.withValues(
                               alpha: 0.15,
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.restaurant_rounded,
                               size: 48,
-                              color: MacroSnapTheme.neonGreen,
+                              color: MacroSnapTheme.accentText(
+                                context,
+                                MacroSnapTheme.neonGreen,
+                              ),
                             ),
                           ),
                         ),
@@ -455,9 +445,12 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                               Icon(
                                 Icons.error_outline,
                                 size: 18,
-                                color: isDark
-                                    ? MacroSnapTheme.neonPink
-                                    : const Color(0xFFDC2626),
+                                color: MacroSnapTheme.accentText(
+                                  context,
+                                  isDark
+                                      ? MacroSnapTheme.neonPink
+                                      : const Color(0xFFDC2626),
+                                ),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -465,9 +458,12 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                                   _error,
                                   style: TextStyle(
                                     fontSize: 13,
-                                    color: isDark
-                                        ? MacroSnapTheme.neonPink
-                                        : const Color(0xFFDC2626),
+                                    color: MacroSnapTheme.accentText(
+                                      context,
+                                      isDark
+                                          ? MacroSnapTheme.neonPink
+                                          : const Color(0xFFDC2626),
+                                    ),
                                   ),
                                 ),
                               ),

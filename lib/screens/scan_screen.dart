@@ -624,7 +624,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                     label: const Text('Open Settings'),
                     style: FilledButton.styleFrom(
                       backgroundColor: MacroSnapTheme.neonPink,
-                      foregroundColor: Colors.black,
+                      foregroundColor: Colors.white,
                     ),
                   )
                 else
@@ -754,7 +754,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                                 vertical: 10,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.4),
+                                color: Colors.black.withValues(alpha: 0.8),
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: const Row(
@@ -781,7 +781,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                             Text(
                               'Tap anywhere to continue',
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.5),
+                                color: Colors.white,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -936,7 +936,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.35),
+                      color: Colors.black.withValues(alpha: 0.8),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
@@ -947,7 +947,10 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: _scansLeft == 0
-                            ? MacroSnapTheme.neonPink
+                            ? MacroSnapTheme.contrastText(
+                                MacroSnapTheme.neonPink,
+                                const Color(0xFF333333),
+                              )
                             : Colors.white,
                       ),
                     ),

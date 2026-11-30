@@ -85,9 +85,12 @@ extension _HomeHeader on _HomeScreenState {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
-                            color: exhausted
-                                ? MacroSnapTheme.neonPink
-                                : MacroSnapTheme.greenText(context),
+                            color: MacroSnapTheme.accentText(
+                              context,
+                              exhausted
+                                  ? MacroSnapTheme.neonPink
+                                  : MacroSnapTheme.greenText(context),
+                            ),
                           ),
                         ),
                       ],

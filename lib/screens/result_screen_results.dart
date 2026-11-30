@@ -62,7 +62,10 @@ extension _ResultResults on _ResultScreenState {
                         ? Icons.view_agenda_rounded
                         : Icons.dashboard_rounded,
                     size: 16,
-                    color: MacroSnapTheme.neonGreen,
+                    color: MacroSnapTheme.accentText(
+                      context,
+                      MacroSnapTheme.neonGreen,
+                    ),
                   ),
                   label: Text(
                     _showPerDish ? 'Show Totals' : 'Show per Dish',
@@ -169,7 +172,10 @@ extension _ResultResults on _ResultScreenState {
                               widget.existingMeal == null
                                   ? Icons.auto_awesome_rounded
                                   : Icons.description_outlined,
-                              color: MacroSnapTheme.neonGreen,
+                              color: MacroSnapTheme.accentText(
+                                context,
+                                MacroSnapTheme.neonGreen,
+                              ),
                               size: 24,
                             ),
                           ),
@@ -224,7 +230,10 @@ extension _ResultResults on _ResultScreenState {
                             style: TextStyle(fontWeight: FontWeight.w700),
                           ),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: MacroSnapTheme.neonGreen,
+                            foregroundColor: MacroSnapTheme.accentText(
+                              context,
+                              MacroSnapTheme.neonGreen,
+                            ),
                             side: BorderSide(
                               color: MacroSnapTheme.neonGreen.withValues(
                                 alpha: 0.4,
@@ -379,9 +388,12 @@ extension _ResultResults on _ResultScreenState {
                   color: MacroSnapTheme.neonOrange.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.help_outline_rounded,
-                  color: MacroSnapTheme.neonOrange,
+                  color: MacroSnapTheme.accentText(
+                    context,
+                    MacroSnapTheme.neonOrange,
+                  ),
                   size: 20,
                 ),
               ),
@@ -422,7 +434,10 @@ extension _ResultResults on _ResultScreenState {
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: MacroSnapTheme.neonOrange,
+                    foregroundColor: MacroSnapTheme.accentText(
+                      context,
+                      MacroSnapTheme.neonOrange,
+                    ),
                     side: BorderSide(
                       color: MacroSnapTheme.neonOrange.withValues(alpha: 0.4),
                     ),
@@ -509,10 +524,13 @@ extension _ResultResults on _ResultScreenState {
                       color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.remove_rounded,
                       size: 18,
-                      color: MacroSnapTheme.neonGreen,
+                      color: MacroSnapTheme.accentText(
+                        context,
+                        MacroSnapTheme.neonGreen,
+                      ),
                     ),
                   ),
                 ),
@@ -574,10 +592,13 @@ extension _ResultResults on _ResultScreenState {
                       color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.add_rounded,
                       size: 18,
-                      color: MacroSnapTheme.neonGreen,
+                      color: MacroSnapTheme.accentText(
+                        context,
+                        MacroSnapTheme.neonGreen,
+                      ),
                     ),
                   ),
                 ),
@@ -726,9 +747,12 @@ class _GramKeypadDialogState extends State<_GramKeypadDialog> {
               color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.edit_rounded,
-              color: MacroSnapTheme.neonGreen,
+              color: MacroSnapTheme.accentText(
+                context,
+                MacroSnapTheme.neonGreen,
+              ),
               size: 18,
             ),
           ),
@@ -780,10 +804,13 @@ class _GramKeypadDialogState extends State<_GramKeypadDialog> {
             Text(
               _error!,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: MacroSnapTheme.neonPink,
+                color: MacroSnapTheme.accentText(
+                  context,
+                  MacroSnapTheme.neonPink,
+                ),
               ),
             ),
           ],

@@ -58,16 +58,7 @@ class MealSyncService {
 
   static bool _isGuestUid(String? uid) => uid == null || uid.isEmpty;
 
-  /// The most meal documents one restore reads.
-  ///
-  /// The restore query used to be unbounded: a year of logging is ~700 docs
-  /// fetched on EVERY cold start, on mobile data, whether or not anything had
-  /// changed. 600 covers two meals a day for ten months — the entire history of
-  /// any realistic account — and a fetch that comes back below this number is
-  /// known to be COMPLETE, which is what lets [MealStore] safely apply remote
-  /// deletions. Above it the merge still works; only that reconciliation is
-  /// skipped, so an oversized history can never have meals pruned by a partial
-  /// read.
+  /// The maximum number of documents in a single Firestore restore request.
   static const int restorePageSize = 600;
 
   // ─── Payload ceiling, mirrored from firestore.rules ─────────────────────
@@ -197,55 +188,75 @@ class MealSyncService {
   /// [fetchMeals] with the completeness signal the reconcile needs.
   static Future<CloudMeals> fetchMealsDetailed() async {
     final uid = await _uid();
-    // A guest is not a failure: there is no cloud to read, and the caller must
-    // not treat the empty answer as "the account has no meals".
     if (_isGuestUid(uid)) return const CloudMeals.unavailable();
-    try {
-      // Newest first, and it MUST stay that way. Without an orderBy, Firestore
-      // returns documents by doc id, so a capped read is an arbitrary slice: at
-      // three meals a day the 600-doc page fills in about 200 days, and the
-      // meals that fall outside it would be the newest ones — a reinstall would
-      // silently drop today's history while keeping last year's. The existing
-      // (uid ASC, date ASC) composite index serves this descending scan.
-      final snap = await _db
-          .collection('meals')
-          .where('uid', isEqualTo: uid)
-          .orderBy('date', descending: true)
-          .limit(restorePageSize)
-          .get()
-          .timeout(const Duration(seconds: 15));
-      // Parse each doc on its own: one malformed cloud document used to throw
-      // out of the whole map, fail the fetch, and report "Meal restore
-      // failed" — silently dropping every other meal as well. Now the bad doc
-      // is logged and skipped.
-      final meals = <MealRecord>[];
-      for (final doc in snap.docs) {
-        try {
-          meals.add(_mealFromDoc(doc));
-        } catch (e, st) {
-          logError('MealSyncService.mealFromDoc ${doc.id}', e, st);
-        }
-      }
-      meals.sort((a, b) => b.date.compareTo(a.date));
-      SyncStatusService.instance.reportSuccess();
-      // A page that came back full MIGHT have been truncated, so only a
-      // short page proves the read covered the account. With newest-first
-      // ordering the missing rows are the oldest, and it is reported rather
-      // than guessed at: a capped restore used to be invisible.
-      final complete = snap.docs.length < restorePageSize;
-      if (!complete) {
-        logError(
-          'MealSyncService.fetchMeals: restore page full at $restorePageSize docs; older meals missing',
-          StateError('restore page truncated'),
-          StackTrace.current,
+    final query = _db
+        .collection('meals')
+        .where('uid', isEqualTo: uid)
+        .orderBy('date', descending: true);
+    final result = await readMealRestorePages(
+      fetch: (QueryDocumentSnapshot<Map<String, dynamic>>? cursor) async {
+        final page =
+            await (cursor == null ? query : query.startAfterDocument(cursor))
+                .limit(restorePageSize)
+                .get(const GetOptions(source: Source.server))
+                .timeout(const Duration(seconds: 15));
+        return (
+          documents: page.docs,
+          authoritative:
+              !page.metadata.isFromCache && !page.metadata.hasPendingWrites,
         );
-      }
-      return CloudMeals(meals: meals, ok: true, complete: complete);
-    } catch (e, st) {
-      logError('MealSyncService.fetchMeals', e, st);
-      SyncStatusService.instance.reportFailure('Meal restore failed');
-      return const CloudMeals.unavailable();
+      },
+      decode: _mealFromDoc,
+    );
+    if (result.complete) {
+      SyncStatusService.instance.reportSuccess();
+    } else {
+      SyncStatusService.instance.reportFailure(
+        'Meal history restore incomplete',
+      );
     }
+    return result;
+  }
+
+  @visibleForTesting
+  static Future<CloudMeals> readMealRestorePages<T>({
+    required Future<({List<T> documents, bool authoritative})> Function(T?)
+    fetch,
+    required MealRecord Function(T) decode,
+    int pageSize = restorePageSize,
+  }) async {
+    final mealsById = <String, MealRecord>{};
+    T? cursor;
+    var readAnyPage = false;
+    var complete = true;
+
+    try {
+      while (true) {
+        final page = await fetch(cursor);
+        readAnyPage = true;
+        complete = complete && page.authoritative;
+        for (final document in page.documents) {
+          try {
+            final meal = decode(document);
+            mealsById.putIfAbsent(meal.id, () => meal);
+          } catch (e, st) {
+            // A malformed record may still exist remotely. Do not use this
+            // result to delete any local meals.
+            complete = false;
+            logError('MealSyncService.decodeRestoreMeal', e, st);
+          }
+        }
+        if (page.documents.length < pageSize) break;
+        cursor = page.documents.last;
+      }
+    } catch (e, st) {
+      // Successfully decoded pages are still useful if a later request fails.
+      complete = false;
+      logError('MealSyncService.fetchMeals', e, st);
+    }
+    final meals = mealsById.values.toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+    return CloudMeals(meals: meals, ok: readAnyPage, complete: complete);
   }
 
   static MealRecord _mealFromDoc(
@@ -336,15 +347,18 @@ class MealSyncService {
   // ═══════════════════════════════════════════════════════════════
 
   /// Sync diet profile to Firestore.
-  static Future<bool> syncDietProfile(Map<String, dynamic> profileJson) async {
-    final uid = await _uid();
+  static Future<bool> syncDietProfile(
+    Map<String, dynamic> profileJson, {
+    required String account,
+  }) async {
+    final uid = await FirebaseIdentity.currentUid(account: account);
     if (_isGuestUid(uid)) return false;
     try {
       await _db.collection('dietProfiles').doc(uid).set({
         ...profileJson,
         'uid': uid,
         'updatedAt': DateTime.now(),
-      });
+      }, SetOptions(merge: true));
       SyncStatusService.instance.reportSuccess();
       return true;
     } catch (e) {
@@ -354,22 +368,86 @@ class MealSyncService {
     }
   }
 
-  /// Fetch diet profile from Firestore.
-  static Future<Map<String, dynamic>?> fetchDietProfile() async {
-    final uid = await _uid();
-    if (_isGuestUid(uid)) return null;
+  /// A failed read must stay distinct from a confirmed missing profile.
+  static Future<({bool available, Map<String, dynamic>? data})>
+  fetchDietProfile({required String account}) async {
+    final uid = await FirebaseIdentity.currentUid(account: account);
+    if (_isGuestUid(uid)) return (available: false, data: null);
     try {
       final doc = await _db
           .collection('dietProfiles')
           .doc(uid)
-          .get()
+          .get(const GetOptions(source: Source.server))
           .timeout(const Duration(seconds: 15));
-      if (!doc.exists) return null;
       SyncStatusService.instance.reportSuccess();
-      return doc.data();
+      return (available: true, data: doc.data());
     } catch (e) {
       debugPrint('MealSyncService.fetchDietProfile failed: $e');
       SyncStatusService.instance.reportFailure('Diet profile restore failed');
+      return (available: false, data: null);
+    }
+  }
+
+  /// Merge the private weight log alongside the profile so reinstalling can
+  /// restore the trend without needing a new Firestore collection or rule.
+  static Future<List<Map<String, dynamic>>?> mergeWeightHistory({
+    required String account,
+    required List<Map<String, dynamic>> local,
+    required int limit,
+    Map<String, dynamic>? reading,
+  }) async {
+    final uid = await FirebaseIdentity.currentUid(account: account);
+    if (_isGuestUid(uid)) return null;
+    final doc = _db.collection('dietProfiles').doc(uid);
+    try {
+      return await _db
+          .runTransaction((transaction) async {
+            final snapshot = await transaction.get(doc);
+            final raw = snapshot.data()?['weightHistory'];
+            final remote = raw is List
+                ? raw.whereType<Map<String, dynamic>>().toList()
+                : <Map<String, dynamic>>[];
+            final byDay = <String, Map<String, dynamic>>{};
+            for (final entry in [...local, ...remote, ?reading]) {
+              final date = entry['date'];
+              final kg = entry['kg'];
+              if (date is! String || kg is! num || kg <= 0) continue;
+              final day = DateTime.tryParse(
+                date,
+              )?.toIso8601String().split('T').first;
+              if (day == null) continue;
+              final previous = byDay[day];
+              if (previous != null) {
+                final seeded = entry['seeded'] == true;
+                final previousSeeded = previous['seeded'] == true;
+                if (seeded && !previousSeeded) continue;
+                final recordedAt = entry['recordedAt'];
+                final previousAt = previous['recordedAt'];
+                if (seeded == previousSeeded &&
+                    previousAt is num &&
+                    (recordedAt is! num || recordedAt < previousAt)) {
+                  continue;
+                }
+              }
+              byDay[day] = entry;
+            }
+            final days = byDay.keys.toList()..sort();
+            final merged = days.reversed
+                .take(limit)
+                .toList()
+                .reversed
+                .map((day) => byDay[day]!)
+                .toList();
+            if (local.isNotEmpty || reading != null) {
+              transaction.set(doc, {
+                'weightHistory': merged,
+              }, SetOptions(merge: true));
+            }
+            return merged;
+          })
+          .timeout(const Duration(seconds: 12));
+    } catch (e, st) {
+      logError('MealSyncService.mergeWeightHistory', e, st);
       return null;
     }
   }

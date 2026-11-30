@@ -285,9 +285,12 @@ class _ConsistencyMapState extends State<ConsistencyMap> {
         child: Icon(
           icon,
           size: 20,
-          color: onTap == null
-              ? MacroSnapTheme.textQuaternary(context)
-              : MacroSnapTheme.neonGreen,
+          color: MacroSnapTheme.accentText(
+            context,
+            onTap == null
+                ? MacroSnapTheme.textQuaternary(context)
+                : MacroSnapTheme.neonGreen,
+          ),
         ),
       ),
     );

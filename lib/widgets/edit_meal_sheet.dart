@@ -142,9 +142,12 @@ class _EditMealSheetState extends State<_EditMealSheet> {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.edit_rounded,
-                    color: MacroSnapTheme.neonGreen,
+                    color: MacroSnapTheme.accentText(
+                      context,
+                      MacroSnapTheme.neonGreen,
+                    ),
                     size: 20,
                   ),
                   const SizedBox(width: 8),
@@ -225,8 +228,11 @@ class _EditMealSheetState extends State<_EditMealSheet> {
                 const SizedBox(height: 12),
                 Text(
                   _error!,
-                  style: const TextStyle(
-                    color: MacroSnapTheme.neonPink,
+                  style: TextStyle(
+                    color: MacroSnapTheme.accentText(
+                      context,
+                      MacroSnapTheme.neonPink,
+                    ),
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                   ),

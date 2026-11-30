@@ -40,16 +40,25 @@ class MealStore {
   /// holds many accounts without any data leaking between them.
   String get _fileName => '${AccountPartition.key('meals', _suffix)}.json';
 
+  Iterable<MealRecord> get _mealsToday {
+    final now = DateTime.now();
+    return _meals.where(
+      (meal) =>
+          meal.date.year == now.year &&
+          meal.date.month == now.month &&
+          meal.date.day == now.day,
+    );
+  }
+
   List<MealRecord> get todayMeals =>
-      _meals.where((m) => m.isToday).toList()
-        ..sort((a, b) => b.date.compareTo(a.date));
+      _mealsToday.toList()..sort((a, b) => b.date.compareTo(a.date));
 
   List<MealRecord> get allMeals => List.unmodifiable(_meals);
 
-  int get todayCalories => todayMeals.fold(0, (sum, m) => sum + m.calories);
-  double get todayProtein => todayMeals.fold(0.0, (sum, m) => sum + m.protein);
-  double get todayCarbs => todayMeals.fold(0.0, (sum, m) => sum + m.carbs);
-  double get todayFats => todayMeals.fold(0.0, (sum, m) => sum + m.fats);
+  int get todayCalories => _mealsToday.fold(0, (sum, m) => sum + m.calories);
+  double get todayProtein => _mealsToday.fold(0.0, (sum, m) => sum + m.protein);
+  double get todayCarbs => _mealsToday.fold(0.0, (sum, m) => sum + m.carbs);
+  double get todayFats => _mealsToday.fold(0.0, (sum, m) => sum + m.fats);
 
   Future<void> load() async {
     if (_loaded) return;
@@ -150,8 +159,11 @@ class MealStore {
       // that are still sitting in the retry queue.
       await PendingSyncQueue.instance.drain();
 
+      final beforeFetch = Set<MealRecord>.identity()..addAll(_meals);
       final cloud = await MealSyncService.fetchMealsDetailed();
       if (!cloud.ok) return; // Offline: local data is primary, change nothing.
+      final prefs = await SharedPreferences.getInstance();
+      if (AccountPartition.activeFromPrefs(prefs) != _activeAccount) return;
 
       final localIds = _meals.map((m) => m.id).toSet();
       bool added = false;
@@ -165,13 +177,13 @@ class MealStore {
       }
       if (added) {
         await _save();
-        await _restoreCloudPhotos(mergedIds);
         changeNotifier.value++;
       }
 
       if (cloud.complete) {
-        await _applyRemoteDeletions(cloud.meals);
+        await _applyRemoteDeletions(cloud.meals, beforeFetch);
       }
+      if (added) await _restoreCloudPhotos(mergedIds);
     } catch (e, st) {
       logError('MealStore._doSyncFromCloud', e, st);
     } // Silently fail — local data is primary
@@ -189,11 +201,15 @@ class MealStore {
   /// queued write was deleted remotely. Meals logged before that bookkeeping
   /// existed are never eligible, so this can never remove history it does not
   /// understand.
-  Future<void> _applyRemoteDeletions(List<MealRecord> cloudMeals) async {
+  Future<void> _applyRemoteDeletions(
+    List<MealRecord> cloudMeals,
+    Set<MealRecord> beforeFetch,
+  ) async {
     final cloudIds = cloudMeals.map((m) => m.id).toSet();
     final pending = await PendingSyncQueue.instance.ids();
     final deleted = <MealRecord>[];
     for (final meal in List<MealRecord>.from(_meals)) {
+      if (!beforeFetch.contains(meal)) continue;
       if (cloudIds.contains(meal.id)) continue;
       if (pending.contains(meal.id)) continue;
       if (!await PendingSyncQueue.instance.isSynced(meal.id)) continue;
@@ -201,7 +217,7 @@ class MealStore {
     }
     if (deleted.isEmpty) return;
     for (final meal in deleted) {
-      _meals.removeWhere((m) => m.id == meal.id);
+      if (!_meals.remove(meal)) continue;
       unawaited(MealImageStore.instance.remove(meal.imagePath));
       await PendingSyncQueue.instance.forget(meal.id);
     }

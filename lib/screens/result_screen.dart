@@ -565,6 +565,7 @@ class _ResultScreenState extends State<ResultScreen>
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(
               backgroundColor: MacroSnapTheme.neonPink,
+              foregroundColor: Colors.white,
             ),
             child: const Text('Delete'),
           ),

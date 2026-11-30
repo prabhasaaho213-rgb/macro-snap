@@ -7,14 +7,13 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
+import 'services/admin_dashboard_service.dart';
 import 'app.dart';
 import 'services/currency_service.dart';
 import 'services/meal_image_store.dart';
-import 'services/nav_ab_test.dart';
 import 'services/meal_store.dart';
 import 'models/diet_profile.dart';
 import 'services/notification_service.dart';
-import 'services/gemini_service.dart';
 import 'services/razorpay_service.dart';
 import 'services/habit_store.dart';
 import 'services/weight_store.dart';
@@ -77,7 +76,7 @@ Future<void> main() async {
       // Firebase, the notification plugin and every local store had finished
       // — several seconds on a cold start or a busy device. The splash now
       // paints immediately and `_bootstrap()` runs behind it.
-      runApp(MacroSnapApp(startup: _bootstrap()));
+      runApp(MacroSnapApp(startup: Future<void>(_bootstrap)));
 
       // One quick platform call for the portrait lock. It used to be AWAITED
       // ahead of runApp — "it decides how the first frame is laid out" — but
@@ -112,16 +111,6 @@ Future<void> _bootstrap() async {
   // ── Phase 1: plugins and account state ───────────────────────────
   await Future.wait<void>([
     _guardStartup(_initFirebase, 'Firebase.initializeApp'),
-    _guardStartup(() => GeminiService.init(), 'GeminiService.init'),
-    _guardStartup(() async => RazorpayService.init(), 'RazorpayService.init'),
-    _guardStartup(
-      () => SubscriptionService.instance.load(),
-      'SubscriptionService.load',
-    ),
-    _guardStartup(
-      () => NotificationService().init(),
-      'NotificationService.init',
-    ),
     // Which currency the Pro price is shown in. Read once here so every
     // submit price label on the paywall (and in the reminder copy) is already
     // resolved when the first screen builds.
@@ -129,14 +118,16 @@ Future<void> _bootstrap() async {
       () => CurrencyService.instance.refresh(),
       'CurrencyService.refresh',
     ),
-    // Which bottom-nav design this install draws for the A/B test — and how
-    // long meal photos are kept, both plain prefs reads.
-    _guardStartup(() => NavAbTest.instance.load(), 'NavAbTest.load'),
     _guardStartup(
       () => MealImageStore.loadRetention(),
       'MealImageStore.loadRetention',
     ),
   ]);
+
+  await _guardStartup(
+    () => SubscriptionService.instance.load(resolveAdmin: false),
+    'SubscriptionService.load',
+  );
 
   // The Play Install Referrer, read in the background at launch. An invite for
   // someone without the app arrives as `referrer=join_code=CODE` on the
@@ -206,7 +197,7 @@ Future<void> _bootstrap() async {
       'RecentFoodService.load',
     ),
     _guardStartup(
-      () => DietPlanService.instance.load(),
+      () => DietPlanService.instance.load(restoreCloud: false),
       'DietPlanService.load',
     ),
     _guardStartup(() => HabitStore.instance.load(), 'HabitStore.load'),
@@ -224,6 +215,9 @@ Future<void> _bootstrap() async {
       'LeaderboardService.load',
     ),
   ]);
+
+  unawaited(_guard(DietPlanService.instance.load, 'DietPlanService restore'));
+  unawaited(_guard(() async => RazorpayService.init(), 'RazorpayService.init'));
 
   // Cloud writes that failed in an earlier session are replayed from here on:
   // the queue needs the loaded history to do it, and it re-arms itself on
@@ -287,7 +281,7 @@ Future<void> _bootstrap() async {
   // history holds milestones the badge store has no record of. Re-apply them
   // silently (no toast for something earned weeks ago); this also repairs a
   // device change, where the local trophy case starts empty.
-  await _guardStartup(_backfillBadges, 'BadgeService.backfill');
+  final localBadges = _guard(_backfillBadges, 'BadgeService.backfill');
 
   // ── Phase 3: background restore (never blocks the UI) ────────────
   // Run the achievements backfill again once the cloud merge lands: on a new
@@ -297,6 +291,7 @@ Future<void> _bootstrap() async {
   unawaited(
     _guard(() async {
       await MealStore.instance.cloudSynced;
+      await localBadges;
       await _backfillBadges();
     }, 'BadgeService.backfill after cloud restore'),
   );
@@ -307,13 +302,15 @@ Future<void> _bootstrap() async {
   // and nothing else ever deletes them. Remove them all; now that nothing
   // reads them, they are dead data (the privacy policy promises no custom
   // recipes are collected, so nothing should linger either).
-  // The obsolete 'theme_mode' pref goes too: the app is dark-only and reads
-  // nothing there.
+  // Remove preferences from previous appearance experiments.
   unawaited(
     _guard(() async {
       final prefs = await SharedPreferences.getInstance();
       final leftovers = prefs.getKeys().where((k) {
-        return k == 'recipes' || k.startsWith('recipes_') || k == 'theme_mode';
+        return k == 'recipes' ||
+            k.startsWith('recipes_') ||
+            k == 'theme_mode' ||
+            k == 'appearance_dark';
       }).toList();
       for (final key in leftovers) {
         await prefs.remove(key);
@@ -359,6 +356,7 @@ Future<void> _bootstrap() async {
   // silently stop working. (Fire-and-forget, error-guarded.)
   unawaited(
     _guard(() async {
+      await NotificationService().init();
       debugPrint(
         '📋 Reminder plan:\n${NotificationService.debugDescribe().join('\n')}',
       );
@@ -427,8 +425,9 @@ Future<void> _initFirebase() async {
   debugPrint('✅ Firebase initialized successfully');
   // Crash reporting needs a live Firebase app, so it starts here rather than
   // in `main()`. Release-only and best-effort by design (see CrashReporting).
-  await CrashReporting.init();
+  unawaited(_guard(CrashReporting.init, 'CrashReporting.init'));
   await _initAppCheck();
+  unawaited(AdminDashboardService.reportPlayLaunch());
 }
 
 bool _uncaughtErrorAnnounced = false;

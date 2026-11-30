@@ -107,6 +107,9 @@ kotlin {
 }
 
 dependencies {
+    implementation(platform("com.google.firebase:firebase-bom:34.19.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-messaging")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     // Reads the `referrer=join_code=CODE` a league invite carries through the
     // Play Store install, so a friend who installs from the link lands in the

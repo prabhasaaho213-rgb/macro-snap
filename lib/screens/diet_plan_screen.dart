@@ -60,6 +60,16 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
         await SubscriptionService.instance.isAdmin();
     if (mounted) {
       setState(() => _subscribed = subscribed);
+      final plan = DietPlanService.instance;
+      if (p == null) {
+        _avatar = plan.avatar ?? _avatar;
+        if (_weightCtrl.text.isEmpty) {
+          _weightCtrl.text = plan.weightKg?.toStringAsFixed(1) ?? '';
+        }
+        if (_heightCtrl.text.isEmpty) {
+          _heightCtrl.text = plan.heightCm?.toStringAsFixed(1) ?? '';
+        }
+      }
       if (p != null) {
         setState(() {
           _profile = p;
@@ -119,7 +129,7 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
         goal: _goal,
         activity: _activity,
         diet: _diet,
-        avatar: saved?.avatar ?? _avatar,
+        avatar: DietPlanService.instance.avatar ?? _avatar,
       ),
     );
   }
@@ -262,7 +272,7 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
       goal: _goal,
       activity: _activity,
       diet: _diet,
-      avatar: _avatar,
+      avatar: DietPlanService.instance.avatar ?? _avatar,
     );
     unawaited(HapticFeedback.heavyImpact());
     // Await the write so the confirmation is truthful: this used to fire and
@@ -759,7 +769,7 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
-                color: color,
+                color: MacroSnapTheme.accentText(context, color),
               ),
             ),
           ),
@@ -865,7 +875,10 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
                     child: Icon(
                       Icons.water_drop,
                       size: 16,
-                      color: MacroSnapTheme.macroFats,
+                      color: MacroSnapTheme.accentText(
+                        context,
+                        MacroSnapTheme.macroFats,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -895,9 +908,12 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
                 child: Text(
                   _aiError,
                   style: TextStyle(
-                    color: isDark
-                        ? MacroSnapTheme.macroProtein
-                        : const Color(0xFFDC2626),
+                    color: MacroSnapTheme.accentText(
+                      context,
+                      isDark
+                          ? MacroSnapTheme.macroProtein
+                          : const Color(0xFFDC2626),
+                    ),
                     fontSize: 12,
                   ),
                 ),
@@ -1035,7 +1051,7 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
-          color: color,
+          color: MacroSnapTheme.accentText(context, color),
         ),
       ),
     );

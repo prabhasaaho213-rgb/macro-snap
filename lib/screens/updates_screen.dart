@@ -50,8 +50,89 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   static const List<_UpdateEntry> _changelog = [
     _UpdateEntry(
       version: UpdatesScreen.latestVersion,
-      date: '2026-11-29',
+      date: '2026-11-30',
       isLatest: true,
+      notes: [
+        'The Admin dashboard shows active Pro users and active subscribers across all installs.',
+        'A new subscription alert can wait for the owner’s phone to register for notifications.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.40',
+      date: '2026-11-30',
+      notes: [
+        'The backend can download Google Play install reports directly when it cannot list the report bucket.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.39',
+      date: '2026-11-30',
+      notes: [
+        'The Admin dashboard’s Total users card uses Google Play Console install reports.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.38',
+      date: '2026-11-30',
+      notes: [
+        'The Admin dashboard now shows revenue and Google Play users for 1, 3, and 6 months or lifetime.',
+        'The dashboard shows active subscribers across all installs and checks the owner’s current access.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.37',
+      date: '2026-11-30',
+      notes: [
+        'The Admin dashboard shows signed-in users observed on Google Play installs.',
+        'The owner receives Android alerts for new Google Play installs and first subscription payments.',
+        'The Admin tab stays visible during temporary connection failures.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.36',
+      date: '2026-11-30',
+      notes: [
+        'The owner can view recorded revenue and user activity from a private Dashboard tab.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.35',
+      date: '2026-11-30',
+      notes: [
+        'The original text colors return on dark cards, with separate contrast adjustments for bright violet cards.',
+        'The original chat gradient and orange subscription pricing text are back.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.34',
+      date: '2026-11-30',
+      notes: [
+        'MacroSnap is dark-only again, with the original orange accents and violet cards.',
+        'The selected navigation button expands to show its name on every installation.',
+        'Avatar rows are centered with matching space on both sides.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.33',
+      date: '2026-11-30',
+      notes: [
+        'Use the icon at the top right of Settings to switch between light and dark mode. Your choice is remembered.',
+        'Labels, hints, and progress indicators are easier to read in both themes.',
+        'Light mode uses white cards on a cool gray background so sections are easier to distinguish.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.32',
+      date: '2026-11-30',
+      notes: [
+        'Signing in restores your saved meals and profile. A temporary connection problem no longer stops profile recovery.',
+        'BMI measurements, weigh-ins and your avatar can be saved before you create a diet plan.',
+        'The original layout and animated navigation use a neutral light palette, with clearer rankings and subscription pricing.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.31',
+      date: '2026-11-29',
       notes: [
         'Deleting your account no longer says "failed" when it actually finished: a slow reply is checked once more before you are told',
         'Leaderboard movement stops at 30,000 steps a day, and a finished day can no longer have its steps raised later',
@@ -550,7 +631,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.4,
-                    color: MacroSnapTheme.textSecondary(context),
+                    color: MacroSnapTheme.heroMutedText(context),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -641,10 +722,13 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.check_circle_rounded,
                     size: 15,
-                    color: MacroSnapTheme.macroFiber,
+                    color: MacroSnapTheme.accentText(
+                      context,
+                      MacroSnapTheme.macroFiber,
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -654,7 +738,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
                         fontSize: 13,
                         height: 1.35,
                         color: isDark
-                            ? Colors.white70
+                            ? MacroSnapTheme.darkMutedText
                             : const Color(0xFF334155),
                       ),
                     ),

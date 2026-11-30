@@ -1,16 +1,12 @@
 # MacroSnap — project handoff
 
-Last updated: 29 Nov 2026 · version `1.5.31+10535`
-
-This file used to contain machine-specific paths, a personal email address and
-the filename of a service-account key. All of that has been removed: nothing
-here identifies a person, a laptop or a credential.
+The current version and build number are in [pubspec.yaml](pubspec.yaml).
 
 ## Stack
 
 - Flutter (Dart 3) app, Android-first; iOS/macOS/Linux folders are present but
   Android is the shipping target.
-- Firebase Auth (Google + phone) and Cloud Firestore for data; Razorpay for the
+- Firebase Auth (Google) and Cloud Firestore for data; Razorpay for the
   ₹49/month Pro subscription.
 - A separate Node backend (own repository) owns payments, trials and the
   authoritative scan allowance.
@@ -55,12 +51,9 @@ of the screen, and `SwipeActionBackground` has its own shape test.
 When adding UI to one of these screens, put it in the part file that matches its
 feature; a new 400-line screen method is how these files got to 2,000 lines.
 
-Three screens have NOT been split yet and are still monoliths:
-`leaderboard_screen.dart` (2,054 lines), `health_dashboard_screen.dart` (1,652)
-and `onboarding_screen.dart` (1,585). `diet_plan_screen.dart` (1,311) is next
-behind them. Splitting them is the same mechanical job as above — same-named
-`part` files, no behaviour change — and is the first cleanup task on the list.
-Do not add new features to these four until they are split.
+The leaderboard is split into its screen and controller, rankings, score
+summary, and location picker. The health dashboard, onboarding, and diet
+plan are the next candidates for the same refactor.
 
 ## Build and release
 
@@ -81,22 +74,12 @@ Release checklist: analyze, tests, `aapt dump badging` for versionCode/name,
 `apksigner verify --print-certs` to confirm the certificate matches the
 previous release, then a real payment on a release build.
 
-## Repository and folder names
+## Privacy Policy hosting
 
-- Local folder: `MACROSNAP/app` — version-less on purpose. It was
-  `macro-snap-source-1.4.5`, which stopped matching the app at 1.4.96.
-- GitHub: `prabhasaaho213-rgb/macro-snap`, renamed from
-  `macro-snap-source-1.4.5`. Raw/API links to the old name still redirect.
-- `prabhasaaho213-rgb/macro-snap-source-1.4.5` is deliberately kept as a tiny
-  **redirect-only** repository. Builds already on phones open their Privacy
-  Policy from that Pages address, which does not redirect on its own; the repo
-  serves a meta-refresh to the new site. Do not delete it while 1.4.x builds
-  are in the wild.
-- Pages site: `https://prabhasaaho213-rgb.github.io/macro-snap/`, published from
-  `docs/` by `.github/workflows/pages.yml`. The workflow used to upload
-  `macro-snap-source-1.4.5/docs`, a path that never existed in the repo.
-- Note: `prabhasaaho213-rgb/macro-snap-source` is an unrelated stale v1.4.5
-  dump (last push July). It is not this project.
+GitHub Pages publishes the policy and account-deletion pages from the docs
+directory. The legacy Privacy Policy address redirects to the current site
+for users on older builds. Keep the redirect available while those builds
+are in use.
 
 ## Environment / credentials
 

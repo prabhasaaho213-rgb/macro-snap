@@ -10,16 +10,12 @@ import 'screens/friends_league_screen.dart';
 import 'screens/main_shell.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/phone_login_screen.dart';
+import 'services/admin_dashboard_service.dart';
 import 'services/invite_analytics.dart';
 import 'services/league_invite.dart';
 import 'widgets/startup_splash.dart';
 
-/// System bar styling for the whole app.
-///
-/// MacroSnap is dark-only and draws under the system bars, so both bars are
-/// transparent and their icons are light — always, whatever the phone's own
-/// light/dark setting says. Keeping this `const` and app-wide means no route
-/// can leave the bars in the other polarity.
+/// Light system icons over the app?s dark surfaces.
 const SystemUiOverlayStyle appOverlayStyle = SystemUiOverlayStyle(
   statusBarColor: Colors.transparent,
   statusBarIconBrightness: Brightness.light,
@@ -111,6 +107,13 @@ class _MacroSnapAppState extends State<MacroSnapApp>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && widget.startup != null) {
+      unawaited(AdminDashboardService.reportPlayLaunch());
+    }
   }
 
   /// A friends-league invite opened the app (or arrived while it was running).
@@ -219,9 +222,8 @@ class _MacroSnapAppState extends State<MacroSnapApp>
     try {
       final prefs = await SharedPreferences.getInstance();
       final phone = prefs.getString('phone');
-      // Use v2 key so existing users (who completed old feature tour)
-      // see the new Cal AI-style onboarding once.
-      final onboardingDone = prefs.getBool('onboarding_v2_done') ?? false;
+      final onboardingDone =
+          phone != null || (prefs.getBool('onboarding_v2_done') ?? false);
       await _waitForIntro();
       if (mounted) {
         setState(() {
@@ -248,34 +250,17 @@ class _MacroSnapAppState extends State<MacroSnapApp>
     return MaterialApp(
       title: 'MacroSnap',
       debugShowCheckedModeBanner: false,
-      // Pinned so a deep link's path can never be used as the first route: the
-      // invite is read from `defaultRouteName` and applied in-app instead.
       initialRoute: '/',
       navigatorKey: appNavigatorKey,
       scaffoldMessengerKey: appMessengerKey,
       navigatorObservers: [routeObserver],
-      // MacroSnap is dark-only: the user picks nothing, nothing is persisted,
-      // and both MaterialApp bots point at the dark theme so no requested
-      // brightness (or a stale 'theme_mode' pref left on devices) can ever
-      // produce a light screen.
       theme: MacroSnapTheme.dark,
       darkTheme: MacroSnapTheme.dark,
       themeMode: ThemeMode.dark,
-      // The window draws edge-to-edge (MainActivity sets
-      // setDecorFitsSystemWindows(false)), so the system bars sit ON the app's
-      // own near-black surface and their icon colour has to be declared here.
-      // Without this, Android uses the activity theme, which follows the
-      // PHONE's light/dark setting rather than this dark-only app: on a phone
-      // in light mode it asks for dark nav-bar icons and draws them black on
-      // the black bar, so the back/home/recents buttons vanish. Android also
-      // adds a translucent contrast scrim behind those buttons by default,
-      // which is what covered the app's own tab bar; the scrim is off here.
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: appOverlayStyle,
         child: child ?? const SizedBox.shrink(),
       ),
-      // The splash is painted on the very first frame; the home below is
-      // chosen only once prefs are read and startup work has finished.
       home: _loading || _booting
           ? const StartupSplash()
           : _onboardingDone

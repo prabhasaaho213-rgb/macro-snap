@@ -25,9 +25,12 @@ extension _ResultDialogs on _ResultScreenState {
                 color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.edit_rounded,
-                color: MacroSnapTheme.neonGreen,
+                color: MacroSnapTheme.accentText(
+                  context,
+                  MacroSnapTheme.neonGreen,
+                ),
                 size: 18,
               ),
             ),
@@ -39,9 +42,12 @@ extension _ResultDialogs on _ResultScreenState {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
+              Text(
                 'Enter the food details yourself',
-                style: TextStyle(fontSize: 13, color: Colors.grey),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: MacroSnapTheme.textSecondary(context),
+                ),
               ),
               const SizedBox(height: 16),
               TextField(

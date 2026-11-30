@@ -179,7 +179,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       activity: _activity,
       diet: _diet,
     );
-    unawaited(DietPlanService.instance.save(profile));
+    await DietPlanService.instance.save(profile);
     _leave();
   }
 
@@ -608,7 +608,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
-                color: colour,
+                color: MacroSnapTheme.accentText(context, colour),
               ),
             ),
           ),
@@ -661,7 +661,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               ),
               decoration: InputDecoration(
                 hintText: 'Enter your name',
-                hintStyle: TextStyle(color: subText.withValues(alpha: 0.5)),
+                hintStyle: TextStyle(color: subText),
                 border: UnderlineInputBorder(
                   borderSide: BorderSide(
                     color: MacroSnapTheme.neonGreen.withValues(alpha: 0.3),
@@ -980,7 +980,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: MacroSnapTheme.neonGreen,
+                    color: MacroSnapTheme.accentText(
+                      context,
+                      MacroSnapTheme.neonGreen,
+                    ),
                   ),
                 ),
               ),
@@ -1076,7 +1079,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: MacroSnapTheme.neonGreen,
+                    color: MacroSnapTheme.accentText(
+                      context,
+                      MacroSnapTheme.neonGreen,
+                    ),
                   ),
                 ),
               ),
@@ -1254,7 +1260,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             if (selected)
               Icon(
                 Icons.check_circle_rounded,
-                color: MacroSnapTheme.neonGreen,
+                color: MacroSnapTheme.accentText(
+                  context,
+                  MacroSnapTheme.neonGreen,
+                ),
                 size: 24,
               ),
           ],
@@ -1341,7 +1350,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                       if (selected)
                         Icon(
                           Icons.check_circle_rounded,
-                          color: MacroSnapTheme.neonGreen,
+                          color: MacroSnapTheme.accentText(
+                            context,
+                            MacroSnapTheme.neonGreen,
+                          ),
                           size: 22,
                         ),
                     ],
@@ -1437,7 +1449,7 @@ class _GlowingNumber extends StatelessWidget {
           style: TextStyle(
             fontSize: 64,
             fontWeight: FontWeight.w900,
-            color: MacroSnapTheme.neonGreen,
+            color: MacroSnapTheme.accentText(context, MacroSnapTheme.neonGreen),
             letterSpacing: -1,
           ),
         ),
@@ -1546,7 +1558,6 @@ class _DialPickerState extends State<_DialPicker> {
               0.0,
               3.0,
             );
-            final opacity = (1.0 - (distance * 0.25)).clamp(0.3, 1.0);
             final scale = (1.0 - (distance * 0.08));
             final isSelected = index == _selectedIndex;
             final label = widget.labelBuilder(index);
@@ -1566,14 +1577,14 @@ class _DialPickerState extends State<_DialPicker> {
                   style: TextStyle(
                     fontSize: isSelected ? 24 : 18,
                     fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-                    color: isSelected
-                        ? neonGreen
-                        : (widget.isDark ? Colors.white54 : Colors.black38),
+                    color: MacroSnapTheme.accentText(
+                      context,
+                      isSelected
+                          ? neonGreen
+                          : (widget.isDark ? Colors.white54 : Colors.black38),
+                    ),
                   ),
-                  child: Opacity(
-                    opacity: opacity,
-                    child: Transform.scale(scale: scale, child: Text(label)),
-                  ),
+                  child: Transform.scale(scale: scale, child: Text(label)),
                 ),
               ),
             );

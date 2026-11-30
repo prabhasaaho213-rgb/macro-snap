@@ -8,6 +8,7 @@ import '../core/save_feedback.dart';
 import '../core/theme.dart';
 import '../models/bmi.dart';
 import '../models/diet_profile.dart';
+import '../services/crash_reporting.dart';
 import '../services/friends_league_service.dart';
 import '../services/leaderboard_remote.dart';
 import '../services/leaderboard_service.dart';
@@ -63,7 +64,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     // this page: it is built once and kept alive, so without this it went on
     // showing the weight it opened with and the save looked lost.
     DietPlanService.instance.addListener(_onProfileChanged);
-    _load();
+    unawaited(_loadIdentity());
+    if (_profile == null) unawaited(DietPlanService.instance.load());
+    if (SubscriptionService.instance.adminKnown == null) {
+      unawaited(_refreshAdmin());
+    }
   }
 
   @override
@@ -84,60 +89,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!mounted) return;
     setState(() {
       _subscribed = SubscriptionService.instance.isSubscribed;
+      _isAdmin = SubscriptionService.instance.adminKnown == true;
     });
-    unawaited(_refreshAdmin());
   }
 
   Future<void> _refreshAdmin() async {
-    final isAdmin = await SubscriptionService.instance.isAdmin();
-    if (mounted && isAdmin != _isAdmin) setState(() => _isAdmin = isAdmin);
+    try {
+      final isAdmin = await SubscriptionService.instance.isAdmin();
+      if (mounted && isAdmin != _isAdmin) setState(() => _isAdmin = isAdmin);
+    } catch (e, st) {
+      logError('ProfileScreen._refreshAdmin', e, st);
+    }
   }
 
-  /// Lets the user pick an illustrated avatar and saves it with the plan.
-  ///
-  /// The picture lives on [DietProfile], which is only written with real body
-  /// details — so with no plan yet the tap explains the order instead of
-  /// storing a face on its own.
   Future<void> _changeAvatar() async {
-    final profile = _profile;
-    if (profile == null) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Add your body details first — the avatar is saved with your plan.',
-          ),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    final plan = DietPlanService.instance;
+    final chosen = await showSnapAvatarPicker(context, current: plan.avatar);
+    if (chosen == null || !mounted) return;
+    final ok = await plan.saveAvatar(chosen);
+    if (!ok) {
+      if (mounted) showSaveFailed(context);
       return;
     }
-    final chosen = await showSnapAvatarPicker(context, current: profile.avatar);
-    if (chosen == null || !mounted) return;
-    final saved = DietProfile(
-      weightKg: profile.weightKg,
-      heightCm: profile.heightCm,
-      age: profile.age,
-      gender: profile.gender,
-      goal: profile.goal,
-      activity: profile.activity,
-      diet: profile.diet,
-      avatar: chosen,
-    );
-    final ok = await DietPlanService.instance.save(saved);
-    // The local write is what this screen reads, so paint it at once.
-    if (mounted) setState(() {});
+    final backedUp = await plan.syncToCloud();
     if (mounted) {
-      if (ok) {
-        showSaved(context, message: 'Avatar saved');
-      } else {
-        showSaveFailed(context);
-      }
+      showSaved(
+        context,
+        message: backedUp ? 'Avatar saved' : 'Avatar saved on this device',
+      );
     }
-    // Then make sure the ACCOUNT's cloud copy has the new face. Logging out
-    // seconds after choosing one used to cancel the fire-and-forget upload, so
-    // a reinstall (or a second phone) came back with the old picture.
-    await DietPlanService.instance.syncToCloud();
     // The picture lives on the boards too, so push it now rather than waiting
     // for the next scored sync — but push ONLY the picture. Scoring a full
     // week re-reads every meal, habit, water log and weigh-in to recompute
@@ -154,44 +134,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (mounted) setState(() {});
   }
 
-  /// Fills the identity (prefs are instant) and then the body metrics. A
-  /// brand-new account with no local profile file waits on a cloud fetch
-  /// inside [DietPlanService.load], so the page is already readable while it
-  /// runs rather than being held behind a spinner.
-  Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    // `nickname` is the fallback for a device where only login has written an
-    // identity so far — otherwise the page would show "User" while the
-    // greeting already knows the name. Repaint only when something actually
-    // changed: an unconditional setState here rebuilt the whole page for
-    // nothing on every open.
-    final name =
-        prefs.getString('name') ?? prefs.getString('nickname') ?? 'User';
-    final email = prefs.getString('email') ?? '';
-    final phone = prefs.getString('phone') ?? '';
-    if (name != _name || email != _email || phone != _phone) {
-      setState(() {
-        _name = name;
-        _email = email;
-        _phone = phone;
-      });
+  Future<void> _loadIdentity() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      // `nickname` is the fallback for a device where only login has written an
+      // identity so far — otherwise the page would show "User" while the
+      // greeting already knows the name. Repaint only when something actually
+      // changed: an unconditional setState here rebuilt the whole page for
+      // nothing on every open.
+      final name =
+          prefs.getString('name') ?? prefs.getString('nickname') ?? 'User';
+      final email = prefs.getString('email') ?? '';
+      final phone = prefs.getString('phone') ?? '';
+      if (name != _name || email != _email || phone != _phone) {
+        setState(() {
+          _name = name;
+          _email = email;
+          _phone = phone;
+        });
+      }
+    } catch (e, st) {
+      logError('ProfileScreen._loadIdentity', e, st);
     }
-
-    // The plan is already loaded at startup, and Settings loads it again before
-    // pushing this page. Re-reading it on open was a second disk/cloud read
-    // that could blank the details card mid-paint; only fill a real gap.
-    if (DietPlanService.instance.profile == null) {
-      await DietPlanService.instance.load();
-    }
-    await SubscriptionService.instance.load();
-    if (!mounted) return;
-    if (_subscribed != SubscriptionService.instance.isSubscribed) {
-      setState(() {
-        _subscribed = SubscriptionService.instance.isSubscribed;
-      });
-    }
-    await _refreshAdmin();
   }
 
   bool get _isGuest => _phone.isEmpty || _phone.startsWith('guest_');
@@ -383,7 +348,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildIdentityCard(BuildContext context, bool isDark) {
-    final profile = _profile;
     return _card(
       context,
       child: Column(
@@ -399,7 +363,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   button: true,
                   label: 'Change avatar',
                   child: SnapAvatar(
-                    avatar: profile?.avatar,
+                    avatar: DietPlanService.instance.avatar,
                     size: 64,
                     fallbackInitial: _name,
                     showEditBadge: true,
@@ -448,7 +412,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
-                          color: _planColour,
+                          color: MacroSnapTheme.accentText(
+                            context,
+                            _planColour,
+                          ),
                         ),
                       ),
                     ),
@@ -498,6 +465,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildDetailsCard(BuildContext context, bool isDark) {
     final profile = _profile;
+    final plan = DietPlanService.instance;
+    final height = plan.heightCm;
+    final weight = plan.weightKg;
     return _card(
       context,
       child: Column(
@@ -505,7 +475,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: [
           _sectionTitle(context, 'YOUR DETAILS', isDark),
           const SizedBox(height: 6),
-          if (profile == null)
+          if (height == null && weight == null && profile == null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Text(
@@ -517,18 +487,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   color: MacroSnapTheme.textSecondary(context),
                 ),
               ),
-            )
-          else ...[
-            _detailRow(
-              context,
-              'Height',
-              BmiCalculator.formatHeight(profile.heightCm),
             ),
+          if (height != null)
+            _detailRow(context, 'Height', BmiCalculator.formatHeight(height)),
+          if (weight != null)
             _detailRow(
               context,
               'Weight',
-              '${profile.weightKg.toStringAsFixed(profile.weightKg % 1 == 0 ? 0 : 1)} kg',
+              '${weight.toStringAsFixed(weight % 1 == 0 ? 0 : 1)} kg',
             ),
+          if (profile != null) ...[
             _detailRow(context, 'Age', '${profile.age}'),
             _detailRow(
               context,
@@ -615,13 +583,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildBmiCard(BuildContext context, bool isDark) {
-    final profile = _profile;
-    final bmi = profile == null
-        ? null
-        : BmiCalculator.value(
-            weightKg: profile.weightKg,
-            heightCm: profile.heightCm,
-          );
+    final bmi = DietPlanService.instance.bmi;
     final shownBmi = bmi == null ? null : BmiCalculator.displayValue(bmi);
     final category = shownBmi == null
         ? null
@@ -709,7 +671,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 height: 1,
                 fontWeight: FontWeight.w900,
                 letterSpacing: -0.6,
-                color: accent,
+                color: MacroSnapTheme.accentText(context, accent),
               ),
             ),
             const SizedBox(width: 4),

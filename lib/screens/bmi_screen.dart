@@ -30,8 +30,9 @@ class _BmiScreenState extends State<BmiScreen> {
 
   double _weightKg = _fallbackWeightKg;
   double _heightCm = _fallbackHeightCm;
-  bool _loadedProfile = false;
-  bool _dirty = false;
+  bool _hasMeasurements = false;
+  bool? _dirtyMetric;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -42,12 +43,13 @@ class _BmiScreenState extends State<BmiScreen> {
     // from the 70 kg / 170 cm sample numbers. Opening on the sample body and
     // swapping to the real one a frame later made the gauge swing from 24.2 to
     // the user's own score — the "glitch" every visit showed.
-    final profile = DietPlanService.instance.profile;
-    if (profile != null) {
-      _weightKg = profile.weightKg;
-      _heightCm = profile.heightCm;
-      _loadedProfile = true;
-    }
+    final plan = DietPlanService.instance;
+    _weightKg =
+        plan.weightKg ?? WeightStore.instance.latestKg ?? _fallbackWeightKg;
+    _heightCm = plan.heightCm ?? _fallbackHeightCm;
+    _hasMeasurements =
+        plan.heightCm != null &&
+        (plan.weightKg != null || WeightStore.instance.latestKg != null);
     // The profile can land after this screen opens (it is read from the cloud
     // on a fresh install), and a weight saved here is also written elsewhere.
     DietPlanService.instance.addListener(_onProfileChanged);
@@ -62,18 +64,19 @@ class _BmiScreenState extends State<BmiScreen> {
   }
 
   void _onWeightChanged() {
-    if (mounted) setState(() {});
+    if (mounted && _dirtyMetric == null) _onProfileChanged();
   }
 
   void _onProfileChanged() {
-    if (!mounted || _dirty) return;
-    final profile = DietPlanService.instance.profile;
+    if (!mounted || _dirtyMetric != null) return;
+    final plan = DietPlanService.instance;
     setState(() {
-      _loadedProfile = profile != null;
-      if (profile != null) {
-        _weightKg = profile.weightKg;
-        _heightCm = profile.heightCm;
-      }
+      _hasMeasurements =
+          plan.heightCm != null &&
+          (plan.weightKg != null || WeightStore.instance.latestKg != null);
+      _weightKg =
+          plan.weightKg ?? WeightStore.instance.latestKg ?? _fallbackWeightKg;
+      _heightCm = plan.heightCm ?? _fallbackHeightCm;
     });
   }
 
@@ -90,16 +93,7 @@ class _BmiScreenState extends State<BmiScreen> {
     if (profile != null && WeightStore.instance.entries.isEmpty) {
       await WeightStore.instance.record(profile.weightKg, awardBadge: false);
     }
-    if (!mounted) return;
-    setState(() {
-      _loadedProfile = profile != null;
-      // Only adopt the profile's numbers while the user has not edited them
-      // here — a late load must not undo a weight just typed in.
-      if (profile != null && !_dirty) {
-        _weightKg = profile.weightKg;
-        _heightCm = profile.heightCm;
-      }
-    });
+    _onProfileChanged();
   }
 
   double? get _bmi =>
@@ -108,6 +102,7 @@ class _BmiScreenState extends State<BmiScreen> {
   DietProfile? get _profile => DietPlanService.instance.profile;
 
   Future<void> _edit({required bool weight}) async {
+    if (_saving) return;
     final value = await showDialog<double>(
       context: context,
       builder: (_) => _MetricDialog(
@@ -125,55 +120,34 @@ class _BmiScreenState extends State<BmiScreen> {
       } else {
         _heightCm = value;
       }
-      _dirty = true;
+      _dirtyMetric = weight;
     });
-    // Persist immediately: the dialog Save used to write widget state only,
-    // so leaving the screen dropped the change. This used to run only when a
-    // diet profile already existed, which is why entering a weight before the
-    // plan was set up silently saved nothing.
     await _saveToProfile();
   }
 
-  /// Writes the entered numbers back to the diet profile so calorie targets
-  /// and future suggestions use them too.
   Future<void> _saveToProfile() async {
-    final profile = _profile;
-    // No plan yet: there is no profile to hold a weight, but the reading is
-    // still the user's own data. Keep it on the timeline and say what is
-    // missing instead of doing nothing at all.
-    if (profile == null) {
-      await WeightStore.instance.record(_weightKg);
-      if (!mounted) return;
-      setState(() => _dirty = false);
-      showSaved(context, message: 'Weight saved to your history');
-      return;
-    }
-    // Only a real weight change belongs on the timeline. Recording on every
-    // save meant correcting your HEIGHT counted as a weigh-in — and on a
-    // fresh install could earn the "First Weigh-In" badge for it.
-    final weightChanged = profile.weightKg != _weightKg;
-    final ok = await DietPlanService.instance.save(
-      DietProfile(
-        weightKg: _weightKg,
-        heightCm: _heightCm,
-        age: profile.age,
-        gender: profile.gender,
-        goal: profile.goal,
-        activity: profile.activity,
-        diet: profile.diet,
-        avatar: profile.avatar,
-      ),
+    final editingWeight = _dirtyMetric;
+    if (editingWeight == null || _saving) return;
+    _saving = true;
+    final plan = DietPlanService.instance;
+    final weightChanged = editingWeight && plan.weightKg != _weightKg;
+    final ok = await plan.saveMeasurement(
+      weightKg: editingWeight ? _weightKg : null,
+      heightCm: editingWeight ? null : _heightCm,
     );
+    if (ok && weightChanged) await WeightStore.instance.record(_weightKg);
+    _saving = false;
+    if (!mounted) return;
     if (!ok) {
-      if (mounted) showSaveFailed(context);
+      showSaveFailed(context);
       return;
     }
-    // Also land on the timeline: the profile holds "current", this holds
-    // "over time" — the two together are what the trend line draws.
-    if (weightChanged) await WeightStore.instance.record(_weightKg);
-    if (!mounted) return;
-    setState(() => _dirty = false);
-    showSaved(context, message: 'Saved to your profile');
+    setState(() => _dirtyMetric = null);
+    _onProfileChanged();
+    showSaved(
+      context,
+      message: editingWeight ? 'Weight saved' : 'Height saved',
+    );
   }
 
   @override
@@ -237,12 +211,10 @@ class _BmiScreenState extends State<BmiScreen> {
                       const SizedBox(height: 16),
                       _buildNumbersCard(context, isDark),
                     ],
-                    if (_dirty) ...[
+                    if (_dirtyMetric != null) ...[
                       const SizedBox(height: 18),
                       GradientButton(
-                        label: _profile == null
-                            ? 'Save to my history'
-                            : 'Save to my profile',
+                        label: 'Save measurements',
                         icon: Icons.check_rounded,
                         onPressed: _saveToProfile,
                       ),
@@ -364,7 +336,7 @@ class _BmiScreenState extends State<BmiScreen> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
-                  color: category.color,
+                  color: MacroSnapTheme.accentText(context, category.color),
                 ),
               ),
             ),
@@ -379,10 +351,10 @@ class _BmiScreenState extends State<BmiScreen> {
               ),
             ),
           ],
-          if (!_loadedProfile) ...[
+          if (!_hasMeasurements) ...[
             const SizedBox(height: 10),
             Text(
-              'Showing sample numbers — finish your diet profile to use your own.',
+              'Enter your weight and height to replace any sample values.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 11.5,
@@ -412,10 +384,10 @@ class _BmiScreenState extends State<BmiScreen> {
           children: [
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF2F80ED),
+                color: MacroSnapTheme.accentText(context, Color(0xFF2F80ED)),
               ),
             ),
             const SizedBox(height: 2),
@@ -482,11 +454,14 @@ class _BmiScreenState extends State<BmiScreen> {
                         fontWeight: category == current
                             ? FontWeight.w800
                             : FontWeight.w500,
-                        color: category == current
-                            ? category.color
-                            : (isDark
-                                  ? Colors.white70
-                                  : const Color(0xFF4A4A4A)),
+                        color: MacroSnapTheme.accentText(
+                          context,
+                          category == current
+                              ? category.color
+                              : (isDark
+                                    ? Colors.white70
+                                    : const Color(0xFF4A4A4A)),
+                        ),
                       ),
                     ),
                   ),
@@ -495,9 +470,12 @@ class _BmiScreenState extends State<BmiScreen> {
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: category == current
-                          ? category.color
-                          : MacroSnapTheme.textTertiary(context),
+                      color: MacroSnapTheme.accentText(
+                        context,
+                        category == current
+                            ? category.color
+                            : MacroSnapTheme.textTertiary(context),
+                      ),
                     ),
                   ),
                 ],
@@ -579,7 +557,7 @@ class _BmiScreenState extends State<BmiScreen> {
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w900,
-                  color: color,
+                  color: MacroSnapTheme.accentText(context, color),
                 ),
               ),
             ],
@@ -590,7 +568,7 @@ class _BmiScreenState extends State<BmiScreen> {
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: color,
+              color: MacroSnapTheme.accentText(context, color),
             ),
           ),
           const SizedBox(height: 12),
@@ -726,9 +704,12 @@ class _BmiScreenState extends State<BmiScreen> {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: highlight ? FontWeight.w800 : FontWeight.w600,
-                    color: highlight
-                        ? MacroSnapTheme.neonOrange
-                        : MacroSnapTheme.textSecondary(context),
+                    color: MacroSnapTheme.accentText(
+                      context,
+                      highlight
+                          ? MacroSnapTheme.neonOrange
+                          : MacroSnapTheme.textSecondary(context),
+                    ),
                   ),
                 ),
                 Text(
@@ -746,11 +727,14 @@ class _BmiScreenState extends State<BmiScreen> {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w800,
-              color: highlight
-                  ? MacroSnapTheme.neonOrange
-                  : (Theme.of(context).brightness == Brightness.dark
-                        ? Colors.white
-                        : const Color(0xFF1A1A1A)),
+              color: MacroSnapTheme.accentText(
+                context,
+                highlight
+                    ? MacroSnapTheme.neonOrange
+                    : (Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white
+                          : const Color(0xFF1A1A1A)),
+              ),
             ),
           ),
         ],

@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'account_partition.dart';
 import 'badge_service.dart';
 import 'crash_reporting.dart';
+import 'meal_sync_service.dart';
 
 /// One weigh-in. The date is stored as a calendar day (local midnight) so a
 /// day can only ever hold one value — re-weighing updates today's point
@@ -23,17 +24,20 @@ class WeightEntry {
   /// keep not earning it on the next launch, when the badge backfill runs.
   /// Persisted for exactly that reason.
   final bool seeded;
+  final int? recordedAt;
 
   const WeightEntry({
     required this.date,
     required this.kg,
     this.seeded = false,
+    this.recordedAt,
   });
 
   Map<String, dynamic> toJson() => {
     'date': date.toIso8601String(),
     'kg': kg,
     if (seeded) 'seeded': true,
+    'recordedAt': ?recordedAt,
   };
 
   factory WeightEntry.fromJson(Map<String, dynamic> json) {
@@ -44,7 +48,12 @@ class WeightEntry {
     }
     // Absent means a real entry: everything logged before seeding existed was
     // typed in by the user, so the default must be false.
-    return WeightEntry(date: date, kg: kg, seeded: json['seeded'] == true);
+    return WeightEntry(
+      date: date,
+      kg: kg,
+      seeded: json['seeded'] == true,
+      recordedAt: (json['recordedAt'] as num?)?.toInt(),
+    );
   }
 
   static WeightEntry? tryFromJson(Map<String, dynamic> json) {
@@ -149,6 +158,7 @@ class WeightStore extends ChangeNotifier {
     // Announce the load: Home builds as soon as the startup gate opens, so a
     // load finishing late must still reach the UI.
     notifyListeners();
+    unawaited(_syncHistory());
   }
 
   /// Records a weigh-in for [date] (today by default). A second reading on the
@@ -175,7 +185,13 @@ class WeightStore extends ChangeNotifier {
     // call, so re-recording a day as a seed (never done in practice) would
     // downgrade it rather than silently keep the badge.
     _entries.removeWhere((e) => _sameDay(e.date, day));
-    _entries.add(WeightEntry(date: day, kg: kg, seeded: !awardBadge));
+    final reading = WeightEntry(
+      date: day,
+      kg: kg,
+      seeded: !awardBadge,
+      recordedAt: DateTime.now().millisecondsSinceEpoch,
+    );
+    _entries.add(reading);
     _entries.sort((a, b) => a.date.compareTo(b.date));
     if (_entries.length > maxEntries) {
       _entries = _entries.sublist(_entries.length - maxEntries);
@@ -186,6 +202,7 @@ class WeightStore extends ChangeNotifier {
     // immediately. The serialised chain is what stops two quick readings from
     // landing out of order, with the newest history always written last.
     unawaited(_save());
+    unawaited(_syncHistory(reading: reading));
     // Achievement side effect: one recorded weigh-in earns the badge, whatever
     // the number says. Fire-and-forget so the save is never gated on it.
     if (awardBadge) unawaited(BadgeService.instance.noteWeighIn());
@@ -256,6 +273,49 @@ class WeightStore extends ChangeNotifier {
   /// while the JSON is serialised when the write runs, so the newest history
   /// is always what ends up on disk.
   Future<void> _writeChain = Future<void>.value();
+  Future<void> _cloudChain = Future<void>.value();
+
+  Future<void> _syncHistory({WeightEntry? reading}) async {
+    final prefs = _prefs;
+    if (prefs == null) return;
+    final account = AccountPartition.activeFromPrefs(prefs);
+    if (AccountPartition.suffix(account).isEmpty) return;
+    final local = entries;
+    _cloudChain = _cloudChain.then((_) async {
+      if (AccountPartition.activeFromPrefs(prefs) != account) return;
+      final merged = await MealSyncService.mergeWeightHistory(
+        account: account,
+        local: local.map((entry) => entry.toJson()).toList(),
+        limit: maxEntries,
+        reading: reading?.toJson(),
+      );
+      if (merged == null ||
+          AccountPartition.activeFromPrefs(prefs) != account) {
+        return;
+      }
+      // Keep readings made while the cloud request was in flight.
+      final updated = _entries
+          .where((entry) => !local.contains(entry))
+          .toList();
+      final restored = merged
+          .map(WeightEntry.tryFromJson)
+          .whereType<WeightEntry>();
+      final byDay = {
+        for (final entry in [...restored, ...updated])
+          _startOfDay(entry.date): entry,
+      };
+      final days = byDay.keys.toList()..sort();
+      _entries = days.reversed
+          .take(maxEntries)
+          .toList()
+          .reversed
+          .map((day) => byDay[day]!)
+          .toList();
+      notifyListeners();
+      await _save();
+    });
+    await _cloudChain;
+  }
 
   Future<void> _save() async {
     final prefs = _prefs ??= await SharedPreferences.getInstance();
@@ -264,12 +324,10 @@ class WeightStore extends ChangeNotifier {
     // when the write actually runs — so the newest history always wins even if
     // two readings were recorded a moment apart.
     final key = AccountPartition.key(_prefsKey, _suffixOf(prefs));
+    final encoded = jsonEncode(_entries.map((e) => e.toJson()).toList());
     final write = _writeChain.then((_) async {
       try {
-        await prefs.setString(
-          key,
-          jsonEncode(_entries.map((e) => e.toJson()).toList()),
-        );
+        await prefs.setString(key, encoded);
       } catch (e, st) {
         // A lost weigh-in is real data, so it goes to Crashlytics rather than
         // a debugPrint nobody reads in release.

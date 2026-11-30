@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -38,7 +41,17 @@ MealRecord meal(String id, String name, int kcal, double protein) => MealRecord(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  const pathChannel = MethodChannel('plugins.flutter.io/path_provider');
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
   setUp(() async {
+    final dir = await Directory.systemTemp.createTemp('macrosnap-test-');
+    messenger.setMockMethodCallHandler(pathChannel, (_) async => dir.path);
+    addTearDown(() async {
+      messenger.setMockMethodCallHandler(pathChannel, null);
+      await dir.delete(recursive: true);
+    });
     SharedPreferences.setMockInitialValues({'name': 'Aarav'});
     HabitStore.instance.habits.clear();
     HabitStore.instance.waterGoal = 8;

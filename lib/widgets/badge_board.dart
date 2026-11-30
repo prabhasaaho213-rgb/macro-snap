@@ -83,7 +83,10 @@ class _BadgeBoardState extends State<BadgeBoard> {
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w800,
-                      color: MacroSnapTheme.neonOrange,
+                      color: MacroSnapTheme.accentText(
+                        context,
+                        MacroSnapTheme.neonOrange,
+                      ),
                     ),
                   );
                 },
@@ -210,7 +213,7 @@ class _BadgeRowState extends State<_BadgeRow>
                       fontWeight: FontWeight.w800,
                       color: widget.earned
                           ? (isDark ? Colors.white : const Color(0xFF1A1A1A))
-                          : (isDark ? Colors.white60 : const Color(0xFF8A8A8A)),
+                          : (isDark ? Colors.white60 : const Color(0xFF505D71)),
                     ),
                   ),
                   Text(

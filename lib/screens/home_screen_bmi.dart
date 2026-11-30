@@ -5,13 +5,10 @@ part of 'home_screen.dart';
 extension _HomeBmi on _HomeScreenState {
   // ─── BMI CARD (Habitly style) ────────────────────────────
   Widget _buildBmiCard(BuildContext context, bool isDark) {
-    final profile = DietPlanService.instance.profile;
-    final bmi = profile == null
-        ? null
-        : BmiCalculator.value(
-            weightKg: profile.weightKg,
-            heightCm: profile.heightCm,
-          );
+    final plan = DietPlanService.instance;
+    final bmi = plan.bmi;
+    final height = plan.heightCm;
+    final weight = plan.weightKg;
     // Same rounding rule as the calculator: the band must match the digits on
     // screen, not the unrounded value behind them.
     final shownBmi = bmi == null ? null : BmiCalculator.displayValue(bmi);
@@ -90,9 +87,9 @@ extension _HomeBmi on _HomeScreenState {
                           ],
                         ),
                         Text(
-                          profile == null
+                          height == null || weight == null
                               ? 'Add your height & weight'
-                              : '${BmiCalculator.formatHeight(profile.heightCm)} · ${profile.weightKg.toStringAsFixed(profile.weightKg % 1 == 0 ? 0 : 1)} kg',
+                              : '${BmiCalculator.formatHeight(height)} · ${weight.toStringAsFixed(weight % 1 == 0 ? 0 : 1)} kg',
                           style: TextStyle(
                             fontSize: 13,
                             color: MacroSnapTheme.textSecondary(context),
@@ -111,7 +108,7 @@ extension _HomeBmi on _HomeScreenState {
                           height: 1,
                           fontWeight: FontWeight.w900,
                           letterSpacing: -0.8,
-                          color: accent,
+                          color: MacroSnapTheme.accentText(context, accent),
                         ),
                       ),
                       if (category != null)
@@ -120,7 +117,7 @@ extension _HomeBmi on _HomeScreenState {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: accent,
+                            color: MacroSnapTheme.accentText(context, accent),
                           ),
                         ),
                     ],
@@ -216,7 +213,7 @@ extension _HomeBmi on _HomeScreenState {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w800,
-                color: color,
+                color: MacroSnapTheme.accentText(context, color),
               ),
             ),
           ],

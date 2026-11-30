@@ -552,23 +552,27 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
               color: MacroSnapTheme.neonOrange.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Text(
+            child: Text(
               'PRO',
               style: TextStyle(
                 fontSize: 9.5,
                 letterSpacing: 0.8,
                 fontWeight: FontWeight.w900,
-                color: MacroSnapTheme.neonOrange,
+                color: MacroSnapTheme.accentText(
+                  context,
+                  MacroSnapTheme.neonOrange,
+                  onHero: true,
+                ),
               ),
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'Friends league is a Pro feature',
             style: TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w900,
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 6),
@@ -578,7 +582,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
             style: TextStyle(
               fontSize: 12.5,
               height: 1.5,
-              color: Colors.white.withValues(alpha: 0.78),
+              color: MacroSnapTheme.heroMutedText(context),
             ),
           ),
           const SizedBox(height: 16),
@@ -614,10 +618,10 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
       ),
       child: Text(
         _error!,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12,
           height: 1.45,
-          color: MacroSnapTheme.neonPink,
+          color: MacroSnapTheme.accentText(context, MacroSnapTheme.neonPink),
         ),
       ),
     );
@@ -636,10 +640,13 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
               color: MacroSnapTheme.neonPurple.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.groups_rounded,
               size: 22,
-              color: MacroSnapTheme.neonPurple,
+              color: MacroSnapTheme.accentText(
+                context,
+                MacroSnapTheme.neonPurple,
+              ),
             ),
           ),
           const SizedBox(height: 14),
@@ -751,10 +758,14 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.groups_rounded,
                 size: 22,
-                color: MacroSnapTheme.neonOrange,
+                color: MacroSnapTheme.accentText(
+                  context,
+                  MacroSnapTheme.neonOrange,
+                  onHero: true,
+                ),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -762,10 +773,10 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
                   league.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w900,
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -779,13 +790,13 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
                     color: Colors.white.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(7),
                   ),
-                  child: const Text(
+                  child: Text(
                     'OWNER',
                     style: TextStyle(
                       fontSize: 8.5,
                       letterSpacing: 0.6,
                       fontWeight: FontWeight.w900,
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ),
@@ -797,7 +808,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
             '${league.memberCount == 1 ? 'member' : 'members'} · this week',
             style: TextStyle(
               fontSize: 11.5,
-              color: Colors.white.withValues(alpha: 0.75),
+              color: MacroSnapTheme.heroMutedText(context),
             ),
           ),
           // The inviter's half of the loop: a name, so sending an invite has a
@@ -810,7 +821,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
-                color: Colors.white.withValues(alpha: 0.9),
+                color: MacroSnapTheme.heroMutedText(context),
               ),
             ),
           ],
@@ -834,17 +845,17 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
                           fontSize: 8.5,
                           letterSpacing: 1,
                           fontWeight: FontWeight.w800,
-                          color: Colors.white.withValues(alpha: 0.6),
+                          color: MacroSnapTheme.heroMutedText(context),
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         league.code,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 22,
                           letterSpacing: 4,
                           fontWeight: FontWeight.w900,
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                     ],
@@ -853,28 +864,28 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
                 IconButton(
                   tooltip: 'Copy code',
                   onPressed: () => _copyCode(league),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.copy_rounded,
                     size: 19,
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 IconButton(
                   tooltip: 'Show invite QR',
                   onPressed: () => _showQr(league),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.qr_code_2_rounded,
                     size: 19,
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 IconButton(
                   tooltip: 'Share invite',
                   onPressed: () => _shareCode(league),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.ios_share_rounded,
                     size: 19,
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ],
@@ -987,7 +998,10 @@ class _FriendRow extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w900,
-                color: medal ?? MacroSnapTheme.textTertiary(context),
+                color: MacroSnapTheme.accentText(
+                  context,
+                  medal ?? MacroSnapTheme.textTertiary(context),
+                ),
               ),
             ),
           ),
@@ -1020,12 +1034,15 @@ class _FriendRow extends StatelessWidget {
                 color: MacroSnapTheme.neonGreen.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Text(
+              child: Text(
                 'You',
                 style: TextStyle(
                   fontSize: 9.5,
                   fontWeight: FontWeight.w900,
-                  color: MacroSnapTheme.neonGreen,
+                  color: MacroSnapTheme.accentText(
+                    context,
+                    MacroSnapTheme.neonGreen,
+                  ),
                 ),
               ),
             ),
@@ -1034,7 +1051,10 @@ class _FriendRow extends StatelessWidget {
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w900,
-              color: row.isMe ? MacroSnapTheme.neonGreen : nameColour,
+              color: MacroSnapTheme.accentText(
+                context,
+                row.isMe ? MacroSnapTheme.neonGreen : nameColour,
+              ),
             ),
           ),
         ],

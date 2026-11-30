@@ -107,6 +107,7 @@ class _HomeScreenState extends State<HomeScreen>
     // The BMI card draws the weight history, so a weigh-in recorded anywhere
     // (the calculator, a future screen) repaints it.
     WeightStore.instance.addListener(_onWeightChanged);
+    DietPlanService.instance.addListener(_onProfileChanged);
     // Reflect the subscription state the app already loaded, so the button is
     // correct on the first frame; _loadAll() and the listener keep it current.
     // The admin claim is included when this process has already read it — the
@@ -230,15 +231,15 @@ class _HomeScreenState extends State<HomeScreen>
     if (mounted) setState(() {});
   }
 
-  /// Paints Home from local data, then lets the server answer update the badge.
-  ///
-  /// This used to await [ScanGate.refreshFromServer] (an HTTP call with an
-  /// 8-second timeout) *before* the first `setState` and before
-  /// [_animController] started. On a slow or flaky connection that left the
-  /// screen blank — no name, no streak, no scan badge, no entrance animation —
-  /// for seconds, right after the launch splash had already disappeared.
-  /// Everything below the store loads is a warm prefs/file read, so the real
-  /// numbers are on screen immediately; the network is a follow-up.
+  void _onProfileChanged() {
+    if (!mounted) return;
+    // A goal changed by profile restore isn't a meal logged on this device.
+    _allowGoalCelebration = false;
+    setState(() {});
+  }
+
+  /// Paints Home from local data. Cloud profile and Pro changes arrive via
+  /// the listeners, while the scan badge reconciles with the server separately.
   Future<void> _loadAll() async {
     // The name is one prefs read and the first thing on screen. It used to be
     // read AFTER the store loads below, so the header painted its placeholder
@@ -246,7 +247,7 @@ class _HomeScreenState extends State<HomeScreen>
     // on every open.
     await _readName();
     await MealStore.instance.load();
-    await DietPlanService.instance.load();
+    await DietPlanService.instance.load(restoreCloud: false);
     // Baseline for the goal-met celebration: if the goal was already met
     // when the app opened, this must not read as a "goal just reached"
     // transition — that once-true state used to fire the confetti on every
@@ -255,24 +256,16 @@ class _HomeScreenState extends State<HomeScreen>
     final targetCal = DietPlanService.instance.profile?.targetCalories ?? 2000;
     _previousGoalMet =
         targetCal > 0 && MealStore.instance.todayCalories >= targetCal;
-    _calorieStreak = await MealStreakService.getCurrent();
-    await SubscriptionService.instance.load();
+    final streak = await MealStreakService.getCurrent();
     // A name written while startup was running (cloud restore, a rename on
     // another device) lands here; the fast read at the top already painted one.
     await _readName();
 
-    // unlocksPro() also applies the admin's lifetime grant, so the owner never
-    // gets the Guru lock on a cold start where the claim lands after the first
-    // frame. Reading isSubscribed alone is what left a Pro account looking
-    // free for the first few seconds.
-    final proOrAdmin = await SubscriptionService.instance.unlocksPro();
     if (!mounted) return;
     setState(() {
-      _guruUnlocked = proOrAdmin || SubscriptionService.instance.isSubscribed;
+      _calorieStreak = streak;
+      _guruUnlocked = SubscriptionService.instance.isPro;
     });
-    // Only NOW is the plan known, so today's allowance can no longer be read as
-    // the free estimate for an account that is actually unlimited. The badge
-    // repaints from ScanGate.remaining; this screen keeps no copy to go stale.
     _loadScansOnly();
     // Entrance is already visible; glide the rest of the way now that the
     // real numbers are on screen.
@@ -317,6 +310,7 @@ class _HomeScreenState extends State<HomeScreen>
     userNameNotifier.removeListener(_onNameChanged);
     SubscriptionService.instance.removeListener(_onSubscriptionChanged);
     WeightStore.instance.removeListener(_onWeightChanged);
+    DietPlanService.instance.removeListener(_onProfileChanged);
     _animController.stop();
     _animController.dispose();
     super.dispose();

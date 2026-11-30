@@ -167,9 +167,12 @@ extension _HabitsMission on _HabitsTabState {
                             const SizedBox(height: 5),
                             Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.local_fire_department_rounded,
-                                  color: MacroSnapTheme.neonPink,
+                                  color: MacroSnapTheme.accentText(
+                                    context,
+                                    MacroSnapTheme.neonPink,
+                                  ),
                                   size: 16,
                                 ),
                                 const SizedBox(width: 4),
@@ -204,7 +207,10 @@ extension _HabitsMission on _HabitsTabState {
                         ),
                         child: Icon(
                           done ? Icons.check_rounded : Icons.bolt_rounded,
-                          color: done ? Colors.black : MacroSnapTheme.neonGreen,
+                          color: MacroSnapTheme.accentText(
+                            context,
+                            done ? Colors.black : MacroSnapTheme.neonGreen,
+                          ),
                           size: 27,
                         ),
                       ),

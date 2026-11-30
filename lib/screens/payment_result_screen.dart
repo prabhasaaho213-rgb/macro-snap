@@ -125,7 +125,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen>
                         ),
                         child: const Icon(
                           Icons.auto_awesome_rounded,
-                          color: Colors.white,
+                          color: Colors.black,
                           size: 32,
                         ),
                       ),
@@ -207,7 +207,14 @@ class _SuccessRow extends StatelessWidget {
               borderRadius: BorderRadius.circular(11),
               color: MacroSnapTheme.successGreen.withValues(alpha: 0.14),
             ),
-            child: Icon(icon, size: 18, color: MacroSnapTheme.successGreen),
+            child: Icon(
+              icon,
+              size: 18,
+              color: MacroSnapTheme.accentText(
+                context,
+                MacroSnapTheme.successGreen,
+              ),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -321,9 +328,12 @@ class _PaymentFailureScreenState extends State<PaymentFailureScreen>
                       alpha: isDark ? 0.18 : 0.12,
                     ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.close_rounded,
-                    color: MacroSnapTheme.neonPink,
+                    color: MacroSnapTheme.accentText(
+                      context,
+                      MacroSnapTheme.neonPink,
+                    ),
                     size: 54,
                   ),
                 ),
@@ -505,9 +515,12 @@ class _PaymentPendingScreenState extends State<PaymentPendingScreen>
                         alpha: 0.10 + 0.06 * t,
                       ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.hourglass_bottom_rounded,
-                      color: MacroSnapTheme.neonOrange,
+                      color: MacroSnapTheme.accentText(
+                        context,
+                        MacroSnapTheme.neonOrange,
+                      ),
                       size: 48,
                     ),
                   );

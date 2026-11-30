@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:macro_snap/core/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:macro_snap/models/habit.dart';
 import 'package:macro_snap/models/meal_record.dart';
@@ -54,6 +55,96 @@ void main() {
     // applies (path_provider is unavailable in tests — load() swallows it).
     await MealStore.instance.reload();
   });
+
+  for (final dark in [false, true]) {
+    testWidgets(
+      'text and cards remain distinct in ${dark ? 'dark' : 'light'} mode',
+      (tester) async {
+        final theme = dark ? MacroSnapTheme.dark : MacroSnapTheme.light;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Builder(
+              builder: (context) {
+                final card = MacroSnapTheme.habitlyCard(context);
+                final hero = MacroSnapTheme.habitlyHeroCard(context);
+                expect(card.color, isNot(theme.scaffoldBackgroundColor));
+                expect(card.border, isNotNull);
+                final backgrounds = [
+                  (color: theme.scaffoldBackgroundColor, onHero: false),
+                  (color: card.color!, onHero: false),
+                  if (hero.color != null) (color: hero.color!, onHero: true),
+                  if (hero.gradient != null)
+                    for (final color in hero.gradient!.colors)
+                      (color: color, onHero: true),
+                ];
+                if (dark) {
+                  expect(
+                    MacroSnapTheme.accentText(
+                      context,
+                      MacroSnapTheme.neonOrange,
+                    ),
+                    const Color(0xFFFF6B2B),
+                  );
+                  expect(
+                    MacroSnapTheme.accentText(context, MacroSnapTheme.neonCyan),
+                    const Color(0xFF9B7BFF),
+                  );
+                  expect(
+                    MacroSnapTheme.greenText(context),
+                    const Color(0xFF3DDC84),
+                  );
+                }
+                for (final surface in backgrounds) {
+                  final background = surface.color;
+                  final onHero = surface.onHero;
+                  for (final ink in [
+                    theme.colorScheme.onSurface,
+                    if (onHero)
+                      MacroSnapTheme.heroMutedText(context)
+                    else ...[
+                      MacroSnapTheme.textSecondary(context),
+                      MacroSnapTheme.textTertiary(context),
+                      MacroSnapTheme.textQuaternary(context),
+                    ],
+                    MacroSnapTheme.accentText(
+                      context,
+                      MacroSnapTheme.neonGreen,
+                      onHero: onHero,
+                    ),
+                    MacroSnapTheme.accentText(
+                      context,
+                      MacroSnapTheme.neonCyan,
+                      onHero: onHero,
+                    ),
+                    MacroSnapTheme.accentText(
+                      context,
+                      MacroSnapTheme.neonPink,
+                      onHero: onHero,
+                    ),
+                  ]) {
+                    final inkLuminance = Color.alphaBlend(
+                      ink,
+                      background,
+                    ).computeLuminance();
+                    final backgroundLuminance = background.computeLuminance();
+                    final ratio =
+                        (inkLuminance + 0.05) / (backgroundLuminance + 0.05);
+                    expect(
+                      ratio < 1 ? 1 / ratio : ratio,
+                      greaterThanOrEqualTo(4.5),
+                    );
+                  }
+                }
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        );
+        expectNoRenderErrors(tester, 'Theme contrast');
+      },
+    );
+  }
 
   // ─── HOME — smooth progress ring/bar ───────────────────────
   for (final dark in [false, true]) {

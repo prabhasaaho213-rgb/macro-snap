@@ -68,6 +68,7 @@ Future<bool?> confirmAccountDeletion(
           onPressed: () => Navigator.pop(ctx, true),
           style: FilledButton.styleFrom(
             backgroundColor: MacroSnapTheme.neonPink,
+            foregroundColor: Colors.white,
           ),
           child: const Text('Delete'),
         ),
@@ -332,7 +333,13 @@ Future<void> deleteAccountFlow(
             incompleteMessage = message;
           }
         }
-      } catch (_) {}
+      } on FormatException catch (_, st) {
+        logError(
+          'deleteAccountFlow.response',
+          const FormatException('Invalid account deletion response'),
+          st,
+        );
+      }
     }
   }
 
@@ -419,11 +426,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       : 'User';
   String _email = '';
 
-  /// The picture chosen on the Profile page, read live from the plan so the
-  /// account card shows the face the user picked instead of their first
-  /// letter. A getter, not a field: Profile is pushed from here and the plan is
-  /// re-read when it closes, so the card follows an edit without any plumbing.
-  String get _avatar => DietPlanService.instance.profile?.avatar ?? '';
+  /// Reads the chosen picture from the same store as Profile.
+  String get _avatar => DietPlanService.instance.avatar ?? '';
 
   /// Seeded from the plan bootstrap already loaded, so the subscription row
   /// does not paint "Upgrade to Pro" and then swap to "Manage Subscription".
@@ -440,6 +444,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// True when the OS has notifications blocked for this app: reminders are
   /// scheduled but can never be delivered.
   bool _notificationsBlocked = false;
+  bool _profileOpen = false;
+
+  String get _subscriptionSubtitle {
+    if (_isAdmin) return 'Lifetime Pro · free forever';
+    if (!_subscribed) return 'Unlock AI meal plans & more';
+    final expiry = DateTime.tryParse(_proUntil ?? '');
+    if (expiry != null) {
+      return 'Pro until ${expiry.toIso8601String().split('T').first}';
+    }
+    final started = DateTime.tryParse(_subscribedDate ?? '');
+    if (started != null) {
+      return 'Subscribed since ${started.toIso8601String().split('T').first}';
+    }
+    return 'Pro membership active';
+  }
 
   @override
   void initState() {
@@ -449,22 +468,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // admin claim, referral window ending). The account card and the
     // subscription row follow it instead of freezing the first reading.
     SubscriptionService.instance.addListener(_onSubscriptionChanged);
-    _load();
+    DietPlanService.instance.addListener(_onProfileChanged);
+    unawaited(_load());
     // Read the plan once, unconditionally. "Only when the profile is null"
     // kept whatever the previous account (or the guest before login) left in
     // memory, so the account card showed a stale face after a logout/login.
-    // For the same account this is a cheap local read; the cloud is only
-    // touched when no local profile exists.
-    unawaited(
-      DietPlanService.instance.load().then((_) {
-        if (mounted) setState(() {});
-      }),
-    );
+    unawaited(DietPlanService.instance.load());
   }
 
   @override
   void dispose() {
     SubscriptionService.instance.removeListener(_onSubscriptionChanged);
+    DietPlanService.instance.removeListener(_onProfileChanged);
     super.dispose();
   }
 
@@ -477,36 +492,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Only refresh if we have stale data (avoid repeated network calls).
-    // The screen refreshes when the user edits name or toggles subscription.
+  void _onProfileChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _load() async {
-    // Identity first: the card used to paint "User" while the slower
-    // subscription read ran, then swap to the real name.
-    final prefs = await SharedPreferences.getInstance();
-    // _load() does several awaits; the screen can be popped before it
-    // finishes, and setState() on a disposed State throws.
-    if (!mounted) return;
-    setState(() {
-      _name = prefs.getString('name') ?? prefs.getString('nickname') ?? 'User';
-      _email = prefs.getString('email') ?? '';
-      _phone = prefs.getString('phone') ?? '';
-    });
-    await SubscriptionService.instance.load();
-    if (!mounted) return;
-    setState(() {
-      _subscribed = SubscriptionService.instance.isSubscribed;
-      _subscribedDate = SubscriptionService.instance.subscribedAt;
-      _proUntil = SubscriptionService.instance.proUntil;
-      _hasUnseenUpdate =
-          (prefs.getString(UpdatesScreen.seenVersionKey) ?? '') !=
-          UpdatesScreen.latestVersion;
-    });
-    _isAdmin = await SubscriptionService.instance.isAdmin();
+    try {
+      // Identity first: the card used to paint "User" while the slower
+      // subscription read ran, then swap to the real name.
+      final prefs = await SharedPreferences.getInstance();
+      // _load() does several awaits; the screen can be popped before it
+      // finishes, and setState() on a disposed State throws.
+      if (!mounted) return;
+      setState(() {
+        _name =
+            prefs.getString('name') ?? prefs.getString('nickname') ?? 'User';
+        _email = prefs.getString('email') ?? '';
+        _phone = prefs.getString('phone') ?? '';
+        _hasUnseenUpdate =
+            (prefs.getString(UpdatesScreen.seenVersionKey) ?? '') !=
+            UpdatesScreen.latestVersion;
+      });
+      await SubscriptionService.instance.load();
+      if (!mounted) return;
+      setState(() {
+        _subscribed = SubscriptionService.instance.isSubscribed;
+        _subscribedDate = SubscriptionService.instance.subscribedAt;
+        _proUntil = SubscriptionService.instance.proUntil;
+      });
+      final isAdmin = await SubscriptionService.instance.isAdmin();
+      if (mounted) setState(() => _isAdmin = isAdmin);
+    } catch (e, st) {
+      logError('SettingsScreen._load', e, st);
+    }
+  }
+
+  Future<void> _openProfile() async {
+    if (_profileOpen) return;
+    _profileOpen = true;
+    try {
+      await Navigator.of(
+        context,
+      ).push<void>(MaterialPageRoute(builder: (_) => const ProfileScreen()));
+    } finally {
+      _profileOpen = false;
+    }
     if (mounted) setState(() {});
   }
 
@@ -568,6 +598,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(
               backgroundColor: MacroSnapTheme.neonPink,
+              foregroundColor: Colors.white,
             ),
             child: const Text('Log Out'),
           ),
@@ -642,10 +673,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
-        actions: [
-          // MacroSnap is dark-only: there is no light mode to switch to, so
-          // the AppBar theme toggle and the Light/Dark/System picker are gone.
-        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -762,27 +789,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       Icons.person_rounded,
                       'Profile',
                       'Name, details, BMI, badges and account',
-                      () async {
-                        // Load the plan and the plan flag BEFORE pushing so the
-                        // page opens with real values. Pushing first made it
-                        // paint "No height, weight or goal saved yet" and then
-                        // swap to the real details a moment later — two
-                        // different-looking profile pages in a row.
-                        await DietPlanService.instance.load();
-                        await SubscriptionService.instance.load();
-                        if (!context.mounted) return;
-                        // Opaque, standard route: a transition that lets the
-                        // page underneath show through is what made the Profile
-                        // and Settings screens appear blended together while
-                        // it opened.
-                        await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const ProfileScreen(),
-                          ),
-                        );
-                        if (mounted) setState(() {});
-                      },
+                      _openProfile,
                       isDark,
                     ),
                   ),
@@ -796,13 +803,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           : (_subscribed
                                 ? 'Manage Subscription'
                                 : 'Upgrade to Pro'),
-                      _isAdmin
-                          ? 'Lifetime Pro · free forever'
-                          : (_subscribed && _subscribedDate != null
-                                ? (_proUntil != null
-                                      ? 'Pro until ${_proUntil!.substring(0, 10)}'
-                                      : 'Subscribed since ${_subscribedDate!.substring(0, 10)}')
-                                : 'Unlock AI meal plans & more'),
+                      _subscriptionSubtitle,
                       () {
                         Navigator.push(
                           context,
@@ -1016,7 +1017,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(15),
                 ),
-                child: Icon(icon, color: MacroSnapTheme.neonGreen, size: 20),
+                child: Icon(
+                  icon,
+                  color: MacroSnapTheme.accentText(
+                    context,
+                    MacroSnapTheme.neonGreen,
+                  ),
+                  size: 20,
+                ),
               ),
               if (showBadge)
                 Positioned(

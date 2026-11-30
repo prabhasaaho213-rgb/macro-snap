@@ -78,7 +78,7 @@ class _ManualBarcodeEntryScreenState extends State<ManualBarcodeEntryScreen> {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               const SizedBox(height: 6),

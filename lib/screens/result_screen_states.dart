@@ -158,9 +158,12 @@ extension _ResultStates on _ResultScreenState {
             Icon(
               isScanLimit ? Icons.lock_rounded : Icons.help_outline_rounded,
               size: 56,
-              color: isScanLimit
-                  ? MacroSnapTheme.neonPink
-                  : MacroSnapTheme.neonOrange,
+              color: MacroSnapTheme.accentText(
+                context,
+                isScanLimit
+                    ? MacroSnapTheme.neonPink
+                    : MacroSnapTheme.neonOrange,
+              ),
             ),
             const SizedBox(height: 12),
             Text(

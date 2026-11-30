@@ -206,7 +206,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(msg),
+        content: Text(msg, style: const TextStyle(color: Colors.white)),
         behavior: SnackBarBehavior.floating,
         backgroundColor: MacroSnapTheme.neonPink,
       ),
@@ -300,7 +300,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 ),
                 child: Icon(
                   Icons.auto_awesome_rounded,
-                  color: MacroSnapTheme.neonOrange,
+                  color: MacroSnapTheme.accentText(
+                    context,
+                    MacroSnapTheme.neonOrange,
+                  ),
                   size: 32,
                 ),
               ),
@@ -349,7 +352,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: MacroSnapTheme.neonOrange,
+                    color: MacroSnapTheme.accentText(
+                      context,
+                      MacroSnapTheme.neonOrange,
+                    ),
                   ),
                 ),
               ],
@@ -523,9 +529,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.check_circle,
-                        color: MacroSnapTheme.successGreen,
+                        color: MacroSnapTheme.accentText(
+                          context,
+                          MacroSnapTheme.successGreen,
+                        ),
                         size: 16,
                       ),
                       const SizedBox(width: 6),
@@ -580,9 +589,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                                 ),
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.credit_card_rounded,
-                                color: MacroSnapTheme.neonGreen,
+                                color: MacroSnapTheme.accentText(
+                                  context,
+                                  MacroSnapTheme.neonGreen,
+                                ),
                                 size: 22,
                               ),
                             ),
@@ -697,9 +709,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                           ),
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.emoji_events_rounded,
-                          color: MacroSnapTheme.neonGreen,
+                          color: MacroSnapTheme.accentText(
+                            context,
+                            MacroSnapTheme.neonGreen,
+                          ),
                           size: 22,
                         ),
                       ),
@@ -758,7 +773,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           fontSize: 10,
           fontWeight: FontWeight.w900,
           letterSpacing: 0.4,
-          color: colour,
+          color: MacroSnapTheme.accentText(context, colour),
         ),
       ),
     );
@@ -772,7 +787,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           Icon(
             Icons.check_rounded,
             size: 15,
-            color: MacroSnapTheme.successGreen,
+            color: MacroSnapTheme.accentText(
+              context,
+              MacroSnapTheme.successGreen,
+            ),
           ),
           const SizedBox(width: 7),
           Expanded(
@@ -883,7 +901,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               color: MacroSnapTheme.neonGreen.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(icon, color: MacroSnapTheme.neonGreen, size: 22),
+            child: Icon(
+              icon,
+              color: MacroSnapTheme.accentText(
+                context,
+                MacroSnapTheme.neonGreen,
+              ),
+              size: 22,
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -911,7 +936,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           ),
           Icon(
             Icons.check_circle_rounded,
-            color: MacroSnapTheme.neonGreen,
+            color: MacroSnapTheme.accentText(context, MacroSnapTheme.neonGreen),
             size: 22,
           ),
         ],

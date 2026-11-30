@@ -61,7 +61,7 @@ extension _ResultDish on _ResultScreenState {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: badgeColor,
+                        color: MacroSnapTheme.accentText(context, badgeColor),
                       ),
                     ),
                   ),
@@ -132,7 +132,7 @@ extension _ResultDish on _ResultScreenState {
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w700,
-            color: color,
+            color: MacroSnapTheme.accentText(context, color),
           ),
         ),
         Text(

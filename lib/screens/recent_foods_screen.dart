@@ -116,6 +116,7 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(
               backgroundColor: MacroSnapTheme.neonPink,
+              foregroundColor: Colors.white,
             ),
             child: const Text('Clear'),
           ),
@@ -296,9 +297,12 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
               color: MacroSnapTheme.neonGreen.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.restaurant_rounded,
-              color: MacroSnapTheme.neonGreen,
+              color: MacroSnapTheme.accentText(
+                context,
+                MacroSnapTheme.neonGreen,
+              ),
               size: 36,
             ),
           ),
@@ -362,6 +366,7 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
                   onPressed: () => Navigator.pop(ctx, true),
                   style: FilledButton.styleFrom(
                     backgroundColor: MacroSnapTheme.neonPink,
+                    foregroundColor: Colors.white,
                   ),
                   child: const Text('Remove'),
                 ),
@@ -377,9 +382,9 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
             color: MacroSnapTheme.neonPink.withValues(alpha: 0.15),
             borderRadius: BorderRadius.circular(16),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.delete_rounded,
-            color: MacroSnapTheme.neonPink,
+            color: MacroSnapTheme.accentText(context, MacroSnapTheme.neonPink),
           ),
         ),
         child: GestureDetector(
@@ -406,9 +411,12 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
                     color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.restaurant_rounded,
-                    color: MacroSnapTheme.neonGreen,
+                    color: MacroSnapTheme.accentText(
+                      context,
+                      MacroSnapTheme.neonGreen,
+                    ),
                     size: 22,
                   ),
                 ),
@@ -455,10 +463,13 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
                             ),
                             child: Text(
                               '${food.calories}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
-                                color: MacroSnapTheme.neonGreen,
+                                color: MacroSnapTheme.accentText(
+                                  context,
+                                  MacroSnapTheme.neonGreen,
+                                ),
                               ),
                             ),
                           ),
@@ -483,7 +494,10 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
-                                color: MacroSnapTheme.neonCyan,
+                                color: MacroSnapTheme.accentText(
+                                  context,
+                                  MacroSnapTheme.neonCyan,
+                                ),
                               ),
                             ),
                           );
@@ -507,9 +521,7 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
                               children: [
                                 tag,
                                 const SizedBox(height: 4),
-                                Row(
-                                  children: [Flexible(child: meta)],
-                                ),
+                                Row(children: [Flexible(child: meta)]),
                               ],
                             );
                           }
@@ -534,9 +546,12 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
                     color: MacroSnapTheme.neonGreen.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.add_rounded,
-                    color: MacroSnapTheme.neonGreen,
+                    color: MacroSnapTheme.accentText(
+                      context,
+                      MacroSnapTheme.neonGreen,
+                    ),
                     size: 18,
                   ),
                 ),

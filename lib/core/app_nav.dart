@@ -14,7 +14,7 @@ final GlobalKey<ScaffoldMessengerState> appMessengerKey =
     GlobalKey<ScaffoldMessengerState>();
 
 /// Shared index of the active tab in [MainShell]:
-/// 0 = Home, 1 = Scan, 2 = Habits, 3 = Updates.
+/// 0 = Home, 1 = Scan, 2 = Habits, 3 = Health, 4 = Admin (when authorized).
 /// Notification taps set this so the shell switches to the Habits tab;
 /// [MainShell] reads it in initState and listens for changes.
 final ValueNotifier<int> shellTabIndex = ValueNotifier<int>(0);

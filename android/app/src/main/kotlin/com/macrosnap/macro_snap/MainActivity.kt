@@ -17,6 +17,7 @@ import android.provider.MediaStore
 import androidx.core.view.WindowCompat
 import com.android.installreferrer.api.InstallReferrerClient
 import com.android.installreferrer.api.InstallReferrerStateListener
+import com.google.firebase.messaging.FirebaseMessaging
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -52,6 +53,19 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "macrosnap/admin_alerts",
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "token") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+                if (task.isSuccessful) result.success(task.result)
+                else result.error("fcm_token", "Could not get notification token", null)
+            }
+        }
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "macrosnap/launcher",

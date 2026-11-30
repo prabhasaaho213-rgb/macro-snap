@@ -62,9 +62,12 @@ extension _HabitsSheets on _HabitsTabState {
                       const SizedBox(height: 3),
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.local_fire_department_rounded,
-                            color: MacroSnapTheme.neonPink,
+                            color: MacroSnapTheme.accentText(
+                              context,
+                              MacroSnapTheme.neonPink,
+                            ),
                             size: 16,
                           ),
                           const SizedBox(width: 4),
@@ -195,6 +198,7 @@ extension _HabitsSheets on _HabitsTabState {
             style: destructive
                 ? FilledButton.styleFrom(
                     backgroundColor: MacroSnapTheme.neonPink,
+                    foregroundColor: Colors.white,
                   )
                 : null,
             child: Text(confirmLabel),
@@ -254,9 +258,12 @@ extension _HabitsSheets on _HabitsTabState {
                     color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.calendar_today_rounded,
-                    color: MacroSnapTheme.neonGreen,
+                    color: MacroSnapTheme.accentText(
+                      context,
+                      MacroSnapTheme.neonGreen,
+                    ),
                     size: 22,
                   ),
                 ),
@@ -324,9 +331,12 @@ extension _HabitsSheets on _HabitsTabState {
                           ),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.check_rounded,
-                          color: MacroSnapTheme.neonGreen,
+                          color: MacroSnapTheme.accentText(
+                            context,
+                            MacroSnapTheme.neonGreen,
+                          ),
                           size: 16,
                         ),
                       ),
@@ -375,9 +385,12 @@ extension _HabitsSheets on _HabitsTabState {
                   shape: BoxShape.circle,
                   color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.auto_awesome_rounded,
-                  color: MacroSnapTheme.neonGreen,
+                  color: MacroSnapTheme.accentText(
+                    context,
+                    MacroSnapTheme.neonGreen,
+                  ),
                   size: 32,
                 ),
               ),
@@ -563,10 +576,13 @@ extension _HabitsSheets on _HabitsTabState {
                     ),
                     // Paste an emoji copied from anywhere (messages, web, etc.)
                     ActionChip(
-                      avatar: const Icon(
+                      avatar: Icon(
                         Icons.content_paste_rounded,
                         size: 16,
-                        color: MacroSnapTheme.neonCyan,
+                        color: MacroSnapTheme.accentText(
+                          context,
+                          MacroSnapTheme.neonCyan,
+                        ),
                       ),
                       label: const Text(
                         'Paste',
@@ -694,9 +710,12 @@ extension _HabitsSheets on _HabitsTabState {
                           ),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.notifications_active_rounded,
-                          color: MacroSnapTheme.neonGreen,
+                          color: MacroSnapTheme.accentText(
+                            context,
+                            MacroSnapTheme.neonGreen,
+                          ),
                           size: 20,
                         ),
                       ),

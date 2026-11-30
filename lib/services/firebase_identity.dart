@@ -17,12 +17,17 @@ class FirebaseIdentity {
   /// getter throws and we fall back to null — a guest, silently.
   static Future<String?> currentUid({
     Duration timeout = const Duration(seconds: 5),
+    String? account,
   }) async {
     try {
       var user = FirebaseAuth.instance.currentUser;
       user ??= await FirebaseAuth.instance.authStateChanges().first.timeout(
         timeout,
       );
+      if (account != null &&
+          user?.email?.trim().toLowerCase() != account.trim().toLowerCase()) {
+        return null;
+      }
       return user?.uid;
     } catch (_) {
       return null;

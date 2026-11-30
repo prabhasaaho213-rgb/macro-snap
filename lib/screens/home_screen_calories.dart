@@ -74,8 +74,8 @@ extension _HomeCalories on _HomeScreenState {
                         'TODAY',
                         style: TextStyle(
                           color: isDark
-                              ? Colors.white70
-                              : MacroSnapTheme.textTertiary(context),
+                              ? MacroSnapTheme.darkMutedText
+                              : MacroSnapTheme.heroMutedText(context),
                           fontSize: 12,
                           letterSpacing: 1.4,
                           fontWeight: FontWeight.w800,
@@ -107,7 +107,11 @@ extension _HomeCalories on _HomeScreenState {
                 // track readable so the ring always reads as a ring.
                 AnimatedProgressRing(
                   value: progress,
-                  color: MacroSnapTheme.neonGreen,
+                  color: MacroSnapTheme.accentText(
+                    context,
+                    MacroSnapTheme.neonGreen,
+                    onHero: true,
+                  ),
                   backgroundColor: isDark
                       ? Colors.white24
                       : const Color(0xFFE8DEFF),
@@ -124,7 +128,11 @@ extension _HomeCalories on _HomeScreenState {
             // snapping to the value.
             AnimatedProgressBar(
               value: progress,
-              color: MacroSnapTheme.neonGreen,
+              color: MacroSnapTheme.accentText(
+                context,
+                MacroSnapTheme.neonGreen,
+                onHero: true,
+              ),
               height: 10,
               backgroundColor: isDark
                   ? Colors.white10
@@ -144,8 +152,8 @@ extension _HomeCalories on _HomeScreenState {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: isDark
-                          ? Colors.white70
-                          : MacroSnapTheme.textSecondary(context),
+                          ? MacroSnapTheme.darkMutedText
+                          : MacroSnapTheme.heroMutedText(context),
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -168,8 +176,8 @@ extension _HomeCalories on _HomeScreenState {
                           textAlign: TextAlign.end,
                           style: TextStyle(
                             color: isDark
-                                ? Colors.white70
-                                : MacroSnapTheme.textSecondary(context),
+                                ? MacroSnapTheme.darkMutedText
+                                : MacroSnapTheme.heroMutedText(context),
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                           ),

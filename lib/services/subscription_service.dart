@@ -261,7 +261,7 @@ class SubscriptionService extends ChangeNotifier {
   /// forever. Non-admin guard: a persisted lifetime grant (the `1900` marker)
   /// must never transfer to another user who signs in on the same device, so
   /// it is cleared once we know the current user is not the admin.
-  Future<void> load() async {
+  Future<void> load({bool resolveAdmin = true}) async {
     final p = await SharedPreferences.getInstance();
     var subscribed = p.getBool(_subscribedKey) ?? false;
     var at = p.getString(_subscribedAtKey);
@@ -283,9 +283,7 @@ class SubscriptionService extends ChangeNotifier {
         at = null;
       }
     }
-    final subscribedNow = subscribed;
-
-    final admin = await _adminClaim();
+    final admin = resolveAdmin ? await _adminClaim() : null;
     if (admin == true) {
       // Owner: force lifetime Pro, regardless of any previous paid state.
       if (at != _lifetimeDate) {
@@ -317,7 +315,7 @@ class SubscriptionService extends ChangeNotifier {
     // expiry must apply, otherwise the window's end date would be dead code
     // (isSubscribedAt short-circuits on _paid before checking pro_until).
     final until = p.getString(_proUntilKey);
-    final paid = subscribedNow && until == null;
+    final paid = subscribed && until == null && at != _lifetimeDate;
 
     if (subscribed != _subscribed ||
         at != _subscribedAt ||

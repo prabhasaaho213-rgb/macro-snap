@@ -184,7 +184,10 @@ extension _ResultCard on _ResultScreenState {
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: MacroSnapTheme.neonGreen,
+                  foregroundColor: MacroSnapTheme.accentText(
+                    context,
+                    MacroSnapTheme.neonGreen,
+                  ),
                   backgroundColor: MacroSnapTheme.neonGreen.withValues(
                     alpha: 0.06,
                   ),
@@ -443,7 +446,7 @@ extension _ResultCard on _ResultScreenState {
             style: TextStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w800,
-              color: color,
+              color: MacroSnapTheme.accentText(context, color),
             ),
           ),
         ),

@@ -100,9 +100,9 @@ class _LeaderboardRanksScreenState extends State<LeaderboardRanksScreen> {
                   children: [
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.emoji_events_rounded,
-                          color: MacroSnapTheme.neonOrange,
+                          color: Theme.of(context).colorScheme.primary,
                           size: 22,
                         ),
                         const SizedBox(width: 8),
@@ -111,10 +111,10 @@ class _LeaderboardRanksScreenState extends State<LeaderboardRanksScreen> {
                             _place.isEmpty ? 'This week' : _place,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w900,
-                              color: Colors.white,
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
                         ),
@@ -125,7 +125,7 @@ class _LeaderboardRanksScreenState extends State<LeaderboardRanksScreen> {
                       'Top ${LeaderboardRemote.boardLimit} · weekly ranking',
                       style: TextStyle(
                         fontSize: 11.5,
-                        color: Colors.white.withValues(alpha: 0.75),
+                        color: MacroSnapTheme.heroMutedText(context),
                       ),
                     ),
                   ],
@@ -133,7 +133,7 @@ class _LeaderboardRanksScreenState extends State<LeaderboardRanksScreen> {
               ),
               const SizedBox(height: 14),
               if (loading && rows.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 40),
                   child: Center(
                     child: SizedBox(
@@ -141,7 +141,7 @@ class _LeaderboardRanksScreenState extends State<LeaderboardRanksScreen> {
                       height: 22,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: MacroSnapTheme.neonOrange,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                   ),
@@ -158,10 +158,13 @@ class _LeaderboardRanksScreenState extends State<LeaderboardRanksScreen> {
                         ? '${board.error}\nDeploy them with: firebase deploy '
                               '--only firestore:rules'
                         : board.error!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       height: 1.45,
-                      color: MacroSnapTheme.neonPink,
+                      color: MacroSnapTheme.accentText(
+                        context,
+                        MacroSnapTheme.neonPink,
+                      ),
                     ),
                   ),
                 )
@@ -256,7 +259,7 @@ class _RankRow extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w900,
-                color: medal ?? subtle,
+                color: MacroSnapTheme.accentText(context, medal ?? subtle),
               ),
             ),
           ),
@@ -287,12 +290,15 @@ class _RankRow extends StatelessWidget {
                 color: MacroSnapTheme.neonGreen.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Text(
+              child: Text(
                 'You',
                 style: TextStyle(
                   fontSize: 9.5,
                   fontWeight: FontWeight.w900,
-                  color: MacroSnapTheme.neonGreen,
+                  color: MacroSnapTheme.accentText(
+                    context,
+                    MacroSnapTheme.neonGreen,
+                  ),
                 ),
               ),
             ),
@@ -301,7 +307,10 @@ class _RankRow extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w900,
-              color: row.isMe ? MacroSnapTheme.neonGreen : nameColour,
+              color: MacroSnapTheme.accentText(
+                context,
+                row.isMe ? MacroSnapTheme.neonGreen : nameColour,
+              ),
             ),
           ),
         ],

@@ -5,11 +5,6 @@ import 'package:flutter/material.dart';
 /// didPopNext callbacks.
 final ValueNotifier<String> userNameNotifier = ValueNotifier('');
 
-/// MacroSnap theme — matched to POP (com.popclub.android) UPI app:
-/// near-black surfaces, a deep violet "curtain" hero gradient, and a single
-/// saturated burnt-orange accent used for coins/rewards/CTAs. Public API
-/// (color/method names) is unchanged so existing screens keep compiling;
-/// only the underlying values moved off the old neon-rainbow palette.
 /// The app's ONE page transition: a horizontal push with parallax, in both
 /// directions — forward and back are the same motion reversed.
 ///
@@ -68,39 +63,60 @@ class OpaqueSlidePageTransitionsBuilder extends PageTransitionsBuilder {
 }
 
 class MacroSnapTheme {
-  // ─── POP Palette ───────────────────────────────────────────
-  /// Primary accent — POPcoin orange. Used for CTAs, streaks, highlight
-  /// numbers, badges. This is the ONE saturated color that should recur
-  /// everywhere, the way POP uses its coin-orange.
-  static const Color neonGreen = Color(0xFFFF6B2B); // kept name for API compat
-  /// Deep violet — hero/card gradient family (POP's "curtain" background).
-  static const Color neonPink = Color(
-    0xFFB0281F,
-  ); // kept name; now "danger/rose"
+  static Color contrastText(Color foreground, Color background) {
+    final ink = foreground.a == 1
+        ? foreground
+        : Color.alphaBlend(foreground, background);
+    final surface = background.computeLuminance();
+    final lightness = ink.computeLuminance();
+    final ratio = lightness > surface
+        ? (lightness + 0.05) / (surface + 0.05)
+        : (surface + 0.05) / (lightness + 0.05);
+    if (ratio >= 4.5) return foreground;
+
+    final target = surface > 0.179 ? Colors.black : Colors.white;
+    var low = 0.0;
+    var high = 1.0;
+    for (var i = 0; i < 8; i++) {
+      final mix = (low + high) / 2;
+      final adjusted = Color.lerp(ink, target, mix)!.computeLuminance();
+      final contrast = adjusted > surface
+          ? (adjusted + 0.05) / (surface + 0.05)
+          : (surface + 0.05) / (adjusted + 0.05);
+      if (contrast >= 4.55) {
+        high = mix;
+      } else {
+        low = mix;
+      }
+    }
+    return Color.lerp(ink, target, high)!;
+  }
+
+  /// Accent ink for ordinary page and card surfaces.
+  static Color accentText(
+    BuildContext context,
+    Color foreground, {
+    bool onHero = false,
+  }) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final background = dark
+        ? (onHero ? heroDarkHighlight : cardDarkLight)
+        : surfaceLight;
+    return contrastText(foreground, background);
+  }
+
+  // Orange accents, violet heroes, and near-black base surfaces.
+  static const Color neonGreen = Color(0xFFFF6B2B);
+  static const Color neonPink = Color(0xFFB0281F);
   static const Color neonPurple = Color(0xFF8B3FE8);
-  static const Color neonOrange = Color(0xFFFF6B2B);
-  static const Color neonCyan = Color(0xFF9B7BFF); // lighter violet, kept name
-
-  /// True cyan, for the Movement activity.
-  ///
-  /// [neonCyan] is a lighter violet — the name is a leftover from the palette
-  /// before the POP redesign. Reading it at face value painted Movement the
-  /// same violet as Water on the Analysis page; this is the hue those places
-  /// meant. Deliberately outside the brand orange/violet pair because it is
-  /// only ever used for one activity's chart marks, not for a surface.
+  static const Color neonOrange = neonGreen;
+  static const Color neonCyan = Color(0xFF9B7BFF);
   static const Color activityCyan = Color(0xFF22B8CF);
-  static const Color neonYellow = Color(0xFFF4A340); // amber, kept name
+  static const Color neonYellow = Color(0xFFF4A340);
   static const Color neonRed = Color(0xFFE8481C);
-
-  /// Semantic "done / success" green. [neonGreen] is the orange brand accent
-  /// (the name is kept for API compatibility), so completed states must use
-  /// this instead or they read as "active" rather than "done".
   static const Color successGreen = Color(0xFF2FA45F);
+  static const Color darkMutedText = Color(0xD1FFFFFF);
 
-  /// The ONE brand CTA gradient — burnt-orange into a lighter orange.
-  /// Every button / icon circle / highlight that still used the leftover
-  /// orange→neon-green pair (0xFF00CC52, from the pre-redesign palette)
-  /// must use this instead, so gradients never mix the old green in.
   static const LinearGradient accentGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
@@ -125,10 +141,6 @@ class MacroSnapTheme {
   static const Color macroFiber = Color(0xFF3EA55A);
 
   // ─── General Purpose Semantic Tokens ───────────────────────
-  // Dark-mode hierarchy: textPrimaryMuted (white70) is the BRIGHTEST token
-  // (body text on dark gradient cards), then textSecondary (0.64, metadata),
-  // then textTertiary (0.52, hints). Not a strict "primary > secondary"
-  // ordering by name — brightness follows usage context. Keep it this way.
   /// Primary text color, slightly muted (body text, descriptions)
   static Color textPrimaryMuted(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
@@ -139,19 +151,24 @@ class MacroSnapTheme {
   static Color textSecondary(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
       ? Colors.white.withValues(alpha: 0.64)
-      : const Color(0xFF64748B);
+      : const Color(0xFF4A5669);
 
   /// Tertiary text color (very subtle, for hints/placeholders)
   static Color textTertiary(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
       ? Colors.white.withValues(alpha: 0.52)
-      : const Color(0xFF94A3B8);
+      : const Color(0xFF505D71);
 
-  /// Quaternary text color (barely visible, decorative)
+  /// Quaternary text color for placeholders and other low-emphasis copy.
   static Color textQuaternary(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
-      ? Colors.white38
-      : const Color(0xFFCBD5E1);
+      ? contrastText(Colors.white38, cardDarkLight)
+      : const Color(0xFF505D71);
+
+  static Color heroMutedText(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? darkMutedText
+      : textSecondary(context);
 
   /// Green used for TEXT (not fills/icons). Always GREEN in both themes:
   /// after the orange redesign [neonGreen] became the orange accent, so
@@ -161,17 +178,21 @@ class MacroSnapTheme {
   static Color greenText(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
       ? const Color(0xFF3DDC84)
-      : const Color(0xFF008A43);
+      : const Color(0xFF006536);
 
   /// Subtle border color
   static Color borderSubtle(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
       ? Colors.white10
-      : const Color(0xFFE2E8F0);
+      : cardLightBorder;
 
   // ─── Background & Surface Colors ───────────────────────────
+  static const Color heroDarkHighlight = Color(0xFF6D28D9);
   static const Color surfaceDark = Color(0xFF0A0A0A);
-  static const Color surfaceLight = Color(0xFFF3EEFF);
+  static const Color surfaceLight = Color(0xFFE1E6F0);
+  static const Color cardLight = Colors.white;
+  static const Color heroLight = Color(0xFFF2F5FC);
+  static const Color cardLightBorder = Color(0xFFA8B4C6);
   static const Color cardDark = Color(0xFF141414);
   static const Color cardDarkBorder = Color(0xFF2A2A2A);
   static const Color cardDarkLight = Color(0xFF1C1C1C);
@@ -195,7 +216,7 @@ class MacroSnapTheme {
       return BoxDecoration(
         gradient: const LinearGradient(
           colors: [
-            Color(0xFF6D28D9),
+            heroDarkHighlight,
             Color(0xFF3B0F82),
             Color(0xFF160A2E),
             Color(0xFF0A0A0A),
@@ -209,13 +230,9 @@ class MacroSnapTheme {
       );
     }
     return BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [Color(0xFFFFFFFF), Color(0xFFF1E8FF)],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
+      color: heroLight,
       borderRadius: borderRadius,
-      border: showBorder ? Border.all(color: const Color(0xFFCBB8F5)) : null,
+      border: showBorder ? Border.all(color: cardLightBorder) : null,
     );
   }
 
@@ -240,13 +257,9 @@ class MacroSnapTheme {
       );
     }
     return BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [Color(0xFFFFFFFF), Color(0xFFF1E8FF)],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
+      color: cardLight,
       borderRadius: borderRadius,
-      border: showBorder ? Border.all(color: const Color(0xFFCBB8F5)) : null,
+      border: showBorder ? Border.all(color: cardLightBorder) : null,
     );
   }
 
@@ -331,7 +344,7 @@ class MacroSnapTheme {
   // ─── Input Theme ───────────────────────────────────────────
   static InputDecorationTheme _inputTheme(bool dark) {
     final bg = dark ? cardDark : Colors.white;
-    final border = dark ? Colors.white10 : const Color(0xFFE8DEFF);
+    final border = dark ? cardDarkBorder : cardLightBorder;
     return InputDecorationTheme(
       filled: true,
       fillColor: bg,
@@ -346,7 +359,10 @@ class MacroSnapTheme {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: neonGreen, width: 2),
+        borderSide: BorderSide(
+          color: dark ? neonGreen : const Color(0xFF465368),
+          width: 2,
+        ),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
@@ -360,13 +376,11 @@ class MacroSnapTheme {
         fontSize: 14,
         color: dark
             ? Colors.white.withValues(alpha: 0.64)
-            : const Color(0xFF94A3B8),
+            : const Color(0xFF505D71),
       ),
       hintStyle: TextStyle(
         fontSize: 14,
-        color: dark
-            ? Colors.white.withValues(alpha: 0.4)
-            : const Color(0xFFCBD5E1),
+        color: dark ? Colors.white70 : const Color(0xFF505D71),
       ),
     );
   }
@@ -377,11 +391,14 @@ class MacroSnapTheme {
       useMaterial3: true,
       brightness: Brightness.light,
       colorScheme: ColorScheme.light(
-        primary: neonGreen,
-        secondary: neonPink,
-        tertiary: neonCyan,
-        surface: surfaceLight,
-        error: neonPink,
+        primary: const Color(0xFF303036),
+        secondary: const Color(0xFF882641),
+        tertiary: const Color(0xFF235E66),
+        surface: cardLight,
+        surfaceContainer: heroLight,
+        onSurface: const Color(0xFF181D26),
+        onSurfaceVariant: const Color(0xFF465368),
+        error: const Color(0xFF942D45),
       ),
       scaffoldBackgroundColor: surfaceLight,
       pageTransitionsTheme: _opaquePageTransitions,
@@ -399,7 +416,7 @@ class MacroSnapTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: neonGreen,
+          foregroundColor: const Color(0xFF303036),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),
       ),
@@ -476,8 +493,8 @@ class MacroSnapTheme {
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         elevation: 0,
-        selectedItemColor: neonGreen,
-        unselectedItemColor: Color(0xFF94A3B8),
+        selectedItemColor: Color(0xFF181D26),
+        unselectedItemColor: Color(0xFF505D71),
         type: BottomNavigationBarType.fixed,
         backgroundColor: Colors.white,
       ),
@@ -494,7 +511,7 @@ class MacroSnapTheme {
         secondary: neonPurple,
         tertiary: neonCyan,
         surface: surfaceDark,
-        error: neonRed,
+        error: contrastText(neonPink, cardDarkLight),
       ),
       scaffoldBackgroundColor: surfaceDark,
       pageTransitionsTheme: _opaquePageTransitions,
@@ -502,7 +519,7 @@ class MacroSnapTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: neonOrange,
-          foregroundColor: Colors.white,
+          foregroundColor: Colors.black,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -601,7 +618,7 @@ class MacroSnapTheme {
         // POP's active tab is white (not brand-orange) — orange is reserved
         // for the coin/CTA accent, not nav state.
         selectedItemColor: Colors.white,
-        unselectedItemColor: Colors.white30,
+        unselectedItemColor: Colors.white70,
         type: BottomNavigationBarType.fixed,
         backgroundColor: Color(0xFF121212),
       ),
@@ -634,25 +651,8 @@ class MacroSnapTheme {
       );
 
   // ─── Glass Decoration (unified) ────────────────────────────
-  static BoxDecoration glassDecoration(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return isDark
-        ? habitlyCard(context)
-        : BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFFFFFFF), Color(0xFFF4EFFF)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xFFC8BEFF)),
-            boxShadow: [
-              BoxShadow(
-                color: neonGreen.withValues(alpha: 0.08),
-                blurRadius: 30,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          );
-  }
+  static BoxDecoration glassDecoration(BuildContext context) => habitlyCard(
+    context,
+    borderRadius: const BorderRadius.all(Radius.circular(24)),
+  );
 }

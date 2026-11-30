@@ -1,16 +1,20 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/app_nav.dart';
 import '../core/haptics.dart';
 import '../core/theme.dart';
+import '../services/admin_dashboard_service.dart';
 import '../services/currency_service.dart';
 import '../services/league_invite.dart';
-import '../services/nav_ab_test.dart';
 import '../services/subscription_service.dart';
 import '../widgets/animations.dart';
 import '../widgets/notification_prompt.dart';
 import '../widgets/badge_board.dart';
+import 'admin_dashboard_screen.dart';
 import 'friends_league_screen.dart';
 import 'home_screen.dart';
 import 'habits_tab.dart';
@@ -25,8 +29,16 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _currentIndex = 0;
+  bool _dashboardAllowed = false;
+  String? _dashboardUid;
+  int _accessCheck = 0;
+  StreamSubscription<User?>? _authSubscription;
+  Timer? _accessRetry;
+
+  int get _tabCount =>
+      _dashboardAllowed ? _tabPages.length : _tabPages.length - 1;
 
   /// Tabs that have been opened at least once. They stay mounted from then on
   /// (see [_buildTabContent]) so switching back is instant: no re-created
@@ -37,11 +49,18 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
-    _currentIndex = shellTabIndex.value;
+    final initialTab = shellTabIndex.value;
+    _currentIndex = initialTab >= 0 && initialTab < _tabCount ? initialTab : 0;
     _mountedTabs.add(_currentIndex);
     scanTabVisible.value = _currentIndex == 1;
     healthTabVisible.value = _currentIndex == 3;
     shellTabIndex.addListener(_onShellTabChanged);
+    WidgetsBinding.instance.addObserver(this);
+    if (Firebase.apps.isNotEmpty) {
+      _authSubscription = FirebaseAuth.instance.idTokenChanges().listen((user) {
+        unawaited(_updateDashboardAccess(user));
+      });
+    }
     // Launch prompts, ordered so dialogs never stack: subscription upsell
     // first, then the notification-permission ask if still denied.
     WidgetsBinding.instance.addPostFrameCallback(
@@ -52,14 +71,11 @@ class _MainShellState extends State<MainShell> {
   /// Single entry point for tab changes (bottom-nav taps, swipes, notification
   /// taps). Tab switches are instant — no transition animation.
   void _goToTab(int index) {
+    if (index < 0 || index >= _tabCount) return;
     // Every tab change ticks, including a tap on the tab already showing, so
     // the bar never feels dead. Light impact (not selectionClick) — the
     // selection tick was too faint to notice on most phones.
     Haptics.light();
-    // The nav A/B test counts every change, including the re-tap — which tab
-    // people re-tap is part of what the two designs are measured on. Best
-    // effort, never awaited.
-    NavAbTest.instance.recordTabSelect(index);
     if (index == _currentIndex) return;
     setState(() {
       _currentIndex = index;
@@ -75,8 +91,65 @@ class _MainShellState extends State<MainShell> {
     if (mounted) _goToTab(shellTabIndex.value);
   }
 
+  Future<void> _updateDashboardAccess(User? user) async {
+    _accessRetry?.cancel();
+    final check = ++_accessCheck;
+    if (_dashboardUid != user?.uid) {
+      _dashboardUid = user?.uid;
+      _setDashboardAllowed(false);
+    }
+    if (user == null) return;
+    unawaited(AdminDashboardService.recordActivity(user.uid));
+    if (!_dashboardAllowed) {
+      unawaited(
+        AdminDashboardService.wasAllowed(user).then((cached) {
+          if (cached && mounted && check == _accessCheck) {
+            _setDashboardAllowed(true);
+          }
+        }),
+      );
+    }
+    final allowed = await AdminDashboardService.canView(user);
+    if (!mounted || check != _accessCheck) return;
+    if (allowed == null) {
+      _accessRetry = Timer(const Duration(seconds: 15), () {
+        if (WidgetsBinding.instance.lifecycleState ==
+            AppLifecycleState.resumed) {
+          unawaited(_updateDashboardAccess(FirebaseAuth.instance.currentUser));
+        }
+      });
+      return;
+    }
+    // Invalidate the parallel cached lookup before applying a server decision.
+    _accessCheck++;
+    _setDashboardAllowed(allowed);
+    unawaited(AdminDashboardService.rememberAccess(user, allowed));
+    if (allowed) unawaited(AdminDashboardService.registerAlerts(user));
+  }
+
+  void _setDashboardAllowed(bool allowed) {
+    if (!mounted || allowed == _dashboardAllowed) return;
+    setState(() {
+      _dashboardAllowed = allowed;
+      if (!allowed) {
+        _mountedTabs.remove(_tabPages.length - 1);
+        if (_currentIndex >= _tabCount) _currentIndex = 0;
+      }
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && Firebase.apps.isNotEmpty) {
+      unawaited(_updateDashboardAccess(FirebaseAuth.instance.currentUser));
+    }
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _accessRetry?.cancel();
+    unawaited(_authSubscription?.cancel());
     shellTabIndex.removeListener(_onShellTabChanged);
     scanTabVisible.value = false;
     healthTabVisible.value = false;
@@ -302,7 +375,11 @@ class _MainShellState extends State<MainShell> {
             color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(icon, color: MacroSnapTheme.neonGreen, size: 14),
+          child: Icon(
+            icon,
+            color: MacroSnapTheme.accentText(context, MacroSnapTheme.neonGreen),
+            size: 14,
+          ),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -329,6 +406,7 @@ class _MainShellState extends State<MainShell> {
     ScanScreen(),
     HabitsTab(),
     HealthDashboardScreen(),
+    AdminDashboardScreen(),
   ];
 
   /// Keeps every visited tab mounted and paints only the selected one.
@@ -340,7 +418,7 @@ class _MainShellState extends State<MainShell> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        for (var i = 0; i < _tabPages.length; i++)
+        for (var i = 0; i < _tabCount; i++)
           if (_mountedTabs.contains(i))
             Offstage(
               offstage: i != _currentIndex,
@@ -375,7 +453,7 @@ class _MainShellState extends State<MainShell> {
               if (velocity.abs() < 300) return;
               if (velocity < 0) {
                 // Swipe left → next tab
-                if (_currentIndex < _tabPages.length - 1) {
+                if (_currentIndex < _tabCount - 1) {
                   _goToTab(_currentIndex + 1);
                 }
               } else {
@@ -408,60 +486,38 @@ class _MainShellState extends State<MainShell> {
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              // The A/B test decides which nav design this install draws:
-              // pill (reference) or circle (previous). Same targets either
-              // way, so the two arms differ only in the bar.
-              if (NavAbTest.instance.variant == NavVariant.circle) ...[
-                _NavItemCircle(
-                  icon: Icons.home_rounded,
-                  isSelected: _currentIndex == 0,
-                  onTap: () => _goToTab(0),
-                ),
-                _NavItemCircle(
-                  icon: Icons.photo_camera_rounded,
-                  isSelected: _currentIndex == 1,
-                  onTap: () => _goToTab(1),
-                ),
-                _NavItemCircle(
-                  icon: Icons.favorite_rounded,
-                  isSelected: _currentIndex == 2,
-                  onTap: () => _goToTab(2),
-                ),
-                _NavItemCircle(
-                  icon: Icons.fitness_center_rounded,
-                  isSelected: _currentIndex == 3,
-                  onTap: () => _goToTab(3),
-                ),
-              ] else ...[
-                _NavItem(
-                  icon: Icons.home_rounded,
-                  label: 'Home',
-                  isSelected: _currentIndex == 0,
-                  onTap: () => _goToTab(0),
-                ),
-                _NavItem(
-                  icon: Icons.photo_camera_rounded,
-                  label: 'Cam',
-                  isSelected: _currentIndex == 1,
-                  onTap: () => _goToTab(1),
-                ),
-                _NavItem(
-                  icon: Icons.favorite_rounded,
-                  label: 'Habits',
-                  isSelected: _currentIndex == 2,
-                  onTap: () => _goToTab(2),
-                ),
-                _NavItem(
-                  icon: Icons.fitness_center_rounded,
-                  label: 'Health',
-                  isSelected: _currentIndex == 3,
-                  onTap: () => _goToTab(3),
-                ),
-              ],
-            ],
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // Leave room for the active label even in a narrow five-tab bar.
+              final iconWidth = (constraints.maxWidth / (_tabCount + 1))
+                  .clamp(0.0, 48.0)
+                  .toDouble();
+              final selectedWidth =
+                  (constraints.maxWidth - iconWidth * (_tabCount - 1) - 8)
+                      .clamp(iconWidth, 140.0)
+                      .toDouble();
+              const tabs = [
+                (icon: Icons.home_rounded, label: 'Home'),
+                (icon: Icons.document_scanner_outlined, label: 'Scan'),
+                (icon: Icons.favorite_rounded, label: 'Habits'),
+                (icon: Icons.fitness_center_rounded, label: 'Health'),
+                (icon: Icons.analytics_outlined, label: 'Admin'),
+              ];
+              return Row(
+                key: ValueKey(_tabCount),
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  for (var index = 0; index < _tabCount; index++)
+                    _NavItem(
+                      icon: tabs[index].icon,
+                      label: tabs[index].label,
+                      width: index == _currentIndex ? selectedWidth : iconWidth,
+                      isSelected: index == _currentIndex,
+                      onTap: () => _goToTab(index),
+                    ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -469,153 +525,75 @@ class _MainShellState extends State<MainShell> {
   }
 }
 
-/// One tab button: the selected one is a filled pill carrying its label, the
-/// rest are plain circles of the same height.
-///
-/// Every button keeps the same 46 dp height and a 46 dp minimum width, so the
-/// row never shifts as selection moves — only the selected pill grows a label,
-/// and the row is `spaceEvenly` so the growth is absorbed rather than pushing
-/// the neighbouring circles sideways.
 class _NavItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
   const _NavItem({
     required this.icon,
     required this.label,
+    required this.width,
     required this.isSelected,
     required this.onTap,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final unselectedIcon = isDark
-        ? Colors.white.withValues(alpha: 0.62)
-        : const Color(0xFF64748B);
-
-    return Expanded(
-      child: Center(
-        heightFactor: 1,
-        child: Semantics(
-          button: true,
-          selected: isSelected,
-          label: label,
-          excludeSemantics: true,
-          child: GestureDetector(
-            onTap: onTap,
-            behavior: HitTestBehavior.opaque,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              height: 46,
-              constraints: const BoxConstraints(minWidth: 46),
-              padding: EdgeInsets.symmetric(horizontal: isSelected ? 16 : 6),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? MacroSnapTheme.neonGreen
-                    : (isDark ? Colors.white : Colors.black).withValues(
-                        alpha: 0.06,
-                      ),
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    icon,
-                    size: 21,
-                    color: isSelected ? Colors.black : unselectedIcon,
-                  ),
-                  if (isSelected) ...[
-                    const SizedBox(width: 7),
-                    // Capped width: four buttons have to fit a 320 dp phone, and
-                    // at 2x system text "Profile" is wider than its share of the
-                    // row. Ellipsising the label keeps the row inside its bounds —
-                    // an overflowing nav bar is a visible pink stripe on screen.
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 64),
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.black,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The previous nav design, preserved as the A/B control arm: every tab is a
-/// plain icon-only circle of the same 46 dp height, the selected one filled
-/// green. No label, no growing pill — the shape a user of 1.5.0–1.5.7 knew.
-class _NavItemCircle extends StatelessWidget {
   final IconData icon;
+  final String label;
+  final double width;
   final bool isSelected;
   final VoidCallback onTap;
 
-  const _NavItemCircle({
-    required this.icon,
-    required this.isSelected,
-    required this.onTap,
-  });
-
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final unselectedIcon = isDark
-        ? Colors.white.withValues(alpha: 0.62)
-        : const Color(0xFF64748B);
-
-    return Expanded(
-      child: Center(
-        heightFactor: 1,
-        child: Semantics(
-          button: true,
-          selected: isSelected,
-          label: switch (icon) {
-            Icons.home_rounded => 'Home',
-            Icons.photo_camera_rounded => 'Cam',
-            Icons.favorite_rounded => 'Habits',
-            _ => 'Health',
-          },
-          excludeSemantics: true,
-          child: GestureDetector(
-            onTap: onTap,
-            behavior: HitTestBehavior.opaque,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOutCubic,
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: isSelected
-                    ? MacroSnapTheme.neonGreen
-                    : (isDark ? Colors.white : Colors.black).withValues(
-                        alpha: 0.06,
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: label,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          width: width,
+          height: 48,
+          decoration: BoxDecoration(
+            color: isSelected
+                ? MacroSnapTheme.neonOrange
+                : (dark ? Colors.white : Colors.black).withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 21,
+                  color: isSelected
+                      ? Colors.black
+                      : (dark ? Colors.white : const Color(0xFF364153)),
+                ),
+                if (isSelected)
+                  Flexible(
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 6),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.black,
+                          ),
+                        ),
                       ),
-              ),
-              child: Icon(
-                icon,
-                size: 21,
-                color: isSelected ? Colors.black : unselectedIcon,
-              ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),

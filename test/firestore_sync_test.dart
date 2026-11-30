@@ -76,4 +76,65 @@ void main() {
     expect(cloud.meals, isEmpty);
     expect(SyncStatusService.instance.backendUnreachable, false);
   });
+
+  test('meal restore follows a full page with a cursor', () async {
+    final cursors = <String?>[];
+    final cloud = await MealSyncService.readMealRestorePages<String>(
+      pageSize: 2,
+      fetch: (cursor) async {
+        cursors.add(cursor);
+        return (
+          documents: cursor == null ? ['a', 'b'] : ['c'],
+          authoritative: true,
+        );
+      },
+      decode: (id) =>
+          MealSyncService.mealFromMap({...meal.toJson(), 'id': id}, id),
+    );
+
+    expect(cursors, [null, 'b']);
+    expect(cloud.meals.map((meal) => meal.id), containsAll(['a', 'b', 'c']));
+    expect(cloud.complete, isTrue);
+  });
+
+  test('a malformed cloud meal prevents remote deletion', () async {
+    final cloud = await MealSyncService.readMealRestorePages<String>(
+      fetch: (_) async => (documents: ['valid', 'broken'], authoritative: true),
+      decode: (id) {
+        if (id == 'broken') throw const FormatException('Invalid cloud meal');
+        return meal;
+      },
+    );
+
+    expect(cloud.meals, [meal]);
+    expect(cloud.ok, isTrue);
+    expect(cloud.complete, isFalse);
+  });
+
+  test(
+    'a later page failure keeps earlier meals without permitting deletion',
+    () async {
+      final cloud = await MealSyncService.readMealRestorePages<String>(
+        pageSize: 1,
+        fetch: (cursor) async {
+          if (cursor != null) throw StateError('Offline');
+          return (documents: ['a'], authoritative: true);
+        },
+        decode: (_) => meal,
+      );
+
+      expect(cloud.meals, [meal]);
+      expect(cloud.ok, isTrue);
+      expect(cloud.complete, isFalse);
+    },
+  );
+
+  test('a page with local pending writes cannot authorize deletion', () async {
+    final cloud = await MealSyncService.readMealRestorePages<String>(
+      fetch: (_) async => (documents: <String>[], authoritative: false),
+      decode: (_) => meal,
+    );
+    expect(cloud.ok, isTrue);
+    expect(cloud.complete, isFalse);
+  });
 }

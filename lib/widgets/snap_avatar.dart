@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/haptics.dart';
@@ -305,24 +307,26 @@ class _EditBadge extends StatelessWidget {
 /// Bottom sheet that lets the user choose an illustrated avatar.
 ///
 /// Returns the stored value (`art:<id>`) or null when dismissed.
-Future<String?> showSnapAvatarPicker(
-  BuildContext context, {
-  String? current,
-}) {
+Future<String?> showSnapAvatarPicker(BuildContext context, {String? current}) {
   return showModalBottomSheet<String>(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
     builder: (ctx) {
       final isDark = Theme.of(ctx).brightness == Brightness.dark;
+      final insets = MediaQuery.viewPaddingOf(ctx);
+      final horizontalInset = 20.0 + math.max(insets.left, insets.right);
+
       return Container(
         decoration: BoxDecoration(
           color: isDark ? MacroSnapTheme.surfaceDark : Colors.white,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
+        padding: EdgeInsets.fromLTRB(horizontalInset, 12, horizontalInset, 22),
         child: SafeArea(
           top: false,
+          left: false,
+          right: false,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -364,39 +368,43 @@ Future<String?> showSnapAvatarPicker(
                   maxHeight: MediaQuery.of(ctx).size.height * 0.66,
                 ),
                 child: SingleChildScrollView(
-                  // Four columns that FILL the sheet. Fixed-size tiles in a
-                  // Wrap could not spend the leftover width, so four 58 px
-                  // circles sat against the left padding with a dead strip on
-                  // the right. The tile is derived from the sheet width instead,
-                  // which keeps the grid symmetrical on every screen.
                   child: LayoutBuilder(
                     builder: (context, constraints) {
-                      const spacing = 12.0;
                       const columns = 4;
-                      final fitted =
-                          (constraints.maxWidth - spacing * (columns - 1)) /
-                          columns;
-                      // Capped so a tablet does not paint four dinner-plate
-                      // faces; whatever is left over is then centred rather
-                      // than pushed to one side.
-                      final tile = fitted > _AvatarChoice.maxSize
-                          ? _AvatarChoice.maxSize
-                          : fitted;
-                      return Wrap(
-                        spacing: spacing,
-                        runSpacing: spacing,
-                        alignment: tile < fitted
-                            ? WrapAlignment.center
-                            : WrapAlignment.start,
-                        children: [
-                          for (final style in SnapAvatars.all)
-                            _AvatarChoice(
-                              style: style,
-                              size: tile,
-                              selected:
-                                  current == SnapAvatars.encode(style.id),
-                            ),
-                        ],
+                      const spacing = 12.0;
+                      const avatars = SnapAvatars.all;
+                      final tileSize = math.min(
+                        _AvatarChoice.maxSize,
+                        (constraints.maxWidth - spacing * (columns - 1)) /
+                            columns,
+                      );
+                      return SizedBox(
+                        width: constraints.maxWidth,
+                        child: Column(
+                          spacing: spacing,
+                          children: [
+                            for (
+                              var start = 0;
+                              start < avatars.length;
+                              start += columns
+                            )
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                spacing: spacing,
+                                children: [
+                                  for (final avatar
+                                      in avatars.skip(start).take(columns))
+                                    _AvatarChoice(
+                                      style: avatar,
+                                      size: tileSize,
+                                      selected:
+                                          current ==
+                                          SnapAvatars.encode(avatar.id),
+                                    ),
+                                ],
+                              ),
+                          ],
+                        ),
                       );
                     },
                   ),
@@ -423,14 +431,12 @@ class _AvatarChoice extends StatelessWidget {
   final double size;
   final bool selected;
 
-  /// Largest a tile is allowed to grow on a wide screen.
   /// Largest a tile grows on a wide screen. At 76 four of them plus the
   /// spacing still leave five rows inside the sheet's height cap on a 851 dp
   /// phone, so no face is hidden behind a scroll.
   static const double maxSize = 76;
 
-  /// Ring (2 x 1.5) plus the inner padding (2 x 3) sits between [size] and the
-  /// picture, so the picture is this much smaller than its tile.
+  /// Keep the picture the same size when the selection ring gets thicker.
   static const double _chrome = 9;
 
   @override
@@ -449,8 +455,8 @@ class _AvatarChoice extends StatelessWidget {
           duration: const Duration(milliseconds: 140),
           width: size,
           height: size,
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
+          padding: const EdgeInsets.all(_chrome / 2),
+          foregroundDecoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
               color: selected

@@ -432,7 +432,10 @@ class _HabitsTabState extends State<HabitsTab> {
       if (sheetContext.mounted) {
         ScaffoldMessenger.of(sheetContext).showSnackBar(
           SnackBar(
-            content: const Text('Could not read clipboard'),
+            content: const Text(
+              'Could not read clipboard',
+              style: TextStyle(color: Colors.white),
+            ),
             behavior: SnackBarBehavior.floating,
             backgroundColor: MacroSnapTheme.neonPink,
           ),

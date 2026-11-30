@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import '../models/diet_profile.dart';
 import '../services/calorie_estimate.dart';
+import '../services/crash_reporting.dart';
 import '../models/habit.dart';
 import '../services/habit_store.dart';
 import '../services/health_service.dart';
@@ -58,19 +59,29 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
     // whole analysis.
     try {
       await MealStore.instance.load();
-    } catch (_) {}
+    } catch (e, st) {
+      logError('ActivityAnalysisScreen.loadMeals', e, st);
+    }
     try {
       await HabitStore.instance.load();
-    } catch (_) {}
+    } catch (e, st) {
+      logError('ActivityAnalysisScreen.loadHabits', e, st);
+    }
     try {
       await WeightStore.instance.load();
-    } catch (_) {}
+    } catch (e, st) {
+      logError('ActivityAnalysisScreen.loadWeight', e, st);
+    }
     try {
       await DietPlanService.instance.load();
-    } catch (_) {}
+    } catch (e, st) {
+      logError('ActivityAnalysisScreen.loadDietProfile', e, st);
+    }
     try {
       _health = await HealthService.instance.fetchToday();
-    } catch (_) {}
+    } catch (e, st) {
+      logError('ActivityAnalysisScreen.loadHealth', e, st);
+    }
     if (mounted) {
       setState(() => _loading = false);
       _scrollToFocus();
@@ -257,7 +268,7 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w900,
-            color: color,
+            color: MacroSnapTheme.accentText(context, color),
           ),
         ),
         const SizedBox(height: 2),

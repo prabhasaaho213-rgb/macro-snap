@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:macro_snap/models/diet_profile.dart';
@@ -122,6 +125,18 @@ void main() {
   });
 
   group('GoalFit', () {
+    setUp(() async {
+      final directory = await Directory.systemTemp.createTemp('goal-fit-');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const channel = MethodChannel('plugins.flutter.io/path_provider');
+      messenger.setMockMethodCallHandler(channel, (_) async => directory.path);
+      addTearDown(() async {
+        messenger.setMockMethodCallHandler(channel, null);
+        await directory.delete(recursive: true);
+      });
+    });
+
     test('no saved profile means no celebration', () async {
       // Clear the singleton: earlier tests may have saved a profile.
       await DietPlanService.instance.load();
@@ -134,7 +149,7 @@ void main() {
       'losing weight celebrates while the meal fits today\'s budget',
       () async {
         final p = profile(goal: Goal.loseWeight);
-        await DietPlanService.instance.save(p);
+        expect(await DietPlanService.instance.save(p), isTrue);
         final budget = p.targetCalories; // nothing logged yet today
 
         expect(GoalFit.check(calories: budget - 10, protein: 20), isTrue);
@@ -149,7 +164,7 @@ void main() {
 
     test('gaining muscle needs 20% of the daily protein target', () async {
       final p = profile(goal: Goal.gainMuscle);
-      await DietPlanService.instance.save(p);
+      expect(await DietPlanService.instance.save(p), isTrue);
       final proteinTarget = p.targetProtein;
 
       expect(
@@ -165,7 +180,7 @@ void main() {
 
     test('maintaining uses the same calorie-budget rule', () async {
       final p = profile(goal: Goal.maintain);
-      await DietPlanService.instance.save(p);
+      expect(await DietPlanService.instance.save(p), isTrue);
 
       expect(GoalFit.check(calories: p.targetCalories - 5, protein: 5), isTrue);
       expect(

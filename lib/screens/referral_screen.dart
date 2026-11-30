@@ -162,9 +162,12 @@ class _ReferralScreenState extends State<ReferralScreen> {
                     color: MacroSnapTheme.neonGreen.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.emoji_events_rounded,
-                    color: MacroSnapTheme.neonGreen,
+                    color: MacroSnapTheme.accentText(
+                      context,
+                      MacroSnapTheme.neonGreen,
+                    ),
                     size: 32,
                   ),
                 ),
@@ -310,9 +313,12 @@ class _ReferralScreenState extends State<ReferralScreen> {
               child: GlassCard(
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.check_circle_rounded,
-                      color: MacroSnapTheme.neonGreen,
+                      color: MacroSnapTheme.accentText(
+                        context,
+                        MacroSnapTheme.neonGreen,
+                      ),
                       size: 20,
                     ),
                     const SizedBox(width: 10),
@@ -344,9 +350,12 @@ class _ReferralScreenState extends State<ReferralScreen> {
               child: GlassCard(
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.error_outline_rounded,
-                      color: MacroSnapTheme.neonPink,
+                      color: MacroSnapTheme.accentText(
+                        context,
+                        MacroSnapTheme.neonPink,
+                      ),
                       size: 20,
                     ),
                     const SizedBox(width: 10),

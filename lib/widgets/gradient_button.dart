@@ -72,7 +72,7 @@ class GradientButton extends StatelessWidget {
                           Icon(
                             icon,
                             color: isDisabled
-                                ? const Color(0xFF64748B)
+                                ? const Color(0xFF3D4859)
                                 : Colors.black,
                             size: 20,
                           ),
@@ -92,7 +92,7 @@ class GradientButton extends StatelessWidget {
                                 softWrap: false,
                                 style: TextStyle(
                                   color: isDisabled
-                                      ? const Color(0xFF64748B)
+                                      ? const Color(0xFF3D4859)
                                       : Colors.black,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,

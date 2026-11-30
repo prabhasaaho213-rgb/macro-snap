@@ -48,7 +48,9 @@ void main() {
     final now = tz.TZDateTime.now(tz.local);
     expect(when.hour, 12);
     expect(when.minute, 0);
-    final dayDiff = when.day - now.day;
+    final date = DateTime.utc(when.year, when.month, when.day);
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final dayDiff = date.difference(today).inDays;
     expect(
       dayDiff,
       inInclusiveRange(0, 1),

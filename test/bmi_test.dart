@@ -96,9 +96,7 @@ void main() {
       expect(find.text('24.2'), findsOneWidget);
       expect(find.text('Normal'), findsWidgets);
       expect(
-        find.text(
-          'Showing sample numbers — finish your diet profile to use your own.',
-        ),
+        find.text('Enter your weight and height to replace any sample values.'),
         findsOneWidget,
       );
       // Every band is listed with its range.

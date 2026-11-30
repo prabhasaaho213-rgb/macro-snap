@@ -52,8 +52,8 @@ extension _HabitsCards on _HabitsTabState {
                       'TODAY',
                       style: TextStyle(
                         color: isDark
-                            ? Colors.white70
-                            : MacroSnapTheme.textTertiary(context),
+                            ? MacroSnapTheme.darkMutedText
+                            : MacroSnapTheme.heroMutedText(context),
                         fontSize: 12,
                         letterSpacing: 1.4,
                         fontWeight: FontWeight.w800,
@@ -98,8 +98,8 @@ extension _HabitsCards on _HabitsTabState {
                   maxLines: 1,
                   style: TextStyle(
                     color: isDark
-                        ? Colors.white70
-                        : MacroSnapTheme.textSecondary(context),
+                        ? MacroSnapTheme.darkMutedText
+                        : MacroSnapTheme.heroMutedText(context),
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -120,8 +120,8 @@ extension _HabitsCards on _HabitsTabState {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: isDark
-                              ? Colors.white70
-                              : MacroSnapTheme.textSecondary(context),
+                              ? MacroSnapTheme.darkMutedText
+                              : MacroSnapTheme.heroMutedText(context),
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                         ),
@@ -146,7 +146,11 @@ extension _HabitsCards on _HabitsTabState {
     // danger colour now, so it made this ring read as a warning.
     return AnimatedProgressRing(
       value: progress,
-      color: MacroSnapTheme.neonGreen,
+      color: MacroSnapTheme.accentText(
+        context,
+        MacroSnapTheme.neonGreen,
+        onHero: true,
+      ),
       backgroundColor: isDark ? Colors.white24 : const Color(0xFFE8DEFF),
       labelStyle: TextStyle(
         fontWeight: FontWeight.w900,
@@ -174,10 +178,14 @@ extension _HabitsCards on _HabitsTabState {
             children: [
               Text(
                 '$draft glass${draft == 1 ? '' : 'es'}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w900,
-                  color: MacroSnapTheme.neonCyan,
+                  color: MacroSnapTheme.accentText(
+                    context,
+                    MacroSnapTheme.neonCyan,
+                    onHero: true,
+                  ),
                 ),
               ),
               Slider(
@@ -260,17 +268,23 @@ extension _HabitsCards on _HabitsTabState {
                         children: [
                           Text(
                             '$glasses / $goal',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w800,
-                              color: MacroSnapTheme.neonCyan,
+                              color: MacroSnapTheme.accentText(
+                                context,
+                                MacroSnapTheme.neonCyan,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 6),
-                          const Icon(
+                          Icon(
                             Icons.edit_rounded,
                             size: 14,
-                            color: MacroSnapTheme.neonCyan,
+                            color: MacroSnapTheme.accentText(
+                              context,
+                              MacroSnapTheme.neonCyan,
+                            ),
                           ),
                         ],
                       ),
@@ -327,9 +341,12 @@ extension _HabitsCards on _HabitsTabState {
                       filled
                           ? Icons.water_drop_rounded
                           : Icons.water_drop_outlined,
-                      color: filled
-                          ? MacroSnapTheme.neonCyan
-                          : (MacroSnapTheme.textQuaternary(context)),
+                      color: MacroSnapTheme.accentText(
+                        context,
+                        filled
+                            ? MacroSnapTheme.neonCyan
+                            : (MacroSnapTheme.textQuaternary(context)),
+                      ),
                       size: 18,
                     ),
                   ),
@@ -376,9 +393,12 @@ extension _HabitsCards on _HabitsTabState {
                       color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.grid_view_rounded,
-                      color: MacroSnapTheme.neonGreen,
+                      color: MacroSnapTheme.accentText(
+                        context,
+                        MacroSnapTheme.neonGreen,
+                      ),
                       size: 18,
                     ),
                   ),
@@ -444,9 +464,12 @@ extension _HabitsCards on _HabitsTabState {
             children: [
               Icon(
                 Icons.info_outline_rounded,
-                color: used >= limit
-                    ? MacroSnapTheme.neonOrange
-                    : MacroSnapTheme.successGreen,
+                color: MacroSnapTheme.accentText(
+                  context,
+                  used >= limit
+                      ? MacroSnapTheme.neonOrange
+                      : MacroSnapTheme.successGreen,
+                ),
                 size: 18,
               ),
               const SizedBox(width: 8),
@@ -464,9 +487,12 @@ extension _HabitsCards on _HabitsTabState {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
-                  color: used >= limit
-                      ? MacroSnapTheme.neonOrange
-                      : MacroSnapTheme.greenText(context),
+                  color: MacroSnapTheme.accentText(
+                    context,
+                    used >= limit
+                        ? MacroSnapTheme.neonOrange
+                        : MacroSnapTheme.greenText(context),
+                  ),
                 ),
               ),
             ],

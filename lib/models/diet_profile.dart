@@ -204,175 +204,271 @@ class DietPlanService extends ChangeNotifier {
   static DietPlanService get instance => _instance;
   DietPlanService._();
 
+  @visibleForTesting
+  static Future<({bool available, Map<String, dynamic>? data})> Function({
+    required String account,
+  })?
+  testFetchCloudProfile;
+
+  Map<String, dynamic> _data = {};
   DietProfile? _profile;
   DietProfile? get profile => _profile;
-
-  /// Fingerprint of the profile the listeners were last told about.
-  ///
-  /// Home, Profile, Settings and the BMI calculator all read this store and
-  /// keep their own State. Without a change signal, a weight saved in the
-  /// calculator reached the disk while the Profile page — already built —
-  /// kept painting the old value, which read as "it did not save". Encoding
-  /// the profile means a re-read that returns the same values notifies nobody,
-  /// so a listener that reloads can never loop.
-  String? _notifiedJson;
-
-  void _notifyIfChanged() {
-    final json = _profile == null ? '' : jsonEncode(_profile!.toJson());
-    if (json == _notifiedJson) return;
-    _notifiedJson = json;
-    notifyListeners();
+  double? get weightKg => (_data['weightKg'] as num?)?.toDouble();
+  double? get heightCm => (_data['heightCm'] as num?)?.toDouble();
+  String? get avatar => _data['avatar'] as String?;
+  double? get bmi {
+    final weight = weightKg;
+    final height = heightCm;
+    if (weight == null || height == null) return null;
+    return BmiCalculator.value(weightKg: weight, heightCm: height);
   }
 
-  /// The last disk write started by [save]. [load] waits for it, because the
-  /// profile editor saves as it closes and Profile re-reads straight after —
-  /// without this the read could land mid-write and return the old values.
-  static Future<void> _pendingWrite = Future<void>.value();
+  static const _profileKeys = {
+    'weightKg',
+    'heightCm',
+    'age',
+    'gender',
+    'goal',
+    'activity',
+    'diet',
+    'avatar',
+  };
 
-  /// The account whose profile is in memory. Null until the first [load].
+  static Map<String, dynamic> _profileData(Map<String, dynamic>? json) => {
+    if (json != null)
+      for (final key in _profileKeys)
+        if (switch (key) {
+          'weightKg' || 'heightCm' || 'age' => json[key] is num,
+          _ => json[key] is String,
+        })
+          key: json[key],
+  };
+
+  void _apply(Map<String, dynamic> data) {
+    final changed = !mapEquals(_data, data);
+    _data = data;
+    // BMI and avatar edits can exist before the user creates a diet plan.
+    _profile = data['age'] is num ? DietProfile.fromJson(data) : null;
+    if (changed) notifyListeners();
+  }
+
+  Future<void>? _operations;
   String? _loadedSuffix;
+  final Map<String, Future<void>> _restores = {};
 
-  /// Reads this account's profile.
-  ///
-  /// [preferCloud] makes the ACCOUNT's cloud copy authoritative. Use it when
-  /// the active account has just changed (sign-in): the phone may have written
-  /// a profile before anyone was signed in, and that copy is not the account's
-  /// real one.
-  Future<void> load({bool preferCloud = false}) async {
-    // Land any write already in flight before reading, or the caller sees the
-    // values it just replaced and reports the edit as lost.
-    await _pendingWrite;
-    var readSucceeded = false;
+  Future<T> _serialize<T>(Future<T> Function() operation) {
+    final previous = _operations;
+    final result = previous == null
+        ? Future<T>.sync(operation)
+        : previous.then((_) => operation());
+    final tail = result.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    _operations = tail;
+    unawaited(
+      tail.then((_) {
+        if (identical(_operations, tail)) _operations = null;
+      }),
+    );
+    return result;
+  }
+
+  Future<File> _file(String suffix) async {
+    final dir = await getApplicationDocumentsDirectory();
+    return File(
+      '${dir.path}/${AccountPartition.key('diet_profile', suffix)}.json',
+    );
+  }
+
+  Future<Map<String, dynamic>> _read(File file) async {
+    if (!await file.exists()) return {};
     try {
-      final dir = await getApplicationDocumentsDirectory();
+      return jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+    } catch (e, st) {
+      logError('DietPlanService.read', e, st);
+      return {};
+    }
+  }
+
+  Future<void> _cache(
+    File file,
+    Map<String, dynamic> data,
+    Map<String, dynamic> pending, {
+    required bool cloudChecked,
+  }) async {
+    final staged = File('${file.path}.tmp');
+    await staged.writeAsString(
+      jsonEncode({
+        ...data,
+        if (cloudChecked) 'cloudProfileChecked': true,
+        if (pending.isNotEmpty) 'pendingCloud': pending,
+      }),
+      flush: true,
+    );
+    await staged.rename(file.path);
+  }
+
+  Future<void> load({
+    bool preferCloud = false,
+    bool restoreCloud = true,
+  }) async {
+    try {
       final prefs = await SharedPreferences.getInstance();
-      final suffix = AccountPartition.suffix(
-        AccountPartition.activeFromPrefs(prefs),
-      );
-      // A stale in-memory profile from ANOTHER account must never linger. A
-      // re-read for the same account, though, keeps the current profile on
-      // screen while the disk (and, on a fresh device, the cloud) answers:
-      // blanking it first made Profile paint "No height, weight or goal saved
-      // yet" and swap back on every open — the flicker it was reported for.
-      if (_loadedSuffix != suffix) _profile = null;
-      _loadedSuffix = suffix;
-      final file = File(
-        '${dir.path}/${AccountPartition.key('diet_profile', suffix)}.json',
-      );
-      // A sign-in can ask for the account's own copy first. Without this, the
-      // profile onboarding writes before login is moved into the account's slot
-      // by `AccountPartition.ensureCurrent`, the local file then exists, and the
-      // cloud copy — the one holding the chosen avatar and the real body
-      // details — was never read again. That is how an avatar (and the numbers
-      // behind BMI) disappeared after a reinstall.
-      if (preferCloud && suffix.isNotEmpty) {
-        final cloudProfile = await MealSyncService.fetchDietProfile();
-        if (cloudProfile != null) {
-          _profile = DietProfile.fromJson(cloudProfile);
-          try {
-            await file.writeAsString(jsonEncode(cloudProfile));
-          } catch (e, st) {
-            logError('DietPlanService.load (cache cloud profile)', e, st);
-          }
-          _notifiedJson = jsonEncode(_profile!.toJson());
-          notifyListeners();
-          return;
+      final account = AccountPartition.activeFromPrefs(prefs);
+      final suffix = AccountPartition.suffix(account);
+      final shouldRestore = await _serialize(() async {
+        if (AccountPartition.activeFromPrefs(prefs) != account) return false;
+        if (_loadedSuffix != suffix) _apply({});
+        _loadedSuffix = suffix;
+        final file = await _file(suffix);
+        var stored = await _read(file);
+        final legacySuffix = AccountPartition.legacySuffix(account);
+        if (stored.isEmpty &&
+            legacySuffix.isNotEmpty &&
+            legacySuffix != suffix) {
+          final legacy = await _file(legacySuffix);
+          stored = await _read(legacy);
+          if (stored.isNotEmpty) await legacy.rename(file.path);
         }
-      }
-      if (await file.exists()) {
-        _profile = DietProfile.fromJson(jsonDecode(await file.readAsString()));
-      } else {
-        // Nothing local for this account. The account's OWN cloud copy is the
-        // authority here, and it has to be read BEFORE the legacy-file
-        // migration below: logging out wipes the account keys and runs
-        // onboarding again, which writes a fresh guest profile. Renaming that
-        // guest file into the account's slot replaced the saved profile —
-        // which is how a chosen avatar vanished after a logout/login.
-        final cloudProfile = await MealSyncService.fetchDietProfile();
-        if (cloudProfile != null) {
-          _profile = DietProfile.fromJson(cloudProfile);
-          // Save locally for offline access
-          await file.writeAsString(jsonEncode(cloudProfile));
-        } else if (suffix.isNotEmpty) {
-          // No cloud copy: this is a first sign-in on this device, so the
-          // profile written before login is this person's own data and becomes
-          // the account's. The move deletes the legacy file so a later
-          // different account can never inherit it.
-          final legacy = File('${dir.path}/diet_profile.json');
-          if (await legacy.exists()) {
-            await legacy.rename(file.path);
-            _profile = DietProfile.fromJson(
-              jsonDecode(await file.readAsString()),
-            );
-          }
-        }
-      }
-      readSucceeded = true;
+        if (AccountPartition.activeFromPrefs(prefs) != account) return false;
+        _apply(_profileData(stored));
+        if (!restoreCloud || suffix.isEmpty) return false;
+        if (preferCloud || stored['cloudProfileChecked'] != true) return true;
+        if (stored.containsKey('pendingCloud')) unawaited(syncToCloud());
+        return false;
+      });
+      if (!shouldRestore) return;
+      await (_restores[account] ??= _restoreProfile(prefs, account, suffix)
+          .whenComplete(() {
+            _restores.remove(account);
+          })
+          .then((pending) {
+            if (pending && AccountPartition.activeFromPrefs(prefs) == account) {
+              unawaited(syncToCloud());
+            }
+          }));
     } catch (e, st) {
       logError('DietPlanService.load', e, st);
-      // The local store could not be read at all. Keep what is in memory only
-      // when the read itself succeeded above (an absent file is a real answer
-      // and the profile stays); a failed read must not present a profile the
-      // app cannot vouch for.
-      if (!readSucceeded) _profile = null;
     }
-    _notifyIfChanged();
   }
 
-  /// Writes [profile] to disk and starts the cloud upload.
-  ///
-  /// Returns false when the LOCAL write failed. That failure used to be
-  /// swallowed (it only reached Crashlytics) while the caller still showed
-  /// "Saved", so an unwritable file looked exactly like a success.
-  Future<bool> save(DietProfile profile) async {
-    _profile = profile;
-    final write = _writeToDisk(profile);
-    _pendingWrite = write;
-    final ok = await write;
-    _notifyIfChanged();
-    return ok;
+  Future<bool> _restoreProfile(
+    SharedPreferences prefs,
+    String account,
+    String suffix,
+  ) async {
+    final fetch = testFetchCloudProfile ?? MealSyncService.fetchDietProfile;
+    final cloud = await fetch(account: account);
+    return _serialize(() async {
+      if (AccountPartition.activeFromPrefs(prefs) != account) return false;
+      // A local edit can finish during the fetch. Merge the latest pending
+      // fields so restoring an older server snapshot cannot undo that edit.
+      final file = await _file(suffix);
+      final stored = await _read(file);
+      var data = _profileData(stored);
+      final rawPending = stored['pendingCloud'];
+      var pending = _profileData(
+        rawPending is Map<String, dynamic> ? rawPending : null,
+      );
+      if (!cloud.available) {
+        if (stored['cloudProfileChecked'] == true) {
+          await _cache(file, data, pending, cloudChecked: false);
+        }
+        return false;
+      }
+      final restored = _profileData(cloud.data);
+      if (restored.isNotEmpty) {
+        data = {...restored, ...pending};
+      } else if (data.isEmpty) {
+        final guest = await _file('');
+        data = _profileData(await _read(guest));
+        if (data.isNotEmpty &&
+            AccountPartition.activeFromPrefs(prefs) == account) {
+          // Claim pre-login data once the server confirms no saved profile.
+          await _cache(file, data, data, cloudChecked: true);
+          await guest.delete();
+        }
+        pending = data;
+      } else {
+        pending = data;
+      }
+      if (AccountPartition.activeFromPrefs(prefs) != account) return false;
+      await _cache(file, data, pending, cloudChecked: true);
+      if (AccountPartition.activeFromPrefs(prefs) != account) return false;
+      _apply(data);
+      return pending.isNotEmpty;
+    });
   }
 
-  /// Waits for the profile in memory to reach the cloud.
-  ///
-  /// [save] fires the upload without waiting, because a disk write must not
-  /// hold up the screen. An avatar change is the one edit whose point is the
-  /// OTHER devices, though: signing out seconds later cancelled the in-flight
-  /// write, so a reinstall (or a second phone) restored the old face. Callers
-  /// that commit a deliberate choice await this; the result is best-effort and
-  /// never blocks for long enough to hang the UI.
-  Future<bool> syncToCloud() async {
-    final profile = _profile;
-    if (profile == null) return false;
+  Future<bool> save(DietProfile profile) => _saveFields(profile.toJson());
+
+  Future<bool> saveMeasurement({double? weightKg, double? heightCm}) =>
+      _saveFields({'weightKg': ?weightKg, 'heightCm': ?heightCm});
+
+  Future<bool> saveAvatar(String avatar) => _saveFields({'avatar': avatar});
+
+  Future<bool> _saveFields(Map<String, dynamic> fields) async {
+    final prefs = await SharedPreferences.getInstance();
+    final account = AccountPartition.activeFromPrefs(prefs);
+    return _serialize(() async {
+      try {
+        if (AccountPartition.activeFromPrefs(prefs) != account) return false;
+        final suffix = AccountPartition.suffix(account);
+        final file = await _file(suffix);
+        final stored = await _read(file);
+        final data = {..._profileData(stored), ...fields};
+        final rawPending = stored['pendingCloud'];
+        final pending = {
+          ..._profileData(
+            rawPending is Map<String, dynamic> ? rawPending : null,
+          ),
+          if (suffix.isNotEmpty) ...fields,
+        };
+        final cloudChecked = stored['cloudProfileChecked'] == true;
+        await _cache(file, data, pending, cloudChecked: cloudChecked);
+        _loadedSuffix = suffix;
+        _apply(data);
+        if (pending.isNotEmpty) {
+          if (cloudChecked) {
+            unawaited(syncToCloud());
+          } else {
+            unawaited(load());
+          }
+        }
+        return true;
+      } catch (e, st) {
+        logError('DietPlanService.save', e, st);
+        return false;
+      }
+    });
+  }
+
+  Future<bool> syncToCloud() => _serialize(() async {
     try {
-      return await MealSyncService.syncDietProfile(
-        profile.toJson(),
+      final prefs = await SharedPreferences.getInstance();
+      final account = AccountPartition.activeFromPrefs(prefs);
+      final suffix = AccountPartition.suffix(account);
+      if (suffix.isEmpty || _restores.containsKey(account)) return false;
+      final file = await _file(suffix);
+      final stored = await _read(file);
+      if (stored['cloudProfileChecked'] != true) return false;
+      final rawPending = stored['pendingCloud'];
+      final pending = _profileData(
+        rawPending is Map<String, dynamic> ? rawPending : null,
+      );
+      if (pending.isEmpty) return true;
+      final ok = await MealSyncService.syncDietProfile(
+        pending,
+        account: account,
       ).timeout(const Duration(seconds: 10));
+      if (ok) await _cache(file, _profileData(stored), {}, cloudChecked: true);
+      return ok;
     } catch (e, st) {
       logError('DietPlanService.syncToCloud', e, st);
       return false;
     }
-  }
-
-  Future<bool> _writeToDisk(DietProfile profile) async {
-    try {
-      final dir = await getApplicationDocumentsDirectory();
-      final prefs = await SharedPreferences.getInstance();
-      final suffix = AccountPartition.suffix(
-        AccountPartition.activeFromPrefs(prefs),
-      );
-      final file = File(
-        '${dir.path}/${AccountPartition.key('diet_profile', suffix)}.json',
-      );
-      await file.writeAsString(jsonEncode(profile.toJson()));
-      // Auto-sync to cloud (fire-and-forget)
-      unawaited(MealSyncService.syncDietProfile(profile.toJson()));
-      return true;
-    } catch (e, st) {
-      logError('DietPlanService.save', e, st);
-      return false;
-    }
-  }
+  });
 
   static String goalLabel(Goal g) {
     switch (g) {

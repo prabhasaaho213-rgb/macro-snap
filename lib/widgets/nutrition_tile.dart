@@ -216,7 +216,7 @@ class HealthScorePill extends StatelessWidget {
           style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w800,
-            color: color,
+            color: MacroSnapTheme.accentText(context, color),
           ),
         ),
         const SizedBox(width: 3),
