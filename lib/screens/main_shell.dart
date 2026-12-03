@@ -17,11 +17,12 @@ import '../widgets/play_update_banner.dart';
 import '../widgets/badge_board.dart';
 import 'admin_dashboard_screen.dart';
 import 'friends_league_screen.dart';
-import 'home_screen.dart';
 import 'habits_tab.dart';
 import 'health_dashboard_screen.dart';
 import 'scan_screen.dart';
 import 'subscription_screen.dart';
+import '../ui/stitch/home_dashboard.dart';
+import '../ui/stitch/stitch_widgets.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -403,7 +404,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   /// shows today's steps and calories from Health Connect alongside the food
   /// logs, so activity and intake live in one place.
   late final List<Widget> _tabPages = const [
-    HomeScreen(),
+    StitchHomeDashboard(),
     ScanScreen(),
     HabitsTab(),
     HealthDashboardScreen(),
@@ -473,135 +474,28 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     );
   }
 
+  /// The bottom navigation from the export: flat destinations on
+  /// surface-container-lowest, the active one in ember orange and every
+  /// destination labelled — no expanding pill.
   Widget _buildBottomNav(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF17171D) : Colors.white,
-        border: Border(
-          top: BorderSide(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.06)
-                : Colors.black.withValues(alpha: 0.04),
-            width: 0.5,
+    const tabs = [
+      (icon: Icons.home_rounded, label: 'Home'),
+      (icon: Icons.document_scanner_rounded, label: 'Scan'),
+      (icon: Icons.favorite_rounded, label: 'Habits'),
+      (icon: Icons.fitness_center_rounded, label: 'Health'),
+      (icon: Icons.analytics_outlined, label: 'Admin'),
+    ];
+    return StitchBottomNav(
+      items: [
+        for (var index = 0; index < _tabCount; index++)
+          StitchBottomNavItem(
+            key: ValueKey('nav-$index'),
+            icon: tabs[index].icon,
+            label: tabs[index].label,
+            isSelected: index == _currentIndex,
+            onTap: () => _goToTab(index),
           ),
-        ),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              // Leave room for the active label even in a narrow five-tab bar.
-              final iconWidth = (constraints.maxWidth / (_tabCount + 1))
-                  .clamp(0.0, 48.0)
-                  .toDouble();
-              final selectedWidth =
-                  (constraints.maxWidth - iconWidth * (_tabCount - 1) - 8)
-                      .clamp(iconWidth, 140.0)
-                      .toDouble();
-              const tabs = [
-                (icon: Icons.home_rounded, label: 'Home'),
-                (icon: Icons.document_scanner_outlined, label: 'Scan'),
-                (icon: Icons.favorite_rounded, label: 'Habits'),
-                (icon: Icons.fitness_center_rounded, label: 'Health'),
-                (icon: Icons.analytics_outlined, label: 'Admin'),
-              ];
-              return Row(
-                key: ValueKey(_tabCount),
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  for (var index = 0; index < _tabCount; index++)
-                    _NavItem(
-                      icon: tabs[index].icon,
-                      label: tabs[index].label,
-                      width: index == _currentIndex ? selectedWidth : iconWidth,
-                      isSelected: index == _currentIndex,
-                      onTap: () => _goToTab(index),
-                    ),
-                ],
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  const _NavItem({
-    required this.icon,
-    required this.label,
-    required this.width,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final double width;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Semantics(
-      button: true,
-      selected: isSelected,
-      label: label,
-      onTap: onTap,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          width: width,
-          height: 48,
-          decoration: BoxDecoration(
-            color: isSelected
-                ? MacroSnapTheme.neonOrange
-                : (dark ? Colors.white : Colors.black).withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  icon,
-                  size: 21,
-                  color: isSelected
-                      ? Colors.black
-                      : (dark ? Colors.white : const Color(0xFF364153)),
-                ),
-                if (isSelected)
-                  Flexible(
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 6),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.black,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      ],
     );
   }
 }

@@ -72,3 +72,16 @@ flutter:
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter.ttf
+    # The three faces stitch_ui_refactoring_assistant declares: Wix Madefor
+    # Display for display type, Instrument Sans for everything else, and
+    # Spline Sans Mono for numbers. All three are OFL; the licences sit beside
+    # them in assets/fonts.
+    - family: InstrumentSans
+      fonts:
+        - asset: assets/fonts/InstrumentSans.ttf
+    - family: WixMadeforDisplay
+      fonts:
+        - asset: assets/fonts/WixMadeforDisplay.ttf
+    - family: SplineSansMono
+      fonts:
+        - asset: assets/fonts/SplineSansMono.ttf

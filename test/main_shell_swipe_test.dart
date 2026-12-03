@@ -4,14 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:macro_snap/core/app_nav.dart';
 import 'package:macro_snap/screens/habits_tab.dart';
-import 'package:macro_snap/screens/home_screen.dart';
 import 'package:macro_snap/screens/main_shell.dart';
+import 'package:macro_snap/ui/stitch/home_dashboard.dart';
+import 'package:macro_snap/ui/stitch/stitch_widgets.dart';
 import 'package:macro_snap/screens/health_dashboard_screen.dart';
 import 'package:macro_snap/screens/scan_screen.dart';
 import 'package:macro_snap/services/habit_store.dart';
 
 /// Pumps MainShell and settles the initial async work (subscription check,
-/// RateUs launch counter, HomeScreen _loadAll, entrance animations).
+/// RateUs launch counter, StitchHomeDashboard _load, entrance animations).
 Future<void> pumpShell(WidgetTester tester) async {
   await tester.pumpWidget(const MaterialApp(home: MainShell()));
   await tester.pump(); // post-frame callbacks (subscription offer check)
@@ -74,55 +75,45 @@ void main() {
     await pumpShell(tester);
     openShellTab(4);
     await tester.pump();
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(StitchHomeDashboard), findsOneWidget);
     expect(find.bySemanticsLabel('Admin'), findsNothing);
   });
 
   testWidgets(
-    'the selected navigation pill animates and fits its name at 2x text',
+    'every navigation label stays whole and tappable at 2x text',
     (tester) async {
       tester.view.physicalSize = const Size(320, 800);
       tester.view.devicePixelRatio = 1;
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('nav_ab_variant', 'circle');
       await pumpShell(tester);
 
-      Finder pill(String name) => find.byWidgetPredicate(
-        (widget) => widget is Semantics && widget.properties.label == name,
-      );
-      final home = pill('Home');
-      final scan = pill('Scan');
-      expect(
-        find.descendant(of: home, matching: find.text('Home')),
-        findsOneWidget,
-      );
-      final original = tester.getSize(scan).width;
-
-      await tester.tap(scan);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 80));
-      final during = tester.getSize(scan).width;
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(during, greaterThan(original));
-      expect(tester.getSize(scan).width, greaterThan(during));
-      expect(
-        find.descendant(of: scan, matching: find.text('Scan')),
-        findsOneWidget,
-      );
-
-      for (final name in ['Habits', 'Health', 'Home']) {
-        final tab = pill(name);
-        await tester.tap(tab);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 250));
+      final nav = find.byType(StitchBottomNav);
+      expect(nav, findsOneWidget);
+      for (final name in ['Home', 'Scan', 'Habits', 'Health']) {
         expect(
-          find.descendant(of: tab, matching: find.text(name)),
+          find.descendant(of: nav, matching: find.text(name)),
           findsOneWidget,
+          reason: 'every destination keeps its label at 2x text',
         );
       }
+
+      await tester.tap(
+        find.descendant(of: nav, matching: find.text('Scan')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(find.byType(ScanScreen), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(StitchBottomNav),
+          matching: find.text('Home'),
+        ),
+        findsOneWidget,
+        reason: 'a label that wrapped away would read as a missing tab',
+      );
+
       await flushEntranceTimers(tester);
       expect(tester.takeException(), isNull);
     },
@@ -140,7 +131,7 @@ void main() {
     await pumpShell(tester);
 
     expect(
-      find.byType(HomeScreen),
+      find.byType(StitchHomeDashboard),
       findsOneWidget,
       reason: 'shell must start on the Home tab',
     );
@@ -157,7 +148,7 @@ void main() {
       reason: 'swipe left on Home must open the Scan tab',
     );
     expect(
-      find.byType(HomeScreen),
+      find.byType(StitchHomeDashboard),
       findsNothing,
       reason: 'Home must be removed after the transition completes',
     );
@@ -204,7 +195,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 450));
     expect(
-      find.byType(HomeScreen),
+      find.byType(StitchHomeDashboard),
       findsOneWidget,
       reason: 'swipe right on Scan must open the Home tab',
     );
@@ -216,7 +207,7 @@ void main() {
     tester,
   ) async {
     await pumpShell(tester);
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(StitchHomeDashboard), findsOneWidget);
 
     // 300px over 2s → 150 px/s < the 300 px/s threshold.
     await tester.timedDrag(
@@ -228,7 +219,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 450));
 
     expect(
-      find.byType(HomeScreen),
+      find.byType(StitchHomeDashboard),
       findsOneWidget,
       reason: 'a slow drag under the velocity threshold must not switch tabs',
     );
@@ -281,7 +272,7 @@ void main() {
           });
 
       await pumpShell(tester);
-      final homeState = tester.state(find.byType(HomeScreen));
+      final homeState = tester.state(find.byType(StitchHomeDashboard));
 
       // Home → Scan.
       await tester.fling(find.byType(MainShell), const Offset(-300, 0), 1000);
@@ -290,7 +281,7 @@ void main() {
 
       expect(find.byType(ScanScreen), findsOneWidget);
       expect(
-        find.byType(HomeScreen, skipOffstage: false),
+        find.byType(StitchHomeDashboard, skipOffstage: false),
         findsOneWidget,
         reason: 'Home must stay mounted (offstage) while Scan is on screen',
       );
@@ -306,7 +297,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 450));
 
       expect(
-        tester.state(find.byType(HomeScreen)),
+        tester.state(find.byType(StitchHomeDashboard)),
         same(homeState),
         reason:
             'returning must reuse the original State — rebuilding it '
@@ -330,7 +321,7 @@ void main() {
     tester,
   ) async {
     await pumpShell(tester);
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(StitchHomeDashboard), findsOneWidget);
 
     // This is exactly what a plain tap on a habit reminder notification does
     // (NotificationService calls openShellTab(2)).
