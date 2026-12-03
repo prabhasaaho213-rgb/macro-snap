@@ -3,10 +3,7 @@
 A Flutter (Android) calorie-tracking app: photograph or search a meal, get its
 nutrition, and keep a history, habits and streaks that survive a reinstall.
 
-Sign-in is a phone number verified by SMS, or Google. A **guest** can use the
-app with no account: guest data stays on the device only, so it is not backed up
-and cannot carry a subscription — signing in is what turns a guest into an
-account.
+A Google account is required. The login screen offers Google Sign-In only.
 
 ## What's in it
 
@@ -21,8 +18,9 @@ account.
   one `habitData/{uid}` document; reminders are re-armed after reboot.
 - **Guru** — an in-app nutrition assistant whose context is built from the
   user's own logged day, sent to Gemini.
-- **Pro** — Razorpay subscriptions with a ₹1 intro month; entitlements
-  (`subscribed`, `pro_until_at`, `scanCount`) are server-written only.
+- **Pro** — Razorpay charges eligible accounts ₹1 for their first 30 days, then
+  ₹49/month. Returning subscribers are charged ₹49 from the start. The backend
+  controls eligibility, price, and entitlements.
 
 ## Layout
 
@@ -30,7 +28,7 @@ account.
 lib/
   core/        theme, haptics, shared formatting
   models/      MealRecord, DietProfile, habit models
-  screens/     one file per screen (home, scan, habits, settings, …)
+  screens/     screen entry points and their view components
   services/    Firestore backup, auth, Gemini, Razorpay, notifications, crash reporting
   widgets/     reusable cards, sheets, animations
 android/       Gradle config, manifest, signing (key.properties is NOT in git)
@@ -41,6 +39,9 @@ firestore.rules  database security rules (deploy separately, see below)
 ```
 
 ## Running it
+
+Android is the supported release platform. The Android source ZIP omits the
+other Flutter runners, which are retained in the development workspace.
 
 Toolchain: Flutter 3.47.2 (pinned in CI and `codemagic.yaml`), Java 17, Android
 SDK 36, NDK 27.

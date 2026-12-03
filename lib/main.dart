@@ -316,7 +316,9 @@ Future<void> _bootstrap() async {
         await prefs.remove(key);
       }
       if (leftovers.isNotEmpty) {
-        debugPrint('🧹 removed ${leftovers.length} obsolete prefs: $leftovers');
+        logDiagnostic(
+          '🧹 removed ${leftovers.length} obsolete prefs: $leftovers',
+        );
       }
     }, 'Remove obsolete recipe/theme prefs'),
   );
@@ -357,7 +359,7 @@ Future<void> _bootstrap() async {
   unawaited(
     _guard(() async {
       await NotificationService().init();
-      debugPrint(
+      logDiagnostic(
         '📋 Reminder plan:\n${NotificationService.debugDescribe().join('\n')}',
       );
       await NotificationService().restoreAllReminders(
@@ -422,7 +424,7 @@ Future<void> _backfillBadges() async {
 
 Future<void> _initFirebase() async {
   await Firebase.initializeApp();
-  debugPrint('✅ Firebase initialized successfully');
+  logDiagnostic('✅ Firebase initialized successfully');
   // Crash reporting needs a live Firebase app, so it starts here rather than
   // in `main()`. Release-only and best-effort by design (see CrashReporting).
   unawaited(_guard(CrashReporting.init, 'CrashReporting.init'));
@@ -457,9 +459,8 @@ void _announceUncaughtError() {
 ///
 /// **Enforcement is a console setting, not this call.** Until App Check is
 /// enforced for Firestore/Authentication, this only *collects* attestation.
-/// Turning enforcement on before the console shows verified traffic would
-/// reject every request from every install, so it stays off until the
-/// dashboard has real data. Activation is best-effort and never blocks startup.
+/// Check the console metrics for the Play build and direct APK before changing
+/// enforcement. Activation is best-effort and never blocks startup.
 Future<void> _initAppCheck() async {
   try {
     await FirebaseAppCheck.instance.activate(

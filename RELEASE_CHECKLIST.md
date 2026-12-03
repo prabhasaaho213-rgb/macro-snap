@@ -116,3 +116,20 @@ blocker, not a known issue.
    (target: at least 99.5% crash-free users).
 2. Raise to **50%** if the crash rate holds, then **100%**.
 3. Halt the rollout and ship a fix if the crash rate drops below the target.
+
+## Firebase production settings
+
+- In Google Cloud Credentials, match the Android client key to the Firebase
+  config for the app. Check its allowed APIs against Firebase's requirements.
+  The public Android key must never allow the Gemini Developer API.
+- If you apply an Android application restriction, allow the shipping package
+  and Play App Signing SHA-1. Include the direct APK's signing SHA-1 if you
+  distribute it separately. Test Google Sign-In and Firestore on a Play build
+  and a direct APK with the proposed restrictions before rolling them out.
+- Confirm the Android Play Integrity registration and review App Check
+  metrics before enabling enforcement on Firestore. Check Authentication
+  separately if the project uses Identity Platform. Test both distribution
+  channels before enforcing any service.
+- The Flutter app initializes App Check, and the backend verifies attestation
+  on the pre-sign-in Play install report. Firebase service enforcement and
+  Cloud key restrictions are managed in their consoles.

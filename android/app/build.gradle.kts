@@ -116,6 +116,7 @@ dependencies {
     // league without tapping it again. Called from MainActivity's
     // macrosnap/install_referrer channel.
     implementation("com.android.installreferrer:installreferrer:2.2")
+    implementation("com.google.android.play:app-update:2.1.0")
 }
 
 flutter {

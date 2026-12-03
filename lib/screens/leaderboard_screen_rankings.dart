@@ -107,8 +107,8 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
             const SizedBox(height: 14),
             Text(
               _scope == LeaderboardScope.state
-                  ? 'Choose your state to see how it is doing this week.'
-                  : 'Choose your state and district to see your local board.',
+                  ? 'Choose your region to see its weekly rankings.'
+                  : 'Choose your location to see your local board.',
               style: TextStyle(fontSize: 12, height: 1.45, color: subtle),
             ),
             const SizedBox(height: 14),
@@ -384,8 +384,8 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                         child: Text(
                           switch (scope) {
                             LeaderboardScope.district => 'District',
-                            LeaderboardScope.state => 'State',
-                            LeaderboardScope.india => 'India',
+                            LeaderboardScope.state => 'Region',
+                            LeaderboardScope.india => 'Country',
                           },
                           style: TextStyle(
                             fontSize: 12.5,
@@ -472,12 +472,17 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
 
   /// "Pune · Maharashtra" style label for the current board.
   String _scopePlace(BuildContext context) {
-    final district = _titleCase(_service.district ?? '');
+    final key = _service.district ?? '';
+    final district =
+        LeaderboardLocations.districtName(_service.stateKey, key) ??
+        _titleCase(key);
     final state = LeaderboardRemote.stateName(_service.stateKey ?? '');
     return switch (_scope) {
       LeaderboardScope.district => district.isEmpty ? state : district,
       LeaderboardScope.state => state,
-      LeaderboardScope.india => 'India',
+      LeaderboardScope.india => LeaderboardLocations.countryName(
+        LeaderboardLocations.countryCode(_service.stateKey),
+      ),
     };
   }
 

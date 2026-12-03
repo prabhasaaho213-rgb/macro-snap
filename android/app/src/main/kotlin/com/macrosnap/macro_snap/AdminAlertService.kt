@@ -4,12 +4,23 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
 class AdminAlertService : FirebaseMessagingService() {
+    companion object {
+        const val CHANNEL_ID = "macrosnap_admin_alerts"
+
+        fun notificationsEnabled(context: Context): Boolean {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            return manager.areNotificationsEnabled() &&
+                manager.getNotificationChannel(CHANNEL_ID)?.importance != NotificationManager.IMPORTANCE_NONE
+        }
+    }
+
     override fun onMessageReceived(message: RemoteMessage) {
         val ownerUid = message.data["ownerUid"] ?: return
         val eventId = message.data["eventId"] ?: return
@@ -20,10 +31,9 @@ class AdminAlertService : FirebaseMessagingService() {
             else -> return
         }
         val manager = getSystemService(NotificationManager::class.java)
-        if (!manager.areNotificationsEnabled()) return
-        val channelId = "macrosnap_admin_alerts"
+        if (!notificationsEnabled(this)) return
         manager.createNotificationChannel(
-            NotificationChannel(channelId, "Admin alerts", NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel(CHANNEL_ID, "Admin alerts", NotificationManager.IMPORTANCE_HIGH),
         )
         val openApp = PendingIntent.getActivity(
             this, 0,
@@ -31,7 +41,7 @@ class AdminAlertService : FirebaseMessagingService() {
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE,
         )
-        val notification = Notification.Builder(this, channelId)
+        val notification = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(body)

@@ -221,7 +221,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       await controller.setFlashMode(on ? FlashMode.torch : FlashMode.off);
       if (mounted) setState(() => _torchOn = on);
     } catch (e) {
-      debugPrint('Torch unavailable: $e');
+      logDiagnostic('Torch unavailable: $e');
     }
   }
 

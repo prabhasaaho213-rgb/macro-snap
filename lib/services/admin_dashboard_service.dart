@@ -185,6 +185,27 @@ class AdminDashboardService {
     }
   }
 
+  static Future<bool?> notificationsEnabled() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return null;
+    try {
+      return await _adminAlerts.invokeMethod<bool>('notificationsEnabled');
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  static Future<void> openNotificationSettings() async {
+    try {
+      await _adminAlerts.invokeMethod<bool>('openNotificationSettings');
+    } on PlatformException {
+      // The OS settings app is unavailable.
+    } on MissingPluginException {
+      // Only the Android app provides the settings launcher.
+    }
+  }
+
   static Future<AdminDashboardSnapshot> fetch() async {
     final response = await AuthHttp.get(
       _url('/admin/dashboard'),

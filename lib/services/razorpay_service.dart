@@ -153,7 +153,9 @@ class RazorpayService {
         });
       } catch (e) {
         // Some SDK versions throw instead of reporting the recurrence bug.
-        debugPrint('Razorpay checkout could not open ($e) — using hosted page');
+        logDiagnostic(
+          'Razorpay checkout could not open ($e) — using hosted page',
+        );
         _pending = null;
         return await _openHostedPage(subscriptionId);
       }
@@ -256,7 +258,7 @@ class RazorpayService {
     // absence an explicit state means both problems go away: nothing is sent
     // half-formed, and a paid user still gets Pro via the status check below.
     if (subscriptionId == null || subscriptionId.isEmpty) {
-      debugPrint('Payment verification skipped: no subscription id');
+      logDiagnostic('Payment verification skipped: no subscription id');
       if (await refreshStatus()) {
         _finish(const PaymentResult.success());
         return;
@@ -292,14 +294,14 @@ class RazorpayService {
         }
       }
     } catch (e) {
-      debugPrint('Payment verification error: $e');
+      logDiagnostic('Payment verification error: $e');
     }
 
     if (verified) {
       try {
         await SubscriptionService.instance.activate();
       } catch (e) {
-        debugPrint('Activation after payment failed: $e');
+        logDiagnostic('Activation after payment failed: $e');
       }
       _finish(const PaymentResult.success());
     } else {
@@ -382,7 +384,7 @@ class RazorpayService {
       // Not the user's fault and not a failed payment — switch to the hosted
       // page in place, keeping the same completer so the caller sees one
       // continuous flow.
-      debugPrint('SDK recurrence bug hit — falling back to hosted page');
+      logDiagnostic('SDK recurrence bug hit — falling back to hosted page');
       unawaited(_openHostedPage(subscriptionId).then(_finish));
       return;
     }
@@ -401,7 +403,7 @@ class RazorpayService {
   static void _handleExternalWallet(ExternalWalletResponse response) {
     // The sheet is still open (the user was handed off to a wallet app), so
     // there is nothing to report yet — the success/error callback follows.
-    debugPrint('External wallet selected: ${response.walletName}');
+    logDiagnostic('External wallet selected: ${response.walletName}');
   }
 
   /// Completes the in-flight purchase exactly once and clears the flow state.

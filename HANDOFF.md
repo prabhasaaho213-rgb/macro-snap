@@ -4,12 +4,11 @@ The current version and build number are in [pubspec.yaml](pubspec.yaml).
 
 ## Stack
 
-- Flutter (Dart 3) app, Android-first; iOS/macOS/Linux folders are present but
-  Android is the shipping target.
-- Firebase Auth (Google) and Cloud Firestore for data; Razorpay for the
-  ₹49/month Pro subscription.
-- A separate Node backend (own repository) owns payments, trials and the
-  authoritative scan allowance.
+- Flutter (Dart 3). Android is the supported release platform.
+- Firebase Auth (Google Sign-In) and Cloud Firestore for data. Razorpay charges
+  ₹1 for the first 30 days for eligible accounts, then ₹49/month. Returning
+  subscribers pay ₹49 from the start.
+- A separate Node backend (own repository) owns payments, Pro entitlements and the authoritative scan allowance.
 
 ## Layout
 

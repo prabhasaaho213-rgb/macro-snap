@@ -7,6 +7,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/india_districts.dart';
+import '../data/leaderboard_locations.dart';
 import '../models/diet_profile.dart';
 import '../widgets/snap_avatar.dart';
 import 'auth_http.dart';
@@ -166,9 +167,11 @@ class LeaderboardRemote {
     (key: 'andaman-nicobar', name: 'Andaman & Nicobar Islands'),
   ];
 
-  static String stateName(String key) => states
-      .firstWhere((s) => s.key == key, orElse: () => (key: key, name: key))
-      .name;
+  static String stateName(String key) =>
+      LeaderboardLocations.regionName(key) ??
+      states
+          .firstWhere((s) => s.key == key, orElse: () => (key: key, name: key))
+          .name;
 
   /// The districts of [stateKey], sorted for the picker. Empty when the state
   /// is unknown, which the join sheet renders as a disabled district field
@@ -224,7 +227,12 @@ class LeaderboardRemote {
     String? stateKey,
     String? districtKey,
   }) => switch (scope) {
-    LeaderboardScope.india => 'india',
+    LeaderboardScope.india => switch (LeaderboardLocations.countryCode(
+      stateKey,
+    )) {
+      'in' => 'india',
+      final country => 'country_$country',
+    },
     LeaderboardScope.state => 'state_${stateKey ?? 'unknown'}',
     LeaderboardScope.district =>
       'district_${stateKey ?? 'unknown'}_${districtKey ?? 'unknown'}',
@@ -267,7 +275,7 @@ class LeaderboardRemote {
     required String stateKey,
     required String district,
   }) => [
-    scopeKey(LeaderboardScope.india),
+    scopeKey(LeaderboardScope.india, stateKey: stateKey),
     scopeKey(LeaderboardScope.state, stateKey: stateKey),
     scopeKey(
       LeaderboardScope.district,
@@ -283,7 +291,9 @@ class LeaderboardRemote {
   /// underscores, so the character class must allow them — an earlier version
   /// did not, and every district scope was rejected as "invalid", which would
   /// have silently skipped the old district row on a move and on leave.
-  static final RegExp _scopePattern = RegExp(r'^(state|district)_[a-z0-9_-]+$');
+  static final RegExp _scopePattern = RegExp(
+    r'^(?:(?:state|district)_[a-z0-9_-]+|country_[a-z]{2})$',
+  );
 
   static bool isValidScope(String scope) =>
       scope == 'india' || _scopePattern.hasMatch(scope);

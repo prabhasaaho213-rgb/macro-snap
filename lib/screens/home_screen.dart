@@ -285,7 +285,7 @@ class _HomeScreenState extends State<HomeScreen>
       // Reading is what publishes the new value; the badge listens to it.
       await ScanGate.getScansRemaining();
     } catch (e) {
-      debugPrint('Error refreshing scans: $e');
+      logDiagnostic('Error refreshing scans: $e');
     }
   }
 

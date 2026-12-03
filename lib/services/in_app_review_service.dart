@@ -39,15 +39,8 @@ class InAppReviewService {
     requestOverride = null;
   }
 
-  /// Raises Play's review card now, because the user asked for it.
-  ///
-  /// Used by the Settings "Rate Us" row: a deliberate tap deserves the sheet
-  /// in-app instead of a jump to the listing. Returns `false` when Play cannot
-  /// show the card here (a sideloaded build, no Play account, quota used for
-  /// this version), which is the caller's cue to fall back to the store page.
-  ///
-  /// The prompted flag is set here too, so a manual ask counts as the one ask
-  /// and the automatic prompt does not follow it.
+  /// Requests Play's review card. The result indicates whether the request
+  /// reached Play, which decides whether to show the card.
   static Future<bool> requestNow() async {
     try {
       // The app is Android-only, and a Play review sheet means nothing on any

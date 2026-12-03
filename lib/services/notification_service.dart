@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/widgets.dart'
     show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -133,7 +133,7 @@ class NotificationService with WidgetsBindingObserver {
       _lastResumeRearm = DateTime.now();
     } catch (e, st) {
       // Ignore notification initialization failures; app should still run.
-      debugPrint('❌ NotificationService.init failed: $e\n$st');
+      logDiagnostic('❌ NotificationService.init failed: $e\n$st');
     }
   }
 
@@ -171,7 +171,7 @@ class NotificationService with WidgetsBindingObserver {
         logError('NotificationService._rearmAfterResume', e, st);
       }
     } catch (e) {
-      debugPrint('⚠️ resume tz refresh failed (continuing restore): $e');
+      logDiagnostic('⚠️ resume tz refresh failed (continuing restore): $e');
     }
     try {
       await restoreAllReminders(
@@ -179,7 +179,7 @@ class NotificationService with WidgetsBindingObserver {
         subscribedDate: SubscriptionService.instance.subscribedAt,
       );
     } catch (e) {
-      debugPrint('❌ reminder resume re-arm failed: $e');
+      logDiagnostic('❌ reminder resume re-arm failed: $e');
     }
   }
 
@@ -214,7 +214,7 @@ class NotificationService with WidgetsBindingObserver {
         proUntil: SubscriptionService.instance.proUntil,
       );
     } catch (e) {
-      debugPrint('❌ applySubscriptionState failed: $e');
+      logDiagnostic('❌ applySubscriptionState failed: $e');
     }
   }
 
@@ -296,7 +296,7 @@ class NotificationService with WidgetsBindingObserver {
         if (h.id == habitId) return h;
       }
     } catch (e) {
-      debugPrint('❌ habit lookup from prefs failed: $e');
+      logDiagnostic('❌ habit lookup from prefs failed: $e');
     }
     return null;
   }
@@ -307,13 +307,13 @@ class NotificationService with WidgetsBindingObserver {
       var habit = _findHabit(habitId);
       habit ??= await _findHabitFromPrefs(habitId);
       if (habit == null) {
-        debugPrint('⚠️ Snooze: habit $habitId not found anywhere');
+        logDiagnostic('⚠️ Snooze: habit $habitId not found anywhere');
         return;
       }
       await HabitReminderService.snooze(habit, _plugin);
-      debugPrint('🔔 Snoozed habit ${habit.name} for 10 minutes');
+      logDiagnostic('🔔 Snoozed habit ${habit.name} for 10 minutes');
     } catch (e) {
-      debugPrint('❌ Snooze action failed: $e');
+      logDiagnostic('❌ Snooze action failed: $e');
       // Never let a notification action crash the app.
     }
   }
@@ -325,7 +325,7 @@ class NotificationService with WidgetsBindingObserver {
       final fromPrefs = habit == null;
       habit ??= await _findHabitFromPrefs(habitId);
       if (habit == null) {
-        debugPrint('⚠️ Mark done: habit $habitId not found anywhere');
+        logDiagnostic('⚠️ Mark done: habit $habitId not found anywhere');
         return;
       }
       if (fromPrefs) {
@@ -343,9 +343,9 @@ class NotificationService with WidgetsBindingObserver {
       // notification layer's job, mirroring the background handler.)
       await cancelHabitReminderSnooze(habit);
       await rescheduleHabitReminderFromTomorrow(habit);
-      debugPrint('✅ Mark done: ${habit.name} completed for today');
+      logDiagnostic('✅ Mark done: ${habit.name} completed for today');
     } catch (e) {
-      debugPrint('❌ Mark done action failed: $e');
+      logDiagnostic('❌ Mark done action failed: $e');
       // Never let a notification action crash the app.
     }
   }
@@ -401,7 +401,7 @@ class NotificationService with WidgetsBindingObserver {
     try {
       await _registry.applyHabitPlan(HabitStore.instance.habits);
     } catch (e) {
-      debugPrint('❌ applyHabitPlan failed: $e');
+      logDiagnostic('❌ applyHabitPlan failed: $e');
     }
   }
 
@@ -464,9 +464,9 @@ class NotificationService with WidgetsBindingObserver {
   Future<void> logPendingCount() async {
     try {
       final pending = await _plugin.pendingNotificationRequests();
-      debugPrint('📋 Pending notifications held by OS: ${pending.length}');
+      logDiagnostic('📋 Pending notifications held by OS: ${pending.length}');
     } catch (e) {
-      debugPrint('⚠️ Could not read pending notification count: $e');
+      logDiagnostic('⚠️ Could not read pending notification count: $e');
     }
   }
 }

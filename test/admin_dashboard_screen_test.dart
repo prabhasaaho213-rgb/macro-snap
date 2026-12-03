@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -31,6 +32,50 @@ class _AdminToken extends Fake implements IdTokenResult {
 }
 
 void main() {
+  testWidgets('visible dashboard refreshes revenue after a payment', (
+    tester,
+  ) async {
+    final original = AuthHttp.client;
+    addTearDown(() => AuthHttp.client = original);
+    var paymentCount = 3;
+    var requests = 0;
+    var settingsOpened = false;
+    const alerts = MethodChannel('macrosnap/admin_alerts');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(alerts, (call) async {
+      if (call.method == 'notificationsEnabled') return false;
+      settingsOpened = call.method == 'openNotificationSettings';
+      return settingsOpened;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(alerts, null));
+    AuthHttp.client = MockClient((_) async {
+      requests++;
+      return http.Response(
+        jsonEncode({
+          'grossRevenuePaise': paymentCount * 100,
+          'recordedPayments': paymentCount,
+          'activeDays': 30,
+          'googlePlay': {'activeUsers': 0, 'freeUsers': 0, 'proUsers': 0},
+          'asOf': '2026-12-03T12:10:48Z',
+        }),
+        200,
+      );
+    });
+    await tester.pumpWidget(const MaterialApp(home: AdminDashboardScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('₹3.00'), findsOneWidget);
+    await tester.tap(find.text('Admin notifications are off'));
+    await tester.pump();
+    expect(settingsOpened, isTrue);
+
+    paymentCount = 4;
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('₹4.00'), findsOneWidget);
+    expect(requests, 2);
+  });
+
   testWidgets('admin dashboard shows recorded revenue and each user count', (
     tester,
   ) async {

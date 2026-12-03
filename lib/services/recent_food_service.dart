@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/meal_record.dart';
 import '../services/account_partition.dart';
@@ -255,7 +254,7 @@ class RecentFoodService {
       final json = _foods.map((f) => f.toJson()).toList();
       MealSyncService.syncRecentFoods(json);
     } catch (e) {
-      debugPrint('RecentFoodService._syncToCloud failed: $e');
+      logDiagnostic('RecentFoodService._syncToCloud failed: $e');
     }
   }
 
@@ -281,7 +280,7 @@ class RecentFoodService {
         await _save();
       }
     } catch (e) {
-      debugPrint('RecentFoodService._syncFromCloud failed: $e');
+      logDiagnostic('RecentFoodService._syncFromCloud failed: $e');
     }
   }
 }

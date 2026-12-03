@@ -13,6 +13,7 @@ import '../services/league_invite.dart';
 import '../services/subscription_service.dart';
 import '../widgets/animations.dart';
 import '../widgets/notification_prompt.dart';
+import '../widgets/play_update_banner.dart';
 import '../widgets/badge_board.dart';
 import 'admin_dashboard_screen.dart';
 import 'friends_league_screen.dart';
@@ -463,7 +464,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             },
             child: _buildTabContent(),
           ),
-          bottomNavigationBar: _buildBottomNav(context),
+          bottomNavigationBar: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [const PlayUpdateBanner(), _buildBottomNav(context)],
+          ),
         ),
       ),
     );

@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.app.NotificationManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -14,6 +15,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.provider.Settings
 import androidx.core.view.WindowCompat
 import com.android.installreferrer.api.InstallReferrerClient
 import com.android.installreferrer.api.InstallReferrerStateListener
@@ -41,6 +43,7 @@ import java.io.File
  * permissions — that API contract requires the FragmentActivity base.
  */
 class MainActivity : FlutterFragmentActivity() {
+    private var playUpdateBridge: PlayUpdateBridge? = null
     private var stepSensorManager: SensorManager? = null
     private var stepListener: SensorEventListener? = null
     private var stepEventSink: EventChannel.EventSink? = null
@@ -53,17 +56,19 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        playUpdateBridge = PlayUpdateBridge(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "macrosnap/admin_alerts",
         ).setMethodCallHandler { call, result ->
-            if (call.method != "token") {
-                result.notImplemented()
-                return@setMethodCallHandler
-            }
-            FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
-                if (task.isSuccessful) result.success(task.result)
-                else result.error("fcm_token", "Could not get notification token", null)
+            when (call.method) {
+                "token" -> FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+                    if (task.isSuccessful) result.success(task.result)
+                    else result.error("fcm_token", "Could not get notification token", null)
+                }
+                "notificationsEnabled" -> result.success(AdminAlertService.notificationsEnabled(this))
+                "openNotificationSettings" -> result.success(openAdminAlertSettings())
+                else -> result.notImplemented()
             }
         }
         MethodChannel(
@@ -71,7 +76,7 @@ class MainActivity : FlutterFragmentActivity() {
             "macrosnap/launcher",
         ).setMethodCallHandler { call, result ->
             when (call.method) {
-                "openPlayStore" -> result.success(openPlayStore())
+                "openPlayStore" -> result.success(openPlayStore(call.argument<Boolean>("showReviews") == true))
                 "saveToGallery" -> result.success(saveToGallery(call.argument<String>("path")))
                 else -> result.notImplemented()
             }
@@ -99,11 +104,8 @@ class MainActivity : FlutterFragmentActivity() {
         // authorised a health app, and the hardware counter the OS already
         // keeps is the only source that needs no other app and no account.
         //
-        // The stream emits the CUMULATIVE count since boot (a Long), exactly
-        // what TYPE_STEP_COUNTER reports; StepCounterService turns that into a
-        // day total and survives reboots. No plugin: this is the same reason
-        // the launcher channel above exists — a sensor listener needs no
-        // dependency and no Play Services.
+        // The counter emits a cumulative value. The detector, when used as a
+        // fallback, reports individual steps. Dart persists the daily total.
         EventChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "macrosnap/steps",
@@ -116,9 +118,25 @@ class MainActivity : FlutterFragmentActivity() {
 
                 override fun onCancel(arguments: Any?) {
                     stopStepSensor()
+                    stepEventSink = null
                 }
             },
         )
+    }
+
+    private fun openAdminAlertSettings(): Boolean {
+        val manager = getSystemService(NotificationManager::class.java)
+        val channel = manager.getNotificationChannel(AdminAlertService.CHANNEL_ID)
+        val showChannel = manager.areNotificationsEnabled() && channel != null
+        val intent = Intent(if (showChannel) Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS else Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        if (showChannel) intent.putExtra(Settings.EXTRA_CHANNEL_ID, AdminAlertService.CHANNEL_ID)
+        return try {
+            startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
     }
 
     /**
@@ -185,42 +203,50 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     /**
-     * Starts the hardware step counter. Emits an error (which Dart reports as
-     * "no sensor on this device") rather than staying silent when the phone has
-     * no counter, so the Health tab can say so honestly.
-     *
-     * ACTIVITY_RECOGNITION is requested by Dart before this is called: on
-     * Android 10+ the sensor is gated behind that runtime permission.
+     * Use exactly one sensor. Some phones provide a detector even when no
+     * cumulative counter is available or the counter cannot be registered.
      */
     private fun startStepSensor() {
         val manager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-        val sensor = manager?.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
-        if (manager == null || sensor == null) {
+        stopStepSensor()
+        val counter = manager?.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
+        val detector = manager?.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)
+        if (manager == null || (counter == null && detector == null)) {
             stepEventSink?.error(
                 "unavailable",
-                "No step counter sensor on this device",
+                "No step sensor on this device",
                 null,
             )
             return
         }
-        stopStepSensor()
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
                 val total = event.values.firstOrNull() ?: return
-                stepEventSink?.success(total.toLong())
+                if (event.sensor.type == Sensor.TYPE_STEP_DETECTOR) {
+                    if (total == 1.0f) stepEventSink?.success(mapOf("step" to 1))
+                } else if (total.isFinite() && total >= 0) {
+                    stepEventSink?.success(total.toLong())
+                }
             }
 
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
         }
-        if (manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL)) {
-            stepSensorManager = manager
-            stepListener = listener
-        } else {
+        try {
+            val started = listOfNotNull(counter, detector).any { sensor ->
+                manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+            }
+            if (started) {
+                stepSensorManager = manager
+                stepListener = listener
+                return
+            }
             stepEventSink?.error(
-                "unavailable",
-                "The step counter could not be started",
+                "registration_failed",
+                "The step sensors could not be started",
                 null,
             )
+        } catch (_: SecurityException) {
+            stepEventSink?.error("permission_denied", "Physical activity permission is required", null)
         }
     }
 
@@ -231,6 +257,8 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     override fun onDestroy() {
+        playUpdateBridge?.close()
+        playUpdateBridge = null
         stopStepSensor()
         super.onDestroy()
     }
@@ -306,13 +334,15 @@ class MainActivity : FlutterFragmentActivity() {
      * intent to the Play Store package (`com.android.vending`) makes the
      * system deliver it only to Google Play.
      */
-    private fun openPlayStore(): Boolean {
-        val pkg = "com.macrosnap.macro_snap"
+    private fun openPlayStore(showReviews: Boolean): Boolean {
+        val reviewQuery = if (showReviews) "&showAllReviews=true" else ""
+        val query = "id=$packageName$reviewQuery"
+        val web = Uri.parse("https://play.google.com/store/apps/details?$query")
         // 1) Explicit Play Store intent — market:// pinned to com.android.vending.
         try {
             val intent = Intent(
                 Intent.ACTION_VIEW,
-                Uri.parse("market://details?id=$pkg"),
+                Uri.parse("market://details?$query"),
             ).setPackage("com.android.vending")
             startActivity(intent)
             return true
@@ -323,7 +353,7 @@ class MainActivity : FlutterFragmentActivity() {
         try {
             val intent = Intent(
                 Intent.ACTION_VIEW,
-                Uri.parse("https://play.google.com/store/apps/details?id=$pkg"),
+                web,
             ).setPackage("com.android.vending")
             startActivity(intent)
             return true
@@ -335,7 +365,7 @@ class MainActivity : FlutterFragmentActivity() {
             startActivity(
                 Intent(
                     Intent.ACTION_VIEW,
-                    Uri.parse("https://play.google.com/store/apps/details?id=$pkg"),
+                    web,
                 ),
             )
             true

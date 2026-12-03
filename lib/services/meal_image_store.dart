@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -121,7 +120,7 @@ class MealImageStore {
       _dir = dir;
       return dir;
     } catch (e) {
-      debugPrint('MealImageStore: no app storage available ($e)');
+      logDiagnostic('MealImageStore: no app storage available ($e)');
       return null;
     }
   }

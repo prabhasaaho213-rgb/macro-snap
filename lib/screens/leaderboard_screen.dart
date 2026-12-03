@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../core/haptics.dart';
 import '../core/theme.dart';
-import '../data/india_districts.dart';
+import '../data/india_districts.dart' show matchesSearch;
+import '../data/leaderboard_locations.dart';
+import '../services/crash_reporting.dart';
 import '../services/leaderboard_remote.dart';
 import '../services/leaderboard_service.dart';
 import '../services/subscription_service.dart';
@@ -64,7 +66,17 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   void initState() {
     super.initState();
     _service.addListener(_onChanged);
+    unawaited(_loadLocations());
     unawaited(_refresh());
+  }
+
+  Future<void> _loadLocations() async {
+    try {
+      await LeaderboardLocations.load();
+      if (mounted) setState(() {});
+    } catch (error, stack) {
+      logError('LeaderboardScreen.loadLocations', error, stack);
+    }
   }
 
   @override
@@ -214,6 +226,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
   Future<void> _openJoinSheet() async {
     unawaited(Haptics.light());
+    await _loadLocations();
+    if (!mounted) return;
     final result = await showModalBottomSheet<_LeaderboardLocation>(
       context: context,
       isScrollControlled: true,
@@ -229,6 +243,17 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       ),
     );
     if (result == null) return;
+    final moved =
+        result.stateKey != _service.stateKey ||
+        LeaderboardRemote.slug(result.district) !=
+            LeaderboardRemote.slug(_service.district ?? '');
+    if (moved && mounted) {
+      _listenToken++;
+      setState(() {
+        _board = LeaderboardBoard.empty;
+        _loadingBoard = true;
+      });
+    }
     await _service.setProfile(
       optIn: true,
       stateKey: result.stateKey,

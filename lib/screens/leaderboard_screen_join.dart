@@ -33,10 +33,35 @@ class _JoinSheet extends StatefulWidget {
 
 class _JoinSheetState extends State<_JoinSheet> {
   late String? _stateKey = widget.initialStateKey;
-  String _country = 'India';
+  late String _country = widget.initialStateKey == null
+      ? _defaultCountry()
+      : LeaderboardLocations.countryCode(widget.initialStateKey);
   String? _pickedDistrict;
   bool _customDistrict = false;
   final TextEditingController _districtText = TextEditingController();
+
+  String _defaultCountry() {
+    final code = WidgetsBinding.instance.platformDispatcher.locale.countryCode
+        ?.toLowerCase();
+    return LeaderboardLocations.countries.any((country) => country.key == code)
+        ? code!
+        : 'in';
+  }
+
+  List<LocationOption> get _regions => _country == 'in'
+      ? LeaderboardRemote.states
+      : LeaderboardLocations.regions(_country);
+
+  List<String> get _districts {
+    if (_country == 'in') return LeaderboardRemote.districtsFor(_stateKey);
+    final options = LeaderboardLocations.districts(_stateKey);
+    return options.isEmpty
+        ? ['whole-region']
+        : options.map((area) => area.key).toList();
+  }
+
+  String _districtName(String key) =>
+      LeaderboardLocations.districtName(_stateKey, key) ?? key;
 
   @override
   void initState() {
@@ -44,9 +69,7 @@ class _JoinSheetState extends State<_JoinSheet> {
     final initial = widget.initialDistrict?.trim() ?? '';
     if (initial.isEmpty) return;
     final slug = LeaderboardRemote.slug(initial);
-    final match = LeaderboardRemote.districtsFor(
-      _stateKey,
-    ).where((d) => LeaderboardRemote.slug(d) == slug);
+    final match = _districts.where((d) => LeaderboardRemote.slug(d) == slug);
     if (match.isNotEmpty) {
       _pickedDistrict = match.first;
     } else {
@@ -73,53 +96,61 @@ class _JoinSheetState extends State<_JoinSheet> {
   /// Pradesh alone has 75 districts, and scrolling a dropdown to reach one is
   /// worse than typing two letters.
   Future<void> _pickCountry() async {
+    final countries = LeaderboardLocations.countries;
     final picked = await _showSearchPicker<String>(
       context: context,
       title: 'Country',
       hint: 'Search a country',
-      items: const ['India'],
-      labelOf: (country) => country,
+      items: countries.isEmpty
+          ? ['in']
+          : countries.map((country) => country.key).toList(),
+      labelOf: LeaderboardLocations.countryName,
       selected: _country,
-      note:
-          'MacroSnap boards cover India today. Every other country needs its '
-          'own boards before it can appear here.',
+      note: 'Worldwide location data from GeoNames (CC BY 4.0).',
     );
-    if (picked == null || !mounted) return;
-    setState(() => _country = picked);
+    if (picked == null || !mounted || picked == _country) return;
+    setState(() {
+      _country = picked;
+      _stateKey = null;
+      _clearDistrict();
+    });
   }
 
   Future<void> _pickState() async {
     ({String key, String name})? selected;
-    for (final state in LeaderboardRemote.states) {
+    for (final state in _regions) {
       if (state.key == _stateKey) selected = state;
     }
     final picked = await _showSearchPicker<({String key, String name})>(
       context: context,
-      title: 'State or UT',
-      hint: 'Search a state or union territory',
-      items: LeaderboardRemote.states,
+      title: 'State or region',
+      hint: 'Search a state or region',
+      items: _regions,
       labelOf: (state) => state.name,
       selected: selected,
     );
     if (picked == null || !mounted || picked.key == _stateKey) return;
     setState(() {
       _stateKey = picked.key;
-      // A district belongs to one state: a leftover pick would file the user
-      // under a district that state does not have.
-      _pickedDistrict = null;
-      _customDistrict = false;
-      _districtText.clear();
+      _clearDistrict();
     });
+  }
+
+  void _clearDistrict() {
+    _pickedDistrict = null;
+    _customDistrict = false;
+    _districtText.clear();
   }
 
   Future<void> _pickDistrict() async {
     final picked = await _showSearchPicker<String>(
       context: context,
-      title: 'District',
-      hint: 'Search a district',
-      items: [...LeaderboardRemote.districtsFor(_stateKey), _kOtherDistrict],
-      labelOf: (district) =>
-          district == _kOtherDistrict ? 'Other (type it)' : district,
+      title: 'District or county',
+      hint: 'Search a district or county',
+      items: [..._districts, _kOtherDistrict],
+      labelOf: (district) => district == _kOtherDistrict
+          ? 'Other (type it)'
+          : _districtName(district),
       selected: _customDistrict ? _kOtherDistrict : _pickedDistrict,
     );
     if (picked == null || !mounted) return;
@@ -195,33 +226,35 @@ class _JoinSheetState extends State<_JoinSheet> {
                   const SizedBox(height: 4),
                   Text(
                     'Your name and weekly points appear on your district, '
-                    'state and India boards. Nothing else is shared.',
+                    'region and country boards. Nothing else is shared.',
                     style: TextStyle(fontSize: 12, height: 1.45, color: subtle),
                   ),
                   const SizedBox(height: 14),
                   _LocationField(
                     label: 'Country',
-                    value: _country,
+                    value: LeaderboardLocations.countryName(_country),
                     hint: 'Search your country',
                     icon: Icons.public_rounded,
                     onTap: _pickCountry,
                   ),
                   const SizedBox(height: 14),
                   _LocationField(
-                    label: 'State or UT',
+                    label: 'State or region',
                     value: _stateKey == null
                         ? null
                         : LeaderboardRemote.stateName(_stateKey!),
-                    hint: 'Search your state',
+                    hint: 'Search your region',
                     icon: Icons.map_rounded,
                     onTap: _pickState,
                   ),
                   const SizedBox(height: 14),
                   _LocationField(
-                    label: 'District',
+                    label: 'District or county',
                     value: _customDistrict
                         ? 'Other (type it)'
-                        : _pickedDistrict,
+                        : _pickedDistrict == null
+                        ? null
+                        : _districtName(_pickedDistrict!),
                     hint: _stateKey == null
                         ? 'Select your state first'
                         : 'Search your district',
@@ -236,7 +269,7 @@ class _JoinSheetState extends State<_JoinSheet> {
                       maxLength: 40,
                       decoration: const InputDecoration(
                         labelText: 'District or city',
-                        hintText: 'e.g. Pune',
+                        hintText: 'Enter a district or city',
                         counterText: '',
                       ),
                       onChanged: (_) => setState(() {}),

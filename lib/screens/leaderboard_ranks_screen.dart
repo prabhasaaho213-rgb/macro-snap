@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
+import '../data/leaderboard_locations.dart';
 import '../services/leaderboard_remote.dart';
 import '../widgets/snap_avatar.dart';
 
@@ -42,11 +43,18 @@ class _LeaderboardRanksScreenState extends State<LeaderboardRanksScreen> {
 
   /// Where this board is, without the page needing the service's state.
   String get _place => switch (widget.scope) {
-    LeaderboardScope.india => 'India',
+    LeaderboardScope.india => LeaderboardLocations.countryName(
+      LeaderboardLocations.countryCode(widget.stateKey),
+    ),
     LeaderboardScope.state => LeaderboardRemote.stateName(
       widget.stateKey ?? '',
     ),
-    LeaderboardScope.district => _titleCase(widget.district ?? ''),
+    LeaderboardScope.district =>
+      LeaderboardLocations.districtName(
+            widget.stateKey,
+            widget.district ?? '',
+          ) ??
+          _titleCase(widget.district ?? ''),
   };
 
   static String _titleCase(String value) => value

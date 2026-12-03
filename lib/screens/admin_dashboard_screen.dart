@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
@@ -10,14 +12,82 @@ class AdminDashboardScreen extends StatefulWidget {
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
 }
 
-class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
-  late Future<AdminDashboardSnapshot> _snapshot = AdminDashboardService.fetch();
+class _AdminDashboardScreenState extends State<AdminDashboardScreen>
+    with WidgetsBindingObserver {
+  late Future<AdminDashboardSnapshot> _snapshot = _fetch();
+  Future<AdminDashboardSnapshot>? _inFlight;
+  AdminDashboardSnapshot? _lastSnapshot;
   DashboardPeriod _period = DashboardPeriod.lifetime;
+  Timer? _poll;
+  bool _visible = false;
+  bool _foreground = true;
+  bool _alertsBlocked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (_visible == visible) return;
+    _visible = visible;
+    _syncPolling();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final foreground = state == AppLifecycleState.resumed;
+    if (_foreground == foreground) return;
+    _foreground = foreground;
+    _syncPolling();
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  void _syncPolling() {
+    _poll?.cancel();
+    _poll = null;
+    if (!_visible || !_foreground) return;
+    unawaited(_refresh());
+    unawaited(_checkNotificationSettings());
+    // The backend caches dashboard snapshots for up to one minute.
+    _poll = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => unawaited(_refresh()),
+    );
+  }
+
+  Future<void> _checkNotificationSettings() async {
+    final enabled = await AdminDashboardService.notificationsEnabled();
+    if (mounted && enabled != null) setState(() => _alertsBlocked = !enabled);
+  }
+
+  Future<AdminDashboardSnapshot> _fetch() =>
+      _inFlight ??= AdminDashboardService.fetch()
+          .then((data) {
+            _lastSnapshot = data;
+            return data;
+          })
+          .whenComplete(() {
+            _inFlight = null;
+          });
 
   Future<void> _refresh() async {
-    setState(() => _snapshot = AdminDashboardService.fetch());
+    final request = _fetch();
+    setState(() {
+      _snapshot = request;
+    });
     try {
-      await _snapshot;
+      await request;
     } catch (_) {
       // The builder displays the error state.
     }
@@ -41,10 +111,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         child: FutureBuilder<AdminDashboardSnapshot>(
           future: _snapshot,
           builder: (context, state) {
-            if (state.connectionState == ConnectionState.waiting) {
+            final data = state.data ?? _lastSnapshot;
+            if (data == null &&
+                state.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
             }
-            final data = state.data;
             if (data == null) {
               return Center(
                 child: Padding(
@@ -134,6 +205,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
         children: [
+          if (_alertsBlocked) ...[
+            ListTile(
+              tileColor: Theme.of(context).colorScheme.surfaceContainer,
+              leading: const Icon(Icons.notifications_off_outlined),
+              title: const Text('Admin notifications are off'),
+              subtitle: const Text(
+                'Open Android notification settings to enable Admin alerts.',
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: AdminDashboardService.openNotificationSettings,
+            ),
+            const SizedBox(height: 12),
+          ],
           if (data.periods.isNotEmpty) ...[
             Wrap(
               spacing: 8,

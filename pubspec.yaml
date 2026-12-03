@@ -1,7 +1,7 @@
 name: macro_snap
 description: "Snap a photo, get your macros instantly."
 publish_to: 'none'
-version: 1.5.41+10549
+version: 1.5.42+10550
 
 environment:
   sdk: ^3.12.2
@@ -57,6 +57,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/data/leaderboard_locations.json
     - assets/images/ic_notification_large.png
     # The 20 illustrated profile pictures, cut from the approved sheet.
     - assets/images/avatars/

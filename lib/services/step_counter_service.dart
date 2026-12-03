@@ -15,7 +15,8 @@ import 'step_limit.dart';
 /// watch, and it is the only source for calories burned. But it is also
 /// optional. When it is not installed, not supported, or the user never granted
 /// it, the dashboard used to read zero steps forever. This reads Android's
-/// `TYPE_STEP_COUNTER` directly over the `macrosnap/steps` event channel
+/// `TYPE_STEP_COUNTER`, or `TYPE_STEP_DETECTOR` if the counter cannot start,
+/// over the `macrosnap/steps` event channel
 /// implemented in MainActivity.kt, which needs only the activity-recognition
 /// permission the manifest already declares — no Health Connect, no separate
 /// app, no account, and no plugin dependency.
@@ -25,7 +26,7 @@ import 'step_limit.dart';
 ///
 /// ## What the number means
 ///
-/// The channel emits a CUMULATIVE count since boot, so the day is tracked as
+/// The counter emits a cumulative count since boot, so the day is tracked as
 ///
 ///     today = carried + (total − baseline)
 ///
@@ -40,12 +41,9 @@ import 'step_limit.dart';
 ///     total becomes `carried`, the new low counter becomes the baseline;
 ///   * a new day starts at zero.
 ///
-/// This is exact only for steps taken while the phone's counter is running —
-/// which is all day — but the day's total can only be read from the first
-/// moment the app starts it ([start]). Steps taken before that first reading of
-/// the day are not recoverable from the raw sensor; Health Connect is the only
-/// way to get a true midnight-to-now figure, which is why the dashboard labels
-/// this number honestly.
+/// The detector reports one step at a time while Android delivers events.
+/// Neither sensor can recover steps taken before tracking started, and
+/// Android can pause delivery while the app is in the background.
 class StepCounterService extends ChangeNotifier {
   StepCounterService._();
   static final StepCounterService instance = StepCounterService._();
@@ -77,7 +75,10 @@ class StepCounterService extends ChangeNotifier {
   static const EventChannel _channel = EventChannel('macrosnap/steps');
 
   StreamSubscription<dynamic>? _sub;
-  bool _supported = false;
+  Future<bool>? _starting;
+  Future<void>? _cancelling;
+  bool _requestingPermission = false;
+  bool _unavailable = false;
   bool _granted = false;
   bool _failed = false;
 
@@ -115,7 +116,7 @@ class StepCounterService extends ChangeNotifier {
   bool get permissionDenied => _denied;
 
   /// This platform has a step counter that does not need Health Connect.
-  bool get supported => _supported;
+  bool get supported => _platformSupported && !_unavailable;
 
   /// Listening and permitted — [todaySteps] is a real reading.
   bool get active => _sub != null && _granted;
@@ -126,14 +127,16 @@ class StepCounterService extends ChangeNotifier {
   /// Capped for a free account: the sensor cannot be told to stop counting, so
   /// the ceiling lives on the number the dashboard, the goal, the streak and
   /// the leaderboard read. Pro removes it.
-  int? get todaySteps =>
-      _todaySteps == null ? null : StepLimit.cap(_todaySteps!);
+  int? get todaySteps {
+    final steps = rawTodaySteps;
+    return steps == null ? null : StepLimit.cap(steps);
+  }
 
   /// The sensor's real total for today, before the free-plan cap.
   ///
   /// Kept separate so an upgrade shows the steps already walked: capping this
   /// value instead would silently rewrite the day for every account.
-  int? get rawTodaySteps => _todaySteps;
+  int? get rawTodaySteps => _day == _dayStamp() ? _todaySteps : null;
 
   /// The sensor is supported but the stream reported an error.
   bool get failed => _failed;
@@ -152,9 +155,21 @@ class StepCounterService extends ChangeNotifier {
   /// the Health tab asks for it explicitly.
   Future<bool> start({bool requestPermission = false}) async {
     if (!_platformSupported) return false;
-    _supported = true;
-    if (_sub != null) return _granted;
+    if (_starting case final pending?) {
+      final wasInteractive = _requestingPermission;
+      final started = await pending;
+      if (started || !requestPermission || wasInteractive) return started;
+    }
+    if (active) return true;
+    if (_starting case final pending?) return pending;
+    _requestingPermission = requestPermission;
+    return _starting = _start(requestPermission).whenComplete(() {
+      _starting = null;
+    });
+  }
 
+  Future<bool> _start(bool requestPermission) async {
+    await _cancelling;
     if (!await _hasPermission(requestPermission: requestPermission)) {
       _granted = false;
       _denied = true;
@@ -163,22 +178,51 @@ class StepCounterService extends ChangeNotifier {
     }
     _granted = true;
     _denied = false;
+    _failed = false;
+    _unavailable = false;
     await _restore();
-    _sub = _channel.receiveBroadcastStream().listen((event) {
-      // Kotlin sends the raw sensor value as a Long; accept a num or a string
-      // so a channel-type change cannot silently stop the counter.
-      final total = event is num ? event.toInt() : int.tryParse('$event');
-      if (total != null) _onStepCount(total);
-    }, onError: _onError);
+    _sub = _channel.receiveBroadcastStream().listen(
+      (event) {
+        if (event is Map && event['step'] == 1) {
+          _onDetectedStep();
+          return;
+        }
+        if (event is int && event >= 0) _onStepCount(event);
+      },
+      onError: _onError,
+      onDone: () =>
+          _onError(StateError('Step sensor stream closed'), StackTrace.current),
+    );
     notifyListeners();
     return true;
   }
 
   Future<void> stop() async {
-    await _sub?.cancel();
-    _sub = null;
+    await _starting;
     _granted = false;
+    await _cancelSensor();
     notifyListeners();
+  }
+
+  Future<void> _cancelSensor() async {
+    final subscription = _sub;
+    _sub = null;
+    if (subscription == null) {
+      await _cancelling;
+      return;
+    }
+    final cancelling = subscription.cancel().catchError((
+      Object e,
+      StackTrace st,
+    ) {
+      logError('StepCounterService.cancel', e, st);
+    });
+    _cancelling = cancelling;
+    try {
+      await cancelling;
+    } finally {
+      if (identical(_cancelling, cancelling)) _cancelling = null;
+    }
   }
 
   /// Seeds today's total from the account's cloud history after a reinstall.
@@ -351,9 +395,31 @@ class StepCounterService extends ChangeNotifier {
   }
 
   void _onError(Object error, StackTrace st) {
+    final code = error is PlatformException ? error.code : null;
+    _unavailable = code == 'unavailable';
+    _denied = code == 'permission_denied';
     _failed = true;
     _granted = false;
-    logError('StepCounterService.stream', error, st);
+    unawaited(_cancelSensor());
+    if (!_unavailable && !_denied) {
+      logError('StepCounterService.stream', error, st);
+    }
+    notifyListeners();
+  }
+
+  void _onDetectedStep() {
+    final today = _dayStamp();
+    final previous = _day == today ? _todaySteps ?? 0 : 0;
+    _day = today;
+    _baseline = null;
+    _lastTotal = null;
+    _lastAtMs = null;
+    _overnightFrom = null;
+    final steps = (previous + 1).clamp(0, maxDailySteps).toInt();
+    _carried = steps;
+    if (_todaySteps == steps) return;
+    _todaySteps = steps;
+    unawaited(_persist());
     notifyListeners();
   }
 

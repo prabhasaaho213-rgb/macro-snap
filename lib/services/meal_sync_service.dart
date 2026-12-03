@@ -335,8 +335,8 @@ class MealSyncService {
         'waterLog': Map<String, int>.from(data['waterLog'] as Map? ?? {}),
         'waterGoal': (data['waterGoal'] as num?)?.toInt() ?? 8,
       };
-    } catch (e) {
-      debugPrint('MealSyncService.fetchHabits failed: $e');
+    } catch (e, st) {
+      logError('MealSyncService.fetchHabits', e, st);
       SyncStatusService.instance.reportFailure('Habit restore failed');
       return null;
     }
@@ -361,8 +361,8 @@ class MealSyncService {
       }, SetOptions(merge: true));
       SyncStatusService.instance.reportSuccess();
       return true;
-    } catch (e) {
-      debugPrint('MealSyncService.syncDietProfile failed: $e');
+    } catch (e, st) {
+      logError('MealSyncService.syncDietProfile', e, st);
       SyncStatusService.instance.reportFailure('Diet profile sync failed');
       return false;
     }
@@ -381,8 +381,8 @@ class MealSyncService {
           .timeout(const Duration(seconds: 15));
       SyncStatusService.instance.reportSuccess();
       return (available: true, data: doc.data());
-    } catch (e) {
-      debugPrint('MealSyncService.fetchDietProfile failed: $e');
+    } catch (e, st) {
+      logError('MealSyncService.fetchDietProfile', e, st);
       SyncStatusService.instance.reportFailure('Diet profile restore failed');
       return (available: false, data: null);
     }
@@ -469,8 +469,8 @@ class MealSyncService {
       });
       SyncStatusService.instance.reportSuccess();
       return true;
-    } catch (e) {
-      debugPrint('MealSyncService.syncRecentFoods failed: $e');
+    } catch (e, st) {
+      logError('MealSyncService.syncRecentFoods', e, st);
       SyncStatusService.instance.reportFailure('Recent foods sync failed');
       return false;
     }
@@ -490,8 +490,8 @@ class MealSyncService {
       final data = doc.data();
       SyncStatusService.instance.reportSuccess();
       return (data?['foods'] as List?)?.cast<Map<String, dynamic>>();
-    } catch (e) {
-      debugPrint('MealSyncService.fetchRecentFoods failed: $e');
+    } catch (e, st) {
+      logError('MealSyncService.fetchRecentFoods', e, st);
       SyncStatusService.instance.reportFailure('Recent foods restore failed');
       return null;
     }
@@ -515,8 +515,8 @@ class MealSyncService {
       }, SetOptions(merge: true));
       SyncStatusService.instance.reportSuccess();
       return true;
-    } catch (e) {
-      debugPrint('MealSyncService.syncPreferences failed: $e');
+    } catch (e, st) {
+      logError('MealSyncService.syncPreferences', e, st);
       SyncStatusService.instance.reportFailure('Preferences sync failed');
       return false;
     }
@@ -535,8 +535,8 @@ class MealSyncService {
       if (!doc.exists) return null;
       SyncStatusService.instance.reportSuccess();
       return doc.data();
-    } catch (e) {
-      debugPrint('MealSyncService.fetchPreferences failed: $e');
+    } catch (e, st) {
+      logError('MealSyncService.fetchPreferences', e, st);
       SyncStatusService.instance.reportFailure('Preferences restore failed');
       return null;
     }

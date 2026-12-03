@@ -14,6 +14,7 @@ import 'services/admin_dashboard_service.dart';
 import 'services/invite_analytics.dart';
 import 'services/league_invite.dart';
 import 'widgets/startup_splash.dart';
+import 'services/crash_reporting.dart';
 
 /// Light system icons over the app?s dark surfaces.
 const SystemUiOverlayStyle appOverlayStyle = SystemUiOverlayStyle(
@@ -167,12 +168,12 @@ class _MacroSnapAppState extends State<MacroSnapApp>
     try {
       await startup.timeout(kStartupTimeout);
     } on TimeoutException {
-      debugPrint(
+      logDiagnostic(
         '❌ startup exceeded ${kStartupTimeout.inSeconds}s — opening with the '
         'data that did load',
       );
     } catch (e) {
-      debugPrint('❌ startup did not finish cleanly: $e');
+      logDiagnostic('❌ startup did not finish cleanly: $e');
     }
     await _waitForIntro();
     if (!mounted) return;
@@ -233,7 +234,7 @@ class _MacroSnapAppState extends State<MacroSnapApp>
         });
       }
     } catch (e) {
-      debugPrint('Error checking onboarding/login: $e');
+      logDiagnostic('Error checking onboarding/login: $e');
       await _waitForIntro();
       if (mounted) {
         setState(() {

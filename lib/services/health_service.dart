@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
+import 'crash_reporting.dart';
 
 /// One day's activity, as read from the health platform.
 ///
@@ -363,8 +364,8 @@ class HealthService {
 /// so they are visible during development without surfacing to the user.
 void debugHealthError(String context, Object error, StackTrace st) {
   if (!kDebugMode) return;
-  debugPrint('HealthService.$context: $error');
+  logDiagnostic('HealthService.$context: $error');
   if (st != StackTrace.empty) {
-    debugPrint(st.toString());
+    logDiagnostic(st.toString());
   }
 }

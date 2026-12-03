@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -200,12 +199,12 @@ Future<void> handleHabitReminderActionBackground(
     );
     final raw = prefs.getString(habitsKey);
     if (raw == null || raw.isEmpty) {
-      debugPrint('⚠️ Notification action: no habits saved to act on');
+      logDiagnostic('⚠️ Notification action: no habits saved to act on');
       return;
     }
     final decoded = jsonDecode(raw);
     if (decoded is! List) {
-      debugPrint('⚠️ Notification action: corrupted habits data');
+      logDiagnostic('⚠️ Notification action: corrupted habits data');
       return;
     }
 
@@ -215,7 +214,7 @@ Future<void> handleHabitReminderActionBackground(
         .toList();
     final index = habits.indexWhere((h) => h.id == habitId);
     if (index < 0) {
-      debugPrint('⚠️ Notification action: habit $habitId not in saved list');
+      logDiagnostic('⚠️ Notification action: habit $habitId not in saved list');
       return;
     }
     final habit = habits[index];
@@ -239,7 +238,7 @@ Future<void> handleHabitReminderActionBackground(
       await HabitReminderService.rescheduleTomorrow(habit, plugin);
     }
   } catch (e) {
-    debugPrint('❌ Background notification action failed: $e');
+    logDiagnostic('❌ Background notification action failed: $e');
     // Never let a background action failure affect app startup.
   }
 }

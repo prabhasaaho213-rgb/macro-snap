@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -14,7 +15,7 @@ import 'package:flutter/foundation.dart';
 /// Everything here is best-effort and can never throw: startup must survive a
 /// missing Firebase app, no Play Services, or the plugin being unavailable in
 /// tests. In debug builds collection stays OFF so developer crashes don't
-/// pollute the production dashboard — but [record] still prints locally.
+/// pollute the production dashboard. Diagnostics appear locally in debug mode.
 class CrashReporting {
   CrashReporting._();
 
@@ -28,11 +29,11 @@ class CrashReporting {
   /// Returns whether collection is on. Never throws.
   static Future<bool> init() async {
     if (_enabled) return true;
-    // Debug/profile builds: keep the dashboard clean, keep the console noisy.
+    // Keep development errors out of the production dashboard.
     if (!kReleaseMode) return false;
     try {
       if (Firebase.apps.isEmpty) {
-        debugPrint('Crash reporting skipped: Firebase is not initialised');
+        logDiagnostic('Crash reporting skipped: Firebase is not initialised');
         return false;
       }
       await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(true);
@@ -40,7 +41,7 @@ class CrashReporting {
       return true;
     } catch (e) {
       // A reporting failure must never take the app down with it.
-      debugPrint('Crash reporting unavailable: $e');
+      logDiagnostic('Crash reporting unavailable: $e');
       return false;
     }
   }
@@ -54,17 +55,16 @@ class CrashReporting {
     String? reason,
     bool fatal = false,
   }) {
-    // Always visible in the local log, whatever the build mode.
-    debugPrint('❌ ${reason ?? 'error'}: $error');
+    // Keep local diagnostics in debug builds.
+    logDiagnostic('❌ ${reason ?? 'error'}: $error');
     if (!_enabled) return;
     try {
       unawaited(
-        FirebaseCrashlytics.instance.recordError(
-          error,
-          stack,
-          reason: reason,
-          fatal: fatal,
-        ),
+        FirebaseCrashlytics.instance
+            .recordError(error, stack, reason: reason, fatal: fatal)
+            .catchError((Object error, StackTrace stack) {
+              logDiagnostic('Crash reporting failed: $error');
+            }),
       );
     } catch (_) {
       // Nothing to do: reporting failed, the local log above still has it.
@@ -80,4 +80,9 @@ class CrashReporting {
 /// dashboard. [where] is a short `Class.method` label.
 void logError(String where, Object error, [StackTrace? stack]) {
   CrashReporting.record(error, stack, reason: where);
+}
+
+/// Sends development diagnostics to the debugger without logging in release builds.
+void logDiagnostic(String message) {
+  if (kDebugMode) developer.log(message, name: 'MacroSnap');
 }
