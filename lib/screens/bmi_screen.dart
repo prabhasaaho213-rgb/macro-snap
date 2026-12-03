@@ -240,7 +240,7 @@ class _BmiScreenState extends State<BmiScreen> {
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
       decoration: BoxDecoration(
         color: isDark ? MacroSnapTheme.cardDark : Colors.white,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: MacroSnapTheme.borderSubtle(context)),
         boxShadow: [
           BoxShadow(

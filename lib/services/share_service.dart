@@ -269,7 +269,7 @@ class WeeklyShareCard extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: [Color(0xFF12161C), Color(0xFF0C0F14)],
         ),
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: MacroSnapTheme.neonGreen.withValues(alpha: 0.25),
         ),

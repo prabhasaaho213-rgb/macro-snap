@@ -121,7 +121,7 @@ class _EditMealSheetState extends State<_EditMealSheet> {
       child: Container(
         decoration: BoxDecoration(
           color: isDark ? MacroSnapTheme.surfaceDark : Colors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         child: SingleChildScrollView(

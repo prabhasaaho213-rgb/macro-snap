@@ -381,7 +381,7 @@ extension _HomeMeals on _HomeScreenState {
                           ? MacroSnapTheme.cardDark
                           : Colors.white,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(28),
+                        borderRadius: BorderRadius.circular(16),
                       ),
                       title: Text(
                         m.name,

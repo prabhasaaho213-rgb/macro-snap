@@ -69,7 +69,7 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
         return Container(
           decoration: BoxDecoration(
             color: isDark ? MacroSnapTheme.surfaceDark : Colors.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
           ),
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           child: SafeArea(

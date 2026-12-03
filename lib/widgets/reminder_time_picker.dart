@@ -91,7 +91,7 @@ class _ReminderTimeSheetState extends State<_ReminderTimeSheet> {
     return Container(
       decoration: BoxDecoration(
         color: isDark ? MacroSnapTheme.cardDark : Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
       ),
       child: SafeArea(
         top: false,

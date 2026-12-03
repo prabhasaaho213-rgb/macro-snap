@@ -152,7 +152,7 @@ void main() {
   // ─── SWIPE-BACKGROUND CORNER FIX (square reveal edges behind the card) ──
   // The Dismissible's reveal background is drawn edge-to-edge behind the
   // rounded card, so without a clip its square corners show past the card's
-  // 28px corners while swiping. The fix wraps the whole Dismissible
+  // 16px corners while swiping. The fix wraps the whole Dismissible
   // (background + foreground) in a ClipRRect matching the card radius.
   testWidgets('swipe tile is clipped to the card radius', (tester) async {
     final store = HabitStore.instance;
@@ -183,19 +183,19 @@ void main() {
     final clipWidget = tester.widget<ClipRRect>(clip.first);
     expect(
       clipWidget.borderRadius,
-      BorderRadius.circular(28),
+      BorderRadius.circular(16),
       reason:
-          'clip radius must match habitlyCard()/habitlyHeroCard() 28px '
+          'clip radius must match habitlyCard()/habitlyHeroCard() 16px '
           'corners',
     );
   });
 
   // ─── SOFT-EDGE SWIPE FIX (moving card keeps rounded corners) ──
-  // The moving card must keep its 28px rounded corners so it reads as a card
+  // The moving card must keep its 16px rounded corners so it reads as a card
   // mid-swipe (a flat rectangle looks like a glitch), but it must NOT paint
   // its own border (that rode the moving edge as a lavender seam line). The
   // reveal backgrounds must be full-bleed squares so the card's corner cutout
-  // always shows reveal color — the outer ClipRRect(28) owns the tile's
+  // always shows reveal color — the outer ClipRRect(16) owns the tile's
   // rounding. These pins keep all three halves in place.
   testWidgets(
     'moving card keeps rounded corners, no border; reveal is square',
@@ -226,12 +226,12 @@ void main() {
       );
       expect(dismissible.secondaryBackground, isA<SwipeActionBackground>());
 
-      // 2. The moving card keeps its 28px rounded corners (soft edges)...
+      // 2. The moving card keeps its 16px rounded corners (soft edges)...
       final card = (dismissible.child as GestureDetector).child! as Container;
       final cardDeco = card.decoration! as BoxDecoration;
       expect(
         cardDeco.borderRadius,
-        BorderRadius.circular(28),
+        BorderRadius.circular(16),
         reason:
             'moving card must keep soft rounded corners while swiping — a '
             'flat rectangle reads as a glitch',
@@ -511,7 +511,7 @@ void main() {
         deco.borderRadius,
         isNull,
         reason:
-            'reveal must be a full-bleed square — the outer ClipRRect(28) '
+            'reveal must be a full-bleed square — the outer ClipRRect(16) '
             'owns the tile rounding, and a square sits flush under the '
             "card's moving corners",
       );

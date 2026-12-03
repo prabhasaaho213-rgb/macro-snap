@@ -229,7 +229,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return AlertDialog(
       backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       contentPadding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
       // Scrollable so large system fonts can never overflow the dialog.
       content: SingleChildScrollView(

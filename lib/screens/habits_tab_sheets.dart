@@ -13,7 +13,7 @@ extension _HabitsSheets on _HabitsTabState {
         padding: const EdgeInsets.fromLTRB(22, 22, 22, 36),
         decoration: BoxDecoration(
           color: isDark ? MacroSnapTheme.cardDark : Colors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -231,7 +231,7 @@ extension _HabitsSheets on _HabitsTabState {
         padding: const EdgeInsets.fromLTRB(22, 22, 22, 36),
         decoration: BoxDecoration(
           color: isDark ? MacroSnapTheme.cardDark : Colors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -372,7 +372,7 @@ extension _HabitsSheets on _HabitsTabState {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         content: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Column(

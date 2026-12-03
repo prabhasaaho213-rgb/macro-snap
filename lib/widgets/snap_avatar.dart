@@ -320,7 +320,7 @@ Future<String?> showSnapAvatarPicker(BuildContext context, {String? current}) {
       return Container(
         decoration: BoxDecoration(
           color: isDark ? MacroSnapTheme.surfaceDark : Colors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
         ),
         padding: EdgeInsets.fromLTRB(horizontalInset, 12, horizontalInset, 22),
         child: SafeArea(

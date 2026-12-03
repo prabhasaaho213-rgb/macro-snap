@@ -13,7 +13,7 @@ extension _HabitsMission on _HabitsTabState {
       // its square corners show past the card's rounded corners while
       // swiping. 28px matches habitlyCard()/habitlyHeroCard().
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(16),
         // Reveal stack, bottom to top:
         //  1. Base layer in the card's own base tone — Dismissible translates
         //     the foreground card over the static reveal background, and at
@@ -35,7 +35,7 @@ extension _HabitsMission on _HabitsTabState {
             Positioned.fill(
               child: Container(
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: isDark
                         ? const Color(0xFF353550)

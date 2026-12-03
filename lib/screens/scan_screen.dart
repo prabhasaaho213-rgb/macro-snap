@@ -483,7 +483,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
         backgroundColor: Theme.of(context).brightness == Brightness.dark
             ? MacroSnapTheme.cardDark
             : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         content: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Column(

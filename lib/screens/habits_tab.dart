@@ -260,7 +260,7 @@ class _HabitsTabState extends State<HabitsTab> {
                                   elevation: 0,
                                   child: Container(
                                     decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(28),
+                                      borderRadius: BorderRadius.circular(16),
                                       boxShadow: [
                                         BoxShadow(
                                           color: Colors.black.withValues(

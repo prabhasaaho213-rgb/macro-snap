@@ -115,7 +115,7 @@ class MacroSnapTheme {
   static const Color neonYellow = Color(0xFFF4A340);
   static const Color neonRed = Color(0xFFE8481C);
   static const Color successGreen = Color(0xFF2FA45F);
-  static const Color darkMutedText = Color(0xD1FFFFFF);
+  static const Color darkMutedText = Color(0xFFA8ABB0);
 
   static const LinearGradient accentGradient = LinearGradient(
     begin: Alignment.topLeft,
@@ -128,13 +128,13 @@ class MacroSnapTheme {
   static const Color macroCalories = neonOrange;
 
   /// Protein → warm rose/red
-  static const Color macroProtein = neonRed;
+  static const Color macroProtein = Color(0xFFFB7185);
 
   /// Carbs → amber
-  static const Color macroCarbs = neonYellow;
+  static const Color macroCarbs = Color(0xFFFBBF24);
 
   /// Fats → violet
-  static const Color macroFats = neonPurple;
+  static const Color macroFats = Color(0xFF38BDF8);
 
   /// Fiber → green (kept distinct from the violet/orange brand pair so
   /// nutrient rings stay readable against each other)
@@ -150,13 +150,13 @@ class MacroSnapTheme {
   /// Secondary text color (subtle, for metadata/descriptions)
   static Color textSecondary(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
-      ? Colors.white.withValues(alpha: 0.64)
+      ? const Color(0xFFA8ABB0)
       : const Color(0xFF4A5669);
 
   /// Tertiary text color (very subtle, for hints/placeholders)
   static Color textTertiary(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
-      ? Colors.white.withValues(alpha: 0.52)
+      ? const Color(0xFF8E9196)
       : const Color(0xFF505D71);
 
   /// Quaternary text color for placeholders and other low-emphasis copy.
@@ -188,14 +188,14 @@ class MacroSnapTheme {
 
   // ─── Background & Surface Colors ───────────────────────────
   static const Color heroDarkHighlight = Color(0xFF6D28D9);
-  static const Color surfaceDark = Color(0xFF0A0A0A);
+  static const Color surfaceDark = Color(0xFF121416);
   static const Color surfaceLight = Color(0xFFE1E6F0);
   static const Color cardLight = Colors.white;
   static const Color heroLight = Color(0xFFF2F5FC);
   static const Color cardLightBorder = Color(0xFFA8B4C6);
-  static const Color cardDark = Color(0xFF141414);
-  static const Color cardDarkBorder = Color(0xFF2A2A2A);
-  static const Color cardDarkLight = Color(0xFF1C1C1C);
+  static const Color cardDark = Color(0xFF1A1C1E);
+  static const Color cardDarkBorder = Color(0xFF2E3136);
+  static const Color cardDarkLight = Color(0xFF1E2022);
 
   // ─── Card Decorations ──────────────────────────────────────
   /// Hero gradient card with neon border (Pop UPI hero card style).
@@ -206,27 +206,21 @@ class MacroSnapTheme {
   /// the app is in light theme.
   static BoxDecoration habitlyHeroCard(
     BuildContext context, {
-    BorderRadius? borderRadius = const BorderRadius.all(Radius.circular(28)),
+    BorderRadius? borderRadius = const BorderRadius.all(Radius.circular(24)),
     bool showBorder = true,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     if (isDark) {
       // POP's signature hero look: a vertical violet "curtain" gradient
       // fading to near-black at the edges, not a diagonal neon blend.
+      // MacroSnap Obsidian: hierarchy is tonal surface stepping, never a
+      // purple-to-black curtain gradient. The hero is the elevated container.
       return BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            heroDarkHighlight,
-            Color(0xFF3B0F82),
-            Color(0xFF160A2E),
-            Color(0xFF0A0A0A),
-          ],
-          stops: [0.0, 0.35, 0.7, 1.0],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
+        color: cardDarkLight,
         borderRadius: borderRadius,
-        border: showBorder ? Border.all(color: const Color(0xFF3D2166)) : null,
+        border: showBorder
+            ? Border.all(color: cardDarkBorder, width: 0.5)
+            : null,
       );
     }
     return BoxDecoration(
@@ -243,7 +237,7 @@ class MacroSnapTheme {
   /// Light mode uses a matching light gradient to preserve readability.
   static BoxDecoration habitlyCard(
     BuildContext context, {
-    BorderRadius? borderRadius = const BorderRadius.all(Radius.circular(28)),
+    BorderRadius? borderRadius = const BorderRadius.all(Radius.circular(16)),
     bool showBorder = true,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -424,54 +418,54 @@ class MacroSnapTheme {
       // directly so there is no runtime font fetch. The variable font covers
       // every weight the theme uses.
       textTheme: ThemeData.light().textTheme
-          .apply(fontFamily: 'Inter', fontFamilyFallback: emojiFallback)
+          .apply(fontFamily: 'InstrumentSans', fontFamilyFallback: emojiFallback)
           .copyWith(
             displayLarge: const TextStyle(
               fontSize: 32,
               fontWeight: FontWeight.w900,
               letterSpacing: -1,
-              fontFamily: 'Inter',
+              fontFamily: 'WixMadeforDisplay',
             ),
             displayMedium: const TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.w900,
               letterSpacing: -0.5,
-              fontFamily: 'Inter',
+              fontFamily: 'WixMadeforDisplay',
             ),
             headlineLarge: const TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w800,
-              fontFamily: 'Inter',
+              fontFamily: 'WixMadeforDisplay',
             ),
             headlineMedium: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,
-              fontFamily: 'Inter',
+              fontFamily: 'InstrumentSans',
             ),
             titleLarge: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              fontFamily: 'Inter',
+              fontFamily: 'InstrumentSans',
             ),
             titleMedium: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              fontFamily: 'Inter',
+              fontFamily: 'InstrumentSans',
             ),
             bodyLarge: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
-              fontFamily: 'Inter',
+              fontFamily: 'InstrumentSans',
             ),
             bodyMedium: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              fontFamily: 'Inter',
+              fontFamily: 'InstrumentSans',
             ),
             labelLarge: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              fontFamily: 'Inter',
+              fontFamily: 'InstrumentSans',
             ),
           ),
       appBarTheme: const AppBarTheme(
@@ -488,7 +482,7 @@ class MacroSnapTheme {
       cardTheme: CardThemeData(
         elevation: 0,
         color: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         shadowColor: neonGreen.withValues(alpha: 0.08),
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
@@ -534,7 +528,7 @@ class MacroSnapTheme {
         ),
       ),
       textTheme: ThemeData.dark().textTheme
-          .apply(fontFamily: 'Inter', fontFamilyFallback: emojiFallback)
+          .apply(fontFamily: 'InstrumentSans', fontFamilyFallback: emojiFallback)
           .copyWith(
             // Headlines are upright. These used to be Inter italic (a "POP
             // editorial" experiment), but on the login/splash headlines the
@@ -545,56 +539,56 @@ class MacroSnapTheme {
               fontWeight: FontWeight.w700,
               letterSpacing: -0.5,
               color: Colors.white,
-              fontFamily: 'Inter',
+              fontFamily: 'WixMadeforDisplay',
             ),
             displayMedium: const TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.3,
               color: Colors.white,
-              fontFamily: 'Inter',
+              fontFamily: 'WixMadeforDisplay',
             ),
             headlineLarge: const TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w800,
               color: Colors.white,
-              fontFamily: 'Inter',
+              fontFamily: 'WixMadeforDisplay',
             ),
             headlineMedium: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,
               color: Colors.white,
-              fontFamily: 'Inter',
+              fontFamily: 'InstrumentSans',
             ),
             titleLarge: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
               color: Colors.white,
-              fontFamily: 'Inter',
+              fontFamily: 'InstrumentSans',
             ),
             titleMedium: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: Colors.white,
-              fontFamily: 'Inter',
+              fontFamily: 'InstrumentSans',
             ),
             bodyLarge: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
               color: Colors.white70,
-              fontFamily: 'Inter',
+              fontFamily: 'InstrumentSans',
             ),
             bodyMedium: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
               color: Colors.white70,
-              fontFamily: 'Inter',
+              fontFamily: 'InstrumentSans',
             ),
             labelLarge: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
               color: Colors.white,
-              fontFamily: 'Inter',
+              fontFamily: 'InstrumentSans',
             ),
           ),
       appBarTheme: const AppBarTheme(
@@ -611,7 +605,7 @@ class MacroSnapTheme {
       cardTheme: CardThemeData(
         elevation: 0,
         color: cardDark,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         elevation: 0,
