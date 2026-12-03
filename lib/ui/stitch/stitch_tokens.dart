@@ -85,7 +85,9 @@ class StitchTokens {
   );
 
   static const TextStyle headlineLg = TextStyle(
-    fontFamily: fontBody,
+    // The design system names Wix Madefor Display for headline-lg; only
+    // headline-md and below are Instrument Sans.
+    fontFamily: fontDisplay,
     fontSize: 28,
     height: 34 / 28,
     letterSpacing: -0.5,
