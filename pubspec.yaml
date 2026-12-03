@@ -1,7 +1,7 @@
 name: macro_snap
 description: "Snap a photo, get your macros instantly."
 publish_to: 'none'
-version: 1.5.42+10550
+version: 1.5.43+10551
 
 environment:
   sdk: ^3.12.2
