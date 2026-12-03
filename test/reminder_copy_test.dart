@@ -76,7 +76,12 @@ void main() {
     expect(when, isNotNull);
     expect(
       when!.day,
-      DateTime.now().add(const Duration(days: 15)).day,
+      // tz.local, not the runner's zone: daysAfter schedules in the zone the
+      // reminder fires in, and on CI that zone is Asia/Kolkata while the
+      // process runs in UTC.
+      tz.TZDateTime.now(
+        tz.local,
+      ).add(const Duration(days: 15)).day,
       reason: 'subscribed + 5 days from a date 10 days out = 15 days out',
     );
 

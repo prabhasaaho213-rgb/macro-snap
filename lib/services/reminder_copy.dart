@@ -47,10 +47,18 @@ class ReminderCopy {
   static tz.TZDateTime? daysAfter(String? subscribedDate, int days) {
     if (subscribedDate == null || subscribedDate.isEmpty) return null;
     try {
+      // Every step is in tz.local. Adding the days to a plain DateTime and
+      // then converting kept the runner's wall clock, so on a process whose
+      // zone differed from tz.local (CI is UTC, the app schedules for
+      // Asia/Kolkata) an instant late in the day landed on the NEXT date after
+      // the conversion. The schedule is decided in the zone it fires in.
       final start = DateTime.parse(subscribedDate);
-      final when = start.add(Duration(days: days));
-      if (when.isBefore(DateTime.now())) return null;
-      return tz.TZDateTime.from(when, tz.local);
+      final when = tz.TZDateTime.from(
+        start,
+        tz.local,
+      ).add(Duration(days: days));
+      if (when.isBefore(tz.TZDateTime.now(tz.local))) return null;
+      return when;
     } catch (_) {
       return null;
     }
