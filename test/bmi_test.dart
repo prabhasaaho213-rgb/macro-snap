@@ -90,14 +90,17 @@ void main() {
       await tester.pump(const Duration(milliseconds: 900));
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Calculate\nYour BMI'), findsOneWidget);
-      expect(find.text('BMI Calculator'), findsOneWidget);
+      expect(find.text('BMI calculator'), findsOneWidget);
       // 70 kg / 1.70 m with no profile → the sample numbers.
       expect(find.text('24.2'), findsOneWidget);
       expect(find.text('Normal'), findsWidgets);
       expect(
         find.text('Enter your weight and height to replace any sample values.'),
         findsOneWidget,
+      );
+      await tester.scrollUntilVisible(
+        find.text(BmiCategory.obeseIII.rangeLabel),
+        150,
       );
       // Every band is listed with its range.
       for (final category in BmiCategory.values) {
@@ -117,7 +120,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField), '90');
-      await tester.tap(find.text('Save'));
+      await tester.tap(find.text('Save weigh-in'));
       await tester.pumpAndSettle();
 
       // 90 kg at 1.70 m → 31.1, Obese Class I.
@@ -148,6 +151,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 900));
 
       expect(tester.takeException(), isNull, reason: 'no overflow');
+      await tester.scrollUntilVisible(find.text('Your trend'), 200);
       expect(find.text('Your trend'), findsOneWidget);
       expect(find.text('Down 1.9 kg in 20 days'), findsOneWidget);
       expect(find.text('Low'), findsOneWidget);

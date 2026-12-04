@@ -81,7 +81,7 @@ void main() {
 
       final offset = await verticalOffsetFraction(
         tester,
-        'Welcome to\nMacroSnap',
+        'What should we call you?',
       );
       expect(
         offset.abs(),

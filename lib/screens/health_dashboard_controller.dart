@@ -13,7 +13,6 @@ class _HealthDashboardController extends ChangeNotifier
   bool _hasReadPermission = false;
   int? _steps;
   double? _caloriesBurned;
-  double? _activeCalories;
   bool _loadFailed = false;
   DateTime? _lastUpdated;
 
@@ -184,7 +183,6 @@ class _HealthDashboardController extends ChangeNotifier
     if (!_hasReadPermission) {
       _steps = null;
       _caloriesBurned = null;
-      _activeCalories = null;
       _loadFailed = false;
     }
     notifyListeners();
@@ -240,7 +238,6 @@ class _HealthDashboardController extends ChangeNotifier
       _loadedDay = day;
       _steps = null;
       _caloriesBurned = null;
-      _activeCalories = null;
       notifyListeners();
     }
     if (_hasReadPermission) {
@@ -252,7 +249,6 @@ class _HealthDashboardController extends ChangeNotifier
         if (today.ok) {
           _steps = today.steps;
           _caloriesBurned = today.caloriesBurned;
-          _activeCalories = today.activeCalories;
           _lastUpdated = DateTime.now();
         }
         _loadFailed = !today.ok;

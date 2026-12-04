@@ -10,10 +10,8 @@ import 'step_limit.dart';
 /// is rebuilt (and re-created) every time the shell comes back, and a streak
 /// that resets whenever the tab is rebuilt is not a streak.
 ///
-/// The target moves in 5,000-step steps — a phone cannot measure a 2,500-step
-/// difference in daily behaviour any better than a 5,000-step one, and four
-/// taps that all mean something (5k / 10k / 15k / 20k) are easier to pick from
-/// than a free-text box.
+/// The target uses 1,000-step increments so the activity picker can offer the
+/// 6k, 8k, 10k, and 12k goals shown in the app design.
 class StepGoalService extends ChangeNotifier {
   StepGoalService._();
   static final StepGoalService instance = StepGoalService._();
@@ -30,7 +28,7 @@ class StepGoalService extends ChangeNotifier {
   static const int defaultGoal = 10000;
 
   /// The granularity the target is offered in.
-  static const int goalStep = 5000;
+  static const int goalStep = 1000;
 
   static const int minGoal = 5000;
   static const int maxGoal = 50000;
@@ -67,7 +65,14 @@ class StepGoalService extends ChangeNotifier {
 
   /// The targets offered in the goal picker: 5k, 10k … 30k.
   static List<int> get goalOptions => [
-    for (var g = goalStep; g <= 30000; g += goalStep) g,
+    6000,
+    8000,
+    10000,
+    12000,
+    15000,
+    20000,
+    25000,
+    30000,
   ];
 
   static String _dayKey(DateTime day) =>
@@ -105,7 +110,7 @@ class StepGoalService extends ChangeNotifier {
 
   /// Persists a new daily target.
   ///
-  /// The target is snapped to the 5,000-step grid and clamped, so a value from
+  /// The target is snapped to the 1,000-step grid and clamped, so a value from
   /// an older build (or a hand-edited pref) can never leave the ring asking
   /// for 7,483 steps. The streak is deliberately kept: changing tomorrow's
   /// target says nothing about the days already walked.
@@ -157,9 +162,7 @@ class StepGoalService extends ChangeNotifier {
       // read that comes back up on the same day extends the run again (5 → 4 →
       // 5). Clearing the day entirely made the recovery restart at 1 — a
       // two-second dip cost the whole streak.
-      _lastGoalDay = _dayKey(
-        DateTime.now().subtract(const Duration(days: 1)),
-      );
+      _lastGoalDay = _dayKey(DateTime.now().subtract(const Duration(days: 1)));
       _streak = _streak > 0 ? _streak - 1 : 0;
       changed = true;
     }

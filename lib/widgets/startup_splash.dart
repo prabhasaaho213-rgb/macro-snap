@@ -187,7 +187,7 @@ class _StartupSplashState extends State<StartupSplash>
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Know your macros in a snap',
+                    'Snap your plate. Master your macros.',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,

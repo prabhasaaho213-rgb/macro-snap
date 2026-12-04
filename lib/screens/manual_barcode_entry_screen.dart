@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/theme.dart';
+import '../ui/stitch/stitch_widgets.dart';
+import '../ui/stitch/stitch_tokens.dart';
 import '../services/barcode_db.dart';
 
 /// Manual nutrition entry for a scanned barcode no database knows.
@@ -73,23 +75,19 @@ class _ManualBarcodeEntryScreenState extends State<ManualBarcodeEntryScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             children: [
-              Text(
-                'No database had this barcode',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Barcode ${widget.barcode}. Type the values from the label — '
-                'everything is per 100 g, which is how barcode meals are '
-                'logged.',
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.4,
-                  color: MacroSnapTheme.textTertiary(context),
+              StitchSurface.hero(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Unknown barcode', style: StitchTokens.titleLg),
+                    const SizedBox(height: StitchTokens.gutterSm),
+                    Text(
+                      'Barcode ${widget.barcode}. Enter the nutrition values per 100 g from the product label.',
+                      style: StitchTokens.bodyMd.copyWith(
+                        color: StitchTokens.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 20),

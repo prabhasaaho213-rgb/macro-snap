@@ -153,64 +153,20 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
               ),
             ],
             const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: AnimatedEntrance(
-                    delayMs: 90,
-                    child: _buildMetricTile(
-                      context,
-                      isDark,
-                      icon: Icons.local_fire_department_rounded,
-                      color: MacroSnapTheme.neonOrange,
-                      label: 'Burned',
-                      value: cals,
-                      unit: 'kcal',
-                      subtitle: cals == null
-                          ? 'No data yet'
-                          : (_health._hasReadPermission
-                                ? (_health._activeCalories != null &&
-                                          cals > _health._activeCalories! + 1
-                                      ? 'includes resting burn'
-                                      : 'active energy')
-                                : 'estimated from your steps'),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: AnimatedEntrance(
-                    delayMs: 140,
-                    child: _buildMetricTile(
-                      context,
-                      isDark,
-                      icon: Icons.restaurant_rounded,
-                      color: MacroSnapTheme.neonPurple,
-                      label: 'Eaten',
-                      value: eaten.toDouble(),
-                      unit: 'kcal',
-                      subtitle: 'from your food log',
-                    ),
-                  ),
-                ),
-              ],
+            AnimatedEntrance(
+              delayMs: 190,
+              child: _buildBalanceCard(
+                context,
+                burned: cals,
+                eaten: eaten,
+                mealCount: MealStore.instance.todayMeals.length,
+                estimated: !_health._hasReadPermission,
+              ),
             ),
             const SizedBox(height: 14),
             AnimatedEntrance(
               delayMs: 160,
               child: _buildStreakCard(context, isDark),
-            ),
-            const SizedBox(height: 14),
-            AnimatedEntrance(
-              delayMs: 190,
-              child: _buildBalanceCard(
-                context,
-                isDark,
-                steps,
-                cals,
-                eaten,
-                estimated: !_health._hasReadPermission,
-              ),
             ),
             // Health Connect is optional, but the option has to stay visible
             // AFTER the phone sensor starts working — otherwise a user who
@@ -237,16 +193,20 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
             ],
             if (_health._loadFailed) ...[
               const SizedBox(height: 12),
-              Text(
-                'Health Connect did not answer just now. Pull down to try again.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  height: 1.4,
-                  color: MacroSnapTheme.accentText(
-                    context,
-                    MacroSnapTheme.neonPink,
-                  ),
+              GlassCard(
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const Text('Health Connect sync failed'),
+                    TextButton.icon(
+                      onPressed: _health._refresh,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Retry'),
+                    ),
+                  ],
                 ),
               ),
             ],

@@ -7,6 +7,8 @@ import 'package:macro_snap/services/habit_store.dart';
 
 /// Pumps HabitsTab and waits for AnimatedEntrance+_checkSub to settle.
 Future<void> pumpHabitsTab(WidgetTester tester) async {
+  await tester.binding.setSurfaceSize(const Size(430, 1600));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(const MaterialApp(home: HabitsTab()));
   await tester.pump();
   await tester.pump(const Duration(seconds: 1));

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart' show Share;
 import '../core/theme.dart';
 import '../services/referral_service.dart';
 import '../services/subscription_service.dart';
+import '../ui/stitch/stitch_tokens.dart';
+import '../ui/stitch/stitch_widgets.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/gradient_button.dart';
 
@@ -142,7 +145,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Refer a Friend',
+          'Invite friends',
           style: TextStyle(
             fontWeight: FontWeight.w700,
             color: isDark ? Colors.white : const Color(0xFF1A1A1A),
@@ -152,7 +155,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          GlassCard(
+          StitchSurface.hero(
             child: Column(
               children: [
                 Container(
@@ -190,6 +193,16 @@ class _ReferralScreenState extends State<ReferralScreen> {
                     color: MacroSnapTheme.textTertiary(context),
                   ),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: StitchTokens.gutterLg),
+          StitchSurface.interactive(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text('Your referral code', style: StitchTokens.titleLg),
+                const SizedBox(height: StitchTokens.gutterMd),
                 const SizedBox(height: 24),
                 if (_loading)
                   const CircularProgressIndicator(
@@ -226,18 +239,26 @@ class _ReferralScreenState extends State<ReferralScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        'Tap code to copy, then share',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: MacroSnapTheme.textTertiary(context),
-                        ),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final code = _myCode;
+                          if (code == null) return;
+                          await Clipboard.setData(ClipboardData(text: code));
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Referral code copied'),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.content_copy_outlined),
+                        label: const Text('Copy code'),
                       ),
                       const SizedBox(height: 16),
                       SizedBox(
                         width: double.infinity,
                         child: GradientButton(
-                          label: 'Share on WhatsApp',
+                          label: 'Share invite link',
                           onPressed: _share,
                         ),
                       ),

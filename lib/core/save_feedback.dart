@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_nav.dart';
+import '../ui/stitch/stitch_tokens.dart';
 
 /// One confirmation for every "save" in the app.
 ///
@@ -31,7 +32,7 @@ void _showSavedOn(ScaffoldMessengerState messenger, String message) {
           children: [
             const Icon(
               Icons.check_circle_rounded,
-              color: Colors.white,
+              color: StitchTokens.success,
               size: 20,
             ),
             const SizedBox(width: 10),
@@ -62,7 +63,7 @@ void showSaveFailed(
           children: [
             const Icon(
               Icons.error_outline_rounded,
-              color: Colors.white,
+              color: StitchTokens.error,
               size: 20,
             ),
             const SizedBox(width: 10),

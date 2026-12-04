@@ -222,6 +222,21 @@ class FriendsLeagueService {
     return league;
   }
 
+  /// Joins this week's open squad for the account's verified leaderboard area.
+  Future<FriendsLeague> joinOpenSquad({required String displayName}) async {
+    final resp = await AuthHttp.post(
+      _url('/friends/open-squad'),
+      headers: const {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'displayName': displayName,
+        'avatar': LeaderboardRemote.publicAvatar(),
+      }),
+    ).timeout(const Duration(seconds: 15));
+    final league = _leagueFrom(_decode(resp));
+    await _setHasLeague(true);
+    return league;
+  }
+
   /// What an invite code points at, without joining.
   ///
   /// An expired code or a full league gets its own answer here, before the
@@ -341,6 +356,9 @@ class FriendsLeagueService {
       case 404:
         return 'That invite code does not match a league.';
       case 409:
+        if (code == 'join_district_first') {
+          return 'Join a district on the leaderboard first.';
+        }
         return code == 'league_full'
             ? 'That league is full.'
             : 'You are already in the maximum number of leagues.';

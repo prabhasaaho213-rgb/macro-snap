@@ -184,6 +184,21 @@ void main() {
     expect(original.toJson()['diet'], 'nonVegetarian');
   });
 
+  test('vegan preference survives a save/load round trip', () {
+    final profile = DietProfile(
+      weightKg: 72,
+      heightCm: 176,
+      age: 25,
+      gender: Gender.male,
+      goal: Goal.maintain,
+      activity: ActivityLevel.moderate,
+      diet: DietPreference.vegan,
+    );
+
+    expect(DietProfile.fromJson(profile.toJson()).diet, DietPreference.vegan);
+    expect(DietPlanService.dietLabel(DietPreference.vegan), 'Vegan');
+  });
+
   group('protein target', () {
     DietProfile profile(double kg, Goal goal) => DietProfile(
       weightKg: kg,

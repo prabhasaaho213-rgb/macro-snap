@@ -64,7 +64,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
   });
 
-  testWidgets('Profile is a Settings row and App Version stays gone', (
+  testWidgets('Settings has a profile card and no App Version row', (
     tester,
   ) async {
     await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
@@ -74,11 +74,10 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('App Version'), findsNothing);
     expect(
-      find.text('Profile'),
+      find.byTooltip('Open profile'),
       findsOneWidget,
       reason: 'Health is the fourth tab, so Profile lives here again',
     );
-    expect(find.text('Name, details, BMI, badges and account'), findsOneWidget);
     expect(find.text('Upgrade to Pro'), findsOneWidget);
     await finishProfileReads(tester);
   });
@@ -123,9 +122,9 @@ void main() {
 
     await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
     await tester.pump(const Duration(milliseconds: 500));
-    final profileRow = find.text('Profile');
-    await tester.tap(profileRow);
-    await tester.tap(profileRow);
+    final profileCard = find.byTooltip('Open profile');
+    await tester.tap(profileCard);
+    await tester.tap(profileCard);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 650));
 

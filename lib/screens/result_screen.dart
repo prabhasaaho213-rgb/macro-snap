@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:uuid/uuid.dart';
 import '../core/save_feedback.dart';
 import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
 import '../models/health_score.dart';
 import '../models/meal_record.dart';
 import '../services/gemini_service.dart';
@@ -51,6 +52,7 @@ class _ResultScreenState extends State<ResultScreen>
   bool _isAnalyzing = true;
   String? _error;
   NutritionResult? _result;
+  bool _loggingMeal = false;
 
   /// Current total serving in grams. Starts at 100 g (the baseline the AI
   /// reports per-100g values against) and is replaced by the weight the
@@ -508,6 +510,17 @@ class _ResultScreenState extends State<ResultScreen>
           ),
         ),
         actions: [
+          if (!_isAnalyzing &&
+              _error == null &&
+              widget.existingMeal == null &&
+              _result != null)
+            IconButton(
+              tooltip: 'Edit',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: _loggingMeal
+                  ? null
+                  : () => _showEditDialog(isDark, _result!),
+            ),
           // A logged meal is opened here from Home's list, and this detail view
           // had no way to remove it: delete only existed behind the small bolt
           // button on the list card, which is not where people look once they
@@ -524,6 +537,13 @@ class _ResultScreenState extends State<ResultScreen>
             ),
         ],
       ),
+      bottomNavigationBar:
+          !_isAnalyzing &&
+              _error == null &&
+              widget.existingMeal == null &&
+              _result != null
+          ? _buildLogBar(_result!)
+          : null,
       body: PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {

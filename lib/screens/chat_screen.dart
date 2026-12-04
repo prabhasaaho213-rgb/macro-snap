@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
 import '../services/guru_service.dart';
 import 'subscription_screen.dart';
 
@@ -44,6 +45,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final _scroll = ScrollController();
   final List<_ChatMessage> _messages = [];
   bool _busy = false;
+  String? _failedMessage;
 
   /// Restored from [GuruService.loadChatHistory] on open, so a later re-open
   /// continues the last conversation instead of starting blank. Async, and
@@ -100,12 +102,16 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
-  Future<void> _send(String raw) async {
+  Future<void> _send(String raw, {bool retry = false}) async {
     final text = raw.trim();
     if (text.isEmpty || _busy) return;
     unawaited(HapticFeedback.lightImpact());
-    _input.clear();
+    if (!retry) _input.clear();
     setState(() {
+      if (retry && _failedMessage == text) {
+        _messages.removeRange(_messages.length - 2, _messages.length);
+      }
+      _failedMessage = null;
       _messages.add(_ChatMessage(role: _Role.user, text: text));
       _busy = true;
     });
@@ -125,17 +131,20 @@ class _ChatScreenState extends State<ChatScreen> {
       // A non-2xx body carries `message` (the human-readable line, e.g. the 429
       // rate-limit text) and, failing that, `error` (a machine code). Prefer
       // the message so the user never reads a bare code like `rate_limited`.
-      final reply = data['reply'] is String
-          ? data['reply'] as String
-          : (data['message']?.toString() ??
-                data['error']?.toString() ??
-                'Something went wrong. Please try again.');
-      if (mounted) {
+      final reply = data['reply'];
+      if (!mounted) return;
+      if (reply is! String || reply.trim().isEmpty) {
+        _showSendFailure(
+          text,
+          data['message']?.toString() ??
+              data['error']?.toString() ??
+              'Guru couldn’t reply. Try again.',
+        );
+      } else {
         setState(() {
           _messages.add(_ChatMessage(role: _Role.assistant, text: reply));
           _busy = false;
         });
-        // Remember this conversation so reopening Guru continues it.
         await GuruService.saveChatHistory(_transcript);
       }
     } on GuruProRequiredException catch (e) {
@@ -157,22 +166,29 @@ class _ChatScreenState extends State<ChatScreen> {
       _scrollToEnd();
       return;
     } catch (_) {
-      if (mounted) {
-        setState(() {
-          _messages.add(
-            _ChatMessage(
-              role: _Role.assistant,
-              text:
-                  'I couldn\u2019t reach the server. Check your connection '
-                  'and try again.',
-              persist: false,
-            ),
-          );
-          _busy = false;
-        });
+      if (mounted && _busy) {
+        _showSendFailure(
+          text,
+          'Guru couldn’t reply. Check your connection and try again.',
+        );
       }
     }
     _scrollToEnd();
+  }
+
+  void _showSendFailure(String message, String detail) {
+    setState(() {
+      _messages[_messages.length - 1] = _ChatMessage(
+        role: _Role.user,
+        text: message,
+        persist: false,
+      );
+      _messages.add(
+        _ChatMessage(role: _Role.assistant, text: detail, persist: false),
+      );
+      _failedMessage = message;
+      _busy = false;
+    });
   }
 
   void _scrollToEnd() {
@@ -211,15 +227,45 @@ class _ChatScreenState extends State<ChatScreen> {
             child: ListView.builder(
               controller: _scroll,
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              itemCount: _messages.length + (_busy ? 1 : 0),
+              itemCount: _messages.length + (_busy ? 1 : 0) + 1,
               itemBuilder: (context, i) {
-                if (i == _messages.length) return const _TypingBubble();
-                return _ChatBubble(message: _messages[i]);
+                if (i == 0) {
+                  return const Align(
+                    child: Padding(
+                      padding: EdgeInsets.only(bottom: StitchTokens.gutterMd),
+                      child: Chip(
+                        avatar: Icon(Icons.restaurant_outlined, size: 16),
+                        label: Text(
+                          'Nutrition assistant',
+                          style: StitchTokens.labelSm,
+                        ),
+                        backgroundColor: StitchTokens.surfaceContainerLow,
+                        side: BorderSide.none,
+                      ),
+                    ),
+                  );
+                }
+                if (i > _messages.length) return const _TypingBubble();
+                return _ChatBubble(message: _messages[i - 1]);
               },
             ),
           ),
           if (_messages.length == 1 && _restored && !_proRequired && !_busy)
             _buildSuggestions(isDark),
+          if (_failedMessage case final failed?)
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: StitchTokens.pageMargin,
+                ),
+                child: TextButton.icon(
+                  onPressed: () => _send(failed, retry: true),
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Resend'),
+                ),
+              ),
+            ),
           _proRequired ? _buildUpsellBar(isDark) : _buildInputBar(isDark),
         ],
       ),
@@ -252,7 +298,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 const Icon(
                   Icons.lock_outline_rounded,
                   size: 18,
-                  color: Color(0xFF7C3AED),
+                  color: Color(0xFF175475),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -275,7 +321,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF7C3AED),
+                  backgroundColor: const Color(0xFF175475),
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -354,13 +400,13 @@ class _ChatScreenState extends State<ChatScreen> {
                     }) => null,
                 decoration: InputDecoration(
                   counterText: '',
-                  hintText: 'Ask about food, calories or protein...',
+                  hintText: 'Ask Guru about food or macros…',
                   hintStyle: TextStyle(
                     color: MacroSnapTheme.textTertiary(context),
                     fontSize: 14,
                   ),
                   filled: true,
-                  fillColor: isDark ? Colors.white10 : const Color(0xFFF3F0FF),
+                  fillColor: StitchTokens.surfaceContainer,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 10,
@@ -379,17 +425,15 @@ class _ChatScreenState extends State<ChatScreen> {
             const SizedBox(width: 10),
             Container(
               decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Color(0xFF7C3AED), Color(0xFFDB2777)],
-                ),
+                color: StitchTokens.primaryContainer,
                 shape: BoxShape.circle,
               ),
               child: IconButton(
                 tooltip: 'Send message',
                 onPressed: _busy ? null : () => _send(_input.text),
                 icon: const Icon(
-                  Icons.send_rounded,
-                  color: Colors.white,
+                  Icons.arrow_upward_rounded,
+                  color: StitchTokens.onPrimaryContainer,
                   size: 20,
                 ),
               ),
@@ -408,7 +452,6 @@ class _ChatBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isUser = message.role == _Role.user;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
@@ -421,9 +464,7 @@ class _ChatBubble extends StatelessWidget {
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF7C3AED), Color(0xFFDB2777)],
-                ),
+                color: StitchTokens.surfaceContainerHigh,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(
@@ -436,14 +477,9 @@ class _ChatBubble extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                gradient: isUser
-                    ? const LinearGradient(
-                        colors: [Color(0xFF7C3AED), Color(0xFFDB2777)],
-                      )
-                    : null,
                 color: isUser
-                    ? null
-                    : (isDark ? Colors.white10 : const Color(0xFFF3F0FF)),
+                    ? StitchTokens.primaryContainer
+                    : StitchTokens.surfaceContainer,
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(16),
                   topRight: const Radius.circular(16),
@@ -457,8 +493,8 @@ class _ChatBubble extends StatelessWidget {
                   fontSize: 14,
                   height: 1.35,
                   color: isUser
-                      ? Colors.white
-                      : (isDark ? Colors.white : const Color(0xFF1A1A1A)),
+                      ? StitchTokens.onPrimaryContainer
+                      : StitchTokens.onSurface,
                 ),
               ),
             ),
@@ -484,7 +520,7 @@ class _TypingBubble extends StatelessWidget {
             padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF7C3AED), Color(0xFFDB2777)],
+                colors: [Color(0xFF175475), Color(0xFF264E63)],
               ),
               borderRadius: BorderRadius.circular(10),
             ),
@@ -505,7 +541,7 @@ class _TypingBubble extends StatelessWidget {
               height: 10,
               child: LinearProgressIndicator(
                 backgroundColor: Colors.transparent,
-                color: Color(0xFF7C3AED),
+                color: Color(0xFF175475),
                 minHeight: 3,
               ),
             ),

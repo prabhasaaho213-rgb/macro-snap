@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
+import '../ui/stitch/stitch_widgets.dart';
+import '../ui/stitch/stitch_tokens.dart';
 import '../data/leaderboard_locations.dart';
 import '../services/leaderboard_remote.dart';
 import '../widgets/snap_avatar.dart';
@@ -100,9 +102,7 @@ class _LeaderboardRanksScreenState extends State<LeaderboardRanksScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
             children: [
-              Container(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-                decoration: MacroSnapTheme.habitlyHeroCard(context),
+              StitchSurface.hero(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -119,11 +119,7 @@ class _LeaderboardRanksScreenState extends State<LeaderboardRanksScreen> {
                             _place.isEmpty ? 'This week' : _place,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w900,
-                              color: Theme.of(context).colorScheme.onSurface,
-                            ),
+                            style: StitchTokens.headlineLg,
                           ),
                         ),
                       ],
@@ -140,6 +136,15 @@ class _LeaderboardRanksScreenState extends State<LeaderboardRanksScreen> {
                 ),
               ),
               const SizedBox(height: 14),
+              if (board.myRank != null) ...[
+                Text(
+                  board.myRank! > 0
+                      ? 'Your rank  #${board.myRank}'
+                      : 'Your rank  ${LeaderboardRemote.boardLimit}+',
+                  style: StitchTokens.titleMd,
+                ),
+                const SizedBox(height: StitchTokens.gutterMd),
+              ],
               if (loading && rows.isEmpty)
                 Padding(
                   padding: EdgeInsets.symmetric(vertical: 40),
@@ -163,8 +168,7 @@ class _LeaderboardRanksScreenState extends State<LeaderboardRanksScreen> {
                   ),
                   child: Text(
                     board.notDeployed
-                        ? '${board.error}\nDeploy them with: firebase deploy '
-                              '--only firestore:rules'
+                        ? 'Rankings are temporarily unavailable. Try again later.'
                         : board.error!,
                     style: TextStyle(
                       fontSize: 12,
@@ -191,19 +195,6 @@ class _LeaderboardRanksScreenState extends State<LeaderboardRanksScreen> {
               else
                 for (var i = 0; i < rows.length; i++)
                   _RankRow(position: i + 1, row: rows[i], subtle: subtle),
-              if (board.myRank != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  board.myRank! > 0
-                      ? 'Your rank: #${board.myRank}'
-                      : 'Your rank: ${LeaderboardRemote.boardLimit}+',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: titleColour,
-                  ),
-                ),
-              ],
             ],
           );
         },

@@ -35,103 +35,39 @@ extension _HabitsCards on _HabitsTabState {
 
   // ─── HERO CARD ─────────────────────────────────────────────
   Widget _heroCard(double progress, int completed, int total, bool isDark) {
+    final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(20),
       decoration: MacroSnapTheme.habitlyHeroCard(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'TODAY',
-                      style: TextStyle(
-                        color: isDark
-                            ? MacroSnapTheme.darkMutedText
-                            : MacroSnapTheme.heroMutedText(context),
-                        fontSize: 12,
-                        letterSpacing: 1.4,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      'Make it count.',
-                      style: TextStyle(
-                        fontSize: 25,
-                        fontWeight: FontWeight.w900,
-                        color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              _progressRing(progress, isDark),
-            ],
-          ),
-          const SizedBox(height: 22),
-          // Animated fill — glides up as missions are completed.
-          AnimatedProgressBar(
-            value: progress,
-            color: MacroSnapTheme.neonGreen,
-            height: 10,
-            backgroundColor: isDark ? Colors.white10 : const Color(0xFFE8DEFF),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  // The compact "n/m" form keeps the whole caption on one line;
-                  // "x of y missions complete" wrapped, dropping 'complete'
-                  // below the number next to the streak pill.
-                  total == 0
-                      ? 'Create your first habit'
-                      : '$completed/$total missions complete',
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: isDark
-                        ? MacroSnapTheme.darkMutedText
-                        : MacroSnapTheme.heroMutedText(context),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Today’s progress', style: theme.textTheme.titleSmall),
+                const SizedBox(height: 6),
+                Text(
+                  '$completed of $total',
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                const SizedBox(height: 8),
+                Row(
                   children: [
-                    // Streak display (NOT a celebration) — grows with best streak
                     StreakFlame(streak: store.totalStreakPower, fontSize: 15),
                     const SizedBox(width: 6),
                     Flexible(
-                      child: Text(
-                        '${store.totalStreakPower}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: isDark
-                              ? MacroSnapTheme.darkMutedText
-                              : MacroSnapTheme.heroMutedText(context),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                      child: Text('Streak power: ${store.totalStreakPower}'),
                     ),
                   ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
+          const SizedBox(width: 12),
+          _progressRing(progress, isDark),
         ],
       ),
     );
@@ -146,6 +82,7 @@ extension _HabitsCards on _HabitsTabState {
     // danger colour now, so it made this ring read as a warning.
     return AnimatedProgressRing(
       value: progress,
+      size: 80,
       color: MacroSnapTheme.accentText(
         context,
         MacroSnapTheme.neonGreen,
@@ -167,53 +104,63 @@ extension _HabitsCards on _HabitsTabState {
   Future<void> _editWaterGoal(BuildContext context, bool isDark) async {
     unawaited(HapticFeedback.lightImpact());
     var draft = store.waterGoal.clamp(1, 20);
-    final chosen = await showDialog<int>(
+    final chosen = await showModalBottomSheet<int>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
-          title: const Text('Daily water goal'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (_, setSheetState) => SafeArea(
+          top: false,
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             children: [
               Text(
-                '$draft glass${draft == 1 ? '' : 'es'}',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w900,
-                  color: MacroSnapTheme.accentText(
-                    context,
-                    MacroSnapTheme.neonCyan,
-                    onHero: true,
-                  ),
-                ),
+                'Water goal',
+                style: Theme.of(sheetContext).textTheme.headlineSmall,
               ),
-              Slider(
-                value: draft.toDouble(),
-                min: 1,
-                max: 20,
-                divisions: 19,
-                label: '$draft',
-                activeColor: MacroSnapTheme.neonCyan,
-                onChanged: (value) =>
-                    setDialogState(() => draft = value.round()),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final glasses in [6, 8, 10, 12])
+                    ChoiceChip(
+                      label: Text(
+                        '$glasses glasses · ${(glasses * 0.25).toStringAsFixed(1)} L / day',
+                      ),
+                      selected: draft == glasses,
+                      onSelected: (_) => setSheetState(() => draft = glasses),
+                    ),
+                ],
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  IconButton(
+                    tooltip: 'Decrease water goal',
+                    icon: const Icon(Icons.remove_rounded),
+                    onPressed: draft > 1
+                        ? () => setSheetState(() => draft--)
+                        : null,
+                  ),
+                  Flexible(
+                    child: Text('$draft glass${draft == 1 ? '' : 'es'}'),
+                  ),
+                  IconButton(
+                    tooltip: 'Increase water goal',
+                    icon: const Icon(Icons.add_rounded),
+                    onPressed: draft < 20
+                        ? () => setSheetState(() => draft++)
+                        : null,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: () => Navigator.pop(sheetContext, draft),
+                child: const Text('Save goal'),
               ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, draft),
-              style: FilledButton.styleFrom(
-                backgroundColor: MacroSnapTheme.neonCyan,
-                foregroundColor: Colors.black,
-              ),
-              child: const Text('Save'),
-            ),
-          ],
         ),
       ),
     );
@@ -533,16 +480,14 @@ extension _HabitsCards on _HabitsTabState {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            '✨',
-            style: TextStyle(
-              fontSize: 40,
-              color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-            ),
+          Icon(
+            Icons.check_circle_outline_rounded,
+            size: 42,
+            color: MacroSnapTheme.greenText(context),
           ),
           const SizedBox(height: 12),
           Text(
-            'Start your rhythm',
+            'No daily habits yet',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w900,
@@ -553,7 +498,7 @@ extension _HabitsCards on _HabitsTabState {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Text(
-              'No missions scheduled for today. Tap above to create one!',
+              'Add hydration or protein goals to start your streak.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
@@ -561,6 +506,12 @@ extension _HabitsCards on _HabitsTabState {
                 color: MacroSnapTheme.textSecondary(context),
               ),
             ),
+          ),
+          const SizedBox(height: 12),
+          TextButton.icon(
+            onPressed: () => _onCreateTap(context),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Create'),
           ),
         ],
       ),

@@ -182,7 +182,7 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Analysis'),
+        title: const Text('Activity analysis'),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
@@ -193,13 +193,28 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
                 children: [
-                  _summaryCard(isDark),
-                  const SizedBox(height: 16),
                   _nutritionCard(isDark),
                   const SizedBox(height: 12),
-                  _habitsCard(isDark),
-                  const SizedBox(height: 12),
-                  _waterCard(isDark),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final habits = _habitsCard(isDark);
+                      final water = _waterCard(isDark);
+                      if (constraints.maxWidth < 350 ||
+                          MediaQuery.textScalerOf(context).scale(14) > 18) {
+                        return Column(
+                          children: [habits, const SizedBox(height: 12), water],
+                        );
+                      }
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: habits),
+                          const SizedBox(width: 12),
+                          Expanded(child: water),
+                        ],
+                      );
+                    },
+                  ),
                   const SizedBox(height: 12),
                   _movementCard(isDark),
                   const SizedBox(height: 12),
@@ -258,32 +273,6 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
     );
   }
 
-  Widget _stat(String value, String label, Color color) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
-            color: MacroSnapTheme.accentText(context, color),
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: MacroSnapTheme.textPrimaryMuted(context),
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _bar(double progress, Color color) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),
@@ -293,51 +282,6 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
         backgroundColor: color.withValues(alpha: 0.12),
         valueColor: AlwaysStoppedAnimation<Color>(color),
       ),
-    );
-  }
-
-  Widget _summaryCard(bool isDark) {
-    final habitsDone = HabitStore.instance.todayCompleted;
-    final habitsTotal = HabitStore.instance.todayHabits.length;
-    return _card(
-      isDark: isDark,
-      children: [
-        Text(
-          'Today at a glance',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w900,
-            color: _primary(context),
-          ),
-        ),
-        const SizedBox(height: 14),
-        Wrap(
-          spacing: 20,
-          runSpacing: 14,
-          children: [
-            _stat(
-              '${MealStore.instance.todayCalories} kcal',
-              'eaten',
-              MacroSnapTheme.neonOrange,
-            ),
-            _stat(
-              habitsTotal == 0 ? '—' : '$habitsDone/$habitsTotal',
-              'habits',
-              _sectionColor(AnalysisSection.habits),
-            ),
-            _stat(
-              '${HabitStore.instance.waterToday}/${HabitStore.instance.waterGoal}',
-              'water',
-              MacroSnapTheme.neonPurple,
-            ),
-            _stat(
-              _stepsNow?.toString() ?? '—',
-              'steps',
-              _sectionColor(AnalysisSection.movement),
-            ),
-          ],
-        ),
-      ],
     );
   }
 

@@ -3,6 +3,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/app_version.dart';
 import '../core/theme.dart';
+import '../ui/stitch/stitch_widgets.dart';
+import '../ui/stitch/stitch_tokens.dart';
 import '../services/rate_us_service.dart';
 
 /// One release entry in the in-app changelog.
@@ -20,7 +22,7 @@ class _UpdateEntry {
   final bool isLatest;
 }
 
-/// "What's New" page — shows the installed version, recent release notes and a
+/// "What's new" page — shows the installed version, recent release notes and a
 /// button that jumps straight to the Play Store listing to check for or
 /// install the newest build. Changelog entries are maintained here.
 ///
@@ -609,40 +611,21 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
-          // Check for updates card
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: MacroSnapTheme.habitlyHeroCard(context),
+          StitchSurface.hero(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const Text('INSTALLED VERSION', style: StitchTokens.labelSm),
+                const SizedBox(height: StitchTokens.gutterXs),
                 Text(
-                  'You\u2019re on version $_installedVersion',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                  ),
+                  'v$_installedVersion',
+                  style: StitchTokens.displayLgMobile,
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  'New updates bring faster scans, new features and fixes. '
-                  'Check the Play Store for the newest build.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.4,
-                    color: MacroSnapTheme.heroMutedText(context),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: FilledButton.icon(
-                    onPressed: () => RateUsService.openPlayStore(),
-                    icon: const Icon(Icons.system_update_alt_rounded, size: 20),
-                    label: const Text('Check for updates'),
-                  ),
+                const SizedBox(height: StitchTokens.gutterMd),
+                FilledButton.tonalIcon(
+                  onPressed: () => RateUsService.openPlayStore(),
+                  icon: const Icon(Icons.shop_outlined),
+                  label: const Text('Play Store'),
                 ),
               ],
             ),

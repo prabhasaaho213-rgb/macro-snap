@@ -7,16 +7,14 @@ import '../core/theme.dart';
 import '../models/bmi.dart';
 import '../models/diet_profile.dart';
 import '../services/meal_sync_service.dart';
+import '../ui/stitch/stitch_tokens.dart';
+import '../ui/stitch/stitch_widgets.dart';
 import '../widgets/nickname_prompt.dart' show kNicknameMaxLength;
 
 part 'onboarding_pages.dart';
 part 'onboarding_measurements.dart';
 
-/// MacroSnap onboarding: collects user profile data before first use.
-///
-/// Flow: Welcome → Name → Gender → Age → Weight → Height → Goal → Activity
-/// Features scroll-wheel dial pickers for age/weight/height, animated number
-/// transitions, gradient glow effects, and haptic feedback on every interaction.
+/// Three onboarding steps for identity, body metrics, and nutrition preferences.
 class OnboardingScreen extends StatefulWidget {
   final Widget nextScreen;
 
@@ -41,7 +39,6 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   late Animation<Offset> _entranceSlide;
 
   // User data
-  String _name = '';
   Gender _gender = Gender.male;
   int _age = 25;
   double _weight = 70;
@@ -53,7 +50,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   ActivityLevel _activity = ActivityLevel.moderate;
   DietPreference _diet = DietPreference.vegetarian;
 
-  static const _totalSteps = 9;
+  static const _totalSteps = 3;
 
   @override
   void initState() {
@@ -155,7 +152,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   Future<void> _finish({bool saveName = true}) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('onboarding_v2_done', true);
-    final name = _name.isNotEmpty ? _name : _nameController.text.trim();
+    final name = _nameController.text.trim();
     if (saveName && name.isNotEmpty) {
       await prefs.setString('name', name);
       userNameNotifier.value = name;
@@ -205,9 +202,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     _dismissKeyboard();
     unawaited(HapticFeedback.lightImpact());
     if (_page.value < _totalSteps - 1) {
-      // Page 6 is the goal step: stop an underweight user from walking out of
+      // The second page is the goal step: stop an underweight user from walking out of
       // it with a deficit selected.
-      if (_page.value == 6 && _goal == Goal.loseWeight && _isUnderweight) {
+      if (_page.value == 1 && _goal == Goal.loseWeight && _isUnderweight) {
         if (!await _confirmHealthyGoal()) return;
       }
       // Reset entrance animation for next page
@@ -241,104 +238,62 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     final bg = isDark
         ? MacroSnapTheme.surfaceDark
         : MacroSnapTheme.surfaceLight;
-    final textColor = isDark ? Colors.white : const Color(0xFF1A1A1A);
-    final subText = MacroSnapTheme.textSecondary(context);
-
     return Scaffold(
       backgroundColor: bg,
       body: SafeArea(
         child: Column(
           children: [
-            // Skip + progress
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
               child: ValueListenableBuilder<int>(
                 valueListenable: _page,
-                builder: (_, p, _) => Row(
+                builder: (_, page, _) => Column(
                   children: [
-                    if (p > 0)
-                      IconButton(
-                        tooltip: 'Previous step',
-                        onPressed: _prev,
-                        icon: Icon(Icons.arrow_back_rounded, color: textColor),
-                      )
-                    else
-                      const SizedBox(width: 48),
-                    // Flexible, not Spacer-flanked: at 2x text the full
-                    // "Step 1 of 9" pill used to push the row 179 px past the
-                    // edge. It now takes the middle space it needs and falls
-                    // back to the fraction when the system font is huge.
-                    Expanded(
-                      child: Center(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: MacroSnapTheme.neonGreen.withValues(
-                              alpha: isDark ? 0.16 : 0.12,
-                            ),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            MediaQuery.textScalerOf(context).scale(1) > 1.5
-                                ? '${p + 1}/$_totalSteps'
-                                : 'Step ${p + 1} of $_totalSteps',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.2,
-                              color: MacroSnapTheme.greenText(context),
+                    Row(
+                      children: [
+                        if (page > 0)
+                          StitchIconButton(
+                            icon: Icons.arrow_back_rounded,
+                            label: 'Previous step',
+                            onTap: _prev,
+                          )
+                        else
+                          const SizedBox(width: 48),
+                        Expanded(
+                          child: Center(
+                            child: Text(
+                              'Step ${page + 1} of $_totalSteps',
+                              textAlign: TextAlign.center,
+                              style: StitchTokens.numberSm.copyWith(
+                                color: StitchTokens.onSurfaceVariant,
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                        TextButton(
+                          onPressed: _skip,
+                          style: TextButton.styleFrom(
+                            foregroundColor: StitchTokens.onSurfaceVariant,
+                            padding: EdgeInsets.zero,
+                          ),
+                          child: const Text(
+                            'Skip',
+                            style: StitchTokens.labelLg,
+                          ),
+                        ),
+                      ],
                     ),
-                    TextButton(
-                      onPressed: _skip,
-                      child: Text(
-                        'Skip',
-                        style: TextStyle(
-                          color: subText,
-                          fontWeight: FontWeight.w600,
-                        ),
+                    const SizedBox(height: StitchTokens.gutterMd),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: (page + 1) / _totalSteps,
+                        backgroundColor: StitchTokens.surfaceContainerHigh,
+                        color: StitchTokens.emberOrange,
+                        minHeight: 6,
                       ),
                     ),
                   ],
-                ),
-              ),
-            ),
-            // Progress bar
-            ValueListenableBuilder<int>(
-              valueListenable: _page,
-              builder: (_, p, _) => Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 8,
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  // Animated: the bar used to jump a whole step in one frame,
-                  // which made the flow feel like separate screens rather than
-                  // one continuous setup.
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween<double>(end: (p + 1) / _totalSteps),
-                    duration: const Duration(milliseconds: 350),
-                    curve: Curves.easeOutCubic,
-                    builder: (context, value, _) => LinearProgressIndicator(
-                      value: value,
-                      backgroundColor: isDark
-                          ? Colors.white10
-                          : const Color(0xFFE2E8F0),
-                      valueColor: AlwaysStoppedAnimation(
-                        MacroSnapTheme.neonGreen,
-                      ),
-                      minHeight: 6,
-                    ),
-                  ),
                 ),
               ),
             ),
@@ -348,52 +303,43 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 controller: _pageController,
                 physics: const NeverScrollableScrollPhysics(),
                 onPageChanged: (i) {
-                  _page.value = i;
+                  setState(() => _page.value = i);
                   // Leaving the name step always drops keyboard focus, so the
                   // field can never hold it while it is off screen.
-                  if (i != 1) _dismissKeyboard();
+                  if (i != 0) _dismissKeyboard();
                 },
                 itemCount: _totalSteps,
-                itemBuilder: (_, i) =>
-                    _buildPage(i, textColor, subText, isDark),
+                itemBuilder: (_, i) => _buildPage(i),
               ),
             ),
-            // Next / Done button
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
               child: ValueListenableBuilder<int>(
                 valueListenable: _page,
-                builder: (_, p, _) => SizedBox(
+                builder: (_, page, _) => SizedBox(
                   width: double.infinity,
-                  height: 56,
-                  child: FilledButton(
+                  child: FilledButton.icon(
                     onPressed: _next,
+                    iconAlignment: IconAlignment.end,
                     style: FilledButton.styleFrom(
-                      backgroundColor: MacroSnapTheme.neonGreen,
-                      foregroundColor: Colors.black,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                      backgroundColor: StitchTokens.primaryContainer,
+                      foregroundColor: StitchTokens.onPrimaryContainer,
+                      shape: const StadiumBorder(),
+                      minimumSize: const Size(48, 44),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
                       ),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          p == _totalSteps - 1 ? 'GET STARTED' : 'NEXT',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Icon(
-                          p == _totalSteps - 1
-                              ? Icons.rocket_launch_rounded
-                              : Icons.arrow_forward_rounded,
-                          size: 19,
-                        ),
-                      ],
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                    label: Text(
+                      switch (page) {
+                        1 => 'Build my plan',
+                        2 => 'Start tracking',
+                        _ => 'Continue',
+                      },
+                      style: StitchTokens.labelLg,
+                      textAlign: TextAlign.center,
                     ),
                   ),
                 ),

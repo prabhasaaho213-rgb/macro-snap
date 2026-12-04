@@ -163,8 +163,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                 ),
                 child: Text(
                   _board.notDeployed
-                      ? '${_board.error}\nDeploy them with: firebase deploy '
-                            '--only firestore:rules'
+                      ? 'Rankings are temporarily unavailable. Try again later.'
                       : _board.error!,
                   style: TextStyle(
                     fontSize: 11.5,

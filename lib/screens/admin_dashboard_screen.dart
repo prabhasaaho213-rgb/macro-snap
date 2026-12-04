@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
+import '../ui/stitch/stitch_widgets.dart';
 import '../services/admin_dashboard_service.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
@@ -93,12 +95,42 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     }
   }
 
+  Future<void> _openAlerts() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => const _AdminAlertsSheet(),
+    );
+  }
+
+  Future<void> _openModeration() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => const _AdminModerationSheet(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Dashboard'),
         actions: [
+          IconButton(
+            onPressed: _openModeration,
+            tooltip: 'Manage leaderboard users',
+            icon: const Icon(Icons.admin_panel_settings_outlined),
+          ),
+          IconButton(
+            onPressed: _openAlerts,
+            tooltip: 'Admin alerts',
+            icon: const Icon(Icons.notifications_outlined),
+          ),
           IconButton(
             onPressed: _refresh,
             tooltip: 'Refresh dashboard',
@@ -233,9 +265,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             ),
             const SizedBox(height: 12),
           ],
-          Container(
-            decoration: MacroSnapTheme.habitlyHeroCard(context),
-            padding: const EdgeInsets.all(20),
+          StitchSurface.hero(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -246,10 +276,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  '\u20b9$rupees',
-                  style: Theme.of(context).textTheme.headlineLarge,
-                ),
+                Text('\u20b9$rupees', style: StitchTokens.displayLgMobile),
                 const SizedBox(height: 8),
                 Text(
                   '$payments recorded Razorpay payments across all installs',
@@ -257,25 +284,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                     color: MacroSnapTheme.heroMutedText(context),
                   ),
                 ),
+                if (payments == 0) ...[
+                  const SizedBox(height: StitchTokens.gutterSm),
+                  Text(
+                    'No revenue data for this range',
+                    style: StitchTokens.bodyMd.copyWith(
+                      color: MacroSnapTheme.heroMutedText(context),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-          for (final metric in subscriptions) ...[
-            const SizedBox(height: 12),
-            ListTile(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-              ),
-              tileColor: Theme.of(context).colorScheme.surfaceContainer,
-              leading: const Icon(Icons.workspace_premium_outlined),
-              title: Text(metric.title),
-              subtitle: Text(metric.subtitle),
-              trailing: Text(
-                '${metric.value}',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-            ),
-          ],
           const SizedBox(height: 16),
           Text(
             'Google Play users',
@@ -331,6 +351,26 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               );
             },
           ),
+          if (subscriptions.isNotEmpty) ...[
+            const SizedBox(height: StitchTokens.gutterLg),
+            const Text('Subscriptions', style: StitchTokens.titleLg),
+            for (final metric in subscriptions) ...[
+              const SizedBox(height: 12),
+              ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                tileColor: Theme.of(context).colorScheme.surfaceContainer,
+                leading: const Icon(Icons.workspace_premium_outlined),
+                title: Text(metric.title),
+                subtitle: Text(metric.subtitle),
+                trailing: Text(
+                  '${metric.value}',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+              ),
+            ],
+          ],
           const SizedBox(height: 16),
           Text(
             'Updated $updated at $time',
@@ -340,4 +380,210 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       ),
     );
   }
+}
+
+class _AdminAlertsSheet extends StatefulWidget {
+  const _AdminAlertsSheet();
+
+  @override
+  State<_AdminAlertsSheet> createState() => _AdminAlertsSheetState();
+}
+
+class _AdminAlertsSheetState extends State<_AdminAlertsSheet> {
+  late Future<List<AdminAlert>> _alerts = AdminDashboardService.getAlerts();
+  String? _updating;
+
+  Future<void> _acknowledge(String id) async {
+    if (_updating != null) return;
+    setState(() => _updating = id);
+    try {
+      await AdminDashboardService.acknowledgeAlert(id);
+      if (mounted) setState(() => _alerts = AdminDashboardService.getAlerts());
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not acknowledge the alert.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _updating = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = MaterialLocalizations.of(context);
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * .64,
+      child: SafeArea(
+        child: FutureBuilder<List<AdminAlert>>(
+          future: _alerts,
+          builder: (context, snapshot) {
+            final alerts = snapshot.data;
+            return ListView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: StitchTokens.pageMargin,
+              ),
+              children: [
+                const Text('Admin alerts', style: StitchTokens.headlineMd),
+                const SizedBox(height: StitchTokens.gutterMd),
+                if (snapshot.connectionState == ConnectionState.waiting)
+                  const Center(child: CircularProgressIndicator())
+                else if (alerts == null)
+                  TextButton(
+                    onPressed: () => setState(
+                      () => _alerts = AdminDashboardService.getAlerts(),
+                    ),
+                    child: const Text('Couldn’t load alerts. Retry'),
+                  )
+                else if (alerts.isEmpty)
+                  const Text('No alerts yet')
+                else
+                  for (final alert in alerts)
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        bottom: StitchTokens.gutterSm,
+                      ),
+                      child: StitchSurface.interactive(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(alert.title, style: StitchTokens.titleMd),
+                            Text(localizations.formatShortDate(alert.sentAt)),
+                            if (alert.acknowledged)
+                              const Text('Acknowledged')
+                            else
+                              TextButton(
+                                onPressed: _updating == null
+                                    ? () => _acknowledge(alert.id)
+                                    : null,
+                                child: const Text('Acknowledge'),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _AdminModerationSheet extends StatefulWidget {
+  const _AdminModerationSheet();
+
+  @override
+  State<_AdminModerationSheet> createState() => _AdminModerationSheetState();
+}
+
+class _AdminModerationSheetState extends State<_AdminModerationSheet> {
+  final _email = TextEditingController();
+  ModerationUser? _user;
+  String? _message;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    super.dispose();
+  }
+
+  Future<void> _search() async {
+    final email = _email.text.trim();
+    if (email.isEmpty || _busy) return;
+    setState(() { _busy = true; _message = null; _user = null; });
+    try {
+      final user = await AdminDashboardService.findModerationUser(email);
+      if (mounted) setState(() => _user = user);
+    } catch (error) {
+      if (mounted) setState(() => _message = error.toString().replaceFirst('Bad state: ', ''));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _act(String action) async {
+    final user = _user;
+    if (user == null || _busy) return;
+    final description = switch (action) {
+      'reset_week' => 'Reset ${user.name}’s points for this week?',
+      'suspend' => 'Suspend ${user.name} from the leaderboard?',
+      _ => 'Restore ${user.name} to the leaderboard?',
+    };
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirm moderation'),
+        content: Text(description),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Confirm')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() { _busy = true; _message = null; });
+    try {
+      await AdminDashboardService.moderateUser(user.uid, action);
+      final updated = await AdminDashboardService.findModerationUser(user.email);
+      if (mounted) setState(() { _user = updated; _message = 'Action saved'; });
+    } catch (_) {
+      if (mounted) setState(() => _message = 'Could not save this action. Try again.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
+    child: SizedBox(
+      height: MediaQuery.sizeOf(context).height * .62,
+      child: ListView(children: [
+        const Text('Alerts & moderation', style: StitchTokens.headlineMd),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _email,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            labelText: 'Find user by email',
+            suffixIcon: IconButton(onPressed: _busy ? null : _search, icon: const Icon(Icons.search)),
+          ),
+          onSubmitted: (_) => _search(),
+        ),
+        if (_busy) const LinearProgressIndicator(),
+        if (_message != null) Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Text(_message!),
+        ),
+        if (_user case final user?) ...[
+          const SizedBox(height: 16),
+          StitchSurface.interactive(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(user.name, style: StitchTokens.titleMd),
+              Text(user.email),
+              Text('Week ${user.week}'),
+              if (user.reset) const Text('Weekly points reset'),
+              if (user.suspended) const Text('Suspended from leaderboard'),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: _busy || user.reset ? null : () => _act('reset_week'),
+                child: const Text('Reset weekly points'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: _busy ? null : () => _act(user.suspended ? 'restore' : 'suspend'),
+                child: Text(user.suspended ? 'Restore to leaderboard' : 'Suspend from leaderboard'),
+              ),
+            ],
+          )),
+        ],
+      ]),
+    ),
+  );
 }

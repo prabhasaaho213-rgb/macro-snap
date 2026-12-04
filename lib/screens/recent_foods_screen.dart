@@ -1,8 +1,7 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
 import '../services/recent_food_service.dart';
 import '../services/meal_store.dart';
 import '../widgets/animations.dart';
@@ -62,8 +61,7 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
   }
 
   Future<void> _logFood(RecentFood food) async {
-    // Log the meal
-    unawaited(MealStore.instance.add(food.toMealRecord()));
+    await MealStore.instance.add(food.toMealRecord());
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -180,7 +178,7 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
                     : null,
                 filled: true,
                 fillColor: isDark
-                    ? const Color(0xFF2A2A32)
+                    ? StitchTokens.surfaceContainer
                     : const Color(0xFFF5F3FF),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -210,39 +208,6 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
                     ],
                   ],
                 ),
-              ),
-            ),
-
-          // Stats header
-          if (foods.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-              child: Row(
-                children: [
-                  Text(
-                    '${foods.length} food${foods.length == 1 ? '' : 's'} saved',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: MacroSnapTheme.textTertiary(context),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  // Ellipsize rather than overflow: the hint is long and this
-                  // row has to survive a 2x system font on a narrow phone.
-                  Expanded(
-                    child: Text(
-                      'Tap to log · Long-press to favorite · Swipe to delete',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: MacroSnapTheme.textQuaternary(context),
-                      ),
-                    ),
-                  ),
-                ],
               ),
             ),
 

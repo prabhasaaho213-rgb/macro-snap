@@ -14,13 +14,15 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/haptics.dart';
+import '../widgets/animations.dart';
 import '../core/theme.dart';
 import '../models/diet_profile.dart';
-import '../widgets/glass_card.dart';
-import '../widgets/animations.dart';
+import '../ui/stitch/stitch_tokens.dart';
+import '../ui/stitch/stitch_widgets.dart';
 import '../widgets/snap_avatar.dart';
 import '../services/badge_service.dart';
 import '../services/account_partition.dart';
+import '../services/account_export_service.dart';
 import '../services/meal_streak_service.dart';
 import '../services/meal_store.dart';
 import '../services/weight_store.dart';
@@ -36,6 +38,7 @@ import 'onboarding_screen.dart';
 import 'updates_screen.dart';
 import 'referral_screen.dart';
 import 'profile_screen.dart';
+import 'diet_plan_screen.dart';
 import '../services/crash_reporting.dart';
 
 /// The account-deletion flow, as top-level functions so it can be opened from
@@ -57,6 +60,10 @@ Future<bool?> confirmAccountDeletion(
     builder: (ctx) => AlertDialog(
       backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      icon: const Icon(
+        Icons.delete_forever_outlined,
+        color: StitchTokens.error,
+      ),
       title: Text(title),
       content: Text(body, style: const TextStyle(fontSize: 13, height: 1.5)),
       actions: [
@@ -587,8 +594,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Log Out'),
-        content: const Text('Are you sure you want to log out?'),
+        icon: const Icon(Icons.logout_outlined, color: StitchTokens.primary),
+        title: const Text('Sign out of MacroSnap?'),
+        content: const Text('Sign in again to access your account.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -600,7 +608,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               backgroundColor: MacroSnapTheme.neonPink,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Log Out'),
+            child: const Text('Sign out'),
           ),
         ],
       ),
@@ -660,315 +668,268 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark
-          ? MacroSnapTheme.surfaceDark
-          : MacroSnapTheme.surfaceLight,
+      backgroundColor: StitchTokens.surface,
       appBar: AppBar(
-        title: Text(
-          'Settings',
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-          ),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
+        title: const Text('Settings', style: StitchTokens.headlineLg),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            // Profile card
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: MacroSnapTheme.accentGradient,
-                borderRadius: BorderRadius.circular(24),
-                // A soft lift so the Pro banner sits above the flat cards
-                // below it instead of reading as one more flat panel.
-                boxShadow: [
-                  BoxShadow(
-                    color: MacroSnapTheme.neonOrange.withValues(alpha: 0.28),
-                    blurRadius: 22,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      body: ListView(
+        padding: const EdgeInsets.all(StitchTokens.pageMargin),
+        children: [
+          Tooltip(
+            message: 'Open profile',
+            child: StitchSurface.interactive(
+              onTap: _openProfile,
+              child: Row(
                 children: [
-                  Row(
-                    children: [
-                      // The same widget the boards and the Profile page use, so
-                      // the account card carries the chosen picture instead of
-                      // a name letter. The pale ring keeps it separated from the
-                      // orange card it sits on.
-                      Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.35),
-                          shape: BoxShape.circle,
+                  SnapAvatar(avatar: _avatar, size: 52, fallbackInitial: _name),
+                  const SizedBox(width: StitchTokens.gutterMd),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _name.isEmpty ? 'Profile' : _name,
+                          style: StitchTokens.titleLg,
                         ),
-                        child: SnapAvatar(
-                          avatar: _avatar,
-                          size: 52,
-                          fallbackInitial: _name,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      // Read-only here. The name is edited on the Profile page
-                      // only: a second editor with its own pencil made it
-                      // unclear which copy was the real one.
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _name.isNotEmpty ? _name : 'User',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.black,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                              ),
+                        if (_email.isNotEmpty)
+                          Text(
+                            _email,
+                            style: StitchTokens.bodyMd.copyWith(
+                              color: StitchTokens.onSurfaceVariant,
                             ),
-                            if (_email.isNotEmpty)
-                              Text(
-                                _email,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: Colors.black.withValues(alpha: 0.68),
-                                  fontSize: 13,
-                                  height: 1.3,
-                                ),
-                              ),
-                          ],
+                          ),
+                        const SizedBox(height: StitchTokens.gutterXs),
+                        Text(
+                          _isAdmin
+                              ? 'Lifetime Pro'
+                              : (_subscribed ? 'Pro member' : 'Free user'),
+                          style: StitchTokens.labelSm.copyWith(
+                            color: StitchTokens.primary,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.55),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      _isAdmin
-                          ? 'Lifetime Pro'
-                          : (_subscribed ? 'Pro Member' : 'Free User'),
-                      style: const TextStyle(
-                        color: Colors.black,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: StitchTokens.onSurfaceVariant,
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 20),
-            // Settings list card. Profile is the first row here like every
-            // other one: it used to sit in its own card with different padding
-            // and no dividers, which made one button visibly not match the
-            // rest of the list.
-            GlassCard(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  AnimatedEntrance(
-                    delayMs: 40,
-                    child: _settingTile(
-                      Icons.person_rounded,
-                      'Profile',
-                      'Name, details, BMI, badges and account',
-                      _openProfile,
-                      isDark,
-                    ),
-                  ),
-                  const Divider(height: 24),
-                  AnimatedEntrance(
-                    delayMs: 50,
-                    child: _settingTile(
-                      Icons.subscriptions_rounded,
-                      _isAdmin
-                          ? 'My Subscription'
-                          : (_subscribed
-                                ? 'Manage Subscription'
-                                : 'Upgrade to Pro'),
-                      _subscriptionSubtitle,
-                      () {
-                        Navigator.push(
-                          context,
-                          habitFlowRoute(const SubscriptionScreen()),
-                        );
-                      },
-                      isDark,
-                    ),
-                  ),
-                  const Divider(height: 24),
-                  AnimatedEntrance(
-                    delayMs: 215,
-                    child: _settingTile(
-                      Icons.new_releases_rounded,
-                      "What's New",
-                      _hasUnseenUpdate
-                          ? 'New in ${UpdatesScreen.latestVersion} — tap to see'
-                          : 'Release notes and update history',
-                      () async {
-                        await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const UpdatesScreen(),
-                          ),
-                        );
-                        // Opening the page clears the dot.
-                        if (mounted) setState(() => _hasUnseenUpdate = false);
-                      },
-                      isDark,
-                      showBadge: _hasUnseenUpdate,
-                    ),
-                  ),
-                  if (_notificationsBlocked) ...[
-                    const Divider(height: 24),
-                    AnimatedEntrance(
-                      delayMs: 230,
-                      child: _settingTile(
-                        Icons.notifications_off_rounded,
-                        'Notifications are blocked',
-                        'Reminders cannot be delivered — tap to open settings',
-                        () => unawaited(openAppSettings()),
-                        isDark,
-                      ),
-                    ),
-                  ],
-                  const Divider(height: 24),
-                  AnimatedEntrance(
-                    delayMs: 250,
-                    child: _settingTile(
-                      Icons.mail_outline_rounded,
-                      'Contact Support',
-                      'macrosnap7@gmail.com',
-                      () async {
-                        final uri = Uri.parse('mailto:macrosnap7@gmail.com');
-                        if (await canLaunchUrl(uri)) await launchUrl(uri);
-                      },
-                      isDark,
-                    ),
-                  ),
-                  const Divider(height: 24),
-                  AnimatedEntrance(
-                    delayMs: 260,
-                    child: _settingTile(
-                      Icons.star_rounded,
-                      'Rate Us',
-                      'Rate MacroSnap on Google Play',
-                      () async {
-                        // Await so a tap that could not open anything says so
-                        // instead of looking like a dead row.
-                        final opened =
-                            await RateUsService.rateNowFromSettings();
-                        if (opened || !context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Could not open Google Play. Rate MacroSnap from '
-                              'the Play Store app.',
-                            ),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      },
-                      isDark,
-                    ),
-                  ),
-                  const Divider(height: 24),
-                  AnimatedEntrance(
-                    delayMs: 265,
-                    child: _settingTile(
-                      Icons.card_giftcard_rounded,
-                      'Refer a Friend',
-                      'Both of you get 30 days of Pro free',
-                      () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const ReferralScreen(),
-                          ),
-                        );
-                      },
-                      isDark,
-                    ),
-                  ),
-                  const Divider(height: 24),
-                  if (_isGuest)
-                    AnimatedEntrance(
-                      delayMs: 270,
-                      child: _settingTile(
-                        Icons.person_add_rounded,
-                        'Save Your Account',
-                        'Link Google to keep your data permanently',
-                        _upgradeFromGuest,
-                        isDark,
-                      ),
-                    ),
-                  if (_isGuest) const Divider(height: 24),
-                  AnimatedEntrance(
-                    delayMs: 280,
-                    child: _settingTile(
-                      Icons.privacy_tip_outlined,
-                      'Privacy Policy',
-                      'How we handle your data',
-                      () async {
-                        final uri = Uri.parse(
-                          'https://prabhasaaho213-rgb.github.io/macro-snap/',
-                        );
-                        if (await canLaunchUrl(uri)) {
-                          await launchUrl(
-                            uri,
-                            mode: LaunchMode.externalApplication,
-                          );
-                        }
-                      },
-                      isDark,
-                    ),
-                  ),
-                  const Divider(height: 24),
-                  AnimatedEntrance(
-                    delayMs: 300,
-                    child: _settingTile(
-                      Icons.delete_forever_outlined,
-                      'Delete Account',
-                      'Permanently delete your data',
-                      () => _deleteAccount(context, isDark),
-                      isDark,
-                    ),
-                  ),
+          ),
+          _settingsGroup('Account & Pro', [
+            _settingTile(
+              Icons.workspace_premium_outlined,
+              _isAdmin
+                  ? 'My subscription'
+                  : (_subscribed ? 'Manage subscription' : 'Upgrade to Pro'),
+              _subscriptionSubtitle,
+              () => Navigator.push(
+                context,
+                habitFlowRoute(const SubscriptionScreen()),
+              ),
+              isDark,
+            ),
+            _settingTile(
+              Icons.card_giftcard_rounded,
+              'Invite friends',
+              'Both of you get 30 days of Pro free',
+              () => Navigator.push(
+                context,
+                habitFlowRoute(const ReferralScreen()),
+              ),
+              isDark,
+            ),
+            _settingTile(
+              Icons.auto_awesome_outlined,
+              "What’s new",
+              'Release notes and update history',
+              () async {
+                await Navigator.push(
+                  context,
+                  habitFlowRoute(const UpdatesScreen()),
+                );
+                if (mounted) setState(() => _hasUnseenUpdate = false);
+              },
+              isDark,
+              showBadge: _hasUnseenUpdate,
+            ),
+            if (_isGuest)
+              _settingTile(
+                Icons.person_add_rounded,
+                'Save your account',
+                'Link Google to keep your data permanently',
+                _upgradeFromGuest,
+                isDark,
+              ),
+          ]),
+          _settingsGroup('Preferences', [
+            _settingTile(
+              Icons.dark_mode_outlined,
+              'Theme',
+              'Obsidian dark',
+              null,
+              isDark,
+            ),
+            _settingTile(
+              Icons.notifications_outlined,
+              'Meal & habit reminders',
+              _notificationsBlocked
+                  ? 'Notifications are blocked'
+                  : 'Manage notification access',
+              () => unawaited(openAppSettings()),
+              isDark,
+            ),
+            _settingTile(
+              Icons.tune_rounded,
+              'Diet & calorie targets',
+              'Manage your nutrition goals',
+              () => Navigator.push(
+                context,
+                habitFlowRoute(const DietPlanScreen()),
+              ),
+              isDark,
+            ),
+          ]),
+          _settingsGroup('Support', [
+            _settingTile(
+              Icons.mail_outline_rounded,
+              'Contact support',
+              'macrosnap7@gmail.com',
+              () async {
+                final uri = Uri.parse('mailto:macrosnap7@gmail.com');
+                if (await canLaunchUrl(uri)) await launchUrl(uri);
+              },
+              isDark,
+            ),
+            _settingTile(
+              Icons.star_outline_rounded,
+              'Rate us',
+              'Rate MacroSnap on Google Play',
+              () async {
+                final opened = await RateUsService.rateNowFromSettings();
+                if (opened || !context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Could not open Google Play.')),
+                );
+              },
+              isDark,
+            ),
+            _settingTile(
+              Icons.privacy_tip_outlined,
+              'Privacy policy',
+              'How we handle your data',
+              () async {
+                final uri = Uri.parse(
+                  'https://prabhasaaho213-rgb.github.io/macro-snap/',
+                );
+                if (await canLaunchUrl(uri)) {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                }
+              },
+              isDark,
+            ),
+          ]),
+          const SizedBox(height: StitchTokens.gutterXl),
+          OutlinedButton.icon(
+            onPressed: _showExportOptions,
+            icon: const Icon(Icons.download_outlined),
+            label: const Text('Export your data'),
+          ),
+          OutlinedButton.icon(
+            onPressed: () => _logout(context, isDark),
+            icon: const Icon(Icons.logout_rounded),
+            label: const Text('Sign out'),
+          ),
+          TextButton.icon(
+            onPressed: () => _deleteAccount(context, isDark),
+            style: TextButton.styleFrom(foregroundColor: StitchTokens.error),
+            icon: const Icon(Icons.delete_forever_outlined),
+            label: const Text('Delete account'),
+          ),
+        ],
+      ),
+    );
+  }
 
-                  const Divider(height: 24),
-                  AnimatedEntrance(
-                    delayMs: 320,
-                    child: _settingTile(
-                      Icons.logout_rounded,
-                      'Log Out',
-                      'Sign out and return to login',
-                      () => _logout(context, isDark),
-                      isDark,
-                    ),
-                  ),
-                ],
-              ),
+  Future<void> _showExportOptions() async {
+    final format = await showModalBottomSheet<AccountExportFormat>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          children: [
+            const Text('Export your data', style: StitchTokens.headlineMd),
+            const SizedBox(height: StitchTokens.gutterMd),
+            ListTile(
+              leading: const Icon(Icons.table_chart_outlined),
+              title: const Text('Export CSV'),
+              subtitle: const Text('Meal log and nutrition'),
+              onTap: () => Navigator.pop(sheetContext, AccountExportFormat.csv),
             ),
-            const SizedBox(height: 20),
+            ListTile(
+              leading: const Icon(Icons.code_rounded),
+              title: const Text('Export JSON'),
+              subtitle: const Text(
+                'Meals, habits, water, weight and diet profile stored on this device',
+              ),
+              onTap: () =>
+                  Navigator.pop(sheetContext, AccountExportFormat.json),
+            ),
           ],
         ),
+      ),
+    );
+    if (!mounted || format == null) return;
+    try {
+      await shareAccountExport(format);
+    } catch (error, stack) {
+      logError('Settings.export', error, stack);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not export your data. Try again.'),
+          ),
+        );
+      }
+    }
+  }
+
+  Widget _settingsGroup(String title, List<Widget> rows) {
+    return Padding(
+      padding: const EdgeInsets.only(top: StitchTokens.gutterXl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: StitchTokens.titleLg),
+          const SizedBox(height: StitchTokens.gutterSm),
+          StitchSurface.interactive(
+            padding: const EdgeInsets.symmetric(
+              horizontal: StitchTokens.gutterMd,
+            ),
+            child: Column(
+              children: [
+                for (var index = 0; index < rows.length; index++) ...[
+                  if (index > 0)
+                    const Divider(
+                      height: 1,
+                      color: StitchTokens.outlineVariant,
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: StitchTokens.gutterSm,
+                    ),
+                    child: rows[index],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

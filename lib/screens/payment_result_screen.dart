@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../core/haptics.dart';
 import '../core/theme.dart';
+import '../ui/stitch/stitch_widgets.dart';
+import '../ui/stitch/stitch_tokens.dart';
 import '../services/currency_service.dart';
 import '../widgets/animations.dart';
 import '../widgets/confetti_celebration.dart';
@@ -83,66 +85,76 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen>
 
     return Scaffold(
       backgroundColor: background,
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GradientButton(
+              label: 'Start using MacroSnap',
+              icon: Icons.arrow_forward_rounded,
+              onPressed: () => Navigator.of(context).pop(PaymentAction.done),
+            ),
+          ],
+        ),
+      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          child: Column(
+          child: ListView(
             children: [
-              const Spacer(flex: 2),
+              const SizedBox(height: StitchTokens.gutterXl),
               // Drawn check mark inside a soft success halo.
-              SizedBox(
-                width: 132,
-                height: 132,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: MacroSnapTheme.successGreen.withValues(
-                          alpha: isDark ? 0.16 : 0.12,
-                        ),
-                      ),
-                    ),
-                    AnimatedBuilder(
-                      animation: _check,
-                      builder: (_, _) => CustomPaint(
-                        size: const Size(132, 132),
-                        painter: _CheckPainter(
-                          progress: _check.value,
-                          color: MacroSnapTheme.successGreen,
-                        ),
-                      ),
-                    ),
-                    ScaleTransition(
-                      scale: _badge,
-                      child: Container(
-                        width: 64,
-                        height: 64,
-                        decoration: const BoxDecoration(
+              Center(
+                child: SizedBox(
+                  width: 132,
+                  height: 132,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Container(
+                        decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          gradient: MacroSnapTheme.accentGradient,
-                        ),
-                        child: const Icon(
-                          Icons.auto_awesome_rounded,
-                          color: Colors.black,
-                          size: 32,
+                          color: MacroSnapTheme.successGreen.withValues(
+                            alpha: isDark ? 0.16 : 0.12,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                      AnimatedBuilder(
+                        animation: _check,
+                        builder: (_, _) => CustomPaint(
+                          size: const Size(132, 132),
+                          painter: _CheckPainter(
+                            progress: _check.value,
+                            color: MacroSnapTheme.successGreen,
+                          ),
+                        ),
+                      ),
+                      ScaleTransition(
+                        scale: _badge,
+                        child: Container(
+                          width: 64,
+                          height: 64,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: MacroSnapTheme.accentGradient,
+                          ),
+                          child: const Icon(
+                            Icons.auto_awesome_rounded,
+                            color: Colors.black,
+                            size: 32,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 28),
               Text(
                 "You're Pro",
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.8,
-                  color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                ),
+                style: StitchTokens.displayLgMobile,
               ),
               const SizedBox(height: 8),
               Text(
@@ -157,27 +169,26 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen>
                 ),
               ),
               const SizedBox(height: 28),
-              Column(
-                children: const [
-                  _SuccessRow(
-                    icon: Icons.photo_camera_rounded,
-                    label: 'Unlimited AI food scans',
-                  ),
-                  _SuccessRow(
-                    icon: Icons.chat_bubble_rounded,
-                    label: 'Guru chat and AI meal plans',
-                  ),
-                  _SuccessRow(
-                    icon: Icons.cloud_done_rounded,
-                    label: 'Everything synced to your account',
-                  ),
-                ],
-              ),
-              const Spacer(flex: 3),
-              GradientButton(
-                label: 'Start using MacroSnap',
-                icon: Icons.arrow_forward_rounded,
-                onPressed: () => Navigator.of(context).pop(PaymentAction.done),
+              const StitchSurface.hero(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Unlocked features', style: StitchTokens.titleLg),
+                    SizedBox(height: StitchTokens.gutterSm),
+                    _SuccessRow(
+                      icon: Icons.photo_camera_rounded,
+                      label: 'Unlimited AI food scans',
+                    ),
+                    _SuccessRow(
+                      icon: Icons.chat_bubble_rounded,
+                      label: 'Guru chat and AI meal plans',
+                    ),
+                    _SuccessRow(
+                      icon: Icons.cloud_done_rounded,
+                      label: 'Everything synced to your account',
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -311,30 +322,58 @@ class _PaymentFailureScreenState extends State<PaymentFailureScreen>
 
     return Scaffold(
       backgroundColor: background,
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.canRetry)
+              GradientButton(
+                label: 'Try again',
+                icon: Icons.refresh_rounded,
+                onPressed: () => Navigator.of(context).pop(PaymentAction.retry),
+              ),
+            const SizedBox(height: 6),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(PaymentAction.done),
+              child: Text(
+                'Maybe later',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: MacroSnapTheme.textSecondary(context),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          child: Column(
+          child: ListView(
             children: [
-              const Spacer(flex: 2),
-              ShakeWidget(
-                controller: _shake,
-                child: Container(
-                  width: 108,
-                  height: 108,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: MacroSnapTheme.neonPink.withValues(
-                      alpha: isDark ? 0.18 : 0.12,
+              const SizedBox(height: StitchTokens.gutterXl),
+              Center(
+                child: ShakeWidget(
+                  controller: _shake,
+                  child: Container(
+                    width: 108,
+                    height: 108,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: MacroSnapTheme.neonPink.withValues(
+                        alpha: isDark ? 0.18 : 0.12,
+                      ),
                     ),
-                  ),
-                  child: Icon(
-                    Icons.close_rounded,
-                    color: MacroSnapTheme.accentText(
-                      context,
-                      MacroSnapTheme.neonPink,
+                    child: Icon(
+                      Icons.close_rounded,
+                      color: MacroSnapTheme.accentText(
+                        context,
+                        MacroSnapTheme.neonPink,
+                      ),
+                      size: 54,
                     ),
-                    size: 54,
                   ),
                 ),
               ),
@@ -398,26 +437,6 @@ class _PaymentFailureScreenState extends State<PaymentFailureScreen>
                       ),
                     ),
                   ],
-                ),
-              ),
-              const Spacer(flex: 3),
-              if (widget.canRetry)
-                GradientButton(
-                  label: 'Try again',
-                  icon: Icons.refresh_rounded,
-                  onPressed: () =>
-                      Navigator.of(context).pop(PaymentAction.retry),
-                ),
-              const SizedBox(height: 6),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(PaymentAction.done),
-                child: Text(
-                  'Maybe later',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: MacroSnapTheme.textSecondary(context),
-                  ),
                 ),
               ),
             ],
@@ -496,35 +515,63 @@ class _PaymentPendingScreenState extends State<PaymentPendingScreen>
 
     return Scaffold(
       backgroundColor: background,
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GradientButton(
+              label: 'Check again',
+              icon: Icons.refresh_rounded,
+              loading: _checking,
+              onPressed: _checking ? null : _check,
+            ),
+            const SizedBox(height: 6),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(PaymentAction.done),
+              child: Text(
+                "I'll check later",
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: MacroSnapTheme.textSecondary(context),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          child: Column(
+          child: ListView(
             children: [
-              const Spacer(flex: 2),
-              AnimatedBuilder(
-                animation: _pulse,
-                builder: (_, _) {
-                  final t = _pulse.value;
-                  return Container(
-                    width: 108 + 8 * t,
-                    height: 108 + 8 * t,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: MacroSnapTheme.neonOrange.withValues(
-                        alpha: 0.10 + 0.06 * t,
+              const SizedBox(height: StitchTokens.gutterXl),
+              Center(
+                child: AnimatedBuilder(
+                  animation: _pulse,
+                  builder: (_, _) {
+                    final t = _pulse.value;
+                    return Container(
+                      width: 108 + 8 * t,
+                      height: 108 + 8 * t,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: MacroSnapTheme.neonOrange.withValues(
+                          alpha: 0.10 + 0.06 * t,
+                        ),
                       ),
-                    ),
-                    child: Icon(
-                      Icons.hourglass_bottom_rounded,
-                      color: MacroSnapTheme.accentText(
-                        context,
-                        MacroSnapTheme.neonOrange,
+                      child: Icon(
+                        Icons.hourglass_bottom_rounded,
+                        color: MacroSnapTheme.accentText(
+                          context,
+                          MacroSnapTheme.neonOrange,
+                        ),
+                        size: 48,
                       ),
-                      size: 48,
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
               const SizedBox(height: 26),
               Text(
@@ -545,25 +592,6 @@ class _PaymentPendingScreenState extends State<PaymentPendingScreen>
                   fontSize: 14,
                   height: 1.5,
                   color: MacroSnapTheme.textSecondary(context),
-                ),
-              ),
-              const Spacer(flex: 3),
-              GradientButton(
-                label: 'Check again',
-                icon: Icons.refresh_rounded,
-                loading: _checking,
-                onPressed: _checking ? null : _check,
-              ),
-              const SizedBox(height: 6),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(PaymentAction.done),
-                child: Text(
-                  "I'll check later",
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: MacroSnapTheme.textSecondary(context),
-                  ),
                 ),
               ),
             ],

@@ -207,7 +207,20 @@ class _HabitsTabState extends State<HabitsTab> {
                 ),
                 const SizedBox(height: 12),
 
-                // ─── 2. Today's Missions ────────────────────────
+                // ─── 4. Water Intake ────────────────────────────
+                AnimatedEntrance(
+                  delayMs: 150,
+                  child: _waterCard(waterProgress, isDark),
+                ),
+                const SizedBox(height: 12),
+
+                // ─── 5. Consistency Map ─────────────────────────
+                AnimatedEntrance(
+                  delayMs: 200,
+                  child: _consistencyMapCard(isDark),
+                ),
+                const SizedBox(height: 12),
+                // ─── 2. Missions ────────────────────────
                 AnimatedEntrance(
                   delayMs: 50,
                   child: Column(
@@ -218,7 +231,7 @@ class _HabitsTabState extends State<HabitsTab> {
                         children: [
                           Flexible(
                             child: Text(
-                              "Today's Missions",
+                              "Missions",
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w900,
@@ -336,20 +349,6 @@ class _HabitsTabState extends State<HabitsTab> {
 
                 // ─── 3. Create Habit Button ─────────────────────
                 AnimatedEntrance(delayMs: 100, child: _createButton(context)),
-                const SizedBox(height: 12),
-
-                // ─── 4. Water Intake ────────────────────────────
-                AnimatedEntrance(
-                  delayMs: 150,
-                  child: _waterCard(waterProgress, isDark),
-                ),
-                const SizedBox(height: 12),
-
-                // ─── 5. Consistency Map ─────────────────────────
-                AnimatedEntrance(
-                  delayMs: 200,
-                  child: _consistencyMapCard(isDark),
-                ),
                 const SizedBox(height: 12),
               ],
             ],

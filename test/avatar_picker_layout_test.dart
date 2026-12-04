@@ -9,6 +9,8 @@ import 'package:macro_snap/widgets/snap_avatar.dart';
 /// either drifts too.
 void main() {
   const screenWidth = 393.0;
+  Finder tileAt(int index) =>
+      find.byKey(ValueKey('avatar-tile-${SnapAvatars.all[index].id}'));
 
   testWidgets('the picker grid fills the sheet and stays symmetric', (
     tester,
@@ -39,7 +41,7 @@ void main() {
     final avatars = find.byType(SnapAvatar);
     expect(avatars, findsNWidgets(20), reason: 'all twenty faces are offered');
 
-    final firstRow = List.generate(4, (i) => tester.getRect(avatars.at(i)));
+    final firstRow = List.generate(4, (i) => tester.getRect(tileAt(i)));
 
     // Measure the row instead of assuming the sheet's width: the modal sheet
     // does not always span the full viewport, and the point of this test is the
@@ -66,8 +68,8 @@ void main() {
     for (var i = 1; i < firstRow.length; i++) {
       expect(
         firstRow[i].left - firstRow[i - 1].right,
-        closeTo(21, 1),
-        reason: 'even 12 dp spacing plus the 9 dp of ring and padding',
+        closeTo(12, 1),
+        reason: 'even 12 dp spacing between tiles',
       );
     }
   });
@@ -106,13 +108,16 @@ void main() {
       final sheet = tester.getRect(find.byType(BottomSheet));
       expect(avatars, findsNWidgets(20));
       for (var index = 0; index < 20; index += 4) {
-        final first = tester.getRect(avatars.at(index));
-        final last = tester.getRect(avatars.at(index + 3));
+        final first = tester.getRect(tileAt(index));
+        final last = tester.getRect(tileAt(index + 3));
         expect(first.top, closeTo(last.top, 0.5));
         expect(first.left - sheet.left, closeTo(sheet.right - last.right, 0.5));
         expect(first.width, closeTo(last.width, 0.5));
       }
       await tester.tap(avatars.at(1));
+      await tester.pumpAndSettle();
+      expect(selected, isNull);
+      await tester.tap(find.text('Save avatar'));
       await tester.pumpAndSettle();
       expect(selected, SnapAvatars.encode(SnapAvatars.all[1].id));
       expect(tester.takeException(), isNull);

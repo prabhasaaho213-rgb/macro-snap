@@ -1,770 +1,464 @@
 part of 'onboarding_screen.dart';
 
 extension _OnboardingPages on _OnboardingScreenState {
-  Widget _buildPage(int i, Color textColor, Color subText, bool isDark) {
-    switch (i) {
-      case 0:
-        return _buildWelcome(textColor, subText, isDark);
-      case 1:
-        return _buildName(textColor, subText, isDark);
-      case 2:
-        return _buildGender(textColor, subText, isDark);
-      case 3:
-        return _buildDialPage<int>(
-          title: 'How old are you?',
-          value: _age < 18 ? 18 : _age,
-          display: '${_age < 18 ? 18 : _age}',
-          unit: 'years',
-          // 18+, not 14+: every calorie target and BMI band in the app is an
-          // adult formula, and India's DPDP Act treats under-18s as children
-          // (parental consent). A 14-year-old was being handed an adult deficit.
-          min: 18,
-          max: 100,
-          step: 1,
-          // Clamp what we STORE, not just what the dial paints: the dial showed
-          // 18 while _age stayed 14, and Next then saved 14 as an adult
-          // profile that every adult formula in the app was applied to.
-          onChanged: (v) => _editDraft(() => _age = v < 18 ? 18 : v),
-          textColor: textColor,
-          subText: subText,
-          isDark: isDark,
-        );
-      case 4:
-        return _buildWeightDial(textColor, subText, isDark);
-      case 5:
-        return _buildHeightDial(textColor, subText, isDark);
-      case 6:
-        return _buildGoal(textColor, subText, isDark);
-      case 7:
-        return _buildActivity(textColor, subText, isDark);
-      case 8:
-        return _buildDietPreference(textColor, subText, isDark);
-      default:
-        return const SizedBox();
-    }
-  }
-
-  // ── Animated entrance wrapper ────────────────────────────────
-
-  Widget _animateIn(Widget child) {
+  Widget _buildPage(int page) {
+    final content = switch (page) {
+      0 => _welcome(),
+      1 => _bodyAndGoal(),
+      _ => _activityAndDiet(),
+    };
     return FadeTransition(
       opacity: _entranceOpacity,
-      child: SlideTransition(position: _entranceSlide, child: child),
+      child: SlideTransition(position: _entranceSlide, child: content),
     );
   }
 
-  // ── Page builders ──────────────────────────────────────────────
-
-  Widget _buildWelcome(Color textColor, Color subText, bool isDark) {
-    return _animateIn(
-      // Scrollable + minHeight: keeps the page vertically centered at normal
-      // font sizes, but lets it scroll instead of overflowing a RenderFlex
-      // at large accessibility font scales on small phones (regression-
-      // tested at 2x on 320dp).
-      LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  // The welcome is a CARD, not loose centred text: it gives the
-                  // first screen the same surface language as Home and the
-                  // profile pages, and the tinted chips answer "what does this
-                  // do?" before the user types anything.
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
-                    decoration: MacroSnapTheme.habitlyCard(context),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _welcomeMark(),
-                        const SizedBox(height: 20),
-                        Text(
-                          'Welcome to\nMacroSnap',
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 30,
-                            fontWeight: FontWeight.w900,
-                            color: textColor,
-                            height: 1.2,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Snap a meal and MacroSnap works out the calories '
-                          'and macros — then builds the daily target that fits '
-                          'your body and your goal.',
-                          textAlign: TextAlign.center,
-                          maxLines: 4,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14.5,
-                            color: subText,
-                            height: 1.5,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          alignment: WrapAlignment.center,
-                          children: [
-                            _welcomeChip(
-                              'Snap a meal',
-                              Icons.camera_alt_rounded,
-                              MacroSnapTheme.neonGreen,
-                            ),
-                            _welcomeChip(
-                              'Macros in seconds',
-                              Icons.bolt_rounded,
-                              MacroSnapTheme.neonPurple,
-                            ),
-                            _welcomeChip(
-                              'Your own plan',
-                              Icons.flag_rounded,
-                              MacroSnapTheme.neonCyan,
-                            ),
-                          ],
-                        ),
-                      ],
+  Widget _welcome() => LayoutBuilder(
+    builder: (context, constraints) => SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: constraints.maxHeight),
+        child: Padding(
+          padding: const EdgeInsets.all(StitchTokens.pageMargin),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: SizedBox.square(
+                  dimension: 48,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: StitchTokens.surfaceContainer,
+                      borderRadius: StitchTokens.borderLg,
+                    ),
+                    child: Icon(
+                      Icons.local_fire_department_rounded,
+                      color: StitchTokens.emberOrange,
+                      size: 28,
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// The app's own mark inside a soft green halo.
-  ///
-  /// The first screen after the launcher used to show a camera emoji while the
-  /// login screen showed the real icon; a generic glyph is the weakest thing a
-  /// new user sees. The emoji stays only as the fallback for a build whose
-  /// asset is missing.
-  Widget _welcomeMark() {
-    return Container(
-      width: 88,
-      height: 88,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [
-            MacroSnapTheme.neonGreen.withValues(alpha: 0.22),
-            MacroSnapTheme.neonGreen.withValues(alpha: 0.06),
-            Colors.transparent,
-          ],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: MacroSnapTheme.neonGreen.withValues(alpha: 0.28),
-            blurRadius: 32,
-            spreadRadius: 6,
-          ),
-        ],
-      ),
-      child: Center(
-        child: ClipOval(
-          child: Image.asset(
-            'assets/branding/app_icon_512.png',
-            width: 62,
-            height: 62,
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) =>
-                const Text('📸', style: TextStyle(fontSize: 40)),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// One promise on the welcome card.
-  Widget _welcomeChip(String label, IconData icon, Color colour) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: colour.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colour.withValues(alpha: 0.25)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: colour),
-          const SizedBox(width: 5),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: MacroSnapTheme.accentText(context, colour),
+              const SizedBox(height: StitchTokens.gutterXl),
+              const Text(
+                'What should we call you?',
+                style: StitchTokens.displayLgMobile,
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildName(Color textColor, Color subText, bool isDark) {
-    return _animateIn(
-      _buildQuestion(
-        'What is your name?',
-        textColor,
-        Column(
-          children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    MacroSnapTheme.neonGreen.withValues(alpha: 0.15),
-                    Colors.transparent,
-                  ],
+              const SizedBox(height: StitchTokens.gutterSm),
+              Text(
+                'We use your name for daily check-ins and your personalized calorie targets.',
+                style: StitchTokens.bodyMd.copyWith(
+                  color: StitchTokens.onSurfaceVariant,
                 ),
               ),
-              child: const Center(
-                child: Text('👋', style: TextStyle(fontSize: 40)),
-              ),
-            ),
-            const SizedBox(height: 28),
-            TextField(
-              controller: _nameController,
-              focusNode: _nameFocus,
-              textCapitalization: TextCapitalization.words,
-              autofocus: true,
-              // Same cap the nickname dialog uses: the greeting is the one
-              // place this name is painted, and 15 characters is what fits
-              // there without overflowing.
-              maxLength: kNicknameMaxLength,
-              maxLengthEnforcement: MaxLengthEnforcement.enforced,
-              // Tapping the background closes the keyboard too.
-              onTapOutside: (_) => _dismissKeyboard(),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-                color: textColor,
-              ),
-              decoration: InputDecoration(
-                hintText: 'Enter your name',
-                hintStyle: TextStyle(color: subText),
-                border: UnderlineInputBorder(
-                  borderSide: BorderSide(
-                    color: MacroSnapTheme.neonGreen.withValues(alpha: 0.3),
-                  ),
-                ),
-                focusedBorder: const UnderlineInputBorder(
-                  borderSide: BorderSide(
-                    color: MacroSnapTheme.neonGreen,
-                    width: 2,
-                  ),
-                ),
-              ),
-              onChanged: (v) => _name = v.trim(),
-              onSubmitted: (_) => _next(),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildGender(Color textColor, Color subText, bool isDark) {
-    return _animateIn(
-      _buildQuestion(
-        'What is your gender?',
-        textColor,
-        Row(
-          children: [
-            Expanded(
-              child: _genderOption(
-                '👨',
-                'Male',
-                Gender.male,
-                isDark,
-                textColor,
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: _genderOption(
-                '👩',
-                'Female',
-                Gender.female,
-                isDark,
-                textColor,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDietPreference(Color textColor, Color subText, bool isDark) {
-    return _animateIn(
-      _buildQuestion(
-        'Are you vegetarian or non-vegetarian?',
-        textColor,
-        Column(
-          children: [
-            Text(
-              'This personalises your AI diet plans and meal suggestions.',
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 14, color: subText, height: 1.5),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: _dietOption(
-                    '🥦',
-                    'Vegetarian',
-                    DietPreference.vegetarian,
-                    isDark,
-                    textColor,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _dietOption(
-                    '🍗',
-                    'Non-Vegetarian',
-                    DietPreference.nonVegetarian,
-                    isDark,
-                    textColor,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _dietOption(
-    String emoji,
-    String label,
-    DietPreference value,
-    bool isDark,
-    Color textColor,
-  ) {
-    final selected = _diet == value;
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        _editDraft(() => _diet = value);
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(vertical: 36),
-        decoration: BoxDecoration(
-          color: selected
-              ? MacroSnapTheme.neonGreen.withValues(alpha: 0.12)
-              : (isDark ? const Color(0xFF1A1A22) : Colors.white),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: selected ? MacroSnapTheme.neonGreen : Colors.transparent,
-            width: 2,
-          ),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: MacroSnapTheme.neonGreen.withValues(alpha: 0.15),
-                    blurRadius: 20,
-                    spreadRadius: 2,
-                  ),
-                ]
-              : null,
-        ),
-        child: Column(
-          children: [
-            AnimatedScale(
-              scale: selected ? 1.15 : 1.0,
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOutCubic,
-              child: Text(emoji, style: const TextStyle(fontSize: 48)),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: textColor,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _genderOption(
-    String emoji,
-    String label,
-    Gender value,
-    bool isDark,
-    Color textColor,
-  ) {
-    final selected = _gender == value;
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        _editDraft(() => _gender = value);
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(vertical: 36),
-        decoration: BoxDecoration(
-          color: selected
-              ? MacroSnapTheme.neonGreen.withValues(alpha: 0.12)
-              : (isDark ? const Color(0xFF1A1A22) : Colors.white),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: selected ? MacroSnapTheme.neonGreen : Colors.transparent,
-            width: 2,
-          ),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: MacroSnapTheme.neonGreen.withValues(alpha: 0.15),
-                    blurRadius: 20,
-                    spreadRadius: 2,
-                  ),
-                ]
-              : null,
-        ),
-        child: Column(
-          children: [
-            AnimatedScale(
-              scale: selected ? 1.15 : 1.0,
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOutCubic,
-              child: Text(emoji, style: const TextStyle(fontSize: 48)),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: textColor,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ── Cal AI-style DIAL picker pages ────────────────────────────
-
-  Widget _buildGoal(Color textColor, Color subText, bool isDark) {
-    return _animateIn(
-      _buildQuestion(
-        'What is your goal?',
-        textColor,
-        Column(
-          children: [
-            _goalOption(
-              '🔥',
-              'Lose Weight',
-              'Calorie deficit for fat loss',
-              Goal.loseWeight,
-              isDark,
-            ),
-            const SizedBox(height: 12),
-            _goalOption(
-              '⚖️',
-              'Maintain Weight',
-              'Stay at your current weight',
-              Goal.maintain,
-              isDark,
-            ),
-            const SizedBox(height: 12),
-            _goalOption(
-              '💪',
-              'Gain Muscle',
-              'Calorie surplus for muscle gain',
-              Goal.gainMuscle,
-              isDark,
-            ),
-            // The BMI screen already tells an underweight user to eat a small
-            // surplus; this is the same message at the moment the choice is
-            // made, instead of a contradiction two screens later.
-            if (_isUnderweight) ...[
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: MacroSnapTheme.neonYellow.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: MacroSnapTheme.neonYellow.withValues(alpha: 0.4),
-                  ),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('⚠️', style: TextStyle(fontSize: 16)),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Your BMI is '
-                        '${BmiCalculator.displayValue(_bmi!).toStringAsFixed(1)} '
-                        '— below the healthy range. A calorie deficit is not a '
-                        'safe goal right now; Maintenance or a small surplus is.',
-                        style: TextStyle(fontSize: 12, color: subText),
-                      ),
-                    ),
-                  ],
-                ),
+              const SizedBox(height: StitchTokens.gutterXl),
+              const Text('First name or nickname', style: StitchTokens.labelLg),
+              const SizedBox(height: StitchTokens.gutterSm),
+              TextField(
+                controller: _nameController,
+                focusNode: _nameFocus,
+                textCapitalization: TextCapitalization.words,
+                maxLength: kNicknameMaxLength,
+                textInputAction: TextInputAction.next,
+                onSubmitted: (_) => _next(),
+                onTapOutside: (_) => _dismissKeyboard(),
+                decoration: const InputDecoration(hintText: 'Enter your name'),
               ),
             ],
-          ],
+          ),
         ),
       ),
+    ),
+  );
+
+  Future<void> _editMetric({required bool weight}) async {
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+    var metric = weight ? _weight : _height;
+    var metricUnits = weight ? _isKg : _isCm;
+    final selected = await showDialog<({double value, bool metricUnits})>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (_, update) {
+          final conversion = weight ? 0.453592 : 2.54;
+          final min = weight
+              ? (metricUnits ? 30 : 66)
+              : (metricUnits ? 100 : 48);
+          final max = weight
+              ? (metricUnits ? 200 : 440)
+              : (metricUnits ? 220 : 84);
+          return AlertDialog(
+            scrollable: true,
+            backgroundColor: StitchTokens.surfaceContainer,
+            shape: const RoundedRectangleBorder(
+              borderRadius: StitchTokens.borderXl,
+              side: BorderSide(color: StitchTokens.outlineVariant),
+            ),
+            title: Text(
+              weight ? 'Weight' : 'Height',
+              style: StitchTokens.titleLg,
+            ),
+            content: _metricDial(
+              key: ValueKey(metricUnits),
+              unit: weight
+                  ? (metricUnits ? 'kg' : 'lb')
+                  : (metricUnits ? 'cm' : 'in'),
+              min: min,
+              max: max,
+              value: (metricUnits ? metric : metric / conversion).round(),
+              onToggle: () => update(() => metricUnits = !metricUnits),
+              onSelected: (value) => update(
+                () => metric = metricUnits
+                    ? value.toDouble()
+                    : value * conversion,
+              ),
+            ),
+            actions: [
+              FilledButton.tonal(
+                style: FilledButton.styleFrom(
+                  shape: const StadiumBorder(),
+                  backgroundColor: StitchTokens.surfaceContainerHigh,
+                ),
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  shape: const StadiumBorder(),
+                  backgroundColor: StitchTokens.primaryContainer,
+                  foregroundColor: StitchTokens.onPrimaryContainer,
+                ),
+                onPressed: () => Navigator.pop(dialogContext, (
+                  value: metric,
+                  metricUnits: metricUnits,
+                )),
+                child: const Text('Save'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (!mounted || selected == null) return;
+    _editDraft(() {
+      if (weight) {
+        _weight = selected.value;
+        _isKg = selected.metricUnits;
+      } else {
+        _height = selected.value;
+        _isCm = selected.metricUnits;
+      }
+    });
+  }
+
+  Widget _bodyAndGoal() {
+    return ListView(
+      padding: const EdgeInsets.all(StitchTokens.pageMargin),
+      children: [
+        const Text('Your body & goal', style: StitchTokens.headlineLg),
+        const SizedBox(height: StitchTokens.gutterXs),
+        Text(
+          'Used to calculate your daily calorie and protein targets.',
+          style: StitchTokens.bodyMd.copyWith(
+            color: StitchTokens.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: StitchTokens.gutterXl),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _measurementCard(
+                label: 'Weight',
+                value: (_isKg ? _weight : _weight / 0.453592).round(),
+                unit: _isKg ? 'kg' : 'lb',
+                accent: StitchTokens.primary,
+                onTap: () => _editMetric(weight: true),
+              ),
+            ),
+            const SizedBox(width: StitchTokens.gutterMd),
+            Expanded(
+              child: _measurementCard(
+                label: 'Height',
+                value: (_isCm ? _height : _height / 2.54).round(),
+                unit: _isCm ? 'cm' : 'in',
+                accent: StitchTokens.secondary,
+                onTap: () => _editMetric(weight: false),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: StitchTokens.gutterXl),
+        const Text('Primary goal', style: StitchTokens.titleLg),
+        const SizedBox(height: StitchTokens.gutterSm),
+        _goalCard(
+          Goal.loseWeight,
+          'Lose weight',
+          'Steady calorie deficit with high protein',
+        ),
+        const SizedBox(height: StitchTokens.gutterSm),
+        _goalCard(
+          Goal.maintain,
+          'Maintain weight',
+          'Balanced macros for daily energy',
+        ),
+        const SizedBox(height: StitchTokens.gutterSm),
+        _goalCard(
+          Goal.gainMuscle,
+          'Build muscle',
+          'Lean surplus focused on recovery',
+        ),
+      ],
     );
   }
 
-  Widget _goalOption(
-    String emoji,
-    String title,
-    String subtitle,
-    Goal value,
-    bool isDark,
-  ) {
-    final selected = _goal == value;
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        _editDraft(() => _goal = value);
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: selected
-              ? MacroSnapTheme.neonGreen.withValues(alpha: 0.12)
-              : (isDark ? const Color(0xFF1A1A22) : Colors.white),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: selected ? MacroSnapTheme.neonGreen : Colors.transparent,
-            width: 2,
-          ),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
-                    blurRadius: 16,
-                    spreadRadius: 1,
+  Widget _measurementCard({
+    required String label,
+    required int value,
+    required String unit,
+    required Color accent,
+    required VoidCallback onTap,
+  }) => Semantics(
+    button: true,
+    label: 'Edit $label',
+    child: StitchSurface(
+      color: StitchTokens.surfaceContainer,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  style: StitchTokens.labelSm.copyWith(
+                    color: StitchTokens.onSurfaceVariant,
                   ),
-                ]
-              : null,
-        ),
+                ),
+              ),
+              Text(unit, style: StitchTokens.numberSm.copyWith(color: accent)),
+            ],
+          ),
+          const SizedBox(height: StitchTokens.gutterSm),
+          Text('$value', style: StitchTokens.displayLgMobile),
+        ],
+      ),
+    ),
+  );
+
+  Widget _goalCard(Goal goal, String title, String description) {
+    final selected = _goal == goal;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: StitchSurface(
+        color: selected
+            ? StitchTokens.surfaceContainer
+            : StitchTokens.surfaceContainerLow,
+        borderColor: selected ? StitchTokens.emberOrange : Colors.transparent,
+        onTap: () => _editDraft(() => _goal = goal),
         child: Row(
           children: [
-            AnimatedScale(
-              scale: selected ? 1.1 : 1.0,
-              duration: const Duration(milliseconds: 300),
-              child: Text(emoji, style: const TextStyle(fontSize: 32)),
-            ),
-            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Text(title, style: StitchTokens.titleMd),
+                  const SizedBox(height: StitchTokens.gutterXs),
                   Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.white
-                          : const Color(0xFF1A1A1A),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: MacroSnapTheme.textSecondary(context),
+                    description,
+                    style: StitchTokens.bodyMd.copyWith(
+                      color: StitchTokens.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
             ),
-            if (selected)
-              Icon(
-                Icons.check_circle_rounded,
-                color: MacroSnapTheme.accentText(
-                  context,
-                  MacroSnapTheme.neonGreen,
-                ),
-                size: 24,
-              ),
+            const SizedBox(width: StitchTokens.gutterMd),
+            Icon(
+              selected
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_off_rounded,
+              size: 20,
+              color: selected
+                  ? StitchTokens.emberOrange
+                  : StitchTokens.onSurfaceVariant,
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildActivity(Color textColor, Color subText, bool isDark) {
-    final levels = [
-      (ActivityLevel.sedentary, 'Sedentary', 'Desk job, little exercise'),
-      (ActivityLevel.light, 'Light', '1-2 days/week exercise'),
-      (ActivityLevel.moderate, 'Moderate', '3-5 days/week exercise'),
-      (ActivityLevel.active, 'Active', '6-7 days/week exercise'),
-      (ActivityLevel.veryActive, 'Very Active', 'Twice a day / physical job'),
-    ];
-    return _animateIn(
-      _buildQuestion(
-        'How active are you?',
-        textColor,
-        Column(
-          children: levels.map((l) {
-            final selected = _activity == l.$1;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: GestureDetector(
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  _editDraft(() => _activity = l.$1);
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeOutCubic,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? MacroSnapTheme.neonGreen.withValues(alpha: 0.12)
-                        : (isDark ? const Color(0xFF1A1A22) : Colors.white),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: selected
-                          ? MacroSnapTheme.neonGreen
-                          : Colors.transparent,
-                      width: 2,
-                    ),
-                    boxShadow: selected
-                        ? [
-                            BoxShadow(
-                              color: MacroSnapTheme.neonGreen.withValues(
-                                alpha: 0.12,
-                              ),
-                              blurRadius: 16,
-                              spreadRadius: 1,
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l.$2,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: textColor,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              l.$3,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 12, color: subText),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (selected)
-                        Icon(
-                          Icons.check_circle_rounded,
-                          color: MacroSnapTheme.accentText(
-                            context,
-                            MacroSnapTheme.neonGreen,
-                          ),
-                          size: 22,
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }).toList(),
+  Widget _activityAndDiet() {
+    final preview = DietProfile(
+      weightKg: _weight,
+      heightCm: _height,
+      age: _age,
+      gender: _gender,
+      goal: _goal,
+      activity: _activity,
+      diet: _diet,
+    );
+    return _stepList('Activity & diet', [
+      Text(
+        'Final step to tailor your daily calorie and macro targets.',
+        style: StitchTokens.bodyMd.copyWith(
+          color: StitchTokens.onSurfaceVariant,
         ),
       ),
-    );
+      _choices<ActivityLevel>(
+        'Activity level',
+        ActivityLevel.values,
+        _activity,
+        DietPlanService.activityLabel,
+        (value) => _editDraft(() => _activity = value),
+        description: (value) => switch (value) {
+          ActivityLevel.sedentary => 'Mostly seated with little exercise',
+          ActivityLevel.light => 'Desk job with 1–2 light workouts a week',
+          ActivityLevel.moderate => 'Training 3–5 days a week or 8k+ steps',
+          ActivityLevel.active => 'Regular training or an active job',
+          ActivityLevel.veryActive => 'Daily intense training or physical work',
+        },
+      ),
+      _choices<DietPreference>(
+        'Diet preference',
+        DietPreference.values,
+        _diet,
+        (value) => switch (value) {
+          DietPreference.vegetarian => 'Vegetarian',
+          DietPreference.nonVegetarian => 'Non-veg',
+          DietPreference.vegan => 'Vegan',
+        },
+        (value) => _editDraft(() => _diet = value),
+      ),
+      DropdownButtonFormField<int>(
+        initialValue: _age,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'Age'),
+        items: [
+          for (var age = 18; age <= 100; age++)
+            DropdownMenuItem(value: age, child: Text('$age years')),
+        ],
+        onChanged: (value) {
+          if (value != null) _editDraft(() => _age = value);
+        },
+      ),
+      _choices<Gender>(
+        'Sex for calorie estimates',
+        Gender.values,
+        _gender,
+        (value) => value == Gender.female ? 'Female' : 'Male',
+        (value) => _editDraft(() => _gender = value),
+      ),
+      StitchSurface.hero(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Your daily target', style: StitchTokens.labelLg),
+            Text(
+              '${preview.targetCalories} kcal',
+              style: StitchTokens.displayLgMobile,
+            ),
+            Text(
+              '${preview.targetProtein.round()}P · ${preview.targetCarbs.round()}C · ${preview.targetFats.round()}F',
+              style: StitchTokens.numberSm.copyWith(
+                color: StitchTokens.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ]);
   }
 
-  // ── Shared widgets ──────────────────────────────────────────────
+  Widget _stepList(String title, List<Widget> children) => ListView(
+    padding: const EdgeInsets.all(StitchTokens.pageMargin),
+    children: [
+      Text(title, style: StitchTokens.headlineLg),
+      for (final child in children) ...[
+        const SizedBox(height: StitchTokens.gutterLg),
+        child,
+      ],
+    ],
+  );
 
-  Widget _buildQuestion(String title, Color textColor, Widget child) {
-    // Centered in the ACTUAL page height (the old fixed minHeight of 400 sat
-    // high on tall phones and clipped on short ones), capped in width so a
-    // tablet does not stretch a one-line question across the screen.
-    return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: constraints.maxHeight),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        color: textColor,
-                      ),
+  Widget _choices<T>(
+    String title,
+    List<T> values,
+    T selected,
+    String Function(T) label,
+    ValueChanged<T> onSelect, {
+    String Function(T)? description,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(title, style: StitchTokens.titleLg),
+      const SizedBox(height: StitchTokens.gutterSm),
+      for (final value in values)
+        Padding(
+          padding: const EdgeInsets.only(bottom: StitchTokens.gutterXs),
+          child: Semantics(
+            selected: value == selected,
+            child: StitchSurface.interactive(
+              onTap: () => onSelect(value),
+              padding: const EdgeInsets.all(StitchTokens.gutterMd),
+              child: Row(
+                children: [
+                  Icon(
+                    value == selected
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_off,
+                    color: value == selected
+                        ? StitchTokens.primary
+                        : StitchTokens.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: StitchTokens.gutterSm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label(value), style: StitchTokens.titleMd),
+                        if (description != null)
+                          Text(
+                            description(value),
+                            style: StitchTokens.bodyMd.copyWith(
+                              color: StitchTokens.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
                     ),
-                    const SizedBox(height: 28),
-                    child,
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
         ),
+    ],
+  );
+
+  Widget _metricDial({
+    required Key key,
+    required String unit,
+    required int min,
+    required int max,
+    required int value,
+    required VoidCallback onToggle,
+    required ValueChanged<int> onSelected,
+  }) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      _DialPicker(
+        key: key,
+        currentIndex: value.clamp(min, max) - min,
+        itemCount: max - min + 1,
+        onSelected: (index) => onSelected(index + min),
+        labelBuilder: (index) => '${index + min} $unit',
       ),
-    );
-  }
+      const SizedBox(height: StitchTokens.gutterSm),
+      TextButton(onPressed: onToggle, child: Text('Change unit ($unit)')),
+    ],
+  );
 }

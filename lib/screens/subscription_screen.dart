@@ -274,6 +274,36 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         ),
         title: const Text('MacroSnap Pro'),
       ),
+      bottomNavigationBar: _subscribed
+          ? null
+          : SafeArea(
+              minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  GradientButton(
+                    label: _introEligible
+                        ? 'Approve & Start — ${_money.introLabel} Today'
+                        : 'Start Pro — ${_money.monthlyLabel} Today',
+                    icon: Icons.lock_rounded,
+                    loading: _submitting,
+                    onPressed: _payWithRazorpay,
+                    height: 52,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _introEligible
+                        ? '${_money.introLabel} today • approves ${_money.monthlyLabel}/month autopay • ${_money.monthlyLabel} from day 31'
+                        : '${_money.monthlyLabel} today • renews monthly • cancel anytime',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: MacroSnapTheme.textTertiary(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
@@ -628,26 +658,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                           ],
                         ),
                         const SizedBox(height: 20),
-                        GradientButton(
-                          label: _introEligible
-                              ? 'Approve & Start — ${_money.introLabel} Today'
-                              : 'Start Pro — ${_money.monthlyLabel} Today',
-                          icon: Icons.lock_rounded,
-                          loading: _submitting,
-                          onPressed: _payWithRazorpay,
-                          height: 52,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          _introEligible
-                              ? '${_money.introLabel} today • approves ${_money.monthlyLabel}/month autopay • ${_money.monthlyLabel} from day 31'
-                              : '${_money.monthlyLabel} today • renews monthly • cancel anytime',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: MacroSnapTheme.textTertiary(context),
-                          ),
-                        ),
                       ],
                     ),
                   ),

@@ -95,9 +95,7 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
 
   void _onSubscriptionChanged() {
     if (!mounted) return;
-    setState(
-      () => _guruUnlocked = SubscriptionService.instance.isSubscribed,
-    );
+    setState(() => _guruUnlocked = SubscriptionService.instance.isSubscribed);
     unawaited(_resolveGuruUnlock());
   }
 
@@ -118,9 +116,8 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => unlocked
-            ? const ChatScreen()
-            : const SubscriptionScreen(),
+        builder: (_) =>
+            unlocked ? const ChatScreen() : const SubscriptionScreen(),
       ),
     );
   }
@@ -169,10 +166,25 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
                         trailing: '${meals.length} logged',
                       ),
                       if (meals.isEmpty)
-                        Text(
-                          'Nothing logged yet — snap a meal to start.',
-                          style: StitchTokens.bodyMd.copyWith(
-                            color: StitchTokens.onSurfaceVariant,
+                        StitchSurface.interactive(
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.restaurant_outlined,
+                                color: StitchTokens.primary,
+                              ),
+                              const SizedBox(width: StitchTokens.gutterMd),
+                              const Expanded(
+                                child: Text(
+                                  'No meals logged today',
+                                  style: StitchTokens.titleMd,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () => openShellTab(1),
+                                child: const Text('Scan'),
+                              ),
+                            ],
                           ),
                         )
                       else
@@ -220,19 +232,14 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
                 : scans >= 99
                 ? 'Unlimited'
                 : '$scans';
-            return StitchBadge(
-              value: value,
-              label: '$value scans remaining',
-            );
+            return StitchBadge(value: value, label: '$value scans remaining');
           },
         ),
         StitchIconButton(
           icon: Icons.settings_outlined,
           label: 'Open settings',
-          onTap: () => Navigator.push(
-            context,
-            habitFlowRoute(const SettingsScreen()),
-          ),
+          onTap: () =>
+              Navigator.push(context, habitFlowRoute(const SettingsScreen())),
         ),
       ],
     );
@@ -310,8 +317,11 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
             ],
           ),
           const SizedBox(height: StitchTokens.gutterLg),
-          const Divider(height: 0.5, thickness: 0.5,
-              color: StitchTokens.outlineVariant),
+          const Divider(
+            height: 0.5,
+            thickness: 0.5,
+            color: StitchTokens.outlineVariant,
+          ),
           const SizedBox(height: StitchTokens.gutterLg),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -572,7 +582,11 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
     };
     final label = delta == null
         ? 'No change'
-        : '${delta > 0 ? '+' : delta < 0 ? '−' : ''}'
+        : '${delta > 0
+                  ? '+'
+                  : delta < 0
+                  ? '−'
+                  : ''}'
               '${delta.abs().toStringAsFixed(1)} kg';
     final period = trend.spanDays > 0 ? ' · ${trend.spanDays}d' : '';
 

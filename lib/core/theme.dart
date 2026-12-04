@@ -108,13 +108,13 @@ class MacroSnapTheme {
   // Orange accents, violet heroes, and near-black base surfaces.
   static const Color neonGreen = Color(0xFFFF6B2B);
   static const Color neonPink = Color(0xFFB0281F);
-  static const Color neonPurple = Color(0xFF8B3FE8);
+  static const Color neonPurple = Color(0xFF7BD0FF);
   static const Color neonOrange = neonGreen;
-  static const Color neonCyan = Color(0xFF9B7BFF);
-  static const Color activityCyan = Color(0xFF22B8CF);
+  static const Color neonCyan = Color(0xFF38BDF8);
+  static const Color activityCyan = Color(0xFF38BDF8);
   static const Color neonYellow = Color(0xFFF4A340);
   static const Color neonRed = Color(0xFFE8481C);
-  static const Color successGreen = Color(0xFF2FA45F);
+  static const Color successGreen = Color(0xFF34D399);
   static const Color darkMutedText = Color(0xFFA8ABB0);
 
   static const LinearGradient accentGradient = LinearGradient(
@@ -187,7 +187,7 @@ class MacroSnapTheme {
       : cardLightBorder;
 
   // ─── Background & Surface Colors ───────────────────────────
-  static const Color heroDarkHighlight = Color(0xFF6D28D9);
+  static const Color heroDarkHighlight = Color(0xFF1E2022);
   static const Color surfaceDark = Color(0xFF121416);
   static const Color surfaceLight = Color(0xFFE1E6F0);
   static const Color cardLight = Colors.white;
@@ -418,7 +418,10 @@ class MacroSnapTheme {
       // directly so there is no runtime font fetch. The variable font covers
       // every weight the theme uses.
       textTheme: ThemeData.light().textTheme
-          .apply(fontFamily: 'InstrumentSans', fontFamilyFallback: emojiFallback)
+          .apply(
+            fontFamily: 'InstrumentSans',
+            fontFamilyFallback: emojiFallback,
+          )
           .copyWith(
             displayLarge: const TextStyle(
               fontSize: 32,
@@ -501,7 +504,14 @@ class MacroSnapTheme {
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: ColorScheme.dark(
-        primary: neonOrange,
+        primary: const Color(0xFFFFB59A),
+        onPrimary: const Color(0xFF5B1B00),
+        primaryContainer: neonOrange,
+        onPrimaryContainer: const Color(0xFF5C1C00),
+        onSurface: const Color(0xFFE2E2E5),
+        onSurfaceVariant: darkMutedText,
+        surfaceContainer: cardDarkLight,
+        surfaceContainerHigh: const Color(0xFF282A2C),
         secondary: neonPurple,
         tertiary: neonCyan,
         surface: surfaceDark,
@@ -528,7 +538,10 @@ class MacroSnapTheme {
         ),
       ),
       textTheme: ThemeData.dark().textTheme
-          .apply(fontFamily: 'InstrumentSans', fontFamilyFallback: emojiFallback)
+          .apply(
+            fontFamily: 'InstrumentSans',
+            fontFamilyFallback: emojiFallback,
+          )
           .copyWith(
             // Headlines are upright. These used to be Inter italic (a "POP
             // editorial" experiment), but on the login/splash headlines the
@@ -593,13 +606,43 @@ class MacroSnapTheme {
           ),
       appBarTheme: const AppBarTheme(
         elevation: 0,
-        centerTitle: true,
-        backgroundColor: Colors.transparent,
-        foregroundColor: Colors.white,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        backgroundColor: surfaceDark,
+        foregroundColor: Color(0xFFE2E2E5),
         titleTextStyle: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w800,
-          color: Colors.white,
+          fontFamily: 'WixMadeforDisplay',
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+          color: Color(0xFFE2E2E5),
+        ),
+      ),
+      dialogTheme: const DialogThemeData(
+        backgroundColor: cardDarkLight,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(24)),
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: cardDarkLight,
+        modalBackgroundColor: cardDarkLight,
+        surfaceTintColor: Colors.transparent,
+        dragHandleColor: Color(0xFF8E9196),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
+      snackBarTheme: const SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Color(0xFF333537),
+        contentTextStyle: TextStyle(
+          fontFamily: 'InstrumentSans',
+          color: Color(0xFFE2E2E5),
+        ),
+        actionTextColor: Color(0xFFFFB59A),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(12)),
         ),
       ),
       cardTheme: CardThemeData(

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../core/haptics.dart';
 import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
+import '../ui/stitch/stitch_widgets.dart';
 import '../data/india_districts.dart' show matchesSearch;
 import '../data/leaderboard_locations.dart';
 import '../services/crash_reporting.dart';
@@ -37,6 +39,15 @@ class LeaderboardScreen extends StatefulWidget {
   State<LeaderboardScreen> createState() => _LeaderboardScreenState();
 }
 
+enum _PointsPeriod {
+  today('Today'),
+  week('This week'),
+  month('This month');
+
+  const _PointsPeriod(this.label);
+  final String label;
+}
+
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
   LeaderboardService get _service => LeaderboardService.instance;
 
@@ -47,6 +58,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   // True until the first listener answer: without this the card painted its
   // "nobody has scored yet" empty state on the first frames and then swapped
   // to the real rows.
+  _PointsPeriod _pointsPeriod = _PointsPeriod.week;
+
+  void _selectPointsPeriod(_PointsPeriod period) {
+    setState(() => _pointsPeriod = period);
+  }
+
   bool _loadingBoard = true;
   bool _publishing = false;
 
@@ -356,17 +373,14 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
           children: [
-            // The board is the page's headline: it leads, on the same violet
-            // hero gradient as Home, Habits and Health. The week total, the
-            // breakdown and the rules follow it.
-            AnimatedEntrance(delayMs: 20, child: _buildRankings(context)),
+            AnimatedEntrance(delayMs: 20, child: _buildHero()),
+            const SizedBox(height: 14),
+            AnimatedEntrance(delayMs: 45, child: _buildRankings(context)),
             const SizedBox(height: 14),
             AnimatedEntrance(
-              delayMs: 45,
+              delayMs: 70,
               child: _buildFriendsCard(context, isDark),
             ),
-            const SizedBox(height: 14),
-            AnimatedEntrance(delayMs: 70, child: _buildHero(context, isDark)),
             const SizedBox(height: 14),
             AnimatedEntrance(
               delayMs: 120,

@@ -8,6 +8,8 @@ import 'package:macro_snap/services/subscription_service.dart';
 
 /// Pumps HabitsTab and waits for AnimatedEntrance+_checkSub to settle.
 Future<void> pumpHabitsTab(WidgetTester tester) async {
+  await tester.binding.setSurfaceSize(const Size(430, 1600));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(const MaterialApp(home: HabitsTab()));
   await tester.pump();
   await tester.pump(const Duration(seconds: 1));
@@ -25,9 +27,9 @@ void main() {
   testWidgets('renders empty state without crashing', (tester) async {
     await pumpHabitsTab(tester);
 
-    expect(find.text('Start your rhythm'), findsOneWidget);
+    expect(find.text('No daily habits yet'), findsOneWidget);
     expect(
-      find.text('No missions scheduled for today. Tap above to create one!'),
+      find.text('Add hydration or protein goals to start your streak.'),
       findsOneWidget,
     );
     expect(find.text('CREATE HABIT'), findsOneWidget);
@@ -36,7 +38,7 @@ void main() {
 
   // ─── WIDGET TEST: sections render in the correct order ──
   testWidgets(
-    'sections render in correct order: Hero → Missions → Create → Water → Consistency',
+    'sections render in correct order: Hero → Water → Consistency → Missions → Create',
     (tester) async {
       // Pre-populate with test habits so the full layout is shown
       final store = HabitStore.instance;
@@ -58,60 +60,21 @@ void main() {
       ]);
 
       await pumpHabitsTab(tester);
-
-      // 1. Hero card at the top — should be visible without scrolling
-      expect(
-        find.text('Make it count.'),
-        findsOneWidget,
-        reason: 'Hero card "Make it count." must render',
-      );
-
-      // 2. Today's Missions — also near the top
-      expect(
-        find.text("Today's Missions"),
-        findsOneWidget,
-        reason: 'Missions section header must render',
-      );
-
-      // Sections 3-5 may be below viewport fold. Scroll to each.
-      // 3. CREATE HABIT button
-      await tester.scrollUntilVisible(
-        find.text('CREATE HABIT'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      expect(
-        find.text('CREATE HABIT'),
-        findsOneWidget,
-        reason: 'Create Habit button must render',
-      );
-
-      // 4. Water Intake
-      await tester.scrollUntilVisible(
-        find.text('Water Intake'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Water Intake'),
-        findsOneWidget,
-        reason: 'Water Intake section must render',
-      );
-
-      // 5. Consistency Map
-      await tester.scrollUntilVisible(
-        find.text('Consistency'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Consistency'),
-        findsOneWidget,
-        reason: 'Consistency Map section must render',
-      );
+      const sections = [
+        'Today’s progress',
+        'Water Intake',
+        'Consistency',
+        'Missions',
+        'CREATE HABIT',
+      ];
+      var previousTop = 0.0;
+      for (final label in sections) {
+        final section = find.text(label);
+        expect(section, findsOneWidget);
+        final top = tester.getTopLeft(section).dy;
+        expect(top, greaterThan(previousTop), reason: label);
+        previousTop = top;
+      }
 
       // Clean up
       store.habits.clear();
@@ -302,7 +265,7 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
       expect(
         find.text('GO PRO FOR UNLIMITED'),
         findsNothing,

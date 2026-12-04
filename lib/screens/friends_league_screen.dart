@@ -313,6 +313,18 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
     );
   }
 
+  Future<void> _joinOpenSquad() async {
+    unawaited(Haptics.light());
+    final displayName = await LeaderboardRemote.publicName();
+    if (!mounted) return;
+    await _perform(
+      () => FriendsLeagueService.instance.joinOpenSquad(
+        displayName: displayName,
+      ),
+      'You joined your district squad',
+    );
+  }
+
   Future<void> _leave(FriendsLeague league) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -452,10 +464,15 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
         actions: [
           if (_pro && _leagues.isNotEmpty)
             IconButton(
-              tooltip: 'Refresh',
-              icon: const Icon(Icons.refresh_rounded, size: 22),
-              onPressed: _busy ? null : () => unawaited(_load()),
+              tooltip: 'Create or join a league',
+              icon: const Icon(Icons.group_add_outlined),
+              onPressed: _busy ? null : _showLeagueActions,
             ),
+          IconButton(
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh_rounded, size: 22),
+            onPressed: _busy ? null : () => unawaited(_load()),
+          ),
         ],
       ),
       body: RefreshIndicator(
@@ -507,6 +524,12 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
         _buildEmptyCard(context, isDark),
         const SizedBox(height: 14),
         _buildActions(context),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: _busy ? null : _joinOpenSquad,
+          icon: const Icon(Icons.public_rounded),
+          label: const Text('Join open district squad'),
+        ),
       ];
     }
 
@@ -516,8 +539,10 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
         _buildLeagueChips(context),
         const SizedBox(height: 14),
       ],
-      _buildInviteCard(context, league),
-      const SizedBox(height: 14),
+      if (league.code.isNotEmpty) ...[
+        _buildInviteCard(context, league),
+        const SizedBox(height: 14),
+      ],
       _buildBoardCard(context, league, isDark),
       const SizedBox(height: 8),
       Center(
@@ -651,7 +676,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
           ),
           const SizedBox(height: 14),
           Text(
-            'Start your own league',
+            'No active leagues',
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w900,
@@ -660,9 +685,8 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'You get a six-character code. Anyone with Pro who enters it joins '
-            'the same weekly board — no phone numbers, no contact list, and '
-            'nothing about your meals is shared.',
+            'Create a private weekly league, join with an invite code, or '
+            'match into an open district squad. Only names and points are shared.',
             style: TextStyle(
               fontSize: 12.5,
               height: 1.5,
@@ -672,6 +696,52 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _showLeagueActions() async {
+    final action = await showModalBottomSheet<int>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          children: [
+            Text(
+              'Friends League',
+              style: Theme.of(sheetContext).textTheme.headlineSmall,
+            ),
+            ListTile(
+              leading: const Icon(Icons.key_rounded),
+              title: const Text('Join with code'),
+              onTap: () => Navigator.pop(sheetContext, 0),
+            ),
+            ListTile(
+              leading: const Icon(Icons.group_add_outlined),
+              title: const Text('Create league'),
+              onTap: () => Navigator.pop(sheetContext, 1),
+            ),
+            ListTile(
+              leading: const Icon(Icons.public_rounded),
+              title: const Text('Join open district squad'),
+              onTap: () => Navigator.pop(sheetContext, 2),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    if (action == 2) {
+      await _joinOpenSquad();
+      return;
+    }
+    if (action == 1) {
+      await _create();
+    } else {
+      await _join();
+    }
   }
 
   Widget _buildActions(BuildContext context) {

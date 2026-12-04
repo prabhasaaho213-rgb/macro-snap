@@ -158,6 +158,32 @@ void main() {
       await MealStore.instance.add(meal('m1', 'Pumpkin seeds', 559, 30.2));
     });
 
+    testWidgets('resends a failed turn without duplicating it in history', (
+      tester,
+    ) async {
+      final requests = <Map<String, dynamic>>[];
+      GuruService.mockSender = (payload) async {
+        requests.add(payload);
+        if (requests.length == 1) throw StateError('offline');
+        return {'reply': 'Paneer is a source of protein.'};
+      };
+
+      await tester.pumpWidget(const MaterialApp(home: ChatScreen()));
+      await tester.enterText(find.byType(TextField), 'Tell me about paneer');
+      await tester.tap(find.byTooltip('Send message'));
+      await tester.pumpAndSettle();
+      expect(find.text('Resend'), findsOneWidget);
+      await tester.tap(find.text('Resend'));
+      await tester.pumpAndSettle();
+
+      expect(requests, hasLength(2));
+      expect(requests.last['message'], 'Tell me about paneer');
+      expect(requests.last['history'], isEmpty);
+      expect(find.text('Tell me about paneer'), findsOneWidget);
+      expect(find.text('Paneer is a source of protein.'), findsOneWidget);
+      expect(find.text('Resend'), findsNothing);
+    });
+
     testWidgets('sends the personalized snapshot along with the message', (
       tester,
     ) async {
@@ -169,7 +195,7 @@ void main() {
 
       await tester.pumpWidget(const MaterialApp(home: ChatScreen()));
       await tester.enterText(find.byType(TextField), 'How am I doing today?');
-      await tester.tap(find.byIcon(Icons.send_rounded));
+      await tester.tap(find.byTooltip('Send message'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
@@ -201,7 +227,7 @@ void main() {
 
       await tester.pumpWidget(const MaterialApp(home: ChatScreen()));
       await tester.enterText(find.byType(TextField), 'protein in paneer?');
-      await tester.tap(find.byIcon(Icons.send_rounded));
+      await tester.tap(find.byTooltip('Send message'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
@@ -225,7 +251,7 @@ void main() {
       expect(find.byType(TextField), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'protein in paneer?');
-      await tester.tap(find.byIcon(Icons.send_rounded));
+      await tester.tap(find.byTooltip('Send message'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
@@ -261,7 +287,7 @@ void main() {
 
       await tester.pumpWidget(const MaterialApp(home: ChatScreen()));
       await tester.enterText(find.byType(TextField), 'hello');
-      await tester.tap(find.byIcon(Icons.send_rounded));
+      await tester.tap(find.byTooltip('Send message'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 

@@ -46,10 +46,6 @@ extension _ResultResults on _ResultScreenState {
           if (_showLowConfidenceWarning && widget.existingMeal == null)
             _buildLowConfidenceBanner(isDark),
 
-          // Total-serving gram adjuster (defaults to 100 g). View mode keeps
-          // the logged meal's totals as the source of truth, so it's hidden.
-          if (widget.existingMeal == null) _buildGramAdjuster(isDark),
-
           if (hasMultiDish) ...[
             const SizedBox(height: 8),
             Row(
@@ -216,150 +212,123 @@ extension _ResultResults on _ResultScreenState {
                   ),
                 ],
                 const SizedBox(height: 16),
-                // View mode: the meal is already logged, so edit/log actions
-                // don't apply — the close (X) button dismisses the screen.
-                if (widget.existingMeal == null)
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _showEditDialog(isDark, r),
-                          icon: const Icon(Icons.edit_rounded, size: 18),
-                          label: const Text(
-                            'Edit',
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: MacroSnapTheme.accentText(
-                              context,
-                              MacroSnapTheme.neonGreen,
-                            ),
-                            side: BorderSide(
-                              color: MacroSnapTheme.neonGreen.withValues(
-                                alpha: 0.4,
-                              ),
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        flex: 2,
-                        child: GradientButton(
-                          label: 'Log This Meal',
-                          onPressed: () async {
-                            unawaited(HapticFeedback.heavyImpact());
-                            final id = const Uuid().v4();
-                            final loggedAt = DateTime.now();
-                            // Keep the photo for the next 24 hours so the
-                            // logged meal card and the history can show what
-                            // was actually scanned. The file the scanner
-                            // handed us lives in the OS temp directory and is
-                            // deleted when this screen goes away, so it is
-                            // copied before the meal is recorded — and the
-                            // copy is stamped with the log time, which is
-                            // what its 24 hours are measured from.
-                            // Prefer the copy taken when this screen
-                            // opened (it cannot have been swept from the OS
-                            // temp dir); fall back to copying the temp file
-                            // now for a screen that predates the stage.
-                            final staged = _stagedImagePath;
-                            final claimed = staged == null
-                                ? null
-                                : await MealImageStore.instance.claim(
-                                    mealId: id,
-                                    stagedPath: staged,
-                                  );
-                            final keptImage =
-                                claimed ??
-                                await MealImageStore.instance.save(
-                                  mealId: id,
-                                  sourcePath: widget.imagePath,
-                                  at: loggedAt,
-                                );
-                            // The stage is either the meal's photo now or it is
-                            // useless; either way it must not stay behind.
-                            if (staged != null && claimed == null) {
-                              unawaited(MealImageStore.instance.remove(staged));
-                            }
-                            _stagedImagePath = null;
-                            if (keptImage == null) {
-                              logError(
-                                'ResultScreen.log (meal photo)',
-                                StateError(
-                                  'could not keep the scan photo for $id',
-                                ),
-                                StackTrace.current,
-                              );
-                            }
-                            // The name the user sees (possibly renamed) is
-                            // the name that gets logged, so the meal list and
-                            // the card never disagree.
-                            await MealStore.instance.add(
-                              MealRecord(
-                                id: id,
-                                date: loggedAt,
-                                name: _cardTitle,
-                                category: '',
-                                calories: r.calories,
-                                protein: r.protein,
-                                carbs: r.carbs,
-                                fats: r.fats,
-                                fiber: r.fiber,
-                                serving: r.description,
-                                // The scan's per-item breakdown rides on
-                                // the record, so reopening this meal later
-                                // shows item names, gram weights and the
-                                // per-dish cards exactly as the scan did.
-                                items: [
-                                  for (final d in r.dishes)
-                                    MealItem(
-                                      name: d.name,
-                                      serving: d.portionDescription,
-                                      grams: d.grams,
-                                      calories: d.caloriesPer100g,
-                                      protein: d.proteinPer100g,
-                                      carbs: d.carbsPer100g,
-                                      fats: d.fatsPer100g,
-                                      fiber: d.fiberPer100g,
-                                      ingredients: [
-                                        for (final i in d.ingredients)
-                                          MealIngredient(
-                                            name: i.name,
-                                            grams: i.grams,
-                                          ),
-                                      ],
-                                    ),
-                                ],
-                                servingGrams: r.grams,
-                                tastiness: _cardTastiness?.id,
-                                imagePath: keptImage,
-                              ),
-                            );
-                            if (mounted) {
-                              Navigator.of(
-                                context,
-                              ).popUntil((route) => route.isFirst);
-                              // This action navigates home, so the confirmation
-                              // goes through the app-level messenger — every
-                              // save in the app says so, including this one.
-                              showSavedOnApp(message: 'Meal saved');
-                            }
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
               ],
             ),
           ),
         ],
       ),
     );
+  }
+
+  Widget _buildLogBar(NutritionResult result) {
+    return SafeArea(
+      minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      child: GradientButton(
+        label: 'Log This Meal',
+        icon: Icons.add_rounded,
+        loading: _loggingMeal,
+        onPressed: () => _logScannedMeal(result),
+      ),
+    );
+  }
+
+  Future<void> _logScannedMeal(NutritionResult r) async {
+    if (_loggingMeal) return;
+    _rebuild(() => _loggingMeal = true);
+    try {
+      unawaited(HapticFeedback.heavyImpact());
+      final id = const Uuid().v4();
+      final loggedAt = DateTime.now();
+      // Keep the photo for the next 24 hours so the
+      // logged meal card and the history can show what
+      // was actually scanned. The file the scanner
+      // handed us lives in the OS temp directory and is
+      // deleted when this screen goes away, so it is
+      // copied before the meal is recorded — and the
+      // copy is stamped with the log time, which is
+      // what its 24 hours are measured from.
+      // Prefer the copy taken when this screen
+      // opened (it cannot have been swept from the OS
+      // temp dir); fall back to copying the temp file
+      // now for a screen that predates the stage.
+      final staged = _stagedImagePath;
+      final claimed = staged == null
+          ? null
+          : await MealImageStore.instance.claim(mealId: id, stagedPath: staged);
+      final keptImage =
+          claimed ??
+          await MealImageStore.instance.save(
+            mealId: id,
+            sourcePath: widget.imagePath,
+            at: loggedAt,
+          );
+      // The stage is either the meal's photo now or it is
+      // useless; either way it must not stay behind.
+      if (staged != null && claimed == null) {
+        unawaited(MealImageStore.instance.remove(staged));
+      }
+      _stagedImagePath = null;
+      if (keptImage == null) {
+        logError(
+          'ResultScreen.log (meal photo)',
+          StateError('could not keep the scan photo for $id'),
+          StackTrace.current,
+        );
+      }
+      // The name the user sees (possibly renamed) is
+      // the name that gets logged, so the meal list and
+      // the card never disagree.
+      await MealStore.instance.add(
+        MealRecord(
+          id: id,
+          date: loggedAt,
+          name: _cardTitle,
+          category: '',
+          calories: r.calories,
+          protein: r.protein,
+          carbs: r.carbs,
+          fats: r.fats,
+          fiber: r.fiber,
+          serving: r.description,
+          // The scan's per-item breakdown rides on
+          // the record, so reopening this meal later
+          // shows item names, gram weights and the
+          // per-dish cards exactly as the scan did.
+          items: [
+            for (final d in r.dishes)
+              MealItem(
+                name: d.name,
+                serving: d.portionDescription,
+                grams: d.grams,
+                calories: d.caloriesPer100g,
+                protein: d.proteinPer100g,
+                carbs: d.carbsPer100g,
+                fats: d.fatsPer100g,
+                fiber: d.fiberPer100g,
+                ingredients: [
+                  for (final i in d.ingredients)
+                    MealIngredient(name: i.name, grams: i.grams),
+                ],
+              ),
+          ],
+          servingGrams: r.grams,
+          tastiness: _cardTastiness?.id,
+          imagePath: keptImage,
+        ),
+      );
+      if (mounted) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        // This action navigates home, so the confirmation
+        // goes through the app-level messenger — every
+        // save in the app says so, including this one.
+        showSavedOnApp(message: 'Meal saved');
+      }
+    } catch (error, stack) {
+      logError('ResultScreen.log', error, stack);
+      if (mounted) showSaveFailed(context);
+    } finally {
+      if (mounted) _rebuild(() => _loggingMeal = false);
+    }
   }
 
   /// Low confidence warning banner — shown when AI couldn't identify food.

@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
+import '../ui/stitch/stitch_widgets.dart';
 import '../models/meal_record.dart';
 import '../services/barcode_db.dart';
 import '../services/barcode_lookup.dart';
 import '../services/meal_store.dart';
 import '../widgets/animations.dart';
-import '../widgets/glass_card.dart';
 import '../widgets/gradient_button.dart';
 import '../widgets/scan_overlay.dart';
 import 'manual_barcode_entry_screen.dart';
@@ -44,7 +45,8 @@ class BarcodeScanScreen extends StatefulWidget {
 }
 
 class _BarcodeScanScreenState extends State<BarcodeScanScreen>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
+  final _camera = MobileScannerController();
   BarcodeFood? _found;
   bool _scanning = true;
 
@@ -70,6 +72,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _sweep = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2400),
@@ -102,7 +105,19 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_camera.value.hasCameraPermission || _found != null) return;
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_camera.start());
+    } else if (state == AppLifecycleState.inactive) {
+      unawaited(_camera.stop());
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_camera.dispose());
     _sweep.dispose();
     _flash.dispose();
     _gramsCtrl.dispose();
@@ -207,70 +222,98 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
             color: isDark ? Colors.white : const Color(0xFF1A1A1A),
           ),
         ),
+        actions: [
+          if (_found == null)
+            ValueListenableBuilder(
+              valueListenable: _camera,
+              builder: (context, state, _) {
+                final on = state.torchState == TorchState.on;
+                return IconButton(
+                  tooltip: on ? 'Turn flash off' : 'Turn flash on',
+                  icon: Icon(
+                    on ? Icons.flash_on_rounded : Icons.flash_off_rounded,
+                  ),
+                  onPressed:
+                      !state.isRunning ||
+                          state.torchState == TorchState.unavailable
+                      ? null
+                      : _camera.toggleTorch,
+                );
+              },
+            ),
+        ],
       ),
       body: _found != null ? _buildResult(isDark) : _buildScanner(isDark),
     );
   }
 
   Widget _buildScanner(bool isDark) {
-    return Stack(
-      children: [
-        MobileScanner(
-          onDetect: _onDetect,
-          // A refused camera used to be a silent black rectangle: no message,
-          // and manual entry was reachable only AFTER a failed scan, so there
-          // was no way into the screen at all.
-          errorBuilder: (context, error, child) => _buildCameraError(),
-        ),
-        Positioned(
-          bottom: 28,
-          left: 20,
-          right: 20,
-          child: OutlinedButton.icon(
-            onPressed: _enterManually,
-            icon: const Icon(Icons.keyboard_rounded, size: 18),
-            label: const Text('Enter it manually'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.white,
-              side: BorderSide(color: Colors.white.withValues(alpha: 0.45)),
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      child: ClipRRect(
+        borderRadius: StitchTokens.borderXl,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            MobileScanner(
+              controller: _camera,
+              onDetect: _onDetect,
+              // A refused camera used to be a silent black rectangle: no message,
+              // and manual entry was reachable only AFTER a failed scan, so there
+              // was no way into the screen at all.
+              errorBuilder: (context, error, child) => _buildCameraError(),
             ),
-          ),
-        ),
-        Center(child: _buildFrame()),
-        if (_lookingUp)
-          Positioned.fill(
-            child: ColoredBox(
-              color: Colors.black.withValues(alpha: 0.5),
-              child: Center(
-                child: _LookupCard(code: _pendingCode ?? 'barcode'),
-              ),
-            ),
-          ),
-        Positioned(
-          bottom: 96,
-          left: 0,
-          right: 0,
-          child: Text(
-            'Point camera at barcode',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-              shadows: [
-                Shadow(
-                  blurRadius: 10,
-                  color: Colors.black.withValues(alpha: 0.5),
+            Positioned(
+              bottom: 28,
+              left: 20,
+              right: 20,
+              child: OutlinedButton.icon(
+                onPressed: _enterManually,
+                icon: const Icon(Icons.keyboard_rounded, size: 18),
+                label: const Text('Enter it manually'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: BorderSide(color: Colors.white.withValues(alpha: 0.45)),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                 ),
-              ],
+              ),
             ),
-          ),
+            Center(child: _buildFrame()),
+            if (_lookingUp)
+              Positioned.fill(
+                child: ColoredBox(
+                  color: Colors.black.withValues(alpha: 0.5),
+                  child: Center(
+                    child: _LookupCard(code: _pendingCode ?? 'barcode'),
+                  ),
+                ),
+              ),
+            Positioned(
+              bottom: 96,
+              left: 0,
+              right: 0,
+              child: Text(
+                'Point camera at barcode',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white70,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  shadows: [
+                    Shadow(
+                      blurRadius: 10,
+                      color: Colors.black.withValues(alpha: 0.5),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -395,11 +438,11 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
 
   Widget _buildResult(bool isDark) {
     final f = _found!;
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
         children: [
-          GlassCard(
+          StitchSurface.hero(
             child: Column(
               children: [
                 Container(
@@ -486,7 +529,11 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
           Row(
             children: [
               Expanded(
-                child: GradientButton(label: 'Log It', onPressed: _log),
+                child: GradientButton(
+                  label:
+                      'Log ${_grams}g · ${(f.caloriesPer100g * _ratio).round()} kcal',
+                  onPressed: _gramsOrNull == null ? null : _log,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -563,7 +610,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
           spacing: 8,
           runSpacing: 4,
           children: [
-            for (final grams in const [30, 50, 100, 150, 200])
+            for (final grams in const [100, 200, 250])
               ChoiceChip(
                 label: Text('${grams}g', style: const TextStyle(fontSize: 12)),
                 selected: _grams == grams,

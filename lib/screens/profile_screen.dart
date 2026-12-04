@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/haptics.dart';
 import '../core/save_feedback.dart';
 import '../core/theme.dart';
+import '../ui/stitch/stitch_widgets.dart';
+import '../ui/stitch/stitch_tokens.dart';
 import '../models/bmi.dart';
 import '../models/diet_profile.dart';
 import '../services/crash_reporting.dart';
@@ -261,39 +263,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Scaffold(
       backgroundColor: background,
+      appBar: AppBar(
+        title: const Text('Profile'),
+        actions: [
+          StitchIconButton(
+            icon: Icons.edit_outlined,
+            label: 'Edit name',
+            onTap: _editName,
+          ),
+          const SizedBox(width: 16),
+        ],
+      ),
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 16, 0),
-              child: Row(
-                children: [
-                  // Profile is its own tab now, so this screen usually has
-                  // nothing to pop; the arrow only appears when it was pushed
-                  // from somewhere (and keeps the header aligned either way).
-                  if (Navigator.of(context).canPop())
-                    IconButton(
-                      tooltip: 'Back',
-                      icon: Icon(
-                        Icons.arrow_back_ios_new_rounded,
-                        color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                        size: 20,
-                      ),
-                      onPressed: () => Navigator.of(context).pop(),
-                    )
-                  else
-                    const SizedBox(width: 16),
-                  Text(
-                    'Profile',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                    ),
-                  ),
-                ],
-              ),
-            ),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
@@ -303,17 +286,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: _buildIdentityCard(context, isDark),
                   ),
                   const SizedBox(height: 16),
+                  _buildMetricSummary(context),
+                  const SizedBox(height: 16),
                   AnimatedEntrance(
                     delayMs: 90,
                     child: _buildDetailsCard(context, isDark),
                   ),
                   const SizedBox(height: 16),
-                  AnimatedEntrance(delayMs: 130, child: const BadgeBoard()),
-                  const SizedBox(height: 16),
                   AnimatedEntrance(
                     delayMs: 150,
                     child: _buildBmiCard(context, isDark),
                   ),
+                  const SizedBox(height: 16),
+                  AnimatedEntrance(delayMs: 130, child: const BadgeBoard()),
                   const SizedBox(height: 16),
                   AnimatedEntrance(
                     delayMs: 210,
@@ -344,6 +329,60 @@ class _ProfileScreenState extends State<ProfileScreen> {
       padding: const EdgeInsets.all(18),
       decoration: MacroSnapTheme.habitlyCard(context),
       child: child,
+    );
+  }
+
+  Widget _buildMetricSummary(BuildContext context) {
+    final plan = DietPlanService.instance;
+    final weight = plan.weightKg;
+    final height = plan.heightCm;
+    final bmi = plan.bmi;
+    final values = [
+      (
+        label: 'Weight',
+        value: weight == null
+            ? '—'
+            : '${weight.toStringAsFixed(weight % 1 == 0 ? 0 : 1)} kg',
+      ),
+      (
+        label: 'Height',
+        value: height == null
+            ? '—'
+            : '${height.toStringAsFixed(height % 1 == 0 ? 0 : 1)} cm',
+      ),
+      (
+        label: 'BMI',
+        value: bmi == null
+            ? '—'
+            : BmiCalculator.displayValue(bmi).toStringAsFixed(1),
+      ),
+    ];
+    return Row(
+      children: [
+        for (var index = 0; index < values.length; index++) ...[
+          if (index > 0) const SizedBox(width: StitchTokens.gutterSm),
+          Expanded(
+            child: StitchSurface.interactive(
+              padding: const EdgeInsets.all(StitchTokens.gutterMd),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(values[index].label, style: StitchTokens.labelSm),
+                  const SizedBox(height: StitchTokens.gutterXs),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      values[index].value,
+                      style: StitchTokens.titleLg,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -423,28 +462,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () {
-                Haptics.tap();
-                _editName();
-              },
-              icon: const Icon(Icons.edit_rounded, size: 18),
-              label: const Text('Edit name'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: isDark
-                    ? Colors.white
-                    : const Color(0xFF1A1A1A),
-                side: BorderSide(color: MacroSnapTheme.borderSubtle(context)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-              ),
-            ),
           ),
         ],
       ),

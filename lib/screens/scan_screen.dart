@@ -7,15 +7,16 @@ import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../core/app_nav.dart';
 import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
+import '../ui/stitch/stitch_widgets.dart';
 import '../services/currency_service.dart';
 import '../services/scan_gate.dart';
 import '../services/meal_store.dart';
 import '../services/subscription_service.dart';
 import '../widgets/animations.dart';
 import '../widgets/gradient_button.dart';
-import '../widgets/pro_badge.dart';
 import 'barcode_scan_screen.dart';
-import 'recent_foods_screen.dart';
+import 'scan_history_screen.dart';
 import 'settings_screen.dart';
 import 'result_screen.dart';
 import 'subscription_screen.dart';
@@ -33,6 +34,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   List<CameraDescription> _cameras = [];
   bool _initialized = false;
   bool _cameraError = false;
+  bool _openingBarcode = false;
 
   /// Torch state for the round button at the bottom left of the viewfinder.
   /// Tracked here, not read back from the controller, because some devices
@@ -88,129 +90,6 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     _loadScans();
   }
 
-  /// Round secondary camera button (flash, recent foods) beside the shutter.
-  Widget _roundCameraButton({
-    required IconData icon,
-    required VoidCallback onTap,
-
-    /// What TalkBack reads: the icon alone names nothing, and this button has
-    /// no visible text to fall back on.
-    required String label,
-    bool active = false,
-  }) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: active
-                ? MacroSnapTheme.neonGreen.withValues(alpha: 0.9)
-                : Colors.white.withValues(alpha: 0.15),
-            border: Border.all(
-              color: active
-                  ? MacroSnapTheme.neonGreen
-                  : Colors.white.withValues(alpha: 0.22),
-            ),
-          ),
-          child: Icon(
-            icon,
-            color: active ? Colors.black : Colors.white.withValues(alpha: 0.85),
-            size: 22,
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// One pill inside the capture-mode switcher. The selected mode carries the
-  /// label; the others are icon-only so the row stays short enough for a
-  /// 320 dp phone.
-  Widget _switcherSegment({
-    required IconData icon,
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: selected ? 14 : 10,
-          vertical: 8,
-        ),
-        decoration: BoxDecoration(
-          color: selected ? Colors.black.withValues(alpha: 0.55) : null,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 18,
-              color: selected ? Colors.white : Colors.white60,
-            ),
-            if (selected) ...[
-              const SizedBox(width: 7),
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// AI Camera · barcode · gallery — every way into a scan, in one pill.
-  /// Barcode and gallery used to live in unrelated corners of the app (the
-  /// barcode only on a Home quick action, the gallery button at the bottom of
-  /// the viewfinder).
-  Widget _captureModeSwitcher() {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _switcherSegment(
-            icon: Icons.photo_camera_rounded,
-            label: 'AI Camera',
-            selected: true,
-            onTap: _capture,
-          ),
-          _switcherSegment(
-            icon: Icons.qr_code_scanner_rounded,
-            label: 'Barcode',
-            selected: false,
-            onTap: _openBarcode,
-          ),
-          _switcherSegment(
-            icon: Icons.photo_library_rounded,
-            label: 'Gallery',
-            selected: false,
-            onTap: _pickFromGallery,
-          ),
-        ],
-      ),
-    );
-  }
-
   /// Flips the torch on or off. Best-effort: a device that refuses
   /// `setFlashMode` keeps the button in its previous state rather than
   /// claiming a light that is not on.
@@ -233,9 +112,26 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   /// Hands the user to the barcode scanner and re-reads the allowance on the
   /// way back, since a barcode log can also change what is left today.
   Future<void> _openBarcode() async {
+    if (_openingBarcode) return;
+    _openingBarcode = true;
     unawaited(HapticFeedback.lightImpact());
-    await Navigator.push(context, habitFlowRoute(const BarcodeScanScreen()));
-    if (mounted) unawaited(_loadScans());
+    final photoCamera = _controller;
+    setState(() {
+      _controller = null;
+      _initialized = false;
+      _torchOn = false;
+    });
+    try {
+      await photoCamera?.dispose();
+      if (!mounted) return;
+      await Navigator.push(context, habitFlowRoute(const BarcodeScanScreen()));
+    } finally {
+      _openingBarcode = false;
+      if (mounted) {
+        await _initCamera();
+        unawaited(_loadScans());
+      }
+    }
   }
 
   @override
@@ -476,95 +372,45 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   }
 
   void _showLimitDialog() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    showDialog(
+    final money = CurrencyService.instance;
+    final eligible = SubscriptionService.instance.introEligible;
+    showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? MacroSnapTheme.cardDark
-            : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        content: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: MacroSnapTheme.neonOrange.withValues(alpha: 0.1),
-                ),
-                child: const Icon(
-                  Icons.flash_on_rounded,
-                  color: MacroSnapTheme.neonOrange,
-                  size: 32,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Free scans used up today',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const ProBadge(),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'You get ${ScanGate.freeLimitPerDay} free AI scans per day.\nCome back tomorrow or go Pro for unlimited scans.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: MacroSnapTheme.textSecondary(context),
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 24),
-              GradientButton(
-                label: SubscriptionService.instance.introEligible
-                    ? 'Go Pro · ${CurrencyService.instance.introLabel} first month, then ${CurrencyService.instance.monthlyLabel}/mo'
-                    : 'Go Pro · ${CurrencyService.instance.monthlyLabel}/mo',
-                onPressed: () {
-                  Navigator.of(ctx).pop();
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const SubscriptionScreen(),
-                    ),
-                  );
-                },
-                height: 48,
-              ),
-              const SizedBox(height: 10),
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: Text(
-                  'Maybe later',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: MacroSnapTheme.textTertiary(context),
-                  ),
-                ),
-              ),
-            ],
-          ),
+      builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        icon: const Icon(Icons.bolt_rounded, color: StitchTokens.emberOrange),
+        title: const Text('Daily free scans used', textAlign: TextAlign.center),
+        content: Text(
+          'You’ve used all ${ScanGate.freeLimitPerDay} free AI meal scans today. Upgrade to MacroSnap Pro for unlimited scans, Guru chat, and AI meal plans.',
+          textAlign: TextAlign.center,
         ),
+        actions: [
+          GradientButton(
+            label: eligible
+                ? 'Unlock Pro for ${money.introLabel}'
+                : 'Unlock Pro for ${money.monthlyLabel}/month',
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              Navigator.push(
+                context,
+                habitFlowRoute(const SubscriptionScreen()),
+              );
+            },
+          ),
+          const SizedBox(height: StitchTokens.gutterXs),
+          Center(
+            child: TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Maybe later'),
+            ),
+          ),
+        ],
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final canUse = _scansLeft > 0;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (_cameraError) {
@@ -671,35 +517,12 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       );
     }
 
+    if (_capturedImagePath == null) return _buildLiveCamera();
+
     return Scaffold(
       backgroundColor: MacroSnapTheme.surfaceDark,
       body: Stack(
         children: [
-          // Live camera preview — OverflowBox allows camera to exceed
-          // screen bounds to maintain native aspect ratio, ClipRect crops overflow
-          if (_controller != null && _controller!.value.isInitialized)
-            Positioned.fill(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final screenAspect =
-                      constraints.maxWidth / constraints.maxHeight;
-                  final cameraAspect = _controller!.value.aspectRatio;
-                  return ClipRect(
-                    child: OverflowBox(
-                      alignment: Alignment.center,
-                      maxHeight: screenAspect > cameraAspect
-                          ? constraints.maxWidth / cameraAspect
-                          : constraints.maxHeight,
-                      maxWidth: screenAspect > cameraAspect
-                          ? constraints.maxWidth
-                          : constraints.maxHeight * cameraAspect,
-                      child: CameraPreview(_controller!),
-                    ),
-                  );
-                },
-              ),
-            ),
-
           // ─── Captured Image Preview (Hero source) ─────────
           if (_capturedImagePath != null)
             Positioned.fill(
@@ -794,245 +617,190 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
 
-          // ─── Camera overlays (hidden during preview) ───────
-          if (_capturedImagePath == null) ...[
-            // Dark gradient overlay at bottom for button visibility
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Container(
-                height: 200,
+  Widget _buildLiveCamera() {
+    final scans = _scansLeft >= 99 ? 'Unlimited' : '$_scansLeft left';
+    return Scaffold(
+      backgroundColor: StitchTokens.surface,
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: StitchTokens.gutterMd),
+          children: [
+            StitchHeader(
+              label: 'AI CAMERA',
+              headline: 'Scan meal',
+              actions: [
+                StitchBadge(value: scans, label: scans),
+                StitchIconButton(
+                  icon: Icons.settings_outlined,
+                  label: 'Open settings',
+                  onTap: () => Navigator.push(
+                    context,
+                    habitFlowRoute(const SettingsScreen()),
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: StitchTokens.pageMargin,
+              ),
+              child: Column(
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: StitchTokens.gutterXs,
+                    children: [
+                      Semantics(
+                        selected: true,
+                        child: Chip(
+                          backgroundColor: StitchTokens.surfaceContainerHigh,
+                          side: BorderSide.none,
+                          shape: const StadiumBorder(),
+                          avatar: const Icon(
+                            Icons.photo_camera_rounded,
+                            color: StitchTokens.emberOrange,
+                          ),
+                          label: const Text('Meal photo'),
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: _openBarcode,
+                        icon: const Icon(Icons.qr_code_scanner_rounded),
+                        label: const Text('Barcode'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: StitchTokens.gutterLg),
+                  _buildViewfinder(),
+                  const SizedBox(height: StitchTokens.gutterMd),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      IconButton.filledTonal(
+                        tooltip: _torchOn ? 'Turn flash off' : 'Turn flash on',
+                        icon: Icon(
+                          _torchOn
+                              ? Icons.flash_on_rounded
+                              : Icons.flash_off_rounded,
+                        ),
+                        onPressed: _toggleTorch,
+                      ),
+                      IconButton(
+                        tooltip: 'Take photo',
+                        onPressed: _capture,
+                        style: IconButton.styleFrom(
+                          fixedSize: const Size.square(80),
+                          backgroundColor: StitchTokens.primaryContainer,
+                          foregroundColor: StitchTokens.onPrimaryContainer,
+                          side: const BorderSide(
+                            color: StitchTokens.surfaceContainerHigh,
+                            width: 4,
+                          ),
+                        ),
+                        icon: const Icon(Icons.photo_camera_rounded, size: 28),
+                      ),
+                      IconButton.filledTonal(
+                        tooltip: 'Scan history',
+                        icon: const Icon(Icons.history_rounded),
+                        onPressed: () => Navigator.push(
+                          context,
+                          habitFlowRoute(const ScanHistoryScreen()),
+                        ),
+                      ),
+                    ],
+                  ),
+                  TextButton.icon(
+                    onPressed: _pickFromGallery,
+                    icon: const Icon(Icons.photo_library_outlined),
+                    label: const Text('Choose from gallery'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildViewfinder() {
+    final camera = _controller;
+    final previewSize = camera?.value.previewSize;
+    final portrait = MediaQuery.orientationOf(context) == Orientation.portrait;
+    const edge = BorderSide(color: StitchTokens.primary, width: 2);
+    const corners = [
+      (Alignment.topLeft, Border(top: edge, left: edge)),
+      (Alignment.topRight, Border(top: edge, right: edge)),
+      (Alignment.bottomLeft, Border(bottom: edge, left: edge)),
+      (Alignment.bottomRight, Border(bottom: edge, right: edge)),
+    ];
+    return ClipRRect(
+      borderRadius: StitchTokens.borderXl,
+      child: AspectRatio(
+        aspectRatio: 3 / 4,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            const ColoredBox(color: StitchTokens.surfaceContainerLowest),
+            if (camera != null &&
+                camera.value.isInitialized &&
+                previewSize != null)
+              FittedBox(
+                fit: BoxFit.cover,
+                child: SizedBox(
+                  width: portrait ? previewSize.height : previewSize.width,
+                  height: portrait ? previewSize.width : previewSize.height,
+                  child: CameraPreview(camera),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(StitchTokens.gutterXl),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  for (final (alignment, border) in corners)
+                    Align(
+                      alignment: alignment,
+                      child: Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(border: border),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const Align(
+              alignment: Alignment.bottomCenter,
+              child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
                     colors: [
-                      Colors.black.withValues(alpha: 0.7),
                       Colors.transparent,
+                      StitchTokens.surfaceContainerLowest,
                     ],
                   ),
                 ),
-              ),
-            ),
-
-            // Top bar: close / allowance / settings, with the capture-mode
-            // switcher directly beneath it.
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: SafeArea(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          IconButton(
-                            tooltip: 'Close',
-                            icon: const Icon(
-                              Icons.close_rounded,
-                              color: Colors.white,
-                              size: 26,
-                            ),
-                            onPressed: _closeScanner,
-                          ),
-                          const Spacer(),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color:
-                                  (canUse
-                                          ? MacroSnapTheme.neonGreen
-                                          : MacroSnapTheme.neonPink)
-                                      .withValues(alpha: 0.25),
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color:
-                                    (canUse
-                                            ? MacroSnapTheme.neonGreen
-                                            : MacroSnapTheme.neonPink)
-                                        .withValues(alpha: 0.3),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.flash_on_rounded,
-                                  size: 14,
-                                  color: canUse
-                                      ? MacroSnapTheme.neonGreen
-                                      : MacroSnapTheme.neonPink,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  _scansLeft >= 99
-                                      ? 'Unlimited'
-                                      : '$_scansLeft left',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: canUse
-                                        ? MacroSnapTheme.greenText(context)
-                                        : MacroSnapTheme.neonPink,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          // Settings button
-                          Semantics(
-                            button: true,
-                            label: 'Settings',
-                            child: GestureDetector(
-                              onTap: () => Navigator.push(
-                                context,
-                                habitFlowRoute(const SettingsScreen()),
-                              ),
-                              child: Container(
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Icon(
-                                  Icons.settings_rounded,
-                                  color: Colors.white60,
-                                  size: 20,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      _captureModeSwitcher(),
-                    ],
+                  padding: EdgeInsets.fromLTRB(20, 24, 20, 12),
+                  child: Text(
+                    'Center your plate in frame for instant macro estimates',
+                    textAlign: TextAlign.center,
+                    style: StitchTokens.bodyMd,
                   ),
                 ),
               ),
             ),
-
-            // Small hint above the action bar: how many free scans are left
-            // today (unlimited/Pro users see nothing).
-            if (_scansLeft < 99)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 118,
-                child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.8),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      _scansLeft == 0
-                          ? 'No free scans left today'
-                          : '$_scansLeft of ${ScanGate.freeLimitPerDay} scans left today',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: _scansLeft == 0
-                            ? MacroSnapTheme.contrastText(
-                                MacroSnapTheme.neonPink,
-                                const Color(0xFF333333),
-                              )
-                            : Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
-            // Bottom action bar
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(32, 0, 32, 28),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      // Flash / torch toggle
-                      _roundCameraButton(
-                        icon: _torchOn
-                            ? Icons.flash_on_rounded
-                            : Icons.flash_off_rounded,
-                        label: _torchOn ? 'Turn flash off' : 'Turn flash on',
-                        active: _torchOn,
-                        onTap: _toggleTorch,
-                      ),
-                      // Capture button
-                      Semantics(
-                        button: true,
-                        label: 'Take photo',
-                        child: GestureDetector(
-                          onTap: _capture,
-                          child: Container(
-                            width: 78,
-                            height: 78,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.white.withValues(alpha: 0.18),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.85),
-                                width: 3,
-                              ),
-                            ),
-                            child: Center(
-                              child: Container(
-                                width: 56,
-                                height: 56,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Colors.white.withValues(alpha: 0.92),
-                                ),
-                                child: const Icon(
-                                  Icons.photo_camera_rounded,
-                                  color: Colors.black87,
-                                  size: 26,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      // Recent foods — the gallery button moved into the top
-                      // switcher, so this slot carries the other half of the
-                      // scan flow: what was logged before.
-                      _roundCameraButton(
-                        icon: Icons.history_rounded,
-                        label: 'Recent foods',
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const RecentFoodsScreen(),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ], // end if _capturedImagePath == null
-        ],
+          ],
+        ),
       ),
     );
   }

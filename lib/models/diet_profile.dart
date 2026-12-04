@@ -20,7 +20,7 @@ enum Gender { male, female }
 
 /// Food preference for the suggested meal plan. Vegetarian is the default, so
 /// a profile saved before this option existed keeps the plan it already had.
-enum DietPreference { vegetarian, nonVegetarian }
+enum DietPreference { vegetarian, nonVegetarian, vegan }
 
 class DietProfile {
   /// Absolute daily-intake floors. A "deficit" that lands below these stops
@@ -487,6 +487,8 @@ class DietPlanService extends ChangeNotifier {
         return 'Vegetarian';
       case DietPreference.nonVegetarian:
         return 'Non-Vegetarian';
+      case DietPreference.vegan:
+        return 'Vegan';
     }
   }
 

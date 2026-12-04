@@ -1,131 +1,59 @@
 part of 'leaderboard_screen.dart';
 
 extension _LeaderboardSummary on _LeaderboardScreenState {
-  /// This week's total, today's total and the active-day streak.
-  Widget _buildHero(BuildContext context, bool isDark) {
-    final week = _service.weekPoints;
-    final today = _service.todayPoints;
+  Widget _buildHero() {
+    final now = DateTime.now();
+    final monthPoints = _pointsPeriod == _PointsPeriod.month
+        ? List.generate(
+            now.day,
+            (index) => DateTime(now.year, now.month, index + 1),
+          ).fold(0, (sum, day) => sum + _service.dayPoints(day).total)
+        : 0;
+    final points = switch (_pointsPeriod) {
+      _PointsPeriod.today => _service.todayPoints,
+      _PointsPeriod.week => _service.weekPoints,
+      _PointsPeriod.month => monthPoints,
+    };
     final streak = _service.activeStreak;
-    final possible = LeaderboardService.dailyMax * 7;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-      decoration: MacroSnapTheme.habitlyHeroCard(context),
+    return StitchSurface.hero(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          const Text('Your points', style: StitchTokens.titleLg),
+          const SizedBox(height: StitchTokens.gutterSm),
+          Wrap(
+            spacing: StitchTokens.gutterXs,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.emoji_events_rounded,
-                      size: 14,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                    SizedBox(width: 6),
-                    Text(
-                      'THIS WEEK',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        letterSpacing: 1.1,
-                        fontWeight: FontWeight.w800,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Spacer(),
-              if (streak > 0)
-                Text(
-                  '$streak-day streak 🔥',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
+              for (final period in _PointsPeriod.values)
+                ChoiceChip(
+                  label: Text(period.label),
+                  selected: _pointsPeriod == period,
+                  onSelected: (_) => _selectPointsPeriod(period),
                 ),
             ],
           ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              AnimatedValue(
-                target: week.toDouble(),
-                duration: const Duration(milliseconds: 700),
-                builder: (context, v) => Text(
-                  '${v.round()}',
-                  style: TextStyle(
-                    fontSize: 52,
-                    height: 0.95,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -2,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Padding(
-                padding: EdgeInsets.only(bottom: 6),
-                child: Text(
-                  'pts',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: MacroSnapTheme.heroMutedText(context),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'of $possible possible this week',
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: MacroSnapTheme.heroMutedText(context),
+          const SizedBox(height: StitchTokens.gutterMd),
+          AnimatedValue(
+            target: points.toDouble(),
+            builder: (_, value) => Text(
+              '${value.round()} pts',
+              style: StitchTokens.displayLgMobile,
             ),
           ),
-          const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: LinearProgressIndicator(
-              value: possible == 0 ? 0 : (week / possible).clamp(0.0, 1.0),
-              minHeight: 8,
-              backgroundColor: Colors.white.withValues(alpha: 0.18),
-              valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+          if (points == 0)
+            const Text(
+              'Log meals or habits to start earning points.',
+              style: StitchTokens.bodyMd,
             ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Icon(
-                Icons.today_rounded,
-                size: 15,
-                color: MacroSnapTheme.heroMutedText(context),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                '$today points today',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-            ],
+          if (streak > 0)
+            Text(
+              '$streak-day streak',
+              style: StitchTokens.labelSm.copyWith(color: StitchTokens.success),
+            ),
+          const SizedBox(height: StitchTokens.gutterXs),
+          const Text(
+            'Public rankings use weekly points.',
+            style: StitchTokens.labelSm,
           ),
         ],
       ),

@@ -223,6 +223,11 @@ extension _DietPlanSummary on _DietPlanScreenState {
   }
 
   String _breakfastSuggestion(DietProfile p) {
+    if (p.diet == DietPreference.vegan) {
+      return p.goal == Goal.loseWeight
+          ? 'Tofu scramble + 1 multigrain roti + mixed vegetables'
+          : 'Tofu scramble + 2 multigrain rotis + fruit + roasted chickpeas';
+    }
     final nonVeg = p.diet == DietPreference.nonVegetarian;
     if (p.goal == Goal.loseWeight) {
       return nonVeg
@@ -235,6 +240,11 @@ extension _DietPlanSummary on _DietPlanScreenState {
   }
 
   String _lunchSuggestion(DietProfile p) {
+    if (p.diet == DietPreference.vegan) {
+      return p.goal == Goal.loseWeight
+          ? '1 roti + lentil dal + green vegetables + salad'
+          : '2 rotis + lentil dal + tofu + rice + salad';
+    }
     final nonVeg = p.diet == DietPreference.nonVegetarian;
     if (p.goal == Goal.loseWeight) {
       return nonVeg
@@ -252,6 +262,11 @@ extension _DietPlanSummary on _DietPlanScreenState {
   }
 
   String _dinnerSuggestion(DietProfile p) {
+    if (p.diet == DietPreference.vegan) {
+      return p.goal == Goal.loseWeight
+          ? 'Grilled tofu + stir-fried vegetables + lentil soup'
+          : 'Tofu and soya chunks + rice + vegetables';
+    }
     final nonVeg = p.diet == DietPreference.nonVegetarian;
     if (p.goal == Goal.loseWeight) {
       return nonVeg
@@ -270,6 +285,11 @@ extension _DietPlanSummary on _DietPlanScreenState {
 
   // Snacks are the same for both preferences - none of these contain meat.
   String _snackSuggestion(DietProfile p) {
+    if (p.diet == DietPreference.vegan) {
+      return p.goal == Goal.gainMuscle
+          ? 'Roasted chickpeas + banana + almonds'
+          : 'Fruit + almonds or roasted chickpeas';
+    }
     if (p.goal == Goal.loseWeight) {
       return '1 apple + 5 almonds or green tea / black coffee';
     }

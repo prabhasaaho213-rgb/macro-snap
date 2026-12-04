@@ -35,10 +35,11 @@ void main() {
     await tester.pumpAndSettle();
 
     // Starts on the habit's own time, in 12-hour form.
-    expect(find.text('8:15 PM'), findsOneWidget);
-    expect(find.text('SET REMINDER'), findsOneWidget);
+    expect(find.text('08'), findsOneWidget);
+    expect(find.text('15'), findsOneWidget);
+    expect(find.text('Set time'), findsOneWidget);
 
-    await tester.tap(find.text('SET REMINDER'));
+    await tester.tap(find.text('Set time'));
     await tester.pumpAndSettle();
 
     expect(picked, const TimeOfDay(hour: 20, minute: 15));

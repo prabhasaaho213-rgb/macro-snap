@@ -169,173 +169,102 @@ extension _ResultCard on _ResultScreenState {
             onEdit: _cardReadOnly ? null : _editHealthScore,
           ),
           const SizedBox(height: 16),
-          _buildMacroGrid(isDark, r),
-          const SizedBox(height: 20),
-          _buildIngredients(isDark),
-          if (!_cardReadOnly) ...[
-            const SizedBox(height: 18),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => _showEditDialog(isDark, r),
-                icon: const Icon(Icons.edit_rounded, size: 17),
-                label: const Text(
-                  'Edit',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: MacroSnapTheme.accentText(
-                    context,
-                    MacroSnapTheme.neonGreen,
-                  ),
-                  backgroundColor: MacroSnapTheme.neonGreen.withValues(
-                    alpha: 0.06,
-                  ),
-                  side: BorderSide(
-                    color: MacroSnapTheme.neonGreen.withValues(alpha: 0.25),
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                ),
-              ),
+          CalorieReveal(
+            key: _calorieKey,
+            calories: r.calories,
+            protein: r.protein,
+            animate: widget.existingMeal == null,
+            style: StitchTokens.displayLgMobile.copyWith(
+              color: isDark ? Colors.white : const Color(0xFF1A1A1A),
             ),
-          ],
-          const SizedBox(height: 18),
+          ),
+          if (_cardReadOnly)
+            const Text('kcal', style: StitchTokens.labelLg)
+          else
+            TextButton(
+              onPressed: () => _editMacroTotal(r, _MacroField.calories),
+              child: const Text('kcal'),
+            ),
+          if (!_cardReadOnly) _buildGramAdjuster(isDark),
+          const SizedBox(height: StitchTokens.gutterMd),
+          _buildMacroGrid(isDark, r),
+          const SizedBox(height: StitchTokens.gutterLg),
+          _buildIngredients(isDark),
+          const SizedBox(height: StitchTokens.gutterLg),
           _buildTastiness(isDark),
         ],
       ),
     );
   }
 
-  Widget _buildMacroGrid(bool isDark, NutritionResult r) {
-    final valueColor = isDark ? Colors.white : const Color(0xFF1A1A1A);
-    return Column(
-      children: [
-        Row(
+  Widget _buildMacroGrid(bool isDark, NutritionResult result) {
+    final nutrients = [
+      (
+        key: _proteinKey,
+        label: 'Protein',
+        value: result.protein.round(),
+        color: StitchTokens.macroProtein,
+        icon: Icons.fitness_center_rounded,
+        field: _MacroField.protein,
+      ),
+      (
+        key: _carbsKey,
+        label: 'Carbs',
+        value: result.carbs.round(),
+        color: StitchTokens.macroCarbs,
+        icon: Icons.grain_rounded,
+        field: _MacroField.carbs,
+      ),
+      (
+        key: _fatsKey,
+        label: 'Fats',
+        value: result.fats.round(),
+        color: StitchTokens.macroFats,
+        icon: Icons.water_drop_rounded,
+        field: _MacroField.fats,
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final useColumns =
+            constraints.maxWidth >= 240 &&
+            MediaQuery.textScalerOf(context).scale(14) <= 20;
+        const spacing = StitchTokens.gutterSm;
+        final tileWidth = useColumns
+            ? (constraints.maxWidth - 2 * spacing) / 3
+            : constraints.maxWidth;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
           children: [
-            Expanded(
-              child: NutritionTile(
-                label: 'Calories',
-                value: '${r.calories}',
-                unit: 'kcal',
-                color: MacroSnapTheme.macroCalories,
-                icon: Icons.local_fire_department_rounded,
-                onEdit: _cardReadOnly
-                    ? null
-                    : () => _editMacroTotal(r, _MacroField.calories),
-                // The slot-machine reveal lives in the tile now: the number
-                // still spins up and still triggers the confetti, but the card
-                // is laid out like the design instead of one giant headline.
-                valueWidget: CalorieReveal(
-                  key: _calorieKey,
-                  calories: r.calories,
-                  protein: r.protein,
-                  animate: widget.existingMeal == null,
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
-                    color: valueColor,
+            for (final nutrient in nutrients)
+              SizedBox(
+                width: tileWidth,
+                child: NutritionTile(
+                  label: nutrient.label,
+                  value: '${nutrient.value}',
+                  unit: 'g',
+                  color: nutrient.color,
+                  icon: nutrient.icon,
+                  onEdit: _cardReadOnly
+                      ? null
+                      : () => _editMacroTotal(result, nutrient.field),
+                  valueWidget: CalorieReveal(
+                    key: nutrient.key,
+                    calories: nutrient.value,
+                    protein: result.protein,
+                    animate: widget.existingMeal == null,
+                    celebrate: false,
+                    haptics: false,
+                    style: StitchTokens.numberSm.copyWith(
+                      color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                    ),
                   ),
                 ),
               ),
-            ),
-            Expanded(
-              child: NutritionTile(
-                label: 'Carbs',
-                value: '${r.carbs.round()}',
-                unit: 'g',
-                color: MacroSnapTheme.macroCarbs,
-                icon: Icons.grain_rounded,
-                onEdit: _cardReadOnly
-                    ? null
-                    : () => _editMacroTotal(r, _MacroField.carbs),
-                // Each highlighted macro gets the same slot-machine reveal as
-                // calories: its own key keeps its landed state across the
-                // "Show per Dish" rebuilds. No confetti/haptics here — the
-                // calories tile owns the celebration.
-                valueWidget: CalorieReveal(
-                  key: _carbsKey,
-                  calories: r.carbs.round(),
-                  protein: r.protein,
-                  animate: widget.existingMeal == null,
-                  startDelay: const Duration(milliseconds: 750),
-                  celebrate: false,
-                  haptics: false,
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
-                    color: valueColor,
-                  ),
-                ),
-              ),
-            ),
           ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: NutritionTile(
-                label: 'Proteins',
-                value: '${r.protein.round()}',
-                unit: 'g',
-                color: MacroSnapTheme.macroProtein,
-                icon: Icons.fitness_center_rounded,
-                onEdit: _cardReadOnly
-                    ? null
-                    : () => _editMacroTotal(r, _MacroField.protein),
-                valueWidget: CalorieReveal(
-                  key: _proteinKey,
-                  calories: r.protein.round(),
-                  protein: r.protein,
-                  animate: widget.existingMeal == null,
-                  startDelay: const Duration(milliseconds: 900),
-                  celebrate: false,
-                  haptics: false,
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
-                    color: valueColor,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: NutritionTile(
-                label: 'Fats',
-                value: '${r.fats.round()}',
-                unit: 'g',
-                color: MacroSnapTheme.macroFats,
-                icon: Icons.water_drop_rounded,
-                onEdit: _cardReadOnly
-                    ? null
-                    : () => _editMacroTotal(r, _MacroField.fats),
-                valueWidget: CalorieReveal(
-                  key: _fatsKey,
-                  calories: r.fats.round(),
-                  protein: r.protein,
-                  animate: widget.existingMeal == null,
-                  startDelay: const Duration(milliseconds: 1050),
-                  celebrate: false,
-                  haptics: false,
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
-                    color: valueColor,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
+        );
+      },
     );
   }
 

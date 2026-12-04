@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../ui/stitch/stitch_tokens.dart';
 import '../core/app_nav.dart';
 import '../core/haptics.dart';
 import '../core/theme.dart';
@@ -63,123 +64,47 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
     final goal = _stepGoal;
     final chosen = await showModalBottomSheet<int>(
       context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        return Container(
-          decoration: BoxDecoration(
-            color: isDark ? MacroSnapTheme.surfaceDark : Colors.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-          ),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 42,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: MacroSnapTheme.textTertiary(ctx),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.flag_rounded,
-                      color: MacroSnapTheme.accentText(
-                        context,
-                        MacroSnapTheme.neonGreen,
-                      ),
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Daily step target',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'The ring, the percentage and the streak all count toward '
-                  'this number.',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    height: 1.35,
-                    color: MacroSnapTheme.textTertiary(ctx),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    for (final option in StepGoalService.goalOptions)
-                      ChoiceChip(
-                        label: Text(
-                          StepLimit.isFree && option > StepLimit.freeDaily
-                              ? '${_thousands(option)} steps \u{1F512}'
-                              : '${_thousands(option)} steps',
-                          style: const TextStyle(fontSize: 12.5),
-                        ),
-                        selected: option == goal,
-                        // A target the free plan cannot record is not a
-                        // choice — it would just be a ring that never fills.
-                        onSelected:
-                            StepLimit.isFree && option > StepLimit.freeDaily
-                            ? null
-                            : (_) => Navigator.pop(ctx, option),
-                      ),
-                  ],
-                ),
-                if (StepLimit.isFree) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    'The free plan records up to '
-                    '${_thousands(StepLimit.freeDaily)} steps a day. Pro '
-                    'unlocks every target up to 30,000.',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      height: 1.4,
-                      color: MacroSnapTheme.textTertiary(ctx),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 18),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: MacroSnapTheme.neonGreen,
-                      foregroundColor: Colors.black,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                    child: const Text(
-                      'Done',
-                      style: TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                ),
-              ],
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          children: [
+            Text(
+              'Daily step target',
+              style: Theme.of(ctx).textTheme.headlineSmall,
             ),
-          ),
-        );
-      },
+            const SizedBox(height: 12),
+            for (final option in StepGoalService.goalOptions)
+              ListTile(
+                title: Text('${_thousands(option)} steps'),
+                subtitle: Text(switch (option) {
+                  6000 => 'Light',
+                  8000 => 'Moderate',
+                  10000 => 'Daily goal',
+                  12000 => 'Active',
+                  _ => 'Daily activity',
+                }),
+                selected: option == goal,
+                trailing: StepLimit.isFree && option > StepLimit.freeDaily
+                    ? const Icon(Icons.lock_outline_rounded)
+                    : option == goal
+                    ? const Icon(Icons.check_circle_outline_rounded)
+                    : null,
+                enabled: !StepLimit.isFree || option <= StepLimit.freeDaily,
+                onTap: () => Navigator.pop(ctx, option),
+              ),
+            if (StepLimit.isFree)
+              Text(
+                'Free records up to ${_thousands(StepLimit.freeDaily)} steps a day.',
+                style: Theme.of(ctx).textTheme.bodySmall,
+              ),
+          ],
+        ),
+      ),
     );
     if (chosen == null) return;
     await StepGoalService.instance.setGoal(chosen);

@@ -1,183 +1,65 @@
 part of 'health_dashboard_screen.dart';
 
 extension _HealthDashboardCards on _HealthDashboardScreenState {
-  /// The hero card: today's steps in a big counting number, with a ring that
-  /// fills toward the daily target and a soft pulsing glow. The target itself
-  /// is editable from here — it is the number the ring is measured against, so
-  /// it belongs next to the ring, not buried in Settings.
   Widget _buildStepsHero(
     BuildContext context,
     bool isDark, {
     required int steps,
     required double progress,
   }) {
+    final theme = Theme.of(context);
     final goal = _stepGoal;
-    final goalReached = steps >= goal;
+    final remaining = (goal - steps).clamp(0, goal);
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-      decoration: MacroSnapTheme.habitlyHeroCard(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: isDark ? MacroSnapTheme.cardDark : theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.directions_walk_rounded,
-                      size: 14,
-                      color: Theme.of(context).colorScheme.onSurface,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Steps today', style: theme.textTheme.labelMedium),
+                const SizedBox(height: 4),
+                AnimatedValue(
+                  target: steps.toDouble(),
+                  duration: const Duration(milliseconds: 700),
+                  builder: (context, value) => Text(
+                    _thousands(value.round()),
+                    style: theme.textTheme.displaySmall?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      height: 1,
                     ),
-                    SizedBox(width: 6),
-                    Text(
-                      'STEPS TODAY',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        letterSpacing: 1.1,
-                        fontWeight: FontWeight.w800,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Spacer(),
-              Text(
-                StepLimit.reached(steps)
-                    ? 'Free limit'
-                    : goalReached
-                    ? 'Goal reached 🎉'
-                    : '${(progress * 100).round()}%',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // Soft halo behind the ring so it lifts off the gradient.
-              Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.white.withValues(alpha: 0.16),
-                      blurRadius: 26,
-                      spreadRadius: 2,
-                    ),
-                  ],
-                ),
-                child: AnimatedProgressRing(
-                  value: progress,
-                  size: 108,
-                  strokeWidth: 9,
-                  color: Theme.of(context).colorScheme.onSurface,
-                  backgroundColor: MacroSnapTheme.borderSubtle(context),
-                  labelStyle: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w900,
-                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
-              ),
-              const SizedBox(width: 18),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: AnimatedValue(
-                        target: steps.toDouble(),
-                        duration: const Duration(milliseconds: 700),
-                        builder: (context, v) => Text(
-                          _thousands(v.round()),
-                          style: TextStyle(
-                            fontSize: 44,
-                            height: 1,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -1.5,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      goalReached
-                          ? 'You hit your ${_thousands(goal)} step goal'
-                          : '${_thousands((goal - steps).clamp(0, goal))} steps to go',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        height: 1.35,
-                        fontWeight: FontWeight.w600,
-                        color: MacroSnapTheme.heroMutedText(context),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    // The target, inline and editable.
-                    GestureDetector(
-                      onTap: _pickGoal,
-                      behavior: HitTestBehavior.opaque,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.3),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.flag_rounded,
-                              size: 13,
-                              color: Theme.of(context).colorScheme.onSurface,
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              'Goal ${_thousands(goal)}',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
-                                color: Theme.of(context).colorScheme.onSurface,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Icon(
-                              Icons.edit_rounded,
-                              size: 12,
-                              color: MacroSnapTheme.heroMutedText(context),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+                TextButton(
+                  onPressed: _pickGoal,
+                  style: TextButton.styleFrom(
+                    foregroundColor: MacroSnapTheme.textSecondary(context),
+                    padding: EdgeInsets.zero,
+                    alignment: Alignment.centerLeft,
+                  ),
+                  child: Text(
+                    remaining == 0
+                        ? '${_thousands(goal)} step goal reached'
+                        : '${_thousands(remaining)} left of ${_thousands(goal)} goal',
+                  ),
                 ),
-              ),
-            ],
+                if (StepLimit.reached(steps))
+                  Text('Free limit', style: theme.textTheme.labelMedium),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          AnimatedProgressRing(
+            value: progress,
+            size: 80,
+            color: MacroSnapTheme.accentText(context, StitchTokens.secondary),
+            backgroundColor: MacroSnapTheme.borderSubtle(context),
+            labelStyle: theme.textTheme.labelLarge,
           ),
         ],
       ),
@@ -282,237 +164,73 @@ extension _HealthDashboardCards on _HealthDashboardScreenState {
     );
   }
 
-  /// One white-on-dark stat tile (Burned / Eaten).
-  Widget _buildMetricTile(
-    BuildContext context,
-    bool isDark, {
-    required IconData icon,
-    required Color color,
-    required String label,
-    required double? value,
-    required String unit,
-    required String subtitle,
-  }) {
-    return GlassCard(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, color: color, size: 17),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: MacroSnapTheme.textSecondary(context),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Flexible(
-                child: value == null
-                    ? Text(
-                        '—',
-                        style: TextStyle(
-                          fontSize: 26,
-                          height: 1,
-                          fontWeight: FontWeight.w900,
-                          color: isDark
-                              ? Colors.white
-                              : const Color(0xFF1A1A1A),
-                        ),
-                      )
-                    : AnimatedValue(
-                        target: value,
-                        duration: const Duration(milliseconds: 700),
-                        builder: (context, v) => Text(
-                          _thousands(v.round()),
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontSize: 26,
-                            height: 1,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -0.8,
-                            color: isDark
-                                ? Colors.white
-                                : const Color(0xFF1A1A1A),
-                          ),
-                        ),
-                      ),
-              ),
-              const SizedBox(width: 3),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 2),
-                child: Text(
-                  unit,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: MacroSnapTheme.textTertiary(context),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 10.5,
-              color: MacroSnapTheme.textTertiary(context),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Burn vs intake, the one comparison a food logger and a step counter can
-  /// only make together.
   Widget _buildBalanceCard(
-    BuildContext context,
-    bool isDark,
-    int steps,
-    double? burned,
-    int eaten, {
+    BuildContext context, {
+    required double? burned,
+    required int eaten,
+    required int mealCount,
     required bool estimated,
   }) {
-    final burn = burned ?? 0;
-    final net = eaten - burn;
-    final titleColour = isDark ? Colors.white : const Color(0xFF1A1A1A);
-    return GlassCard(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Today at a glance',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w900,
-              color: titleColour,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _miniStat(
-                  context,
-                  label: 'Eaten',
-                  value: '${_thousands(eaten)} kcal',
-                  colour: MacroSnapTheme.neonPurple,
-                ),
-              ),
-              _divider(context, isDark),
-              Expanded(
-                child: _miniStat(
-                  context,
-                  label: 'Burned',
-                  value: burned == null
-                      ? '—'
-                      : '${_thousands(burn.round())} kcal',
-                  colour: MacroSnapTheme.neonOrange,
-                ),
-              ),
-              _divider(context, isDark),
-              Expanded(
-                child: _miniStat(
-                  context,
-                  label: net >= 0 ? 'Net in' : 'Deficit',
-                  value: '${_thousands(net.abs().round())} kcal',
-                  colour: net >= 0
-                      ? MacroSnapTheme.neonGreen
-                      : MacroSnapTheme.successGreen,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            burned == null
-                ? 'Walk a little and the burn appears here automatically.'
-                : (estimated
-                      ? 'Net = what you ate minus the burn estimated from your '
-                            'steps. Connect Health Connect to use your '
-                            'watch\'s figures instead.'
-                      : 'Net = what you ate minus what you burned so far today.'),
-            style: TextStyle(
-              fontSize: 11,
-              height: 1.4,
-              color: MacroSnapTheme.textTertiary(context),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _divider(BuildContext context, bool isDark) {
-    return Container(
-      width: 1,
-      height: 32,
-      margin: const EdgeInsets.symmetric(horizontal: 8),
-      color: MacroSnapTheme.borderSubtle(context),
-    );
-  }
-
-  Widget _miniStat(
-    BuildContext context, {
-    required String label,
-    required String value,
-    required Color colour,
-  }) {
-    return Column(
+    final mealLabel = mealCount == 1 ? 'meal' : 'meals';
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 10.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.3,
-            color: MacroSnapTheme.textTertiary(context),
+        Expanded(
+          child: _energyTile(
+            context,
+            label: 'Calories eaten',
+            value: '${_thousands(eaten)} kcal',
+            detail: 'From $mealCount logged $mealLabel',
+            color: StitchTokens.emberOrange,
           ),
         ),
-        const SizedBox(height: 3),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            value,
-            maxLines: 1,
-            style: TextStyle(
-              fontSize: 14.5,
-              fontWeight: FontWeight.w900,
-              color: MacroSnapTheme.accentText(context, colour),
-            ),
+        const SizedBox(width: StitchTokens.gutterMd),
+        Expanded(
+          child: _energyTile(
+            context,
+            label: 'Active burn',
+            value: burned == null ? '—' : '${_thousands(burned.round())} kcal',
+            detail: estimated ? 'Phone step estimate' : 'Health Connect',
+            color: StitchTokens.secondary,
           ),
         ),
       ],
     );
   }
 
-  /// "12,345" — step counts get long and a bare 10480 reads worse than 10,480.
+  Widget _energyTile(
+    BuildContext context, {
+    required String label,
+    required String value,
+    required String detail,
+    required Color color,
+  }) {
+    final muted = MacroSnapTheme.textSecondary(context);
+    return Container(
+      padding: const EdgeInsets.all(StitchTokens.gutterLg),
+      decoration: BoxDecoration(
+        color: Theme.of(context).brightness == Brightness.dark
+            ? StitchTokens.surfaceContainerLow
+            : Theme.of(context).colorScheme.surface,
+        borderRadius: StitchTokens.borderLg,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: StitchTokens.labelSm.copyWith(color: muted)),
+          const SizedBox(height: StitchTokens.gutterXs),
+          Text(
+            value,
+            style: StitchTokens.numberLg.copyWith(
+              color: MacroSnapTheme.accentText(context, color),
+            ),
+          ),
+          const SizedBox(height: StitchTokens.gutterXs),
+          Text(detail, style: StitchTokens.bodyMd.copyWith(color: muted)),
+        ],
+      ),
+    );
+  }
 
   Widget _buildIconCard(
     BuildContext context,

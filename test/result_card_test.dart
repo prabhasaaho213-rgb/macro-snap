@@ -30,45 +30,46 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('card shows the health score, four macro tiles and ingredients', (
-    tester,
-  ) async {
-    await pump(tester, salad());
+  testWidgets(
+    'card shows the health score, a calorie hero, three macro tiles and ingredients',
+    (tester) async {
+      await pump(tester, salad());
 
-    // Title.
-    expect(find.text('Grilled Chicken Salad'), findsWidgets);
+      // Title.
+      expect(find.text('Grilled Chicken Salad'), findsWidgets);
 
-    // Health score: lean + high fibre ⇒ full marks.
-    expect(find.text('Health Score: '), findsOneWidget);
-    expect(find.text('5/5'), findsOneWidget);
-    expect(find.textContaining('Excellent'), findsOneWidget);
+      // Health score: lean + high fibre ⇒ full marks.
+      expect(find.text('Health Score: '), findsOneWidget);
+      expect(find.text('5/5'), findsOneWidget);
+      expect(find.textContaining('Excellent'), findsOneWidget);
 
-    // The 2×2 grid, one tile per macro. Scoped to the tiles: these four
-    // macros appear ONLY here — the "Nutrition Details" list below carries
-    // just the extras (Sugar, Fiber) rather than repeating them.
-    expect(find.byType(NutritionTile), findsNWidgets(4));
-    Finder inTile(String text) => find.descendant(
-      of: find.byType(NutritionTile),
-      matching: find.text(text),
-    );
-    for (final label in ['Calories', 'Carbs', 'Proteins', 'Fats']) {
-      expect(inTile(label), findsOneWidget, reason: '$label tile');
-    }
-    expect(inTile('350'), findsOneWidget); // calories
-    expect(inTile('15'), findsOneWidget); // carbs
-    expect(inTile('35'), findsOneWidget); // protein
-    expect(inTile('10'), findsOneWidget); // fats
+      // The 2×2 grid, one tile per macro. Scoped to the tiles: these four
+      // macros appear ONLY here — the "Nutrition Details" list below carries
+      // just the extras (Sugar, Fiber) rather than repeating them.
+      expect(find.byType(NutritionTile), findsNWidgets(3));
+      Finder inTile(String text) => find.descendant(
+        of: find.byType(NutritionTile),
+        matching: find.text(text),
+      );
+      for (final label in ['Carbs', 'Protein', 'Fats']) {
+        expect(inTile(label), findsOneWidget, reason: '$label tile');
+      }
+      expect(find.text('350'), findsOneWidget); // calorie hero
+      expect(inTile('15'), findsOneWidget); // carbs
+      expect(inTile('35'), findsOneWidget); // protein
+      expect(inTile('10'), findsOneWidget); // fats
 
-    // Ingredient breakdown: the dish's weight and its own score.
-    expect(find.text('INGREDIENTS'), findsOneWidget);
-    expect(find.text('100 g'), findsOneWidget);
+      // Ingredient breakdown: the dish's weight and its own score.
+      expect(find.text('INGREDIENTS'), findsOneWidget);
+      expect(find.text('100 g'), findsOneWidget);
 
-    // Tastiness verdict is offered on every result.
-    expect(find.text('Tastiness'), findsOneWidget);
-    expect(find.text('Delicious'), findsOneWidget);
-    expect(find.text('Just okay'), findsOneWidget);
-    expect(find.text('Not for me'), findsOneWidget);
-  });
+      // Tastiness verdict is offered on every result.
+      expect(find.text('Tastiness'), findsOneWidget);
+      expect(find.text('Delicious'), findsOneWidget);
+      expect(find.text('Just okay'), findsOneWidget);
+      expect(find.text('Not for me'), findsOneWidget);
+    },
+  );
 
   testWidgets('a logged meal is read-only: no pencils, no Edit button', (
     tester,

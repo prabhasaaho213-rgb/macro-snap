@@ -99,6 +99,47 @@ class AdminDashboardSnapshot {
   final String? playConsoleAsOf;
 }
 
+class AdminAlert {
+  const AdminAlert({
+    required this.id,
+    required this.title,
+    required this.sentAt,
+    required this.acknowledged,
+  });
+
+  final String id;
+  final String title;
+  final DateTime sentAt;
+  final bool acknowledged;
+}
+
+class ModerationUser {
+  const ModerationUser({
+    required this.uid,
+    required this.email,
+    required this.name,
+    required this.week,
+    required this.reset,
+    required this.suspended,
+  });
+
+  factory ModerationUser.fromJson(Map<String, dynamic> data) => ModerationUser(
+    uid: data['uid'] as String,
+    email: data['email'] as String,
+    name: data['name'] as String,
+    week: data['week'] as String,
+    reset: data['reset'] == true,
+    suspended: data['suspended'] == true,
+  );
+
+  final String uid;
+  final String email;
+  final String name;
+  final String week;
+  final bool reset;
+  final bool suspended;
+}
+
 class AdminDashboardService {
   static const _timeout = Duration(seconds: 10);
   static final _activitySent = <String, DateTime>{};
@@ -110,6 +151,25 @@ class AdminDashboardService {
   static bool _installReported = false;
 
   static Uri _url(String path) => Uri.parse('${GeminiService.serverUrl}$path');
+
+  static Future<ModerationUser> findModerationUser(String email) async {
+    final response = await AuthHttp.get(
+      _url('/admin/moderation/user').replace(queryParameters: {'email': email}),
+    ).timeout(_timeout);
+    if (response.statusCode == 404) throw StateError('No account with that email');
+    if (response.statusCode != 200) throw StateError('Could not find that account');
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return ModerationUser.fromJson(data['user'] as Map<String, dynamic>);
+  }
+
+  static Future<void> moderateUser(String uid, String action) async {
+    final response = await AuthHttp.post(
+      _url('/admin/moderation/user'),
+      headers: const {'Content-Type': 'application/json'},
+      body: jsonEncode({'uid': uid, 'action': action}),
+    ).timeout(_timeout);
+    if (response.statusCode != 200) throw StateError('Moderation action failed');
+  }
 
   /// Null means access could not be checked temporarily.
   static Future<bool?> canView(User user) async {
@@ -123,6 +183,34 @@ class AdminDashboardService {
           true;
     } catch (_) {
       return null;
+    }
+  }
+
+  static Future<List<AdminAlert>> getAlerts() async {
+    final response = await AuthHttp.get(
+      _url('/admin/alerts'),
+    ).timeout(_timeout);
+    if (response.statusCode != 200) throw StateError('Could not load alerts');
+    final json = jsonDecode(response.body) as Map<String, dynamic>;
+    return [
+      for (final alert in (json['alerts'] as List).cast<Map<String, dynamic>>())
+        AdminAlert(
+          id: alert['id'] as String,
+          title: alert['type'] == 'new_subscription'
+              ? 'New Pro subscription'
+              : 'New Google Play install',
+          sentAt: DateTime.parse(alert['sentAt'] as String).toLocal(),
+          acknowledged: alert['acknowledged'] == true,
+        ),
+    ];
+  }
+
+  static Future<void> acknowledgeAlert(String id) async {
+    final response = await AuthHttp.post(
+      _url('/admin/alerts/${Uri.encodeComponent(id)}/acknowledge'),
+    ).timeout(_timeout);
+    if (response.statusCode != 200) {
+      throw StateError('Could not acknowledge alert');
     }
   }
 

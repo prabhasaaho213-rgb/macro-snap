@@ -16,7 +16,6 @@ import '../widgets/glass_card.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/gradient_button.dart';
 import '../widgets/animations.dart';
-import '../widgets/pro_badge.dart';
 import 'subscription_screen.dart';
 
 part 'diet_plan_form.dart';
@@ -211,7 +210,9 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
           ),
         ),
         child: Text(
-          DietPlanService.dietLabel(d),
+          d == DietPreference.nonVegetarian
+              ? 'Non-veg'
+              : DietPlanService.dietLabel(d),
           textAlign: TextAlign.center,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -466,7 +467,7 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
           ),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text('Diet Plan'),
+        title: const Text('Diet plan'),
         actions: [
           IconButton(
             icon: const Icon(Icons.clear_all_rounded),
@@ -475,14 +476,38 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
           ),
         ],
       ),
+      bottomNavigationBar: _profile == null
+          ? null
+          : ValueListenableBuilder<_AiPlanState>(
+              valueListenable: _ai,
+              builder: (_, ai, _) => ai.plan != null
+                  ? const SizedBox.shrink()
+                  : SafeArea(
+                      minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                      child: GradientButton(
+                        label: ai.generating
+                            ? 'Generating…'
+                            : _subscribed
+                            ? 'Generate AI meal plan'
+                            : 'Unlock AI meal plans',
+                        icon: _subscribed
+                            ? Icons.auto_awesome_rounded
+                            : Icons.lock_outline_rounded,
+                        loading: ai.generating,
+                        onPressed: _generateAiPlan,
+                      ),
+                    ),
+            ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
+            if (_profile != null) ...[
+              _buildTargetsCard(isDark),
+              const SizedBox(height: 16),
+            ],
             _buildInputSection(isDark),
             if (_profile != null) ...[
-              const SizedBox(height: 20),
-              _buildTargetsCard(isDark),
               const SizedBox(height: 16),
               ValueListenableBuilder<_AiPlanState>(
                 valueListenable: _ai,

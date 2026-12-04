@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
+import 'gradient_button.dart';
 import '../models/meal_record.dart';
 
 /// Bottom sheet for correcting an already-logged meal.
@@ -120,8 +122,10 @@ class _EditMealSheetState extends State<_EditMealSheet> {
       padding: EdgeInsets.only(bottom: bottomInset),
       child: Container(
         decoration: BoxDecoration(
-          color: isDark ? MacroSnapTheme.surfaceDark : Colors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+          color: isDark ? StitchTokens.surfaceContainer : Colors.white,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(StitchTokens.radiusXl),
+          ),
         ),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         child: SingleChildScrollView(
@@ -142,34 +146,15 @@ class _EditMealSheetState extends State<_EditMealSheet> {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  Icon(
-                    Icons.edit_rounded,
-                    color: MacroSnapTheme.accentText(
-                      context,
-                      MacroSnapTheme.neonGreen,
-                    ),
-                    size: 20,
+                  const Expanded(
+                    child: Text('Edit meal', style: StitchTokens.headlineMd),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Edit meal',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                    ),
+                  IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded),
                   ),
                 ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Fix what the scan got wrong. The photo and the scan breakdown '
-                'stay with the meal.',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: MacroSnapTheme.textTertiary(context),
-                  height: 1.35,
-                ),
               ),
               const SizedBox(height: 18),
               _field(
@@ -239,24 +224,7 @@ class _EditMealSheetState extends State<_EditMealSheet> {
                 ),
               ],
               const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: FilledButton(
-                  onPressed: _save,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: MacroSnapTheme.neonGreen,
-                    foregroundColor: Colors.black,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: const Text(
-                    'Save changes',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-                  ),
-                ),
-              ),
+              GradientButton(label: 'Save changes', onPressed: _save),
             ],
           ),
         ),

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../core/haptics.dart';
 import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
+import 'gradient_button.dart';
 
 /// One illustrated profile picture in the app's avatar set.
 ///
@@ -308,113 +310,139 @@ class _EditBadge extends StatelessWidget {
 ///
 /// Returns the stored value (`art:<id>`) or null when dismissed.
 Future<String?> showSnapAvatarPicker(BuildContext context, {String? current}) {
+  var selectedAvatar = current;
   return showModalBottomSheet<String>(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
-    builder: (ctx) {
-      final isDark = Theme.of(ctx).brightness == Brightness.dark;
-      final insets = MediaQuery.viewPaddingOf(ctx);
-      final horizontalInset = 20.0 + math.max(insets.left, insets.right);
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setSheetState) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        final insets = MediaQuery.viewPaddingOf(ctx);
+        final horizontalInset = 20.0 + math.max(insets.left, insets.right);
 
-      return Container(
-        decoration: BoxDecoration(
-          color: isDark ? MacroSnapTheme.surfaceDark : Colors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-        ),
-        padding: EdgeInsets.fromLTRB(horizontalInset, 12, horizontalInset, 22),
-        child: SafeArea(
-          top: false,
-          left: false,
-          right: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 42,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: MacroSnapTheme.textTertiary(ctx),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                'Choose your avatar',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'You can change this any time.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: MacroSnapTheme.textSecondary(ctx),
-                ),
-              ),
-              const SizedBox(height: 18),
-              // Twenty tiles is five rows on a phone: scroll rather than
-              // relying on the sheet being tall enough on a small screen.
-              ConstrainedBox(
-                // Tall enough for five rows of full-width tiles on a typical
-                // phone, short enough that the sheet never swallows the page.
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.of(ctx).size.height * 0.66,
-                ),
-                child: SingleChildScrollView(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      const columns = 4;
-                      const spacing = 12.0;
-                      const avatars = SnapAvatars.all;
-                      final tileSize = math.min(
-                        _AvatarChoice.maxSize,
-                        (constraints.maxWidth - spacing * (columns - 1)) /
-                            columns,
-                      );
-                      return SizedBox(
-                        width: constraints.maxWidth,
-                        child: Column(
-                          spacing: spacing,
-                          children: [
-                            for (
-                              var start = 0;
-                              start < avatars.length;
-                              start += columns
-                            )
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                spacing: spacing,
-                                children: [
-                                  for (final avatar
-                                      in avatars.skip(start).take(columns))
-                                    _AvatarChoice(
-                                      style: avatar,
-                                      size: tileSize,
-                                      selected:
-                                          current ==
-                                          SnapAvatars.encode(avatar.id),
-                                    ),
-                                ],
-                              ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ],
+        return Container(
+          decoration: BoxDecoration(
+            color: isDark ? StitchTokens.surfaceContainer : Colors.white,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(StitchTokens.radiusXl),
+            ),
           ),
-        ),
-      );
-    },
+          padding: EdgeInsets.fromLTRB(
+            horizontalInset,
+            12,
+            horizontalInset,
+            22,
+          ),
+          child: SafeArea(
+            top: false,
+            left: false,
+            right: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 42,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: MacroSnapTheme.textTertiary(ctx),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Choose your avatar',
+                        style: StitchTokens.headlineMd,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.pop(ctx),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+                Text(
+                  'Shown on leaderboards and friends leagues',
+                  style: StitchTokens.bodyMd.copyWith(
+                    color: MacroSnapTheme.textSecondary(ctx),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                // Twenty tiles is five rows on a phone: scroll rather than
+                // relying on the sheet being tall enough on a small screen.
+                ConstrainedBox(
+                  // Tall enough for five rows of full-width tiles on a typical
+                  // phone, short enough that the sheet never swallows the page.
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(ctx).size.height * 0.58,
+                  ),
+                  child: SingleChildScrollView(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        const columns = 4;
+                        const spacing = 12.0;
+                        const avatars = SnapAvatars.all;
+                        final tileSize = math.min(
+                          _AvatarChoice.maxSize,
+                          (constraints.maxWidth - spacing * (columns - 1)) /
+                              columns,
+                        );
+                        return SizedBox(
+                          width: constraints.maxWidth,
+                          child: Column(
+                            spacing: spacing,
+                            children: [
+                              for (
+                                var start = 0;
+                                start < avatars.length;
+                                start += columns
+                              )
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  spacing: spacing,
+                                  children: [
+                                    for (final avatar
+                                        in avatars.skip(start).take(columns))
+                                      _AvatarChoice(
+                                        style: avatar,
+                                        size: tileSize,
+                                        selected:
+                                            selectedAvatar ==
+                                            SnapAvatars.encode(avatar.id),
+                                        onSelect: () => setSheetState(
+                                          () => selectedAvatar =
+                                              SnapAvatars.encode(avatar.id),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(height: StitchTokens.gutterMd),
+                GradientButton(
+                  label: 'Save avatar',
+                  onPressed: selectedAvatar == null
+                      ? null
+                      : () => Navigator.pop(ctx, selectedAvatar),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
   );
 }
 
@@ -423,6 +451,7 @@ class _AvatarChoice extends StatelessWidget {
     required this.style,
     required this.size,
     required this.selected,
+    required this.onSelect,
   });
 
   final SnapAvatarStyle style;
@@ -430,6 +459,7 @@ class _AvatarChoice extends StatelessWidget {
   /// The whole tile, ring included. The caller fits this to the sheet width.
   final double size;
   final bool selected;
+  final VoidCallback onSelect;
 
   /// Largest a tile grows on a wide screen. At 76 four of them plus the
   /// spacing still leave five rows inside the sheet's height cap on a 851 dp
@@ -449,47 +479,49 @@ class _AvatarChoice extends StatelessWidget {
       child: GestureDetector(
         onTap: () {
           Haptics.tap();
-          Navigator.pop(context, SnapAvatars.encode(style.id));
+          onSelect();
         },
         child: AnimatedContainer(
+          key: ValueKey('avatar-tile-${style.id}'),
           duration: const Duration(milliseconds: 140),
           width: size,
           height: size,
           padding: const EdgeInsets.all(_chrome / 2),
-          foregroundDecoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: selected
-                  ? MacroSnapTheme.neonOrange
-                  : (isDark ? Colors.white10 : const Color(0xFFE2E8F0)),
-              width: selected ? 2.5 : 1.5,
-            ),
+          decoration: BoxDecoration(
+            color: selected
+                ? StitchTokens.primaryContainer
+                : isDark
+                ? StitchTokens.surfaceContainerLow
+                : Theme.of(context).colorScheme.surfaceContainerLow,
+            borderRadius: StitchTokens.borderXl,
+            border: selected
+                ? Border.all(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    width: 2,
+                  )
+                : null,
           ),
-          child: Stack(
-            alignment: Alignment.center,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               SnapAvatar(
                 avatar: SnapAvatars.encode(style.id),
-                size: size - _chrome,
+                size: (size - _chrome) * 0.55,
               ),
-              if (selected)
-                Positioned(
-                  right: 2,
-                  bottom: 2,
-                  child: Container(
-                    width: 18,
-                    height: 18,
-                    decoration: const BoxDecoration(
-                      color: MacroSnapTheme.neonOrange,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.check_rounded,
-                      size: 12,
-                      color: Colors.black,
-                    ),
+              const SizedBox(height: StitchTokens.gutterXs),
+              Flexible(
+                child: Text(
+                  style.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: StitchTokens.labelSm.copyWith(
+                    color: selected
+                        ? StitchTokens.onPrimaryContainer
+                        : MacroSnapTheme.textSecondary(context),
                   ),
                 ),
+              ),
             ],
           ),
         ),

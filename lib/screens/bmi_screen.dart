@@ -4,7 +4,6 @@ import '../core/save_feedback.dart';
 import '../core/theme.dart';
 import '../models/bmi.dart';
 import '../models/diet_profile.dart';
-import '../widgets/bmi_gauge.dart';
 import '../widgets/gradient_button.dart';
 import '../services/weight_store.dart';
 import '../widgets/weight_trend_chart.dart';
@@ -31,7 +30,9 @@ class _BmiScreenState extends State<BmiScreen> {
   double _weightKg = _fallbackWeightKg;
   double _heightCm = _fallbackHeightCm;
   bool _hasMeasurements = false;
-  bool? _dirtyMetric;
+  bool _weightDirty = false;
+  bool _heightDirty = false;
+  bool get _hasEdits => _weightDirty || _heightDirty;
   bool _saving = false;
 
   @override
@@ -64,11 +65,11 @@ class _BmiScreenState extends State<BmiScreen> {
   }
 
   void _onWeightChanged() {
-    if (mounted && _dirtyMetric == null) _onProfileChanged();
+    if (mounted && !_hasEdits) _onProfileChanged();
   }
 
   void _onProfileChanged() {
-    if (!mounted || _dirtyMetric != null) return;
+    if (!mounted || _hasEdits) return;
     final plan = DietPlanService.instance;
     setState(() {
       _hasMeasurements =
@@ -103,51 +104,58 @@ class _BmiScreenState extends State<BmiScreen> {
 
   Future<void> _edit({required bool weight}) async {
     if (_saving) return;
-    final value = await showDialog<double>(
+    final value = await showModalBottomSheet<double>(
       context: context,
+      isScrollControlled: true,
       builder: (_) => _MetricDialog(
         isWeight: weight,
         initial: weight ? _weightKg : _heightCm,
-        currentHeightCm: _heightCm,
       ),
     );
     // showDialog awaits the dialog's dismissal; the user can leave the screen
     // while it is open, and setState on a disposed State throws.
     if (!mounted || value == null) return;
-    setState(() {
-      if (weight) {
-        _weightKg = value;
-      } else {
-        _heightCm = value;
-      }
-      _dirtyMetric = weight;
-    });
+    _setMeasurement(weight: weight, value: value);
     await _saveToProfile();
   }
 
+  void _setMeasurement({required bool weight, required double value}) {
+    if (_saving) return;
+    setState(() {
+      if (weight) {
+        _weightKg = value;
+        _weightDirty = true;
+      } else {
+        _heightCm = value;
+        _heightDirty = true;
+      }
+    });
+  }
+
   Future<void> _saveToProfile() async {
-    final editingWeight = _dirtyMetric;
-    if (editingWeight == null || _saving) return;
-    _saving = true;
+    if (!_hasEdits || _saving) return;
+    setState(() => _saving = true);
     final plan = DietPlanService.instance;
-    final weightChanged = editingWeight && plan.weightKg != _weightKg;
+    final weightChanged = _weightDirty && plan.weightKg != _weightKg;
     final ok = await plan.saveMeasurement(
-      weightKg: editingWeight ? _weightKg : null,
-      heightCm: editingWeight ? null : _heightCm,
+      weightKg: _weightDirty ? _weightKg : null,
+      heightCm: _heightDirty ? _heightCm : null,
     );
     if (ok && weightChanged) await WeightStore.instance.record(_weightKg);
-    _saving = false;
     if (!mounted) return;
+    setState(() {
+      _saving = false;
+      if (ok) {
+        _weightDirty = false;
+        _heightDirty = false;
+      }
+    });
     if (!ok) {
       showSaveFailed(context);
       return;
     }
-    setState(() => _dirtyMetric = null);
     _onProfileChanged();
-    showSaved(
-      context,
-      message: editingWeight ? 'Weight saved' : 'Height saved',
-    );
+    showSaved(context, message: 'Measurements saved');
   }
 
   @override
@@ -164,67 +172,41 @@ class _BmiScreenState extends State<BmiScreen> {
 
     return Scaffold(
       backgroundColor: background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: 'Back',
-                    icon: Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                      size: 20,
-                    ),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
+      appBar: AppBar(title: const Text('BMI calculator')),
+      bottomNavigationBar: !_hasEdits
+          ? null
+          : SafeArea(
+              minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: GradientButton(
+                label: 'Save weigh-in',
+                icon: Icons.check_rounded,
+                onPressed: _saveToProfile,
               ),
             ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-                child: Column(
-                  children: [
-                    Text(
-                      'Calculate\nYour BMI',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 34,
-                        height: 1.1,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -1,
-                        color: isDark ? Colors.white : const Color(0xFF0F0F0F),
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    _buildCalculatorCard(context, isDark, bmi, category),
-                    const SizedBox(height: 16),
-                    _buildLegend(context, isDark, category),
-                    if (WeightStore.instance.entries.length >= 2) ...[
-                      const SizedBox(height: 16),
-                      _buildTrendCard(context, isDark),
-                    ],
-                    if (_profile != null) ...[
-                      const SizedBox(height: 16),
-                      _buildNumbersCard(context, isDark),
-                    ],
-                    if (_dirtyMetric != null) ...[
-                      const SizedBox(height: 18),
-                      GradientButton(
-                        label: 'Save measurements',
-                        icon: Icons.check_rounded,
-                        onPressed: _saveToProfile,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        children: [
+          _buildCalculatorCard(context, isDark, bmi, category),
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _measurementCard(context, weight: true)),
+              const SizedBox(width: 12),
+              Expanded(child: _measurementCard(context, weight: false)),
+            ],
+          ),
+          if (WeightStore.instance.entries.length >= 2) ...[
+            const SizedBox(height: 16),
+            _buildTrendCard(context, isDark),
           ],
-        ),
+          if (_profile != null) ...[
+            const SizedBox(height: 16),
+            _buildNumbersCard(context, isDark),
+          ],
+          const SizedBox(height: 16),
+          _buildLegend(context, isDark, category),
+        ],
       ),
     );
   }
@@ -235,132 +217,79 @@ class _BmiScreenState extends State<BmiScreen> {
     double? bmi,
     BmiCategory? category,
   ) {
+    final theme = Theme.of(context);
+    const bandLabels = ['Under', 'Normal', 'Over', 'Obese'];
+    const bandStarts = [
+      BmiCategory.underweight,
+      BmiCategory.normal,
+      BmiCategory.overweight,
+      BmiCategory.obeseI,
+    ];
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: isDark ? MacroSnapTheme.cardDark : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: MacroSnapTheme.borderSubtle(context)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'BMI Calculator',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Row(
+          Text('Body mass index', style: theme.textTheme.titleSmall),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 16,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(
-                child: _stat(
-                  context,
-                  value:
-                      '${_weightKg.toStringAsFixed(_weightKg % 1 == 0 ? 0 : 1)} kg',
-                  label: 'Weight',
-                  isDark: isDark,
-                  onTap: () => _edit(weight: true),
+              Text(
+                bmi?.toStringAsFixed(1) ?? '—',
+                style: theme.textTheme.displaySmall?.copyWith(
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-              _chevron(context),
-              Expanded(
-                child: _stat(
-                  context,
-                  value: BmiCalculator.formatHeight(_heightCm),
-                  label: 'Height',
-                  isDark: isDark,
-                  onTap: () => _edit(weight: false),
+              if (category != null)
+                Chip(
+                  label: Text(category.label),
+                  labelStyle: TextStyle(
+                    color: MacroSnapTheme.accentText(context, category.color),
+                  ),
+                  backgroundColor: category.color.withValues(alpha: 0.14),
+                  side: BorderSide.none,
                 ),
-              ),
-              _chevron(context),
             ],
           ),
-          const SizedBox(height: 8),
-          BmiGauge(
-            bmi: bmi ?? 0,
-            size: 236,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.accessibility_new_rounded,
-                  size: 46,
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.22)
-                      : Colors.black.withValues(alpha: 0.14),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  bmi == null ? '—' : bmi.toStringAsFixed(1),
-                  style: TextStyle(
-                    fontSize: 40,
-                    fontWeight: FontWeight.w900,
-                    height: 1,
-                    letterSpacing: -1.5,
-                    color: isDark ? Colors.white : const Color(0xFF0F0F0F),
+          Text('Healthy range: ${BmiCategory.normal.rangeLabel}'),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              for (var index = 0; index < bandStarts.length; index++)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: Column(
+                      children: [
+                        Container(
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: bandStarts[index].color,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          bandLabels[index],
+                          style: theme.textTheme.labelSmall,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  'BMI',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: MacroSnapTheme.textSecondary(context),
-                  ),
-                ),
-              ],
-            ),
+            ],
           ),
-          if (category != null) ...[
-            const SizedBox(height: 4),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-              decoration: BoxDecoration(
-                color: category.color.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                category.label,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: MacroSnapTheme.accentText(context, category.color),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              category.advice,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12.5,
-                height: 1.45,
-                color: MacroSnapTheme.textSecondary(context),
-              ),
-            ),
-          ],
           if (!_hasMeasurements) ...[
-            const SizedBox(height: 10),
-            Text(
+            const SizedBox(height: 12),
+            const Text(
               'Enter your weight and height to replace any sample values.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11.5,
-                height: 1.4,
-                color: MacroSnapTheme.textTertiary(context),
-              ),
             ),
           ],
         ],
@@ -368,48 +297,48 @@ class _BmiScreenState extends State<BmiScreen> {
     );
   }
 
-  Widget _stat(
-    BuildContext context, {
-    required String value,
-    required String label,
-    required bool isDark,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+  Widget _measurementCard(BuildContext context, {required bool weight}) {
+    final theme = Theme.of(context);
+    final label = weight ? 'Weight' : 'Height';
+    final value = weight ? _weightKg : _heightCm;
+    final min = weight ? 20.0 : 80.0;
+    final max = weight ? 300.0 : 250.0;
+    return Card(
+      margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(
           children: [
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: MacroSnapTheme.accentText(context, Color(0xFF2F80ED)),
+            Text(label, style: theme.textTheme.labelMedium),
+            TextButton(
+              onPressed: _saving ? null : () => _edit(weight: weight),
+              child: Text(
+                '${value.toStringAsFixed(value % 1 == 0 ? 0 : 1)} ${weight ? 'kg' : 'cm'}',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: MacroSnapTheme.textSecondary(context),
-              ),
+            Wrap(
+              alignment: WrapAlignment.center,
+              children: [
+                for (final delta in [-1, 1])
+                  IconButton(
+                    tooltip: delta < 0 ? 'Decrease $label' : 'Increase $label',
+                    onPressed:
+                        _saving || (delta < 0 ? value <= min : value >= max)
+                        ? null
+                        : () => _setMeasurement(
+                            weight: weight,
+                            value: (value + delta).clamp(min, max),
+                          ),
+                    icon: Icon(delta < 0 ? Icons.remove : Icons.add),
+                  ),
+              ],
             ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _chevron(BuildContext context) {
-    return Icon(
-      Icons.chevron_right_rounded,
-      size: 20,
-      color: MacroSnapTheme.textTertiary(context),
     );
   }
 
@@ -747,15 +676,10 @@ class _BmiScreenState extends State<BmiScreen> {
 /// dialog's exit animation — disposing it as soon as `showDialog` returns
 /// leaves the closing TextField rebuilding with a dead controller.
 class _MetricDialog extends StatefulWidget {
-  const _MetricDialog({
-    required this.isWeight,
-    required this.initial,
-    required this.currentHeightCm,
-  });
+  const _MetricDialog({required this.isWeight, required this.initial});
 
   final bool isWeight;
   final double initial;
-  final double currentHeightCm;
 
   @override
   State<_MetricDialog> createState() => _MetricDialogState();
@@ -792,29 +716,97 @@ class _MetricDialogState extends State<_MetricDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      title: Text(widget.isWeight ? 'Your weight' : 'Your height'),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: InputDecoration(
-          labelText: widget.isWeight ? 'Weight (kg)' : 'Height (cm)',
-          helperText: widget.isWeight
-              ? 'e.g. 59.3'
-              : 'Now ${BmiCalculator.formatHeight(widget.currentHeightCm)}',
-          errorText: _error,
+    final isWeight = widget.isWeight;
+    final colors = Theme.of(context).colorScheme;
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            20 + MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      isWeight ? 'Log weight' : 'Set height',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              if (isWeight) const Text('Today'),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  for (final delta in [-1, 1]) ...[
+                    if (delta > 0) const SizedBox(width: 12),
+                    IconButton.filledTonal(
+                      tooltip:
+                          '${delta < 0 ? 'Decrease' : 'Increase'} ${isWeight ? 'weight' : 'height'}',
+                      onPressed: () {
+                        final value = double.tryParse(_controller.text.trim());
+                        if (value == null) return;
+                        final adjusted = (value + delta * (isWeight ? 0.1 : 1))
+                            .clamp(
+                              isWeight ? 20.0 : 80.0,
+                              isWeight ? 300.0 : 250.0,
+                            );
+                        setState(() {
+                          _controller.text = adjusted.toStringAsFixed(
+                            isWeight ? 1 : 0,
+                          );
+                          _error = null;
+                        });
+                      },
+                      icon: Icon(delta < 0 ? Icons.remove : Icons.add),
+                    ),
+                    if (delta < 0) const SizedBox(width: 12),
+                    if (delta < 0)
+                      Expanded(
+                        child: TextField(
+                          controller: _controller,
+                          textAlign: TextAlign.center,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: InputDecoration(
+                            suffixText: isWeight ? 'kg' : 'cm',
+                            errorText: _error,
+                          ),
+                          onSubmitted: (_) => _submit(),
+                        ),
+                      ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colors.primaryContainer,
+                    foregroundColor: colors.onPrimaryContainer,
+                  ),
+                  onPressed: _submit,
+                  child: Text(isWeight ? 'Save weigh-in' : 'Save height'),
+                ),
+              ),
+            ],
+          ),
         ),
-        onSubmitted: (_) => _submit(),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(onPressed: _submit, child: const Text('Save')),
-      ],
     );
   }
 }

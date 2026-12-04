@@ -48,6 +48,16 @@ extension _DietPlanAiCards on _DietPlanScreenState {
             ],
           ),
           const SizedBox(height: 16),
+          if (ai.generating) ...[
+            const LinearProgressIndicator(),
+            const SizedBox(height: 12),
+            const Text('Generating your plan…'),
+            const SizedBox(height: 4),
+            Text(
+              'Balancing protein and calories for your goal',
+              style: TextStyle(color: MacroSnapTheme.textSecondary(context)),
+            ),
+          ],
           if (plan != null) ...[
             _buildAiMeals(isDark, plan),
             if (plan['plan'] is Map &&
@@ -134,28 +144,6 @@ extension _DietPlanAiCards on _DietPlanScreenState {
                   ),
                 ),
               ),
-            // The generated plan is refused server-side for a free account
-            // (403 pro_required), so the button it comes from is marked Pro.
-            const Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [ProBadge()],
-            ),
-            const SizedBox(height: 6),
-            GradientButton(
-              label: ai.generating
-                  ? 'Generating...'
-                  : _subscribed
-                  ? 'Generate AI Meal Plan'
-                  : 'Subscribe to Unlock AI Plan',
-              icon: ai.generating
-                  ? null
-                  : _subscribed
-                  ? Icons.auto_awesome_rounded
-                  : Icons.lock_outline_rounded,
-              onPressed: ai.generating ? null : _generateAiPlan,
-              loading: ai.generating,
-              height: 48,
-            ),
           ],
         ],
       ),

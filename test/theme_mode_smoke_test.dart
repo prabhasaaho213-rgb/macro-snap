@@ -88,7 +88,7 @@ void main() {
                   );
                   expect(
                     MacroSnapTheme.accentText(context, MacroSnapTheme.neonCyan),
-                    const Color(0xFF9B7BFF),
+                    const Color(0xFF38BDF8),
                   );
                   expect(
                     MacroSnapTheme.greenText(context),
@@ -194,6 +194,8 @@ void main() {
             frequency: 'Daily',
           ),
         ]);
+        await tester.binding.setSurfaceSize(const Size(430, 1600));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
         await pumpInMode(tester, const HabitsTab(), dark: dark);
 
         expectNoRenderErrors(tester, 'Habits (${dark ? 'dark' : 'light'})');
