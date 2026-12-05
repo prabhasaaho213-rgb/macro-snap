@@ -600,12 +600,10 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
           ? MacroSnapTheme.surfaceDark
           : MacroSnapTheme.surfaceLight,
       appBar: AppBar(
+        backgroundColor: StitchTokens.surface,
         title: Text(
-          "What's New",
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-          ),
+          "What's new",
+          style: StitchTokens.headlineMd,
         ),
       ),
       body: ListView(
@@ -617,31 +615,75 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
               children: [
                 const Text('INSTALLED VERSION', style: StitchTokens.labelSm),
                 const SizedBox(height: StitchTokens.gutterXs),
-                Text(
-                  'v$_installedVersion',
-                  style: StitchTokens.displayLgMobile,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text(
+                      'v$_installedVersion',
+                      style: StitchTokens.displayLgMobile,
+                    ),
+                    const SizedBox(width: StitchTokens.gutterSm),
+                    // The "Latest" marker is a primary-container step, the only
+                    // filled accent the design system allows inside a card.
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: StitchTokens.gutterSm,
+                        vertical: StitchTokens.gutterXs,
+                      ),
+                      decoration: const BoxDecoration(
+                        color: StitchTokens.primaryContainer,
+                        borderRadius: StitchTokens.borderSm,
+                      ),
+                      child: Text(
+                        'Latest',
+                        style: StitchTokens.labelSm.copyWith(
+                          color: StitchTokens.onPrimaryContainer,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: StitchTokens.gutterMd),
-                FilledButton.tonalIcon(
-                  onPressed: () => RateUsService.openPlayStore(),
-                  icon: const Icon(Icons.shop_outlined),
-                  label: const Text('Play Store'),
+                Text(
+                  'MacroSnap is up to date',
+                  style: StitchTokens.bodyMd.copyWith(
+                    color: StitchTokens.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: StitchTokens.gutterMd),
+                const SizedBox(height: StitchTokens.gutterMd),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: RateUsService.openPlayStore,
+                        icon: const Icon(Icons.shop_outlined, size: 18),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: StitchTokens.onSurface,
+                          side: const BorderSide(
+                            color: StitchTokens.outlineVariant,
+                          ),
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: StitchTokens.borderMd,
+                          ),
+                        ),
+                        label: const Text('Play Store'),
+                      ),
+                    ),
+                    const SizedBox(width: StitchTokens.gutterMd),
+                    Text(
+                      'v$_installedVersion \u00b7 ${_changelog.first.date}',
+                      style: StitchTokens.monoSm.copyWith(
+                        color: StitchTokens.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
           const SizedBox(height: 20),
 
-          // Release notes
-          Text(
-            'What\u2019s new',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-              color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-            ),
-          ),
-          const SizedBox(height: 12),
           // Only the few newest releases are shown — the full history is
           // noise that no one scrolls to the bottom of.
           for (final entry in _changelog.take(3)) _entryCard(context, entry),
@@ -655,7 +697,10 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
-      decoration: MacroSnapTheme.habitlyCard(context),
+      decoration: const BoxDecoration(
+        color: StitchTokens.surfaceContainerHigh,
+        borderRadius: StitchTokens.borderLg,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
