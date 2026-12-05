@@ -113,26 +113,32 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
     );
   }
 
-  /// Permissions granted: the live dashboard.
+  /// Permissions granted: the live dashboard, arranged like health_activity:
+  /// the step hero, the eaten/burned row, the step target, the Health Connect
+  /// state and the streak — with the sync caveats demoted to single lines.
   Widget _buildDashboard(BuildContext context, bool isDark) {
     final steps = _health._stepsNow ?? 0;
     final cals = _health._caloriesShown;
     final goal = _stepGoal;
     final progress = (steps / goal).clamp(0.0, 1.0);
     final eaten = MealStore.instance.todayCalories;
+    final connected = _health._hasReadPermission;
 
     return RefreshIndicator(
       onRefresh: _health._refresh,
-      color: MacroSnapTheme.neonGreen,
-      backgroundColor: isDark
-          ? MacroSnapTheme.cardDark
-          : MacroSnapTheme.surfaceLight,
+      color: StitchTokens.emberOrange,
+      backgroundColor: StitchTokens.surfaceContainer,
       child: SingleChildScrollView(
         // Always scrollable so pull-to-refresh works even when the content is
         // shorter than the screen — without it the gesture did nothing on tall
         // phones, which is why the manual refresh looked broken.
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+        padding: const EdgeInsets.fromLTRB(
+          StitchTokens.pageMargin,
+          StitchTokens.gutterXs,
+          StitchTokens.pageMargin,
+          StitchTokens.gutterXl,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -146,134 +152,169 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
               ),
             ),
             if (StepLimit.reached(steps)) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: StitchTokens.gutterMd),
               AnimatedEntrance(
                 delayMs: 55,
                 child: _buildStepLimitCard(context, isDark),
               ),
             ],
-            const SizedBox(height: 14),
+            const SizedBox(height: StitchTokens.gutterLg),
             AnimatedEntrance(
-              delayMs: 190,
+              delayMs: 120,
               child: _buildBalanceCard(
                 context,
                 burned: cals,
                 eaten: eaten,
                 mealCount: MealStore.instance.todayMeals.length,
-                estimated: !_health._hasReadPermission,
+                estimated: !connected,
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: StitchTokens.gutterMd),
             AnimatedEntrance(
               delayMs: 160,
+              child: _buildStepTargetRow(),
+            ),
+            const SizedBox(height: StitchTokens.gutterMd),
+            AnimatedEntrance(
+              delayMs: 190,
               child: _buildStreakCard(context, isDark),
             ),
-            // Health Connect is optional, but the option has to stay visible
-            // AFTER the phone sensor starts working — otherwise a user who
-            // wants their watch and calorie burn has nowhere to tap.
-            if (_health._available && !_health._hasReadPermission) ...[
-              const SizedBox(height: 14),
+            if (_health._available) ...[
+              const SizedBox(height: StitchTokens.gutterMd),
               AnimatedEntrance(
                 delayMs: 210,
-                child: _buildHealthConnectCard(context, isDark),
-              ),
-            ],
-            if (_health._available && _health._hasReadPermission) ...[
-              const SizedBox(height: 10),
-              Text(
-                'Health Connect connected — steps include your watch, and '
-                'calories burned are shown.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  height: 1.4,
-                  color: MacroSnapTheme.textTertiary(context),
-                ),
+                child: connected
+                    ? _buildHealthConnectRow()
+                    : _buildHealthConnectCard(context, isDark),
               ),
             ],
             if (_health._loadFailed) ...[
-              const SizedBox(height: 12),
-              StitchSurface(
-                child: Wrap(
-                  spacing: 12,
-                  runSpacing: 6,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+              const SizedBox(height: StitchTokens.gutterMd),
+              StitchSurface.hairline(
+                child: Row(
                   children: [
-                    const Text('Health Connect sync failed'),
+                    const Expanded(child: Text('Health Connect sync failed')),
                     TextButton.icon(
                       onPressed: _health._refresh,
-                      icon: const Icon(Icons.refresh_rounded),
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
                       label: const Text('Retry'),
                     ),
                   ],
                 ),
               ),
             ],
-            const SizedBox(height: 10),
+            const SizedBox(height: StitchTokens.gutterMd),
             Text(
               _health._lastUpdated == null
                   ? 'Waiting for the first reading…'
                   : _updatedLabel(),
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11.5,
-                color: MacroSnapTheme.textTertiary(context),
+              style: StitchTokens.labelSm.copyWith(
+                color: StitchTokens.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: StitchTokens.gutterXs),
             Text(
               _stepSourceLabel(),
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11,
-                color: MacroSnapTheme.textTertiary(context),
+              style: StitchTokens.labelSm.copyWith(
+                color: StitchTokens.outline,
               ),
             ),
-            const SizedBox(height: 18),
-            Row(
+            const SizedBox(height: StitchTokens.gutterLg),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The mock's step-target row: the goal, the way to change it, and the
+  /// source caveat beneath, so the number is never a dead end.
+  Widget _buildStepTargetRow() {
+    return StitchSurface(
+      onTap: _pickGoal,
+      padding: const EdgeInsets.all(StitchTokens.gutterLg),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: const BoxDecoration(
+              color: StitchTokens.surfaceContainerHigh,
+              borderRadius: StitchTokens.borderMd,
+            ),
+            child: const Icon(
+              Icons.directions_walk_rounded,
+              color: StitchTokens.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(width: StitchTokens.gutterMd),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: AnimatedEntrance(
-                    delayMs: 240,
-                    child: _buildNoteCard(
-                      context,
-                      isDark,
-                      icon: Icons.sync_rounded,
-                      iconColor: MacroSnapTheme.textTertiary(context),
-                      title: 'Updates itself',
-                      body: _health._healthIsSource
-                          ? 'Health Connect refreshes while this tab is open.'
-                          : 'Steps update as Android reports them from your '
-                                'phone sensor.',
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: AnimatedEntrance(
-                    delayMs: 280,
-                    child: _buildNoteCard(
-                      context,
-                      isDark,
-                      icon: Icons.phone_android_rounded,
-                      iconColor: MacroSnapTheme.textTertiary(context),
-                      title: 'Source',
-                      body: _health._hasReadPermission
-                          ? 'Steps and calories are read from Health Connect '
-                                '— your watch included. MacroSnap only reads '
-                                'them, it never edits them.'
-                          : 'Steps come from your phone\'s sensor, and '
-                                'calories are estimated from them in the app. '
-                                'Connect Health Connect to use your watch.',
-                    ),
+                Text('Daily step target', style: StitchTokens.titleMd),
+                const SizedBox(height: StitchTokens.gutterXs),
+                Text(
+                  '${_thousands(_stepGoal)} steps',
+                  style: StitchTokens.monoSm.copyWith(
+                    color: StitchTokens.onSurfaceVariant,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 6),
-          ],
-        ),
+          ),
+          const Icon(
+            Icons.chevron_right_rounded,
+            color: StitchTokens.outline,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The connected state of the mock's last row: one line, not a card.
+  Widget _buildHealthConnectRow() {
+    return StitchSurface.interactive(
+      child: Row(
+        children: [
+          const Icon(
+            Icons.sync_rounded,
+            size: 20,
+            color: StitchTokens.success,
+          ),
+          const SizedBox(width: StitchTokens.gutterMd),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Health Connect', style: StitchTokens.titleMd),
+                Text(
+                  _updatedLabel(),
+                  style: StitchTokens.labelSm.copyWith(
+                    color: StitchTokens.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: StitchTokens.gutterSm,
+              vertical: StitchTokens.gutterXs,
+            ),
+            decoration: BoxDecoration(
+              color: StitchTokens.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(StitchTokens.radiusFull),
+            ),
+            child: Text(
+              'Active',
+              style: StitchTokens.labelSm.copyWith(
+                color: StitchTokens.success,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
