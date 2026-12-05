@@ -1,3 +1,4 @@
+import '../ui/stitch/stitch_widgets.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -16,7 +17,6 @@ import '../services/scan_error_copy.dart';
 import '../services/scan_gate.dart';
 import '../widgets/animations.dart';
 import '../widgets/calorie_reveal.dart';
-import '../widgets/glass_card.dart';
 import '../widgets/gradient_button.dart';
 import '../widgets/meal_photo.dart';
 import '../widgets/scan_animation.dart';

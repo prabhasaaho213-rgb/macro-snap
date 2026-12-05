@@ -72,9 +72,7 @@ class _LeaderboardRanksScreenState extends State<LeaderboardRanksScreen> {
     final subtle = MacroSnapTheme.textTertiary(context);
 
     return Scaffold(
-      backgroundColor: isDark
-          ? MacroSnapTheme.surfaceDark
-          : MacroSnapTheme.surfaceLight,
+      backgroundColor: StitchTokens.surface,
       appBar: AppBar(
         leading: IconButton(
           tooltip: 'Back',

@@ -1,10 +1,10 @@
+import '../ui/stitch/stitch_widgets.dart';
 import 'package:flutter/material.dart';
 import 'dart:convert';
 import '../services/auth_http.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/theme.dart';
 import '../widgets/gradient_button.dart';
-import '../widgets/glass_card.dart';
 import 'phone_login_screen.dart';
 import '../services/gemini_service.dart';
 import '../services/razorpay_service.dart';
@@ -460,7 +460,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               const SizedBox(height: 14),
               _buildProPlanHeader(context, isDark),
               const SizedBox(height: 10),
-              GlassCard(
+              StitchSurface(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 24),
                   child: Column(

@@ -74,7 +74,7 @@ extension _HealthDashboardCards on _HealthDashboardScreenState {
     final reachedToday = service.reachedToday;
     final titleColour = isDark ? Colors.white : const Color(0xFF1A1A1A);
 
-    return GlassCard(
+    return StitchSurface(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Row(
         children: [
@@ -241,7 +241,7 @@ extension _HealthDashboardCards on _HealthDashboardScreenState {
     required String title,
     required String body,
   }) {
-    return GlassCard(
+    return StitchSurface(
       child: Column(
         children: [
           Container(
@@ -287,7 +287,7 @@ extension _HealthDashboardCards on _HealthDashboardScreenState {
   }) {
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: MacroSnapTheme.habitlyCard(context),
+      decoration: const BoxDecoration(color: StitchTokens.surfaceContainer, borderRadius: StitchTokens.borderLg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

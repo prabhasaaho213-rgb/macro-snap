@@ -14,7 +14,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
 
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-      decoration: MacroSnapTheme.habitlyHeroCard(context),
+      decoration: const BoxDecoration(color: StitchTokens.surfaceContainer, borderRadius: StitchTokens.borderXl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

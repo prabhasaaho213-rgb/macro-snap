@@ -140,7 +140,7 @@ extension _ResultCard on _ResultScreenState {
 
   Widget _buildNutritionCard(bool isDark, NutritionResult r) {
     final health = _cardHealth;
-    return GlassCard(
+    return StitchSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

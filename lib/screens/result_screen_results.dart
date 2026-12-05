@@ -98,7 +98,7 @@ extension _ResultResults on _ResultScreenState {
                           ),
                         ),
                       ),
-                  child: GlassCard(
+                  child: StitchSurface(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -152,7 +152,7 @@ extension _ResultResults on _ResultScreenState {
                             ),
                           ),
                         ),
-                    child: GlassCard(
+                    child: StitchSurface(
                       child: Row(
                         children: [
                           Container(
@@ -454,7 +454,7 @@ extension _ResultResults on _ResultScreenState {
   Widget _buildGramAdjuster(bool isDark) {
     return SemanticTapTarget(
       onTap: () => _editTotalGrams(isDark),
-      child: GlassCard(
+      child: StitchSurface(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(

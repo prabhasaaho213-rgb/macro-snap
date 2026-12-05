@@ -3,7 +3,7 @@ part of 'diet_plan_screen.dart';
 extension _DietPlanAiCards on _DietPlanScreenState {
   Widget _buildAiSection(bool isDark, _AiPlanState ai) {
     final plan = ai.plan;
-    return GlassCard(
+    return StitchSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

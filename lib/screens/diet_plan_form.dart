@@ -2,7 +2,7 @@ part of 'diet_plan_screen.dart';
 
 extension _DietPlanForm on _DietPlanScreenState {
   Widget _buildInputSection(bool isDark) {
-    return GlassCard(
+    return StitchSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -191,7 +191,7 @@ extension _DietPlanForm on _DietPlanScreenState {
   Widget _buildTargetsCard(bool isDark) {
     final p = _profile!;
     final bmi = p.weightKg / ((p.heightCm / 100) * (p.heightCm / 100));
-    return GlassCard(
+    return StitchSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

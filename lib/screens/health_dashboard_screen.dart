@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../ui/stitch/stitch_widgets.dart';
 
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -18,7 +19,6 @@ import '../services/step_goal_service.dart';
 import '../services/step_limit.dart';
 import '../services/subscription_service.dart';
 import '../widgets/animations.dart';
-import '../widgets/glass_card.dart';
 import 'settings_screen.dart';
 import 'subscription_screen.dart';
 

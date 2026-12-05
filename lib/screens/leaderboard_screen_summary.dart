@@ -73,7 +73,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
   Widget _buildWeekStrip(BuildContext context, bool isDark) {
     final week = _service.currentWeek;
     final today = DateTime.now();
-    return GlassCard(
+    return StitchSurface(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -220,7 +220,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
           ),
         ];
 
-    return GlassCard(
+    return StitchSurface(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -338,7 +338,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
   /// more useful than a card that is not there.
   Widget _buildFriendsCard(BuildContext context, bool isDark) {
     final titleColour = isDark ? Colors.white : const Color(0xFF1A1A1A);
-    return GlassCard(
+    return StitchSurface(
       padding: EdgeInsets.zero,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -470,7 +470,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
       (label: 'Reach your water goal', points: '+5', limit: 'once a day'),
       (label: 'Log a glass of water', points: '+1', limit: 'up to 5'),
     ];
-    return GlassCard(
+    return StitchSurface(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

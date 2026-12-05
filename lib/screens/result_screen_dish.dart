@@ -14,7 +14,7 @@ extension _ResultDish on _ResultScreenState {
         : MacroSnapTheme.greenText(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: GlassCard(
+      child: StitchSurface(
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(

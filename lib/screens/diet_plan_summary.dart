@@ -13,7 +13,7 @@ extension _DietPlanSummary on _DietPlanScreenState {
     final protRatio = p.targetProtein <= 0
         ? 0.0
         : (protein / p.targetProtein).clamp(0.0, 1.0);
-    return GlassCard(
+    return StitchSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -87,7 +87,7 @@ extension _DietPlanSummary on _DietPlanScreenState {
 
   Widget _buildMealPlan(bool isDark) {
     final p = _profile!;
-    return GlassCard(
+    return StitchSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

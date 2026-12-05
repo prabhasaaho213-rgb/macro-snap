@@ -1,3 +1,4 @@
+import '../ui/stitch/stitch_tokens.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
@@ -234,7 +235,7 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
     AnalysisSection? section,
   }) {
     final focused = section != null && widget.focus == section;
-    final decoration = MacroSnapTheme.habitlyCard(context);
+    final decoration = const BoxDecoration(color: StitchTokens.surfaceContainer, borderRadius: StitchTokens.borderLg);
     return Container(
       key: key,
       width: double.infinity,

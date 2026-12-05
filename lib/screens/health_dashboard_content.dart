@@ -193,7 +193,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
             ],
             if (_health._loadFailed) ...[
               const SizedBox(height: 12),
-              GlassCard(
+              StitchSurface(
                 child: Wrap(
                   spacing: 12,
                   runSpacing: 6,
@@ -284,7 +284,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
   /// moving, which is the only moment an upgrade answers what the user is
   /// looking at.
   Widget _buildStepLimitCard(BuildContext context, bool isDark) {
-    return GlassCard(
+    return StitchSurface(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -365,7 +365,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
   /// and the calories-burned figures that only the health platform has.
   Widget _buildHealthConnectCard(BuildContext context, bool isDark) {
     final titleColour = isDark ? Colors.white : const Color(0xFF1A1A1A);
-    return GlassCard(
+    return StitchSurface(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

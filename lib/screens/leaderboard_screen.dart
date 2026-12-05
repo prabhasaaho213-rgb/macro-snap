@@ -13,7 +13,6 @@ import '../services/leaderboard_remote.dart';
 import '../services/leaderboard_service.dart';
 import '../services/subscription_service.dart';
 import '../widgets/animations.dart';
-import '../widgets/glass_card.dart';
 import '../widgets/snap_avatar.dart';
 import 'friends_league_screen.dart';
 import 'leaderboard_ranks_screen.dart';
@@ -333,9 +332,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: isDark
-          ? MacroSnapTheme.surfaceDark
-          : MacroSnapTheme.surfaceLight,
+      backgroundColor: StitchTokens.surface,
       appBar: AppBar(
         leading: IconButton(
           tooltip: 'Back',

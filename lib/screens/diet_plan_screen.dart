@@ -1,3 +1,4 @@
+import '../ui/stitch/stitch_widgets.dart';
 import 'dart:async';
 
 import 'dart:convert';
@@ -12,7 +13,6 @@ import '../services/crash_reporting.dart';
 import '../services/gemini_service.dart';
 import '../services/meal_store.dart';
 import '../services/subscription_service.dart';
-import '../widgets/glass_card.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/gradient_button.dart';
 import '../widgets/animations.dart';
