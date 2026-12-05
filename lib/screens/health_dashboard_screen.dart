@@ -121,29 +121,77 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: isDark
-          ? MacroSnapTheme.surfaceDark
-          : MacroSnapTheme.surfaceLight,
-      appBar: AppBar(
-        title: const Text(
-          'Health',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        actions: [
-          IconButton(
-            tooltip: 'Settings',
-            icon: const Icon(Icons.settings_rounded, size: 22),
-            onPressed: () =>
-                Navigator.push(context, habitFlowRoute(const SettingsScreen())),
-          ),
-        ],
-      ),
+      backgroundColor: StitchTokens.surface,
+      appBar: _stitchHeader(context),
       body: ListenableBuilder(
         listenable: _health,
         builder: (context, _) => _buildBody(context, isDark),
       ),
+    );
+  }
+
+  /// The Activity & energy header from the design export: an eyebrow, the
+  /// screen title, the Health Connect state and Settings — no centered AppBar.
+  PreferredSizeWidget _stitchHeader(BuildContext context) {
+    final connected = _health._hasReadPermission;
+    return AppBar(
+      backgroundColor: StitchTokens.surface,
+      elevation: 0,
+      toolbarHeight: 80,
+      titleSpacing: StitchTokens.pageMargin,
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            'ACTIVITY & ENERGY',
+            style: StitchTokens.labelSm.copyWith(
+              color: StitchTokens.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: StitchTokens.gutterXs),
+          Text('Health', style: StitchTokens.headlineLg),
+        ],
+      ),
+      actions: [
+        Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: StitchTokens.gutterSm,
+            vertical: StitchTokens.gutterXs,
+          ),
+          decoration: BoxDecoration(
+            color: StitchTokens.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(StitchTokens.radiusFull),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: connected
+                      ? StitchTokens.success
+                      : StitchTokens.onSurfaceVariant,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: StitchTokens.gutterXs),
+              Text(
+                connected ? 'Connected' : 'Not connected',
+                style: StitchTokens.labelSm,
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          tooltip: 'Settings',
+          icon: const Icon(Icons.settings_rounded, size: 22),
+          onPressed: () =>
+              Navigator.push(context, habitFlowRoute(const SettingsScreen())),
+        ),
+        const SizedBox(width: StitchTokens.gutterXs),
+      ],
     );
   }
 
