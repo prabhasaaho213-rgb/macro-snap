@@ -119,7 +119,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Dashboard'),
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('OWNER CONSOLE', style: StitchTokens.labelSm),
+            Text('Dashboard', style: StitchTokens.headlineLg),
+          ],
+        ),
         actions: [
           IconButton(
             onPressed: _openModeration,
@@ -251,17 +258,39 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             const SizedBox(height: 12),
           ],
           if (data.periods.isNotEmpty) ...[
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final option in DashboardPeriod.values)
-                  if (data.periods.containsKey(option))
-                    ChoiceChip(
-                      label: Text(option.label),
-                      selected: _period == option,
-                      onSelected: (_) => setState(() => _period = option),
-                    ),
-              ],
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final option in DashboardPeriod.values)
+                    if (data.periods.containsKey(option)) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(option.label),
+                          selected: _period == option,
+                          showCheckmark: false,
+                          backgroundColor: StitchTokens.surfaceContainerLow,
+                          selectedColor: StitchTokens.emberOrange,
+                          side: BorderSide.none,
+                          shape: const StadiumBorder(),
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                          visualDensity: VisualDensity.compact,
+                          labelPadding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                          ),
+                          labelStyle: StitchTokens.labelSm.copyWith(
+                            color: _period == option
+                                ? StitchTokens.onPrimaryContainer
+                                : StitchTokens.onSurface,
+                          ),
+                          onSelected: (_) => setState(() => _period = option),
+                        ),
+                      ),
+                    ],
+                ],
+              ),
             ),
             const SizedBox(height: 12),
           ],
@@ -270,13 +299,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Recorded gross revenue',
-                  style: TextStyle(
-                    color: MacroSnapTheme.heroMutedText(context),
+                  'RECORDED GROSS REVENUE',
+                  style: StitchTokens.labelSm.copyWith(
+                    color: StitchTokens.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text('\u20b9$rupees', style: StitchTokens.displayLgMobile),
+                Text(
+                  '\u20b9$rupees',
+                  style: StitchTokens.displayLgMobile.copyWith(
+                    color: StitchTokens.emberOrange,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 Text(
                   '$payments recorded Razorpay payments across all installs',
@@ -323,25 +357,36 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                   for (final metric in metrics)
                     Container(
                       width: width,
-                      decoration: MacroSnapTheme.habitlyCard(context),
-                      padding: const EdgeInsets.all(14),
+                      decoration: const BoxDecoration(
+                        color: StitchTokens.surfaceContainerLow,
+                        borderRadius: StitchTokens.borderLg,
+                      ),
+                      padding: const EdgeInsets.all(12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(metric.icon, color: MacroSnapTheme.neonOrange),
-                          const SizedBox(height: 10),
                           Text(
                             metric.title,
-                            style: Theme.of(context).textTheme.titleMedium,
+                            style: StitchTokens.labelSm.copyWith(
+                              color: StitchTokens.onSurfaceVariant,
+                            ),
                           ),
+                          const SizedBox(height: 4),
                           Text(
                             metric.value?.toString() ?? '—',
-                            style: Theme.of(context).textTheme.headlineMedium,
+                            style: StitchTokens.monoLg.copyWith(
+                              color: metric.title == 'Pro on Google Play'
+                                  ? StitchTokens.success
+                                  : StitchTokens.onSurface,
+                            ),
                           ),
+                          const SizedBox(height: 4),
                           Text(
                             metric.detail,
-                            style: TextStyle(
-                              color: MacroSnapTheme.textSecondary(context),
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: StitchTokens.labelSm.copyWith(
+                              color: StitchTokens.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -354,22 +399,44 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           if (subscriptions.isNotEmpty) ...[
             const SizedBox(height: StitchTokens.gutterLg),
             const Text('Subscriptions', style: StitchTokens.titleLg),
-            for (final metric in subscriptions) ...[
-              const SizedBox(height: 12),
-              ListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                tileColor: Theme.of(context).colorScheme.surfaceContainer,
-                leading: const Icon(Icons.workspace_premium_outlined),
-                title: Text(metric.title),
-                subtitle: Text(metric.subtitle),
-                trailing: Text(
-                  '${metric.value}',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
+            const SizedBox(height: StitchTokens.gutterSm),
+            Container(
+              decoration: const BoxDecoration(
+                color: StitchTokens.surfaceContainerLow,
+                borderRadius: StitchTokens.borderLg,
               ),
-            ],
+              child: Column(
+                children: [
+                  for (var i = 0; i < subscriptions.length; i++) ...[
+                    if (i > 0)
+                      const Divider(
+                        height: 1,
+                        color: StitchTokens.outlineVariant,
+                      ),
+                    ListTile(
+                      title: Text(
+                        subscriptions[i].title,
+                        style: StitchTokens.titleMd,
+                      ),
+                      subtitle: Text(
+                        subscriptions[i].subtitle,
+                        style: StitchTokens.labelSm.copyWith(
+                          color: StitchTokens.onSurfaceVariant,
+                        ),
+                      ),
+                      trailing: Text(
+                        '${subscriptions[i].value}',
+                        style: StitchTokens.monoLg.copyWith(
+                          color: i == 0
+                              ? StitchTokens.emberOrange
+                              : StitchTokens.secondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ],
           const SizedBox(height: 16),
           Text(
@@ -494,12 +561,20 @@ class _AdminModerationSheetState extends State<_AdminModerationSheet> {
   Future<void> _search() async {
     final email = _email.text.trim();
     if (email.isEmpty || _busy) return;
-    setState(() { _busy = true; _message = null; _user = null; });
+    setState(() {
+      _busy = true;
+      _message = null;
+      _user = null;
+    });
     try {
       final user = await AdminDashboardService.findModerationUser(email);
       if (mounted) setState(() => _user = user);
     } catch (error) {
-      if (mounted) setState(() => _message = error.toString().replaceFirst('Bad state: ', ''));
+      if (mounted) {
+        setState(
+          () => _message = error.toString().replaceFirst('Bad state: ', ''),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -519,19 +594,37 @@ class _AdminModerationSheetState extends State<_AdminModerationSheet> {
         title: const Text('Confirm moderation'),
         content: Text(description),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Confirm')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Confirm'),
+          ),
         ],
       ),
     );
     if (confirmed != true || !mounted) return;
-    setState(() { _busy = true; _message = null; });
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
     try {
       await AdminDashboardService.moderateUser(user.uid, action);
-      final updated = await AdminDashboardService.findModerationUser(user.email);
-      if (mounted) setState(() { _user = updated; _message = 'Action saved'; });
+      final updated = await AdminDashboardService.findModerationUser(
+        user.email,
+      );
+      if (mounted) {
+        setState(() {
+          _user = updated;
+          _message = 'Action saved';
+        });
+      }
     } catch (_) {
-      if (mounted) setState(() => _message = 'Could not save this action. Try again.');
+      if (mounted) {
+        setState(() => _message = 'Could not save this action. Try again.');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -539,51 +632,72 @@ class _AdminModerationSheetState extends State<_AdminModerationSheet> {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
+    padding: EdgeInsets.fromLTRB(
+      20,
+      8,
+      20,
+      MediaQuery.viewInsetsOf(context).bottom + 20,
+    ),
     child: SizedBox(
       height: MediaQuery.sizeOf(context).height * .62,
-      child: ListView(children: [
-        const Text('Alerts & moderation', style: StitchTokens.headlineMd),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _email,
-          keyboardType: TextInputType.emailAddress,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            labelText: 'Find user by email',
-            suffixIcon: IconButton(onPressed: _busy ? null : _search, icon: const Icon(Icons.search)),
-          ),
-          onSubmitted: (_) => _search(),
-        ),
-        if (_busy) const LinearProgressIndicator(),
-        if (_message != null) Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Text(_message!),
-        ),
-        if (_user case final user?) ...[
+      child: ListView(
+        children: [
+          const Text('Alerts & moderation', style: StitchTokens.headlineMd),
           const SizedBox(height: 16),
-          StitchSurface.interactive(child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(user.name, style: StitchTokens.titleMd),
-              Text(user.email),
-              Text('Week ${user.week}'),
-              if (user.reset) const Text('Weekly points reset'),
-              if (user.suspended) const Text('Suspended from leaderboard'),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: _busy || user.reset ? null : () => _act('reset_week'),
-                child: const Text('Reset weekly points'),
+          TextField(
+            controller: _email,
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              labelText: 'Find user by email',
+              suffixIcon: IconButton(
+                onPressed: _busy ? null : _search,
+                icon: const Icon(Icons.search),
               ),
-              const SizedBox(height: 8),
-              OutlinedButton(
-                onPressed: _busy ? null : () => _act(user.suspended ? 'restore' : 'suspend'),
-                child: Text(user.suspended ? 'Restore to leaderboard' : 'Suspend from leaderboard'),
+            ),
+            onSubmitted: (_) => _search(),
+          ),
+          if (_busy) const LinearProgressIndicator(),
+          if (_message != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(_message!),
+            ),
+          if (_user case final user?) ...[
+            const SizedBox(height: 16),
+            StitchSurface.interactive(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(user.name, style: StitchTokens.titleMd),
+                  Text(user.email),
+                  Text('Week ${user.week}'),
+                  if (user.reset) const Text('Weekly points reset'),
+                  if (user.suspended) const Text('Suspended from leaderboard'),
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    onPressed: _busy || user.reset
+                        ? null
+                        : () => _act('reset_week'),
+                    child: const Text('Reset weekly points'),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: _busy
+                        ? null
+                        : () => _act(user.suspended ? 'restore' : 'suspend'),
+                    child: Text(
+                      user.suspended
+                          ? 'Restore to leaderboard'
+                          : 'Suspend from leaderboard',
+                    ),
+                  ),
+                ],
               ),
-            ],
-          )),
+            ),
+          ],
         ],
-      ]),
+      ),
     ),
   );
 }

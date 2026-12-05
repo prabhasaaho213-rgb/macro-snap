@@ -60,14 +60,14 @@ void main() {
       expect(inTile('10'), findsOneWidget); // fats
 
       // Ingredient breakdown: the dish's weight and its own score.
-      expect(find.text('INGREDIENTS'), findsOneWidget);
-      expect(find.text('100 g'), findsOneWidget);
+      expect(find.text('Meal details'), findsOneWidget);
+      expect(find.text('100g · 350 kcal'), findsOneWidget);
 
       // Tastiness verdict is offered on every result.
-      expect(find.text('Tastiness'), findsOneWidget);
+      expect(find.text('How did it taste?'), findsOneWidget);
       expect(find.text('Delicious'), findsOneWidget);
-      expect(find.text('Just okay'), findsOneWidget);
-      expect(find.text('Not for me'), findsOneWidget);
+      expect(find.text('Okay'), findsOneWidget);
+      expect(find.text('Bland'), findsOneWidget);
     },
   );
 

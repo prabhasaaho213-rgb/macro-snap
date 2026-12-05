@@ -216,7 +216,7 @@ class _JoinSheetState extends State<_JoinSheet> {
                     ),
                   ),
                   Text(
-                    'Join the leaderboard',
+                    'Choose your area',
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w900,
@@ -225,8 +225,7 @@ class _JoinSheetState extends State<_JoinSheet> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Your name and weekly points appear on your district, '
-                    'region and country boards. Nothing else is shared.',
+                    'Rank on your District, State, and Country boards.',
                     style: TextStyle(fontSize: 12, height: 1.45, color: subtle),
                   ),
                   const SizedBox(height: 14),
@@ -293,7 +292,7 @@ class _JoinSheetState extends State<_JoinSheet> {
                         ),
                       ),
                       child: const Text(
-                        'Join leaderboard',
+                        'Save area',
                         style: TextStyle(fontWeight: FontWeight.w900),
                       ),
                     ),

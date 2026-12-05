@@ -15,6 +15,7 @@ class FriendsLeagueRow {
   final String uid;
   final String name;
   final int points;
+  final int mealStreakDays;
   final bool isMe;
 
   /// The avatar this member chose (`art:hood`), or empty when they have not
@@ -25,6 +26,7 @@ class FriendsLeagueRow {
     required this.uid,
     required this.name,
     required this.points,
+    this.mealStreakDays = 0,
     required this.isMe,
     this.avatar = '',
   });
@@ -35,6 +37,7 @@ class FriendsLeagueRow {
         ? (data['name'] as String).trim()
         : 'MacroSnap user',
     points: (data['points'] as num?)?.toInt() ?? 0,
+    mealStreakDays: (data['mealStreakDays'] as num?)?.toInt() ?? 0,
     isMe: data['isMe'] == true,
     avatar: data['avatar'] is String ? (data['avatar'] as String).trim() : '',
   );

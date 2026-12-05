@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import '../services/auth_http.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -245,11 +246,17 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
           (_) => BadgeService.instance.restoreFromCloud(),
         ),
       );
-    } catch (e) {
+    } catch (e, st) {
+      logError('PhoneLoginScreen._signInWithGoogle', e, st);
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = 'Google sign in failed: ${e.toString()}';
+          _error =
+              e is PlatformException &&
+                  e.code == 'sign_in_failed' &&
+                  (e.message?.contains('ApiException: 10') ?? false)
+              ? 'Google sign-in is not configured for this app build. Use the Play Store version.'
+              : 'Could not sign in with Google. Please try again.';
         });
         _shakeController.forward(from: 0);
       }

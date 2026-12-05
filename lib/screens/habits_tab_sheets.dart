@@ -463,7 +463,7 @@ extension _HabitsSheets on _HabitsTabState {
     Habit? existing,
   }) async {
     final isEdit = existing != null;
-    final nameCtrl = TextEditingController(text: existing?.name ?? '');
+    var draftName = existing?.name ?? '';
     var emoji = existing?.emoji ?? '✨';
     var frequency = existing?.frequency ?? 'Daily';
     var color = existing?.colorValue ?? Habit.defaultColorValue;
@@ -476,14 +476,17 @@ extension _HabitsSheets on _HabitsTabState {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+      // The create-mission sheet is a `surface` sheet, not an elevated one:
+      // the design system stacks a container-high field and container-low chips
+      // on the page colour, so the sheet itself must stay on the page step.
+      backgroundColor: StitchTokens.surface,
       builder: (context) => StatefulBuilder(
         builder: (context, setModalState) => Padding(
           padding: EdgeInsets.only(
-            left: 22,
-            right: 22,
-            top: 24,
-            bottom: MediaQuery.of(context).viewInsets.bottom + 28,
+            left: StitchTokens.pageMargin,
+            right: StitchTokens.pageMargin,
+            top: StitchTokens.gutterXl,
+            bottom: MediaQuery.of(context).viewInsets.bottom + StitchTokens.gutterXl,
           ),
           child: SingleChildScrollView(
             child: Column(
@@ -494,7 +497,7 @@ extension _HabitsSheets on _HabitsTabState {
                     Expanded(
                       child: Text(
                         isEdit ? 'Edit mission' : 'Create a mission',
-                        style: Theme.of(context).textTheme.headlineSmall,
+                        style: StitchTokens.headlineMd,
                       ),
                     ),
                     IconButton(
@@ -505,15 +508,16 @@ extension _HabitsSheets on _HabitsTabState {
                   ],
                 ),
                 const SizedBox(height: 18),
-                TextField(
-                  controller: nameCtrl,
+                TextFormField(
+                  initialValue: draftName,
                   autofocus: !isEdit,
                   // A habit name is painted on a card and in a notification;
                   // an unbounded one either overflows or gets truncated
                   // without warning.
                   maxLength: 40,
                   maxLengthEnforcement: MaxLengthEnforcement.enforced,
-                  onChanged: (_) {
+                  onChanged: (value) {
+                    draftName = value;
                     if (nameError != null) {
                       setModalState(() => nameError = null);
                     }
@@ -580,6 +584,12 @@ extension _HabitsSheets on _HabitsTabState {
                         label: Text(e, style: const TextStyle(fontSize: 20)),
                         selected: emoji == e,
                         onSelected: (_) => setModalState(() => emoji = e),
+                        showCheckmark: false,
+                        selectedColor: MacroSnapTheme.neonOrange,
+                        backgroundColor: Theme.of(
+                          context,
+                        ).colorScheme.surfaceContainerLow,
+                        side: BorderSide.none,
                       ),
                     ),
                     // Paste an emoji copied from anywhere (messages, web, etc.)
@@ -624,9 +634,24 @@ extension _HabitsSheets on _HabitsTabState {
                   children: ['Daily', 'Weekdays', 'Weekly']
                       .map(
                         (e) => ChoiceChip(
-                          label: Text(e),
+                          label: Text(
+                            e,
+                            style: TextStyle(
+                              color: frequency == e
+                                  ? const Color(0xFF5C1C00)
+                                  : Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
                           selected: frequency == e,
                           onSelected: (_) => setModalState(() => frequency = e),
+                          showCheckmark: false,
+                          selectedColor: MacroSnapTheme.neonOrange,
+                          backgroundColor: Theme.of(
+                            context,
+                          ).colorScheme.surfaceContainerLow,
+                          side: BorderSide.none,
                         ),
                       )
                       .toList(),
@@ -643,9 +668,24 @@ extension _HabitsSheets on _HabitsTabState {
                     children: List.generate(7, (index) {
                       final wd = index + 1;
                       return ChoiceChip(
-                        label: Text(weekdayLabel(wd)),
+                        label: Text(
+                          weekdayLabel(wd),
+                          style: TextStyle(
+                            color: weeklyDay == wd
+                                ? const Color(0xFF5C1C00)
+                                : Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
                         selected: weeklyDay == wd,
                         onSelected: (_) => setModalState(() => weeklyDay = wd),
+                        showCheckmark: false,
+                        selectedColor: MacroSnapTheme.neonOrange,
+                        backgroundColor: Theme.of(
+                          context,
+                        ).colorScheme.surfaceContainerLow,
+                        side: BorderSide.none,
                       );
                     }),
                   ),
@@ -798,7 +838,7 @@ extension _HabitsSheets on _HabitsTabState {
                       foregroundColor: Colors.black,
                     ),
                     onPressed: () async {
-                      final name = nameCtrl.text.trim();
+                      final name = draftName.trim();
                       if (name.isEmpty) {
                         setModalState(
                           () => nameError = 'Give your mission a name',
@@ -853,6 +893,5 @@ extension _HabitsSheets on _HabitsTabState {
         ),
       ),
     );
-    nameCtrl.dispose();
   }
 }

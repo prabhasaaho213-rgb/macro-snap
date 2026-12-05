@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../core/theme.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../services/recent_food_service.dart';
@@ -199,12 +198,12 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   children: [
-                    _tagChip('All', null, isDark),
+                    _tagChip('All', null),
                     const SizedBox(width: 8),
-                    _tagChip('★ Favorites', '★', isDark),
+                    _tagChip('★ Favorites', '★'),
                     for (final tag in RecentFood.tags) ...[
                       const SizedBox(width: 8),
-                      _tagChip(tag, tag, isDark),
+                      _tagChip(tag, tag),
                     ],
                   ],
                 ),
@@ -222,7 +221,7 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
                       final food = foods[index];
                       return AnimatedEntrance(
                         delayMs: index * 30,
-                        child: _buildFoodCard(food, isDark),
+                        child: _buildFoodCard(food),
                       );
                     },
                   ),
@@ -295,233 +294,111 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
     );
   }
 
-  Widget _buildFoodCard(RecentFood food, bool isDark) {
-    // Time ago string
-    final diff = DateTime.now().difference(food.scannedAt);
-    String timeAgo;
-    if (diff.inMinutes < 60) {
-      timeAgo = '${diff.inMinutes}m ago';
-    } else if (diff.inHours < 24) {
-      timeAgo = '${diff.inHours}h ago';
-    } else {
-      timeAgo = '${diff.inDays}d ago';
-    }
-
+  Widget _buildFoodCard(RecentFood food) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: StitchTokens.gutterSm),
       child: Dismissible(
         key: Key(food.id),
         direction: DismissDirection.endToStart,
-        confirmDismiss: (_) async {
-          return await showDialog<bool>(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
+        confirmDismiss: (_) => showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Remove food?'),
+            content: Text('Remove "${food.name}" from recent foods?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel'),
               ),
-              title: const Text('Remove Food'),
-              content: Text('Remove "${food.name}" from recent foods?'),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('Cancel'),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(ctx, true),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: MacroSnapTheme.neonPink,
-                    foregroundColor: Colors.white,
-                  ),
-                  child: const Text('Remove'),
-                ),
-              ],
-            ),
-          );
-        },
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Remove'),
+              ),
+            ],
+          ),
+        ),
         onDismissed: (_) => _deleteFood(food),
         background: Container(
           alignment: Alignment.centerRight,
-          padding: const EdgeInsets.only(right: 24),
-          decoration: BoxDecoration(
-            color: MacroSnapTheme.neonPink.withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(16),
+          padding: const EdgeInsets.only(right: StitchTokens.gutterLg),
+          decoration: const BoxDecoration(
+            color: StitchTokens.errorContainer,
+            borderRadius: StitchTokens.borderLg,
           ),
-          child: Icon(
+          child: const Icon(
             Icons.delete_rounded,
-            color: MacroSnapTheme.accentText(context, MacroSnapTheme.neonPink),
+            color: StitchTokens.onErrorContainer,
           ),
         ),
-        child: GestureDetector(
-          onTap: () {
-            HapticFeedback.lightImpact();
-            _logFood(food);
-          },
-          // Long-press stars the food, per the recent-foods plan: the next
-          // scan-find is faster than typing a search.
-          onLongPress: () {
-            HapticFeedback.mediumImpact();
-            _toggleFavorite(food);
-          },
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: MacroSnapTheme.habitlyCard(context),
-            child: Row(
-              children: [
-                // Food icon
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    Icons.restaurant_rounded,
-                    color: MacroSnapTheme.accentText(
-                      context,
-                      MacroSnapTheme.neonGreen,
-                    ),
-                    size: 22,
-                  ),
+        child: Container(
+          padding: const EdgeInsets.all(StitchTokens.gutterMd),
+          decoration: const BoxDecoration(
+            color: StitchTokens.surfaceContainer,
+            borderRadius: StitchTokens.borderLg,
+          ),
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: food.favorite ? 'Remove favorite' : 'Add favorite',
+                onPressed: () => _toggleFavorite(food),
+                icon: Icon(
+                  food.favorite
+                      ? Icons.star_rounded
+                      : Icons.star_border_rounded,
+                  color: StitchTokens.macroCarbs,
                 ),
-                const SizedBox(width: 14),
-                // Name and calories on the first line, metadata on the second.
-                //
-                // The calorie pill used to sit beside this whole column, which
-                // left the name and the meta line about 100 px on a 360 px
-                // phone. The meta Row then overflowed its column and the pill
-                // painted over the end of it — the text that read as
-                // "overlapped". Moving the pill onto the title line gives the
-                // tag, macros and time the full width of the card.
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              food.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: isDark
-                                    ? Colors.white
-                                    : const Color(0xFF1A1A1A),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: MacroSnapTheme.neonGreen.withValues(
-                                alpha: 0.12,
-                              ),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              '${food.calories}',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                                color: MacroSnapTheme.accentText(
-                                  context,
-                                  MacroSnapTheme.neonGreen,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+              ),
+              const SizedBox(width: StitchTokens.gutterSm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      food.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: StitchTokens.titleMd.copyWith(
+                        color: StitchTokens.onSurface,
                       ),
-                      const SizedBox(height: 4),
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final tag = Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 1.5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: MacroSnapTheme.neonCyan.withValues(
-                                alpha: 0.12,
-                              ),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              food.tag,
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: MacroSnapTheme.accentText(
-                                  context,
-                                  MacroSnapTheme.neonCyan,
-                                ),
-                              ),
-                            ),
-                          );
-                          final meta = Text(
-                            'P${food.protein.round()} · C${food.carbs.round()} · F${food.fats.round()} · $timeAgo',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: MacroSnapTheme.textTertiary(context),
-                            ),
-                          );
-                          // The chip and the numbers need about 215 px in one
-                          // row; a 360 dp phone leaves this column ~184. On a
-                          // narrower column they take a line each instead of
-                          // dropping the age behind an ellipsis.
-                          if (constraints.maxWidth < 200) {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                tag,
-                                const SizedBox(height: 4),
-                                Row(children: [Flexible(child: meta)]),
-                              ],
-                            );
-                          }
-                          return Row(
-                            children: [
-                              tag,
-                              const SizedBox(width: 8),
-                              Flexible(child: meta),
-                            ],
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                // Quick add icon
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: MacroSnapTheme.neonGreen.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.add_rounded,
-                    color: MacroSnapTheme.accentText(
-                      context,
-                      MacroSnapTheme.neonGreen,
                     ),
-                    size: 18,
-                  ),
+                    const SizedBox(height: StitchTokens.gutterXs),
+                    Text(
+                      '${food.protein.round()}g P · ${food.carbs.round()}g C · ${food.fats.round()}g F',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: StitchTokens.bodyMd.copyWith(
+                        color: StitchTokens.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: StitchTokens.gutterSm),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '${food.calories} kcal',
+                    style: StitchTokens.monoSm.copyWith(
+                      color: StitchTokens.primary,
+                    ),
+                  ),
+                  const SizedBox(height: StitchTokens.gutterXs),
+                  IconButton.filled(
+                    tooltip: 'Log ${food.name}',
+                    onPressed: () => _logFood(food),
+                    style: IconButton.styleFrom(
+                      backgroundColor: StitchTokens.primaryContainer,
+                      foregroundColor: StitchTokens.onPrimaryContainer,
+                      minimumSize: const Size(32, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -530,7 +407,7 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
 
   /// One chip in the filter row. [value] null means "All"; '★' means the
   /// favorites filter, everything else is a derived [RecentFood.tag].
-  Widget _tagChip(String label, String? value, bool isDark) {
+  Widget _tagChip(String label, String? value) {
     final selected = value == null ? _activeTag == null : (_activeTag == value);
     return GestureDetector(
       onTap: () => setState(() => _activeTag = value),
@@ -538,10 +415,8 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
           color: selected
-              ? MacroSnapTheme.neonGreen
-              : (isDark
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : Colors.black.withValues(alpha: 0.05)),
+              ? StitchTokens.primaryContainer
+              : StitchTokens.surfaceContainer,
           borderRadius: BorderRadius.circular(20),
         ),
         alignment: Alignment.center,
@@ -551,8 +426,8 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
             fontSize: 12.5,
             fontWeight: FontWeight.w800,
             color: selected
-                ? Colors.black
-                : (isDark ? Colors.white70 : const Color(0xFF475569)),
+                ? StitchTokens.onPrimaryContainer
+                : StitchTokens.onSurfaceVariant,
           ),
         ),
       ),

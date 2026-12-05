@@ -13,6 +13,7 @@ import '../../screens/bmi_screen.dart';
 import '../../screens/chat_screen.dart';
 import '../../screens/diet_plan_screen.dart';
 import '../../screens/leaderboard_screen.dart';
+import '../../screens/result_screen.dart';
 import '../../screens/settings_screen.dart';
 import '../../screens/subscription_screen.dart';
 import '../../services/meal_store.dart';
@@ -436,6 +437,10 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
           '${meal.protein.round()}g P · ${meal.carbs.round()}g C · '
           '${meal.fats.round()}g F',
       trailing: '${_thousands(meal.calories)} kcal',
+      onTap: () => Navigator.push(
+        context,
+        habitFlowRoute(ResultScreen(imagePath: '', existingMeal: meal)),
+      ),
     );
   }
 

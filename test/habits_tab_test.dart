@@ -36,9 +36,24 @@ void main() {
     expect(find.byType(ReorderableListView), findsNothing);
   });
 
+  testWidgets('closing a focused create-mission sheet keeps the tree valid', (
+    tester,
+  ) async {
+    await pumpHabitsTab(tester);
+    await tester.tap(find.text('CREATE HABIT'));
+    await tester.pumpAndSettle();
+    expect(find.text('Create a mission'), findsOneWidget);
+    expect(find.byType(TextFormField), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Create a mission'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   // ─── WIDGET TEST: sections render in the correct order ──
   testWidgets(
-    'sections render in correct order: Hero → Water → Consistency → Missions → Create',
+    'sections render in Stitch order: Create → Hero → Water → Consistency → Missions',
     (tester) async {
       // Pre-populate with test habits so the full layout is shown
       final store = HabitStore.instance;
@@ -61,11 +76,11 @@ void main() {
 
       await pumpHabitsTab(tester);
       const sections = [
-        'Today’s progress',
+        'New habit',
+        'TODAY’S PROGRESS',
         'Water Intake',
         'Consistency',
         'Missions',
-        'CREATE HABIT',
       ];
       var previousTop = 0.0;
       for (final label in sections) {
@@ -233,58 +248,51 @@ void main() {
   });
 
   // ─── WIDGET TEST: the admin is exempt from the 3-habit free limit ─
-  testWidgets(
-    'admin with more than 3 habits still sees CREATE HABIT unlocked',
-    (tester) async {
-      // The admin is whoever carries the `admin` custom claim. The harness has
-      // no Firebase app, so the claim lookup is injected.
-      SubscriptionService.adminCheckOverride = () async => true;
-      addTearDown(() => SubscriptionService.adminCheckOverride = null);
-      SharedPreferences.setMockInitialValues({});
-      final store = HabitStore.instance;
-      // 4 habits — above the free limit of 3.
-      for (var i = 0; i < 4; i++) {
-        store.habits.add(
-          Habit(
-            id: 'h$i',
-            name: 'Habit $i',
-            emoji: '✨',
-            colorValue: 0xFF00FF66,
-            frequency: 'Daily',
-          ),
-        );
-      }
+  testWidgets('admin with more than 3 habits still sees New habit unlocked', (
+    tester,
+  ) async {
+    // The admin is whoever carries the `admin` custom claim. The harness has
+    // no Firebase app, so the claim lookup is injected.
+    SubscriptionService.adminCheckOverride = () async => true;
+    addTearDown(() => SubscriptionService.adminCheckOverride = null);
+    SharedPreferences.setMockInitialValues({});
+    final store = HabitStore.instance;
+    // 4 habits — above the free limit of 3.
+    for (var i = 0; i < 4; i++) {
+      store.habits.add(
+        Habit(
+          id: 'h$i',
+          name: 'Habit $i',
+          emoji: '✨',
+          colorValue: 0xFF00FF66,
+          frequency: 'Daily',
+        ),
+      );
+    }
 
-      await pumpHabitsTab(tester);
+    await pumpHabitsTab(tester);
 
-      // Admin is unlimited: the button must NOT be the Pro upsell, and the
-      // habit-limit card must be hidden. The create button sits below the fold
-      // with 4 missions, so scroll to it (same as the sections-order test).
-      await tester.scrollUntilVisible(
-        find.text('CREATE HABIT'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(
-        find.text('GO PRO FOR UNLIMITED'),
-        findsNothing,
-        reason: 'admin must never see the Pro upsell button',
-      );
-      expect(
-        find.text('CREATE HABIT'),
-        findsOneWidget,
-        reason: 'admin with 4 habits must still be able to create more',
-      );
-      expect(
-        find.text('Habit Limit'),
-        findsNothing,
-        reason: 'admin must never see the habit-limit card',
-      );
+    // Admin is unlimited: the button must NOT be the Pro upsell, and the
+    // habit-limit card must be hidden. The reference keeps creation in the
+    // header, so it stays visible even with a long mission list.
+    expect(
+      find.text('GO PRO FOR UNLIMITED'),
+      findsNothing,
+      reason: 'admin must never see the Pro upsell button',
+    );
+    expect(
+      find.text('New habit'),
+      findsOneWidget,
+      reason: 'admin with 4 habits must still be able to create more',
+    );
+    expect(
+      find.text('Habit Limit'),
+      findsNothing,
+      reason: 'admin must never see the habit-limit card',
+    );
 
-      store.habits.clear();
-    },
-  );
+    store.habits.clear();
+  });
 
   // ─── WIDGET TEST: repeated right swipes must not need repeated left swipes ─
   testWidgets('swipe right twice then left once fully un-completes', (

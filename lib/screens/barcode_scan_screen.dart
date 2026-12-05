@@ -612,9 +612,23 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
           children: [
             for (final grams in const [100, 200, 250])
               ChoiceChip(
-                label: Text('${grams}g', style: const TextStyle(fontSize: 12)),
+                label: Text(
+                  '${grams}g',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: _grams == grams
+                        ? Theme.of(context).colorScheme.onPrimaryContainer
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
                 selected: _grams == grams,
                 onSelected: (_) => _setGrams(grams),
+                showCheckmark: false,
+                selectedColor: Theme.of(context).colorScheme.primaryContainer,
+                backgroundColor: Theme.of(
+                  context,
+                ).colorScheme.surfaceContainerLow,
+                side: BorderSide.none,
               ),
           ],
         ),

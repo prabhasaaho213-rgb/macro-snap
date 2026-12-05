@@ -346,7 +346,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: MacroSnapTheme.borderSubtle(context).withValues(alpha: 0.35),
+        color: StitchTokens.surfaceContainerLow,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Stack(
@@ -361,7 +361,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                 heightFactor: 1,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: StitchTokens.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(9),
                   ),
                 ),
@@ -390,7 +390,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                             fontSize: 12.5,
                             fontWeight: FontWeight.w800,
                             color: scope == _scope
-                                ? const Color(0xFF1A1A1A)
+                                ? StitchTokens.onSurface
                                 : (enabled
                                       ? subtle
                                       : subtle.withValues(alpha: 0.5)),

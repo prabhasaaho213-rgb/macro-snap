@@ -214,8 +214,8 @@ void main() {
     test('copy is the three-way verdict, never a weight-loss signal', () {
       expect(Tastiness.values.map((t) => t.label), [
         'Delicious',
-        'Just okay',
-        'Not for me',
+        'Okay',
+        'Bland',
       ]);
     });
   });

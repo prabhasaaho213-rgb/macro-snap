@@ -35,9 +35,9 @@ extension _HabitsCards on _HabitsTabState {
 
   // ─── HERO CARD ─────────────────────────────────────────────
   Widget _heroCard(double progress, int completed, int total, bool isDark) {
-    final theme = Theme.of(context);
+    final remaining = total - completed;
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: MacroSnapTheme.habitlyHeroCard(context),
       child: Row(
         children: [
@@ -45,23 +45,22 @@ extension _HabitsCards on _HabitsTabState {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Today’s progress', style: theme.textTheme.titleSmall),
-                const SizedBox(height: 6),
                 Text(
-                  '$completed of $total',
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
+                  'TODAY’S PROGRESS',
+                  style: StitchTokens.labelSm.copyWith(
+                    color: StitchTokens.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    StreakFlame(streak: store.totalStreakPower, fontSize: 15),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text('Streak power: ${store.totalStreakPower}'),
-                    ),
-                  ],
+                const SizedBox(height: 6),
+                Text('$completed of $total', style: StitchTokens.headlineLg),
+                const SizedBox(height: 4),
+                Text(
+                  remaining == 0
+                      ? 'All missions complete today'
+                      : '$remaining more to complete today',
+                  style: StitchTokens.bodyMd.copyWith(
+                    color: StitchTokens.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -82,10 +81,10 @@ extension _HabitsCards on _HabitsTabState {
     // danger colour now, so it made this ring read as a warning.
     return AnimatedProgressRing(
       value: progress,
-      size: 80,
+      size: 64,
       color: MacroSnapTheme.accentText(
         context,
-        MacroSnapTheme.neonGreen,
+        StitchTokens.success,
         onHero: true,
       ),
       backgroundColor: isDark ? Colors.white24 : const Color(0xFFE8DEFF),
@@ -126,9 +125,26 @@ extension _HabitsCards on _HabitsTabState {
                     ChoiceChip(
                       label: Text(
                         '$glasses glasses · ${(glasses * 0.25).toStringAsFixed(1)} L / day',
+                        style: TextStyle(
+                          color: draft == glasses
+                              ? Theme.of(
+                                  sheetContext,
+                                ).colorScheme.onPrimaryContainer
+                              : Theme.of(
+                                  sheetContext,
+                                ).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                       selected: draft == glasses,
                       onSelected: (_) => setSheetState(() => draft = glasses),
+                      showCheckmark: false,
+                      selectedColor: Theme.of(
+                        sheetContext,
+                      ).colorScheme.primaryContainer,
+                      backgroundColor: Theme.of(
+                        sheetContext,
+                      ).colorScheme.surfaceContainerLow,
+                      side: BorderSide.none,
                     ),
                 ],
               ),
@@ -178,140 +194,113 @@ extension _HabitsCards on _HabitsTabState {
     final glasses = store.waterToday;
     final goal = store.waterGoal;
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(12),
       decoration: MacroSnapTheme.habitlyCard(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Text('💧', style: TextStyle(fontSize: 22)),
-                  const SizedBox(width: 10),
-                  Text(
-                    'Water Intake',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
-                      color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                    ),
-                  ),
-                ],
+              Icon(
+                Icons.water_drop_rounded,
+                color: StitchTokens.macroFats,
+                size: 24,
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Tappable: the goal was fixed at 8 glasses because
-                  // `setWaterGoal` had no caller anywhere in the app.
-                  Semantics(
-                    button: true,
-                    label: 'Daily water goal, $goal glasses. Change it',
-                    child: GestureDetector(
-                      onTap: () => _editWaterGoal(context, isDark),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            '$glasses / $goal',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              color: MacroSnapTheme.accentText(
-                                context,
-                                MacroSnapTheme.neonCyan,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Icon(
-                            Icons.edit_rounded,
-                            size: 14,
-                            color: MacroSnapTheme.accentText(
-                              context,
-                              MacroSnapTheme.neonCyan,
-                            ),
-                          ),
-                        ],
+              const SizedBox(width: 10),
+              Expanded(
+                child: InkWell(
+                  onTap: _toggleWaterExpanded,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Water Intake', style: StitchTokens.titleMd),
+                      Text(
+                        '$glasses / $goal glasses',
+                        style: StitchTokens.monoSm.copyWith(
+                          color: StitchTokens.macroFats,
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
+              ),
+              FilledButton(
+                onPressed: store.addWater,
+                style: FilledButton.styleFrom(
+                  backgroundColor: StitchTokens.surfaceContainerHigh,
+                  foregroundColor: StitchTokens.onSurface,
+                  shape: const StadiumBorder(),
+                  visualDensity: VisualDensity.compact,
+                ),
+                child: const Text('1 glass'),
+              ),
+              IconButton(
+                tooltip: _waterExpanded
+                    ? 'Collapse water tracker'
+                    : 'Expand water tracker',
+                onPressed: _toggleWaterExpanded,
+                icon: Icon(
+                  _waterExpanded ? Icons.expand_less : Icons.expand_more,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-
-          // Water glass icons
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: List.generate(goal, (i) {
-              final filled = i < glasses;
-              // One unlabelled icon per glass: without this the whole row is
-              // "button" eleven times to TalkBack and the user cannot tell a
-              // filled glass from an empty one.
-              return Semantics(
-                button: true,
-                label:
-                    'Glass ${i + 1} of $goal, ${filled ? 'filled' : 'empty'}',
-                child: GestureDetector(
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    if (filled) {
-                      store.removeWater();
-                    } else {
-                      store.addWater();
-                    }
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: filled
-                          ? MacroSnapTheme.neonCyan.withValues(alpha: 0.2)
-                          : (isDark
-                                ? const Color(0xFF303030)
-                                : const Color(0xFFE8DEFF)),
-                      borderRadius: BorderRadius.circular(10),
-                      border: filled
-                          ? Border.all(
-                              color: MacroSnapTheme.neonCyan.withValues(
-                                alpha: 0.4,
-                              ),
-                            )
-                          : null,
-                    ),
-                    child: Icon(
-                      filled
-                          ? Icons.water_drop_rounded
-                          : Icons.water_drop_outlined,
-                      color: MacroSnapTheme.accentText(
-                        context,
-                        filled
-                            ? MacroSnapTheme.neonCyan
-                            : (MacroSnapTheme.textQuaternary(context)),
+          if (_waterExpanded) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: List.generate(goal, (i) {
+                final filled = i < glasses;
+                return Semantics(
+                  button: true,
+                  label:
+                      'Glass ${i + 1} of $goal, ${filled ? 'filled' : 'empty'}',
+                  child: GestureDetector(
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      if (filled) {
+                        store.removeWater();
+                      } else {
+                        store.addWater();
+                      }
+                    },
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: filled
+                            ? StitchTokens.macroFats.withValues(alpha: .18)
+                            : StitchTokens.surfaceContainerHigh,
+                        borderRadius: StitchTokens.borderSm,
                       ),
-                      size: 18,
+                      child: Icon(
+                        filled
+                            ? Icons.water_drop_rounded
+                            : Icons.water_drop_outlined,
+                        size: 17,
+                        color: filled
+                            ? StitchTokens.macroFats
+                            : StitchTokens.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
-              );
-            }),
-          ),
-          const SizedBox(height: 10),
-
-          // Progress bar (animated fill)
-          AnimatedProgressBar(
-            value: progress,
-            color: MacroSnapTheme.neonCyan,
-            height: 6,
-            backgroundColor: isDark
-                ? const Color(0xFF303030)
-                : const Color(0xFFE8DEFF),
-          ),
+                );
+              }),
+            ),
+            const SizedBox(height: 10),
+            AnimatedProgressBar(
+              value: progress,
+              color: StitchTokens.macroFats,
+              height: 5,
+              backgroundColor: StitchTokens.surfaceContainerHigh,
+            ),
+            TextButton.icon(
+              onPressed: () => _editWaterGoal(context, isDark),
+              icon: const Icon(Icons.edit_outlined, size: 16),
+              label: const Text('Change water goal'),
+            ),
+          ],
         ],
       ),
     );

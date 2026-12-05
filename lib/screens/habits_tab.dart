@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/save_feedback.dart';
 import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
 import '../models/habit.dart';
 import '../services/currency_service.dart';
 import '../services/habit_store.dart';
@@ -13,7 +14,6 @@ import '../widgets/consistency_map.dart';
 import '../widgets/gradient_button.dart';
 import '../widgets/confetti_celebration.dart';
 import '../widgets/pro_badge.dart';
-import '../widgets/streak_flame.dart';
 import 'settings_screen.dart';
 import 'subscription_screen.dart';
 import '../widgets/swipe_action_background.dart';
@@ -36,6 +36,10 @@ class _HabitsTabState extends State<HabitsTab> {
   bool _isAdmin = false;
   bool _previousAllDone = false; // Track to detect transition to all-complete
   bool _celebrationBaselineSet = false; // First build must not celebrate
+  bool _waterExpanded = false;
+
+  void _toggleWaterExpanded() =>
+      setState(() => _waterExpanded = !_waterExpanded);
 
   /// True when this user can create unlimited habits: the owner/admin account
   /// is always exempt (lifetime Pro) even before [SubscriptionService.load]
@@ -86,7 +90,6 @@ class _HabitsTabState extends State<HabitsTab> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final today = DateTime.now();
     final active = store.todayHabits;
     final completed = store.todayCompleted;
     final hasHabits = store.habits.isNotEmpty;
@@ -127,27 +130,45 @@ class _HabitsTabState extends State<HabitsTab> {
           },
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(24, 10, 24, 120),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 120),
             children: [
               // Title row
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
-                    child: Text(
-                      'Habits',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      // Explicit bright colour: inheriting the ListView's
-                      // default style rendered the heading grey-on-grey.
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.5,
-                        color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'DAILY MISSIONS',
+                          style: StitchTokens.labelSm.copyWith(
+                            color: StitchTokens.onSurfaceVariant,
+                          ),
+                        ),
+                        Text(
+                          'Habits',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: StitchTokens.headlineLg,
+                        ),
+                      ],
                     ),
                   ),
+                  if (hasHabits) ...[
+                    FilledButton(
+                      onPressed: () => _onCreateTap(context),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: StitchTokens.emberOrange,
+                        foregroundColor: StitchTokens.onPrimaryContainer,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        visualDensity: VisualDensity.compact,
+                        shape: const StadiumBorder(),
+                      ),
+                      child: const Text('New habit'),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   Row(
                     children: [
                       Semantics(
@@ -179,16 +200,6 @@ class _HabitsTabState extends State<HabitsTab> {
                   ),
                 ],
               ),
-              // Tighter so the date sits just under the title.
-              const SizedBox(height: 6),
-              Text(
-                '${weekdayLabel(DateTime.now().weekday)}, ${_monthDay(today)}',
-                style: TextStyle(
-                  color: MacroSnapTheme.textSecondary(context),
-                  fontSize: 14,
-                ),
-              ),
-
               // ─── ─── NO HABITS YET ─── SHOW INLINE CREATE ─────
               if (!hasHabits) ...[
                 const SizedBox(height: 40),
@@ -346,10 +357,6 @@ class _HabitsTabState extends State<HabitsTab> {
                   ),
                 ),
                 const SizedBox(height: 12),
-
-                // ─── 3. Create Habit Button ─────────────────────
-                AnimatedEntrance(delayMs: 100, child: _createButton(context)),
-                const SizedBox(height: 12),
               ],
             ],
           ),
@@ -358,6 +365,7 @@ class _HabitsTabState extends State<HabitsTab> {
     );
   }
 
+  // ─── CREATE TAP HANDLER ────────────────────────────────────
   String _monthDay(DateTime d) {
     const months = [
       'Jan',
@@ -376,7 +384,6 @@ class _HabitsTabState extends State<HabitsTab> {
     return '${months[d.month - 1]} ${d.day}';
   }
 
-  // ─── CREATE TAP HANDLER ────────────────────────────────────
   void _onCreateTap(BuildContext context) {
     if (store.habitLimitReached && !_unlimitedHabits) {
       _showProUpsell(context);

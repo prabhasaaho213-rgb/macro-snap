@@ -7,6 +7,8 @@ import 'package:share_plus/share_plus.dart';
 
 import '../core/haptics.dart';
 import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
+import '../ui/stitch/stitch_widgets.dart';
 import '../services/friends_league_service.dart';
 import '../services/gemini_service.dart';
 import '../services/invite_analytics.dart';
@@ -14,7 +16,6 @@ import '../services/league_invite.dart';
 import '../services/leaderboard_remote.dart';
 import '../widgets/snap_avatar.dart';
 import '../services/subscription_service.dart';
-import '../widgets/glass_card.dart';
 import 'subscription_screen.dart';
 
 /// A private weekly board for people you invite — a Pro feature.
@@ -238,37 +239,43 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
   }) async {
     final controller = TextEditingController();
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    ModalRoute<dynamic>? dialogRoute;
     final result = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
-        title: Text(title),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: maxLength,
-          textCapitalization: code
-              ? TextCapitalization.characters
-              : TextCapitalization.sentences,
-          inputFormatters: code
-              ? [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]'))]
-              : null,
-          decoration: InputDecoration(hintText: hint),
-          onSubmitted: (value) => Navigator.of(dialogContext).pop(value.trim()),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
+      builder: (dialogContext) {
+        dialogRoute = ModalRoute.of(dialogContext);
+        return AlertDialog(
+          backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
+          title: Text(title),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            maxLength: maxLength,
+            textCapitalization: code
+                ? TextCapitalization.characters
+                : TextCapitalization.sentences,
+            inputFormatters: code
+                ? [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]'))]
+                : null,
+            decoration: InputDecoration(hintText: hint),
+            onSubmitted: (value) =>
+                Navigator.of(dialogContext).pop(value.trim()),
           ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text.trim()),
-            child: Text(action),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(controller.text.trim()),
+              child: Text(action),
+            ),
+          ],
+        );
+      },
     );
+    await dialogRoute?.completed;
     controller.dispose();
     return result == null || result.isEmpty ? null : result;
   }
@@ -318,9 +325,8 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
     final displayName = await LeaderboardRemote.publicName();
     if (!mounted) return;
     await _perform(
-      () => FriendsLeagueService.instance.joinOpenSquad(
-        displayName: displayName,
-      ),
+      () =>
+          FriendsLeagueService.instance.joinOpenSquad(displayName: displayName),
       'You joined your district squad',
     );
   }
@@ -543,7 +549,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
         _buildInviteCard(context, league),
         const SizedBox(height: 14),
       ],
-      _buildBoardCard(context, league, isDark),
+      _buildBoardCard(league),
       const SizedBox(height: 8),
       Center(
         child: TextButton.icon(
@@ -565,16 +571,14 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
   }
 
   Widget _buildProCard(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
-      decoration: MacroSnapTheme.habitlyHeroCard(context),
+    return StitchSurface.hero(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
             decoration: BoxDecoration(
-              color: MacroSnapTheme.neonOrange.withValues(alpha: 0.18),
+              color: StitchTokens.primaryContainer.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
@@ -585,7 +589,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
                 fontWeight: FontWeight.w900,
                 color: MacroSnapTheme.accentText(
                   context,
-                  MacroSnapTheme.neonOrange,
+                  StitchTokens.primaryContainer,
                   onHero: true,
                 ),
               ),
@@ -616,8 +620,8 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
             child: FilledButton(
               onPressed: _openSubscription,
               style: FilledButton.styleFrom(
-                backgroundColor: MacroSnapTheme.neonOrange,
-                foregroundColor: Colors.black,
+                backgroundColor: StitchTokens.primaryContainer,
+                foregroundColor: StitchTokens.onPrimaryContainer,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -653,8 +657,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
   }
 
   Widget _buildEmptyCard(BuildContext context, bool isDark) {
-    return GlassCard(
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+    return StitchSurface.hero(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -662,7 +665,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: MacroSnapTheme.neonPurple.withValues(alpha: 0.14),
+              color: StitchTokens.primaryContainer.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(
@@ -670,7 +673,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
               size: 22,
               color: MacroSnapTheme.accentText(
                 context,
-                MacroSnapTheme.neonPurple,
+                StitchTokens.emberOrange,
               ),
             ),
           ),
@@ -753,8 +756,8 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
             icon: const Icon(Icons.add_rounded, size: 18),
             label: const Text('Create'),
             style: FilledButton.styleFrom(
-              backgroundColor: MacroSnapTheme.neonOrange,
-              foregroundColor: Colors.black,
+              backgroundColor: StitchTokens.primaryContainer,
+              foregroundColor: StitchTokens.onPrimaryContainer,
               padding: const EdgeInsets.symmetric(vertical: 13),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -803,13 +806,11 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
               fontSize: 12,
               fontWeight: FontWeight.w800,
               color: league.id == (_selected?.id ?? '')
-                  ? Colors.black
-                  : MacroSnapTheme.textSecondary(context),
+                  ? StitchTokens.onPrimaryContainer
+                  : StitchTokens.onSurfaceVariant,
             ),
-            selectedColor: MacroSnapTheme.neonOrange,
-            backgroundColor: MacroSnapTheme.borderSubtle(
-              context,
-            ).withValues(alpha: 0.35),
+            selectedColor: StitchTokens.primaryContainer,
+            backgroundColor: StitchTokens.surfaceContainer,
             side: BorderSide.none,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
@@ -820,9 +821,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
   }
 
   Widget _buildInviteCard(BuildContext context, FriendsLeague league) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-      decoration: MacroSnapTheme.habitlyHeroCard(context),
+    return StitchSurface.hero(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -833,7 +832,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
                 size: 22,
                 color: MacroSnapTheme.accentText(
                   context,
-                  MacroSnapTheme.neonOrange,
+                  StitchTokens.emberOrange,
                   onHero: true,
                 ),
               ),
@@ -857,7 +856,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
+                    color: StitchTokens.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(7),
                   ),
                   child: Text(
@@ -899,9 +898,8 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
           Container(
             padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.22),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+              color: StitchTokens.surfaceContainerLow,
+              borderRadius: StitchTokens.borderLg,
             ),
             child: Row(
               children: [
@@ -910,22 +908,22 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'INVITE CODE',
+                        'Invite code',
                         style: TextStyle(
-                          fontSize: 8.5,
-                          letterSpacing: 1,
-                          fontWeight: FontWeight.w800,
-                          color: MacroSnapTheme.heroMutedText(context),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: StitchTokens.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         league.code,
                         style: TextStyle(
-                          fontSize: 22,
-                          letterSpacing: 4,
-                          fontWeight: FontWeight.w900,
-                          color: Theme.of(context).colorScheme.onSurface,
+                          fontFamily: StitchTokens.fontMono,
+                          fontSize: 18,
+                          letterSpacing: 1,
+                          fontWeight: FontWeight.w700,
+                          color: StitchTokens.emberOrange,
                         ),
                       ),
                     ],
@@ -966,67 +964,41 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
     );
   }
 
-  Widget _buildBoardCard(
-    BuildContext context,
-    FriendsLeague league,
-    bool isDark,
-  ) {
-    return GlassCard(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                'This week',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w900,
-                  color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                ),
+  Widget _buildBoardCard(FriendsLeague league) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Text('This week', style: StitchTokens.titleLg),
+            const Spacer(),
+            Text(
+              'Resets Monday',
+              style: StitchTokens.labelSm.copyWith(
+                color: StitchTokens.onSurfaceVariant,
               ),
-              const Spacer(),
-              if (league.rank != null)
-                Text(
-                  'You are #${league.rank}',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    color: MacroSnapTheme.textSecondary(context),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (league.rows.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                'Nobody has scored yet this week. Your row goes up as soon as '
-                'your points sync.',
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 1.45,
-                  color: MacroSnapTheme.textTertiary(context),
-                ),
-              ),
-            )
-          else
-            for (var i = 0; i < league.rows.length; i++)
-              _FriendRow(position: i + 1, row: league.rows[i]),
-          const SizedBox(height: 2),
-          Text(
-            'Points are scored by the same server rules as the public board, '
-            'from meals, habits, water, weigh-ins and steps.',
-            style: TextStyle(
-              fontSize: 10.5,
-              height: 1.4,
-              color: MacroSnapTheme.textTertiary(context),
             ),
+          ],
+        ),
+        const SizedBox(height: StitchTokens.gutterSm),
+        if (league.rows.isEmpty)
+          const StitchSurface.interactive(
+            child: Text('No points yet. Log meals or habits to start ranking.'),
+          )
+        else
+          for (var i = 0; i < league.rows.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: StitchTokens.gutterSm),
+              child: _FriendRow(position: i + 1, row: league.rows[i]),
+            ),
+        const SizedBox(height: StitchTokens.gutterSm),
+        Text(
+          'Points use the same meal, habit, water, weigh-in and step rules as the public board.',
+          style: StitchTokens.labelSm.copyWith(
+            color: StitchTokens.onSurfaceVariant,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -1040,91 +1012,61 @@ class _FriendRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final medal = switch (position) {
-      1 => const Color(0xFFF4A340),
-      2 => const Color(0xFFC9CBD1),
-      3 => const Color(0xFFC98A5B),
-      _ => null,
-    };
-    final nameColour = row.isMe
-        ? MacroSnapTheme.neonGreen
-        : (isDark ? Colors.white : const Color(0xFF1A1A1A));
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+    return StitchSurface.interactive(
       child: Row(
         children: [
-          Container(
-            width: 26,
-            height: 26,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: (medal ?? Colors.grey).withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
+          SizedBox(
+            width: 24,
             child: Text(
               '$position',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w900,
-                color: MacroSnapTheme.accentText(
-                  context,
-                  medal ?? MacroSnapTheme.textTertiary(context),
-                ),
+              textAlign: TextAlign.center,
+              style: StitchTokens.monoSm.copyWith(
+                color: row.isMe
+                    ? StitchTokens.emberOrange
+                    : position == 1
+                    ? StitchTokens.macroCarbs
+                    : StitchTokens.onSurfaceVariant,
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: StitchTokens.gutterMd),
           // The member's chosen picture, so a friend looks the same on this
           // board as on their own Profile. No avatar yet → their initial.
           SnapAvatar(
             avatar: row.avatar.isEmpty ? null : row.avatar,
-            size: 30,
+            size: 40,
             fallbackInitial: row.name,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: StitchTokens.gutterMd),
           Expanded(
-            child: Text(
-              row.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: row.isMe ? FontWeight.w900 : FontWeight.w700,
-                color: nameColour,
-              ),
-            ),
-          ),
-          if (row.isMe)
-            Container(
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: BoxDecoration(
-                color: MacroSnapTheme.neonGreen.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                'You',
-                style: TextStyle(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w900,
-                  color: MacroSnapTheme.accentText(
-                    context,
-                    MacroSnapTheme.neonGreen,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  row.isMe ? '${row.name} (You)' : row.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: StitchTokens.titleMd.copyWith(
+                    color: StitchTokens.onSurface,
                   ),
                 ),
-              ),
+                if (row.mealStreakDays > 0)
+                  Text(
+                    '${row.mealStreakDays}-day meal streak',
+                    style: StitchTokens.bodyMd.copyWith(
+                      color: StitchTokens.onSurfaceVariant,
+                    ),
+                  ),
+              ],
             ),
+          ),
+          const SizedBox(width: StitchTokens.gutterSm),
           Text(
             '${row.points} pts',
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w900,
-              color: MacroSnapTheme.accentText(
-                context,
-                row.isMe ? MacroSnapTheme.neonGreen : nameColour,
-              ),
+            style: StitchTokens.monoSm.copyWith(
+              color: row.isMe
+                  ? StitchTokens.emberOrange
+                  : StitchTokens.onSurface,
             ),
           ),
         ],

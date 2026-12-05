@@ -10,6 +10,7 @@ class _IngredientLine {
     required this.grams,
     required this.approximate,
     required this.score,
+    this.calories,
   });
 
   final String name;
@@ -25,6 +26,9 @@ class _IngredientLine {
   /// 0–5 health score for this component, or null when there is nothing to
   /// score (no nutrition data for it). The row then shows no dot number.
   final int? score;
+
+  /// Estimated only when this line is a dish with its own per-100g nutrition.
+  final int? calories;
 }
 
 /// The result card: what the AI saw, how healthy it is, the macros and their
@@ -109,6 +113,9 @@ extension _ResultCard on _ResultScreenState {
           grams: grams,
           approximate: dish.grams <= 0 && multi,
           score: _dishScore(dish),
+          calories: dish.caloriesPer100g > 0 && grams > 0
+              ? (dish.caloriesPer100g * grams / 100).round()
+              : null,
         ),
       );
     }
@@ -275,7 +282,9 @@ extension _ResultCard on _ResultScreenState {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'INGREDIENTS',
+          widget.existingMeal != null && widget.existingMeal!.items.isEmpty
+              ? 'Meal details'
+              : 'Detected items',
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w800,
@@ -305,7 +314,8 @@ extension _ResultCard on _ResultScreenState {
                 ),
                 if (line.grams > 0) ...[
                   Text(
-                    '${line.approximate ? '≈' : ''}${line.grams.round()} g',
+                    '${line.approximate ? '≈' : ''}${line.grams.round()}g'
+                    '${line.calories == null ? '' : ' · ${line.calories} kcal'}',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
@@ -397,7 +407,7 @@ extension _ResultCard on _ResultScreenState {
         Row(
           children: [
             Text(
-              'Tastiness',
+              'How did it taste?',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
@@ -433,7 +443,12 @@ extension _ResultCard on _ResultScreenState {
   }
 
   Widget _buildTastinessPill(Tastiness value, bool selected) {
-    const accent = MacroSnapTheme.neonRed;
+    const accent = StitchTokens.primary;
+    final icon = switch (value) {
+      Tastiness.delicious => Icons.sentiment_very_satisfied_rounded,
+      Tastiness.okay => Icons.sentiment_satisfied_rounded,
+      Tastiness.bland => Icons.sentiment_dissatisfied_rounded,
+    };
     final pill = Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
@@ -444,13 +459,24 @@ extension _ResultCard on _ResultScreenState {
           width: selected ? 1.4 : 1,
         ),
       ),
-      child: Text(
-        value.label,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-          color: selected ? accent : MacroSnapTheme.textSecondary(context),
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 16,
+            color: selected ? accent : MacroSnapTheme.textSecondary(context),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            value.label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              color: selected ? accent : MacroSnapTheme.textSecondary(context),
+            ),
+          ),
+        ],
       ),
     );
     if (_cardReadOnly) return pill;
@@ -468,37 +494,44 @@ extension _ResultCard on _ResultScreenState {
   /// meal if logged), it does not retrain anything.
   Future<void> _editDishName() async {
     final controller = TextEditingController(text: _cardTitle);
+    ModalRoute<dynamic>? dialogRoute;
     final saved = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? MacroSnapTheme.cardDark
-            : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Text('Dish name'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            labelText: 'Name',
-            border: OutlineInputBorder(),
-            isDense: true,
+      builder: (ctx) {
+        dialogRoute = ModalRoute.of(ctx);
+        return AlertDialog(
+          backgroundColor: Theme.of(context).brightness == Brightness.dark
+              ? MacroSnapTheme.cardDark
+              : Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
           ),
-          onSubmitted: (value) => Navigator.pop(ctx, value),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+          title: const Text('Dish name'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              labelText: 'Name',
+              border: OutlineInputBorder(),
+              isDense: true,
+            ),
+            onSubmitted: (value) => Navigator.pop(ctx, value),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, controller.text),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, controller.text),
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
     );
+    await dialogRoute?.completed;
     controller.dispose();
     final title = saved?.trim();
     if (title == null || title.isEmpty || !mounted) return;
@@ -543,9 +576,22 @@ extension _ResultCard on _ResultScreenState {
                 children: [
                   for (var i = 0; i <= HealthScore.max; i++)
                     ChoiceChip(
-                      label: Text('$i'),
+                      label: Text(
+                        '$i',
+                        style: TextStyle(
+                          color: chosen == i
+                              ? Theme.of(ctx).colorScheme.onPrimaryContainer
+                              : Theme.of(ctx).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                       selected: chosen == i,
                       onSelected: (_) => setDialogState(() => chosen = i),
+                      showCheckmark: false,
+                      selectedColor: Theme.of(ctx).colorScheme.primaryContainer,
+                      backgroundColor: Theme.of(
+                        ctx,
+                      ).colorScheme.surfaceContainerLow,
+                      side: BorderSide.none,
                     ),
                 ],
               ),
@@ -586,39 +632,46 @@ extension _ResultCard on _ResultScreenState {
       _MacroField.fats => 'Fats (g)',
     };
     final controller = TextEditingController(text: current);
+    ModalRoute<dynamic>? dialogRoute;
     final saved = await showDialog<double>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? MacroSnapTheme.cardDark
-            : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: Text('Edit ${label.split(' ').first}'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            labelText: label,
-            border: const OutlineInputBorder(),
-            isDense: true,
+      builder: (ctx) {
+        dialogRoute = ModalRoute.of(ctx);
+        return AlertDialog(
+          backgroundColor: Theme.of(context).brightness == Brightness.dark
+              ? MacroSnapTheme.cardDark
+              : Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
           ),
-          onSubmitted: (value) =>
-              Navigator.pop(ctx, double.tryParse(value.trim())),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+          title: Text('Edit ${label.split(' ').first}'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: label,
+              border: const OutlineInputBorder(),
+              isDense: true,
+            ),
+            onSubmitted: (value) =>
+                Navigator.pop(ctx, double.tryParse(value.trim())),
           ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(ctx, double.tryParse(controller.text.trim())),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.pop(ctx, double.tryParse(controller.text.trim())),
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
     );
+    await dialogRoute?.completed;
     controller.dispose();
     if (saved == null || saved < 0 || !mounted) return;
     _applyMacroEdit(field, saved);

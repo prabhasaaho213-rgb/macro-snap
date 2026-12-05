@@ -173,36 +173,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _editName() async {
     final ctrl = TextEditingController(text: _name);
+    ModalRoute<dynamic>? dialogRoute;
     final newName = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? MacroSnapTheme.cardDark
-            : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Edit Name'),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          maxLength: 15,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            hintText: 'Your name (max 15 chars)',
-            border: OutlineInputBorder(),
+      builder: (ctx) {
+        dialogRoute = ModalRoute.of(ctx);
+        return AlertDialog(
+          backgroundColor: Theme.of(context).brightness == Brightness.dark
+              ? MacroSnapTheme.cardDark
+              : Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+          title: const Text('Edit Name'),
+          content: TextField(
+            controller: ctrl,
+            autofocus: true,
+            maxLength: 15,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              hintText: 'Your name (max 15 chars)',
+              border: OutlineInputBorder(),
+            ),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
     );
+    await dialogRoute?.completed;
     ctrl.dispose();
     if (newName == null || newName.isEmpty || newName == _name) return;
     final prefs = await SharedPreferences.getInstance();

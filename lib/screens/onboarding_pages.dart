@@ -118,6 +118,7 @@ extension _OnboardingPages on _OnboardingScreenState {
                 style: FilledButton.styleFrom(
                   shape: const StadiumBorder(),
                   backgroundColor: StitchTokens.surfaceContainerHigh,
+                  foregroundColor: StitchTokens.onSurface,
                 ),
                 onPressed: () => Navigator.pop(dialogContext),
                 child: const Text('Cancel'),

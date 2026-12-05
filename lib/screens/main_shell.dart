@@ -11,6 +11,7 @@ import '../services/admin_dashboard_service.dart';
 import '../services/currency_service.dart';
 import '../services/league_invite.dart';
 import '../services/subscription_service.dart';
+import '../widgets/sync_status_banner.dart';
 import '../widgets/animations.dart';
 import '../widgets/notification_prompt.dart';
 import '../widgets/play_update_banner.dart';
@@ -467,7 +468,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           ),
           bottomNavigationBar: Column(
             mainAxisSize: MainAxisSize.min,
-            children: [const PlayUpdateBanner(), _buildBottomNav(context)],
+            children: [
+              const SyncStatusBanner(),
+              const PlayUpdateBanner(),
+              _buildBottomNav(context),
+            ],
           ),
         ),
       ),

@@ -46,6 +46,11 @@ void main() {
     await pumpScreen(tester, width: 360);
     expect(tester.takeException(), isNull);
     expect(find.textContaining('Cadbury Dairy Milk Silk'), findsOneWidget);
+    expect(find.byTooltip('Add favorite'), findsOneWidget);
+    expect(
+      find.byTooltip('Log Cadbury Dairy Milk Silk Fruit and Nut Chocolate Bar'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a long name does not overflow at 320 dp with large text', (

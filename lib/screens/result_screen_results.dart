@@ -224,8 +224,8 @@ extension _ResultResults on _ResultScreenState {
     return SafeArea(
       minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       child: GradientButton(
-        label: 'Log This Meal',
-        icon: Icons.add_rounded,
+        label: 'Log meal to today',
+        icon: Icons.check_circle_outline_rounded,
         loading: _loggingMeal,
         onPressed: () => _logScannedMeal(result),
       ),

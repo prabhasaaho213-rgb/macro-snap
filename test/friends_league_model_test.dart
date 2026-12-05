@@ -16,7 +16,13 @@ void main() {
       'points': 40,
       'rank': 1,
       'rows': [
-        {'uid': 'u1', 'name': 'Asha', 'points': 40, 'isMe': true},
+        {
+          'uid': 'u1',
+          'name': 'Asha',
+          'points': 40,
+          'mealStreakDays': 3,
+          'isMe': true,
+        },
         {'uid': 'u2', 'name': '   ', 'points': 0, 'isMe': false},
       ],
     });
@@ -30,6 +36,7 @@ void main() {
     expect(league.rows, hasLength(2));
     expect(league.rows.first.isMe, isTrue);
     expect(league.rows.first.points, 40);
+    expect(league.rows.first.mealStreakDays, 3);
     expect(
       league.rows.last.name,
       'MacroSnap user',

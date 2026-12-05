@@ -152,7 +152,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
-    expect(find.text('Pro membership active'), findsOneWidget);
+    expect(find.text('Pro member'), findsOneWidget);
     await finishProfileReads(tester);
   });
 

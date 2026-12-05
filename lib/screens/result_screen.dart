@@ -485,9 +485,9 @@ class _ResultScreenState extends State<ResultScreen>
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          tooltip: 'Close',
+          tooltip: 'Back',
           icon: Icon(
-            Icons.close_rounded,
+            Icons.arrow_back_rounded,
             color: isDark ? Colors.white : const Color(0xFF1A1A1A),
             size: 24,
           ),
@@ -501,7 +501,7 @@ class _ResultScreenState extends State<ResultScreen>
               ? 'Error'
               : widget.existingMeal != null
               ? widget.existingMeal!.name
-              : 'Results',
+              : 'Nutrition analysis',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(

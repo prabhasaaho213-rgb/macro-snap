@@ -139,8 +139,8 @@ class HealthScore {
 /// loss — the only thing a rating can do is make future suggestions better.
 enum Tastiness {
   delicious('delicious', 'Delicious'),
-  okay('okay', 'Just okay'),
-  bland('bland', 'Not for me');
+  okay('okay', 'Okay'),
+  bland('bland', 'Bland');
 
   const Tastiness(this.id, this.label);
 

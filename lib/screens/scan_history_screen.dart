@@ -8,6 +8,18 @@ import '../ui/stitch/stitch_tokens.dart';
 import '../ui/stitch/stitch_widgets.dart';
 import 'recent_foods_screen.dart';
 
+/// Older scans have no explicit source field. Photo scans retain their item
+/// breakdown when available; before that schema, photo scans used UUIDs.
+/// Barcode scans have always used a barcode-prefixed ID.
+final RegExp _photoScanId = RegExp(
+  r'^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+  caseSensitive: false,
+);
+bool isScanHistoryMeal(MealRecord meal) =>
+    meal.items.isNotEmpty ||
+    meal.id.startsWith('barcode_') ||
+    _photoScanId.hasMatch(meal.id);
+
 class ScanHistoryScreen extends StatefulWidget {
   const ScanHistoryScreen({super.key});
 
@@ -65,6 +77,17 @@ class _ScanHistoryState extends State<ScanHistoryScreen> {
     appBar: AppBar(
       title: const Text('Scan history', style: StitchTokens.headlineMd),
       actions: [
+        ListenableBuilder(
+          listenable: _store.changeNotifier,
+          builder: (context, _) => Center(
+            child: Text(
+              '${_store.allMeals.where(isScanHistoryMeal).length} scans',
+              style: StitchTokens.numberSm.copyWith(
+                color: StitchTokens.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
         IconButton(
           tooltip: 'Recent foods',
           icon: const Icon(Icons.star_outline),
@@ -87,11 +110,11 @@ class _ScanHistoryState extends State<ScanHistoryScreen> {
         return ListenableBuilder(
           listenable: _store.changeNotifier,
           builder: (context, _) {
-            final meals = _store.allMeals.toList()
+            final meals = _store.allMeals.where(isScanHistoryMeal).toList()
               ..sort((a, b) => b.date.compareTo(a.date));
             if (meals.isEmpty) {
               return const Center(
-                child: Text('Your logged meals will appear here'),
+                child: Text('Your logged scans will appear here'),
               );
             }
             final today = DateUtils.dateOnly(DateTime.now());
@@ -149,7 +172,7 @@ class _ScanHistoryState extends State<ScanHistoryScreen> {
                               children: [
                                 Text(meal.name, style: StitchTokens.titleMd),
                                 Text(
-                                  '${labels.formatTimeOfDay(TimeOfDay.fromDateTime(time))} · ${meal.calories} kcal · ${meal.protein.round()} g protein',
+                                  '${labels.formatTimeOfDay(TimeOfDay.fromDateTime(time))} · ${meal.calories} kcal · ${meal.protein.round()}g P',
                                   style: StitchTokens.numberSm.copyWith(
                                     color: StitchTokens.onSurfaceVariant,
                                   ),

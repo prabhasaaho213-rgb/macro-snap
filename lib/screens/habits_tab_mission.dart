@@ -105,7 +105,7 @@ extension _HabitsMission on _HabitsTabState {
                   _showHabitActions(context, h, isDark);
                 },
                 child: Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(12),
                   // The MOVING card keeps its rounded corners so the swiping card
                   // has soft edges (a flat rectangle reads as a glitch mid-swipe).
                   // No border though — a card-painted border rode the moving edge
@@ -131,8 +131,8 @@ extension _HabitsMission on _HabitsTabState {
                       // is grip-only (see the drag-grip icon below).
                       RepaintBoundary(
                         child: Container(
-                          width: 52,
-                          height: 52,
+                          width: 36,
+                          height: 36,
                           decoration: MacroSnapTheme.emojiContainer(h.color),
                           child: Center(
                             child: Text(
@@ -193,25 +193,12 @@ extension _HabitsMission on _HabitsTabState {
                       ),
                       const SizedBox(width: 4),
                       // Check/Bolt status indicator
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 220),
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(
+                      Text(
+                        done ? 'Done' : 'Pending',
+                        style: StitchTokens.labelSm.copyWith(
                           color: done
-                              ? MacroSnapTheme.neonGreen
-                              : MacroSnapTheme.neonGreen.withValues(
-                                  alpha: 0.12,
-                                ),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Icon(
-                          done ? Icons.check_rounded : Icons.bolt_rounded,
-                          color: MacroSnapTheme.accentText(
-                            context,
-                            done ? Colors.black : MacroSnapTheme.neonGreen,
-                          ),
-                          size: 27,
+                              ? StitchTokens.success
+                              : StitchTokens.emberOrange,
                         ),
                       ),
                       // Drag grip icon

@@ -19,8 +19,6 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Your points', style: StitchTokens.titleLg),
-          const SizedBox(height: StitchTokens.gutterSm),
           Wrap(
             spacing: StitchTokens.gutterXs,
             children: [
@@ -29,6 +27,15 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
                   label: Text(period.label),
                   selected: _pointsPeriod == period,
                   onSelected: (_) => _selectPointsPeriod(period),
+                  showCheckmark: false,
+                  selectedColor: StitchTokens.surfaceContainerHigh,
+                  backgroundColor: StitchTokens.surfaceContainerLow,
+                  side: BorderSide.none,
+                  labelStyle: StitchTokens.labelSm.copyWith(
+                    color: _pointsPeriod == period
+                        ? StitchTokens.onSurface
+                        : StitchTokens.onSurfaceVariant,
+                  ),
                 ),
             ],
           ),
@@ -37,7 +44,9 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
             target: points.toDouble(),
             builder: (_, value) => Text(
               '${value.round()} pts',
-              style: StitchTokens.displayLgMobile,
+              style: StitchTokens.displayLgMobile.copyWith(
+                color: StitchTokens.emberOrange,
+              ),
             ),
           ),
           if (points == 0)

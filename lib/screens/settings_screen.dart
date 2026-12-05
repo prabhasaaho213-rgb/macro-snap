@@ -670,7 +670,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       backgroundColor: StitchTokens.surface,
       appBar: AppBar(
-        title: const Text('Settings', style: StitchTokens.headlineLg),
+        centerTitle: true,
+        title: const Text('Settings', style: StitchTokens.headlineMd),
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: 'More settings',
+            icon: const Icon(Icons.more_horiz_rounded),
+            onSelected: _handleMoreAction,
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'support', child: Text('Contact support')),
+              PopupMenuItem(value: 'rate', child: Text('Rate us')),
+              PopupMenuItem(value: 'privacy', child: Text('Privacy policy')),
+              PopupMenuItem(value: 'export', child: Text('Export your data')),
+            ],
+          ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(StitchTokens.pageMargin),
@@ -792,65 +806,50 @@ class _SettingsScreenState extends State<SettingsScreen> {
               isDark,
             ),
           ]),
-          _settingsGroup('Support', [
+          const SizedBox(height: StitchTokens.gutterXl),
+          _settingsGroup('', [
             _settingTile(
-              Icons.mail_outline_rounded,
-              'Contact support',
-              'macrosnap7@gmail.com',
-              () async {
-                final uri = Uri.parse('mailto:macrosnap7@gmail.com');
-                if (await canLaunchUrl(uri)) await launchUrl(uri);
-              },
+              Icons.logout_rounded,
+              'Sign out',
+              '',
+              () => _logout(context, isDark),
               isDark,
             ),
             _settingTile(
-              Icons.star_outline_rounded,
-              'Rate us',
-              'Rate MacroSnap on Google Play',
-              () async {
-                final opened = await RateUsService.rateNowFromSettings();
-                if (opened || !context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Could not open Google Play.')),
-                );
-              },
-              isDark,
-            ),
-            _settingTile(
-              Icons.privacy_tip_outlined,
-              'Privacy policy',
-              'How we handle your data',
-              () async {
-                final uri = Uri.parse(
-                  'https://prabhasaaho213-rgb.github.io/macro-snap/',
-                );
-                if (await canLaunchUrl(uri)) {
-                  await launchUrl(uri, mode: LaunchMode.externalApplication);
-                }
-              },
+              Icons.delete_forever_outlined,
+              'Delete account',
+              '',
+              () => _deleteAccount(context, isDark),
               isDark,
             ),
           ]),
-          const SizedBox(height: StitchTokens.gutterXl),
-          OutlinedButton.icon(
-            onPressed: _showExportOptions,
-            icon: const Icon(Icons.download_outlined),
-            label: const Text('Export your data'),
-          ),
-          OutlinedButton.icon(
-            onPressed: () => _logout(context, isDark),
-            icon: const Icon(Icons.logout_rounded),
-            label: const Text('Sign out'),
-          ),
-          TextButton.icon(
-            onPressed: () => _deleteAccount(context, isDark),
-            style: TextButton.styleFrom(foregroundColor: StitchTokens.error),
-            icon: const Icon(Icons.delete_forever_outlined),
-            label: const Text('Delete account'),
-          ),
         ],
       ),
     );
+  }
+
+  Future<void> _handleMoreAction(String action) async {
+    switch (action) {
+      case 'support':
+        final uri = Uri.parse('mailto:macrosnap7@gmail.com');
+        if (await canLaunchUrl(uri)) await launchUrl(uri);
+      case 'rate':
+        final opened = await RateUsService.rateNowFromSettings();
+        if (!opened && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not open Google Play.')),
+          );
+        }
+      case 'privacy':
+        final uri = Uri.parse(
+          'https://prabhasaaho213-rgb.github.io/macro-snap/',
+        );
+        if (await canLaunchUrl(uri)) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        }
+      case 'export':
+        await _showExportOptions();
+    }
   }
 
   Future<void> _showExportOptions() async {
@@ -901,12 +900,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _settingsGroup(String title, List<Widget> rows) {
     return Padding(
-      padding: const EdgeInsets.only(top: StitchTokens.gutterXl),
+      padding: const EdgeInsets.only(top: StitchTokens.gutterLg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: StitchTokens.titleLg),
-          const SizedBox(height: StitchTokens.gutterSm),
+          if (title.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.only(left: StitchTokens.gutterXs),
+              child: Text(
+                title.toUpperCase(),
+                style: StitchTokens.labelSm.copyWith(
+                  color: StitchTokens.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const SizedBox(height: StitchTokens.gutterSm),
+          ],
           StitchSurface.interactive(
             padding: const EdgeInsets.symmetric(
               horizontal: StitchTokens.gutterMd,
@@ -919,12 +928,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       height: 1,
                       color: StitchTokens.outlineVariant,
                     ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: StitchTokens.gutterSm,
-                    ),
-                    child: rows[index],
-                  ),
+                  rows[index],
                 ],
               ],
             ),
@@ -956,88 +960,81 @@ class _SettingsScreenState extends State<SettingsScreen> {
     bool isDark, {
     bool showBadge = false,
   }) {
+    final destructive = title == 'Delete account';
+    final notifications = title == 'Meal & habit reminders';
     return InkWell(
-      // Settings rows had no haptics at all — every row now gives a tick, and
-      // a disabled row stays silent.
       onTap: onTap == null
           ? null
           : () {
               Haptics.tap();
               onTap();
             },
-      borderRadius: BorderRadius.circular(12),
-      child: Row(
-        children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: Icon(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 52),
+        child: Row(
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(
                   icon,
-                  color: MacroSnapTheme.accentText(
-                    context,
-                    MacroSnapTheme.neonGreen,
-                  ),
                   size: 20,
+                  color: destructive
+                      ? StitchTokens.error
+                      : StitchTokens.onSurfaceVariant,
                 ),
-              ),
-              if (showBadge)
-                Positioned(
-                  right: -1,
-                  top: -1,
-                  child: Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: MacroSnapTheme.macroFiber,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: isDark ? MacroSnapTheme.cardDark : Colors.white,
-                        width: 2,
+                if (showBadge)
+                  Positioned(
+                    right: -2,
+                    top: -3,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: StitchTokens.success,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: StitchTokens.surfaceContainerLow,
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                  ),
-                ),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: MacroSnapTheme.textTertiary(context),
-                  ),
-                ),
               ],
             ),
-          ),
-          if (onTap != null)
-            Icon(
-              Icons.chevron_right_rounded,
-              color: MacroSnapTheme.textQuaternary(context),
-              size: 20,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: StitchTokens.titleMd.copyWith(
+                  color: destructive
+                      ? StitchTokens.error
+                      : StitchTokens.onSurface,
+                ),
+              ),
             ),
-        ],
+            if (onTap == null)
+              Text(
+                subtitle,
+                style: StitchTokens.labelSm.copyWith(
+                  color: StitchTokens.primary,
+                ),
+              )
+            else if (notifications)
+              Switch(
+                value: !_notificationsBlocked,
+                onChanged: (_) => onTap(),
+                activeThumbColor: StitchTokens.emberOrange,
+              )
+            else
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: StitchTokens.onSurfaceVariant,
+              ),
+          ],
+        ),
       ),
     );
   }
