@@ -10,8 +10,10 @@ import '../data/india_districts.dart';
 import '../data/leaderboard_locations.dart';
 import '../models/diet_profile.dart';
 import '../widgets/snap_avatar.dart';
+import 'account_partition.dart';
 import 'auth_http.dart';
 import 'crash_reporting.dart';
+import 'firebase_identity.dart';
 import 'gemini_service.dart';
 import 'leaderboard_service.dart';
 import 'step_counter_service.dart';
@@ -491,28 +493,54 @@ class LeaderboardRemote {
   /// Independent of the leaderboard: only members are scored, but the steps
   /// themselves are the account's data, so they are stored — and restored after
   /// a reinstall — for an account that never joined a board.
+  String? _lastStepBackup;
+  bool _backingUpSteps = false;
+
   Future<bool> syncSteps() async {
     if (!canJoin) return false;
+    if (_backingUpSteps) return false;
+    _backingUpSteps = true;
     final service = LeaderboardService.instance;
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final account = AccountPartition.activeFromPrefs(prefs);
+      final uid = await FirebaseIdentity.currentUid(account: account);
+      if (uid == null ||
+          AccountPartition.activeFromPrefs(prefs) != account ||
+          !service.isLoadedFor(account)) {
+        return false;
+      }
       final days = Map<String, int>.from(service.stepDays);
+      final body = jsonEncode({'days': days});
+      final fingerprint = '$uid:$body';
+      if (fingerprint == _lastStepBackup) return true;
       // Nothing local to send (a fresh install): pull the account's history
       // instead of posting an empty map.
-      if (days.isEmpty) return await restoreSteps();
+      if (days.isEmpty) {
+        final restored = await restoreSteps();
+        if (restored) _lastStepBackup = fingerprint;
+        return restored;
+      }
       final resp = await AuthHttp.post(
         _url('/steps/sync'),
         headers: const {'Content-Type': 'application/json'},
-        body: jsonEncode({'days': days}),
+        body: body,
+        expectedUid: uid,
       ).timeout(const Duration(seconds: 15));
       if (resp.statusCode != 200) return false;
       final data = jsonDecode(resp.body);
-      if (data is Map) {
+      if (data is Map &&
+          AccountPartition.activeFromPrefs(prefs) == account &&
+          service.isLoadedFor(account)) {
         await service.applyServerStepDays(_intMap(data['stepDays']));
       }
+      _lastStepBackup = fingerprint;
       return true;
     } catch (e, st) {
       logError('LeaderboardRemote.syncSteps', e, st);
       return false;
+    } finally {
+      _backingUpSteps = false;
     }
   }
 
@@ -523,10 +551,20 @@ class LeaderboardRemote {
   Future<bool> restoreSteps() async {
     if (!canJoin) return false;
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final account = AccountPartition.activeFromPrefs(prefs);
+      final uid = await FirebaseIdentity.currentUid(account: account);
+      final service = LeaderboardService.instance;
+      if (uid == null || !service.isLoadedFor(account)) return false;
       final resp = await AuthHttp.get(
         _url('/steps/me'),
+        expectedUid: uid,
       ).timeout(const Duration(seconds: 12));
-      if (resp.statusCode != 200) return false;
+      if (resp.statusCode != 200 ||
+          AccountPartition.activeFromPrefs(prefs) != account ||
+          !service.isLoadedFor(account)) {
+        return false;
+      }
       final data = jsonDecode(resp.body);
       if (data is! Map) return false;
       await LeaderboardService.instance.applyServerStepDays(

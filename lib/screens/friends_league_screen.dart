@@ -408,19 +408,31 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: StitchTokens.surfaceContainer,
         title: const Text('Scan to join'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            QrImageView(data: url, size: 210, backgroundColor: Colors.white),
+            QrImageView(
+              data: url,
+              size: 210,
+              backgroundColor: Colors.white,
+              eyeStyle: const QrEyeStyle(
+                eyeShape: QrEyeShape.square,
+                color: Colors.black,
+              ),
+              dataModuleStyle: const QrDataModuleStyle(
+                dataModuleShape: QrDataModuleShape.square,
+                color: Colors.black,
+              ),
+            ),
             const SizedBox(height: 10),
             SelectableText(
               league.code,
               style: const TextStyle(
                 letterSpacing: 4,
                 fontWeight: FontWeight.w900,
-                color: Color(0xFF1A1A1A),
+                color: StitchTokens.onSurface,
               ),
             ),
           ],

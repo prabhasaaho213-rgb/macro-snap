@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macro_snap/models/diet_profile.dart';
+import 'package:macro_snap/screens/diet_plan_screen.dart';
 import 'package:macro_snap/screens/profile_screen.dart';
 import 'package:macro_snap/screens/settings_screen.dart';
 import 'package:macro_snap/widgets/snap_avatar.dart';
@@ -82,35 +83,84 @@ void main() {
     await finishProfileReads(tester);
   });
 
-  testWidgets('profile screen says when there is nothing saved yet', (
+  testWidgets('Profile matches the Stitch section order with empty metrics', (
     tester,
   ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(393, 884);
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(const MaterialApp(home: ProfileScreen()));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
+    await finishProfileReads(tester);
 
     expect(tester.takeException(), isNull);
-    expect(
-      find.textContaining('No height, weight or goal saved yet'),
-      findsOneWidget,
-    );
-    expect(find.text('Ada'), findsWidgets, reason: 'name comes from prefs');
-    expect(find.text('YOUR DETAILS'), findsOneWidget);
-    expect(find.text('ACHIEVEMENTS'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
+    expect(find.text('Ada'), findsOneWidget);
+    expect(find.text('ada@example.com'), findsOneWidget);
+    expect(find.byTooltip('Go back'), findsOneWidget);
+    expect(find.byTooltip('Edit name'), findsOneWidget);
+    expect(find.text('—'), findsNWidgets(4));
     expect(find.text('Add your details'), findsOneWidget);
 
-    // The achievements board sits between the details and the account card,
-    // so ACCOUNT may start below the fold — scroll it into view before
-    // asserting on it.
-    await tester.scrollUntilVisible(
-      find.text('ACCOUNT'),
-      240,
-      scrollable: find.byType(Scrollable).first,
+    final weight = tester.getTopLeft(find.text('Weight'));
+    final height = tester.getTopLeft(find.text('Height'));
+    final age = tester.getTopLeft(find.text('Age'));
+    final bmi = tester.getTopLeft(find.text('BMI'));
+    expect(weight.dy, height.dy);
+    expect(age.dy, bmi.dy);
+    expect(weight.dx, age.dx);
+    expect(height.dx, bmi.dx);
+    expect(weight.dy, lessThan(age.dy));
+    expect(weight.dx, lessThan(height.dx));
+
+    final trophies = ['7d Streak', 'Macros', '10k Steps', '30d Club'];
+    final trophyTops = [
+      for (final label in trophies) tester.getTopLeft(find.text(label)).dy,
+    ];
+    expect(trophyTops.toSet(), hasLength(1));
+    expect(
+      tester.getTopLeft(find.text('Trophies')).dy,
+      lessThan(tester.getTopLeft(find.text('Plan & metrics')).dy),
     );
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('ACCOUNT'), findsOneWidget);
-    expect(find.text('Guest (not linked)'), findsOneWidget);
+
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<DietPlanScreen>(find.byType(DietPlanScreen))
+          .editDetailsOnly,
+      isTrue,
+    );
     await finishProfileReads(tester);
+  });
+
+  testWidgets('Profile uses saved metrics and fits at 2x on 320dp', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 800);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.runAsync(
+      () => DietPlanService.instance.save(
+        DietProfile(
+          weightKg: 72.4,
+          heightCm: 176,
+          age: 25,
+          gender: Gender.male,
+          goal: Goal.maintain,
+          activity: ActivityLevel.moderate,
+        ),
+      ),
+    );
+    await tester.pumpWidget(const MaterialApp(home: ProfileScreen()));
+    await finishProfileReads(tester);
+    expect(find.text('72.4 kg'), findsOneWidget);
+    expect(find.text('176 cm'), findsOneWidget);
+    expect(find.text('25 yrs'), findsOneWidget);
+    expect(find.text('23.4'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('MacroSnap Pro'), 180);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Profile opens once while a subscription check waits', (
@@ -124,7 +174,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     final profileCard = find.byTooltip('Open profile');
     await tester.tap(profileCard);
-    await tester.tap(profileCard);
+    await tester.tap(profileCard, warnIfMissed: false);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 650));
 
@@ -132,7 +182,7 @@ void main() {
     expect(find.text('Ada'), findsWidgets);
     expect(claim.isCompleted, isFalse);
 
-    await tester.pageBack();
+    await tester.tap(find.byTooltip('Go back'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 650));
     expect(find.byType(SettingsScreen), findsOneWidget);

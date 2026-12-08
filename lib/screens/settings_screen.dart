@@ -25,6 +25,9 @@ import '../services/account_partition.dart';
 import '../services/account_export_service.dart';
 import '../services/meal_streak_service.dart';
 import '../services/meal_store.dart';
+import '../services/meal_photo_sync.dart';
+import '../services/pending_sync_queue.dart';
+import '../services/step_goal_service.dart';
 import '../services/weight_store.dart';
 import '../services/habit_store.dart';
 import '../services/leaderboard_service.dart';
@@ -36,9 +39,9 @@ import 'subscription_screen.dart';
 import 'phone_login_screen.dart';
 import 'onboarding_screen.dart';
 import 'updates_screen.dart';
-import 'referral_screen.dart';
 import 'profile_screen.dart';
 import 'diet_plan_screen.dart';
+import 'referral_screen.dart';
 import '../services/crash_reporting.dart';
 
 /// The account-deletion flow, as top-level functions so it can be opened from
@@ -135,6 +138,7 @@ Future<void> _wipeAccountData(SharedPreferences prefs) async {
   await WeightStore.instance.reload();
   await RecentFoodService.instance.reload();
   await LeaderboardService.instance.reload();
+  await StepGoalService.instance.reload();
   await DietPlanService.instance.load();
 }
 
@@ -452,6 +456,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// scheduled but can never be delivered.
   bool _notificationsBlocked = false;
   bool _profileOpen = false;
+  bool _backUpMealPhotos = true;
 
   String get _subscriptionSubtitle {
     if (_isAdmin) return 'Lifetime Pro · free forever';
@@ -508,6 +513,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       // Identity first: the card used to paint "User" while the slower
       // subscription read ran, then swap to the real name.
       final prefs = await SharedPreferences.getInstance();
+      final account = AccountPartition.activeFromPrefs(prefs);
+      final backUpMealPhotos = await MealPhotoSyncService.enabled(
+        account: account,
+      );
       // _load() does several awaits; the screen can be popped before it
       // finishes, and setState() on a disposed State throws.
       if (!mounted) return;
@@ -516,6 +525,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             prefs.getString('name') ?? prefs.getString('nickname') ?? 'User';
         _email = prefs.getString('email') ?? '';
         _phone = prefs.getString('phone') ?? '';
+        _backUpMealPhotos = backUpMealPhotos;
         _hasUnseenUpdate =
             (prefs.getString(UpdatesScreen.seenVersionKey) ?? '') !=
             UpdatesScreen.latestVersion;
@@ -545,6 +555,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _profileOpen = false;
     }
     if (mounted) setState(() {});
+  }
+
+  Future<void> _toggleMealPhotoBackup() async {
+    final account = _phone;
+    final enabled = !_backUpMealPhotos;
+    await MealPhotoSyncService.setEnabled(account, enabled);
+    if (!mounted || account != _phone) return;
+    setState(() => _backUpMealPhotos = enabled);
+    if (enabled) {
+      final queue = PendingSyncQueue.instance;
+      await queue.enqueueExistingPhotos(account, MealStore.instance.allMeals);
+      unawaited(queue.drain());
+    }
   }
 
   bool get _isGuest => _phone.isEmpty || _phone.startsWith('guest_');
@@ -669,161 +692,261 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       backgroundColor: StitchTokens.surface,
-      appBar: AppBar(
-        centerTitle: true,
-        title: const Text('Settings', style: StitchTokens.headlineMd),
-        actions: [
-          PopupMenuButton<String>(
-            tooltip: 'More settings',
-            icon: const Icon(Icons.more_horiz_rounded),
-            onSelected: _handleMoreAction,
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'support', child: Text('Contact support')),
-              PopupMenuItem(value: 'rate', child: Text('Rate us')),
-              PopupMenuItem(value: 'privacy', child: Text('Privacy policy')),
-              PopupMenuItem(value: 'export', child: Text('Export your data')),
-            ],
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(StitchTokens.pageMargin),
-        children: [
-          Tooltip(
-            message: 'Open profile',
-            child: StitchSurface.interactive(
-              onTap: _openProfile,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                StitchTokens.pageMargin,
+                StitchTokens.gutterLg,
+                StitchTokens.pageMargin,
+                StitchTokens.gutterMd,
+              ),
               child: Row(
                 children: [
-                  SnapAvatar(avatar: _avatar, size: 52, fallbackInitial: _name),
-                  const SizedBox(width: StitchTokens.gutterMd),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _name.isEmpty ? 'Profile' : _name,
-                          style: StitchTokens.titleLg,
-                        ),
-                        if (_email.isNotEmpty)
-                          Text(
-                            _email,
-                            style: StitchTokens.bodyMd.copyWith(
-                              color: StitchTokens.onSurfaceVariant,
-                            ),
-                          ),
-                        const SizedBox(height: StitchTokens.gutterXs),
-                        Text(
-                          _isAdmin
-                              ? 'Lifetime Pro'
-                              : (_subscribed ? 'Pro member' : 'Free user'),
-                          style: StitchTokens.labelSm.copyWith(
-                            color: StitchTokens.primary,
-                          ),
-                        ),
-                      ],
+                  StitchIconButton(
+                    icon: Icons.arrow_back_rounded,
+                    label: 'Go back',
+                    onTap: () => Navigator.of(context).maybePop(),
+                  ),
+                  const Expanded(
+                    child: Text(
+                      'Settings',
+                      textAlign: TextAlign.center,
+                      style: StitchTokens.headlineMd,
                     ),
                   ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: StitchTokens.onSurfaceVariant,
+                  PopupMenuButton<String>(
+                    tooltip: 'More settings',
+                    onSelected: _handleMoreAction,
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(
+                        value: 'support',
+                        child: Text('Contact support'),
+                      ),
+                      PopupMenuItem(value: 'rate', child: Text('Rate us')),
+                      PopupMenuItem(
+                        value: 'privacy',
+                        child: Text('Privacy policy'),
+                      ),
+                      PopupMenuItem(
+                        value: 'export',
+                        child: Text('Export your data'),
+                      ),
+                    ],
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: StitchTokens.surfaceContainer,
+                        borderRadius: StitchTokens.borderMd,
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.more_horiz_rounded,
+                        size: 20,
+                        color: StitchTokens.onSurfaceVariant,
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
-          ),
-          _settingsGroup('Account & Pro', [
-            _settingTile(
-              Icons.workspace_premium_outlined,
-              _isAdmin
-                  ? 'My subscription'
-                  : (_subscribed ? 'Manage subscription' : 'Upgrade to Pro'),
-              _subscriptionSubtitle,
-              () => Navigator.push(
-                context,
-                habitFlowRoute(const SubscriptionScreen()),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  StitchTokens.pageMargin,
+                  0,
+                  StitchTokens.pageMargin,
+                  StitchTokens.pageMargin,
+                ),
+                children: [
+                  Tooltip(
+                    message: 'Open profile',
+                    child: StitchSurface(
+                      color: StitchTokens.surfaceContainer,
+                      radius: StitchTokens.radiusXl,
+                      padding: const EdgeInsets.all(StitchTokens.gutterLg),
+                      onTap: _openProfile,
+                      child: Row(
+                        children: [
+                          SnapAvatar(
+                            avatar: _avatar,
+                            size: 48,
+                            fallbackInitial: _name,
+                          ),
+                          const SizedBox(width: StitchTokens.gutterMd),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        _name.isEmpty ? 'Profile' : _name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: StitchTokens.titleLg,
+                                      ),
+                                    ),
+                                    const SizedBox(
+                                      width: StitchTokens.gutterSm,
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: StitchTokens.gutterSm,
+                                        vertical: StitchTokens.gutterXs,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color:
+                                            StitchTokens.surfaceContainerHigh,
+                                        borderRadius: BorderRadius.circular(
+                                          StitchTokens.radiusFull,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        _isAdmin || _subscribed
+                                            ? 'PRO'
+                                            : 'FREE',
+                                        style: StitchTokens.labelSm.copyWith(
+                                          color: _isAdmin || _subscribed
+                                              ? StitchTokens.success
+                                              : StitchTokens.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (_phone.isNotEmpty || _email.isNotEmpty)
+                                  Text(
+                                    _phone.isNotEmpty ? _phone : _email,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: StitchTokens.monoSm.copyWith(
+                                      color: StitchTokens.onSurfaceVariant,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            color: StitchTokens.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  _settingsGroup('Account & Pro', [
+                    _settingTile(
+                      Icons.workspace_premium_outlined,
+                      _isAdmin
+                          ? 'My subscription'
+                          : (_subscribed
+                                ? 'Manage subscription'
+                                : 'Upgrade to Pro'),
+                      _subscriptionSubtitle,
+                      () => Navigator.push(
+                        context,
+                        habitFlowRoute(const SubscriptionScreen()),
+                      ),
+                      isDark,
+                    ),
+                    _settingTile(
+                      Icons.auto_awesome_outlined,
+                      "What’s new in v${UpdatesScreen.latestVersion}",
+                      'Release notes and update history',
+                      () async {
+                        await Navigator.push(
+                          context,
+                          habitFlowRoute(const UpdatesScreen()),
+                        );
+                        if (mounted) setState(() => _hasUnseenUpdate = false);
+                      },
+                      isDark,
+                      showBadge: _hasUnseenUpdate,
+                    ),
+                    if (_isGuest)
+                      _settingTile(
+                        Icons.person_add_rounded,
+                        'Save your account',
+                        'Link Google to keep your data permanently',
+                        _upgradeFromGuest,
+                        isDark,
+                      ),
+                  ]),
+                  _settingsGroup('Community', [
+                    _settingTile(
+                      Icons.group_add_rounded,
+                      'Invite friends',
+                      'Share MacroSnap with your friends',
+                      () => Navigator.push(
+                        context,
+                        habitFlowRoute(const ReferralScreen()),
+                      ),
+                      isDark,
+                    ),
+                  ]),
+                  _settingsGroup('Preferences', [
+                    if (!_isGuest)
+                      _settingTile(
+                        Icons.cloud_upload_outlined,
+                        'Back up meal photos',
+                        '',
+                        () => unawaited(_toggleMealPhotoBackup()),
+                        isDark,
+                        switchValue: _backUpMealPhotos,
+                      ),
+                    _settingTile(
+                      Icons.dark_mode_outlined,
+                      'Theme',
+                      'Obsidian dark',
+                      null,
+                      isDark,
+                    ),
+                    _settingTile(
+                      Icons.notifications_outlined,
+                      'Meal & habit reminders',
+                      _notificationsBlocked
+                          ? 'Notifications are blocked'
+                          : 'Manage notification access',
+                      () => unawaited(openAppSettings()),
+                      isDark,
+                    ),
+                    _settingTile(
+                      Icons.tune_rounded,
+                      'Diet & calorie targets',
+                      'Manage your nutrition goals',
+                      () => Navigator.push(
+                        context,
+                        habitFlowRoute(const DietPlanScreen()),
+                      ),
+                      isDark,
+                    ),
+                  ]),
+                  const SizedBox(height: StitchTokens.gutterSm),
+                  _settingsGroup('', [
+                    _settingTile(
+                      Icons.logout_rounded,
+                      'Sign out',
+                      '',
+                      () => _logout(context, isDark),
+                      isDark,
+                    ),
+                    _settingTile(
+                      Icons.delete_forever_outlined,
+                      'Delete account',
+                      '',
+                      () => _deleteAccount(context, isDark),
+                      isDark,
+                    ),
+                  ]),
+                ],
               ),
-              isDark,
             ),
-            _settingTile(
-              Icons.card_giftcard_rounded,
-              'Invite friends',
-              'Both of you get 30 days of Pro free',
-              () => Navigator.push(
-                context,
-                habitFlowRoute(const ReferralScreen()),
-              ),
-              isDark,
-            ),
-            _settingTile(
-              Icons.auto_awesome_outlined,
-              "What’s new",
-              'Release notes and update history',
-              () async {
-                await Navigator.push(
-                  context,
-                  habitFlowRoute(const UpdatesScreen()),
-                );
-                if (mounted) setState(() => _hasUnseenUpdate = false);
-              },
-              isDark,
-              showBadge: _hasUnseenUpdate,
-            ),
-            if (_isGuest)
-              _settingTile(
-                Icons.person_add_rounded,
-                'Save your account',
-                'Link Google to keep your data permanently',
-                _upgradeFromGuest,
-                isDark,
-              ),
-          ]),
-          _settingsGroup('Preferences', [
-            _settingTile(
-              Icons.dark_mode_outlined,
-              'Theme',
-              'Obsidian dark',
-              null,
-              isDark,
-            ),
-            _settingTile(
-              Icons.notifications_outlined,
-              'Meal & habit reminders',
-              _notificationsBlocked
-                  ? 'Notifications are blocked'
-                  : 'Manage notification access',
-              () => unawaited(openAppSettings()),
-              isDark,
-            ),
-            _settingTile(
-              Icons.tune_rounded,
-              'Diet & calorie targets',
-              'Manage your nutrition goals',
-              () => Navigator.push(
-                context,
-                habitFlowRoute(const DietPlanScreen()),
-              ),
-              isDark,
-            ),
-          ]),
-          const SizedBox(height: StitchTokens.gutterXl),
-          _settingsGroup('', [
-            _settingTile(
-              Icons.logout_rounded,
-              'Sign out',
-              '',
-              () => _logout(context, isDark),
-              isDark,
-            ),
-            _settingTile(
-              Icons.delete_forever_outlined,
-              'Delete account',
-              '',
-              () => _deleteAccount(context, isDark),
-              isDark,
-            ),
-          ]),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -900,7 +1023,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _settingsGroup(String title, List<Widget> rows) {
     return Padding(
-      padding: const EdgeInsets.only(top: StitchTokens.gutterLg),
+      padding: EdgeInsets.only(
+        top: title.isEmpty ? StitchTokens.gutterSm : StitchTokens.gutterXl,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -959,9 +1084,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
     VoidCallback? onTap,
     bool isDark, {
     bool showBadge = false,
+    bool? switchValue,
   }) {
     final destructive = title == 'Delete account';
     final notifications = title == 'Meal & habit reminders';
+    final iconColor = destructive
+        ? StitchTokens.error
+        : title == 'Invite friends'
+        ? StitchTokens.secondary
+        : title == 'Upgrade to Pro' ||
+              title == 'Manage subscription' ||
+              title == 'My subscription'
+        ? StitchTokens.emberOrange
+        : title.startsWith('What’s new')
+        ? StitchTokens.primary
+        : StitchTokens.onSurfaceVariant;
     return InkWell(
       onTap: onTap == null
           ? null
@@ -976,13 +1113,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Stack(
               clipBehavior: Clip.none,
               children: [
-                Icon(
-                  icon,
-                  size: 20,
-                  color: destructive
-                      ? StitchTokens.error
-                      : StitchTokens.onSurfaceVariant,
-                ),
+                Icon(icon, size: 20, color: iconColor),
                 if (showBadge)
                   Positioned(
                     right: -2,
@@ -1021,11 +1152,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   color: StitchTokens.primary,
                 ),
               )
-            else if (notifications)
+            else if (notifications || switchValue != null)
               Switch(
-                value: !_notificationsBlocked,
+                value: switchValue ?? !_notificationsBlocked,
                 onChanged: (_) => onTap(),
-                activeThumbColor: StitchTokens.emberOrange,
+                activeThumbColor: StitchTokens.onPrimaryContainer,
+                activeTrackColor: StitchTokens.primaryContainer,
+                inactiveThumbColor: StitchTokens.onSurfaceVariant,
+                inactiveTrackColor: StitchTokens.surfaceContainerHigh,
               )
             else
               const Icon(

@@ -2,8 +2,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/theme.dart';
+import '../models/diet_profile.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../services/guru_service.dart';
+import '../services/meal_store.dart';
 import 'subscription_screen.dart';
 
 enum _Role { user, assistant }
@@ -36,10 +38,12 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
-  static const _greeting =
-      'Hi! I\u2019m Guru, your MacroSnap nutrition assistant. Ask me anything '
-      'about food, calories, protein or meal ideas \u2014 for example \u201CHow '
-      'much protein is in 100g of paneer?\u201D';
+  String get _greeting {
+    final name = userNameNotifier.value.trim();
+    return 'Hi${name.isEmpty ? '' : ' $name'}! I’m Guru, your MacroSnap '
+        'nutrition assistant. Ask me about your logged meals, protein targets, '
+        'or quick food swaps.';
+  }
 
   final _input = TextEditingController();
   final _scroll = ScrollController();
@@ -59,7 +63,7 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
-    _messages.add(const _ChatMessage(role: _Role.assistant, text: _greeting));
+    _messages.add(_ChatMessage(role: _Role.assistant, text: _greeting));
     unawaited(_restore());
   }
 
@@ -68,9 +72,9 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _restore() async {
     try {
       final saved = await GuruService.loadChatHistory();
-      _restored = true; // Also true for "nothing saved": openers may show.
-      if (!mounted || saved.isEmpty) return;
+      if (!mounted) return;
       setState(() {
+        _restored = true;
         for (final m in saved) {
           _messages.add(
             _ChatMessage(
@@ -80,10 +84,9 @@ class _ChatScreenState extends State<ChatScreen> {
           );
         }
       });
-      _restored = true;
-      _scrollToEnd();
+      if (saved.isNotEmpty) _scrollToEnd();
     } catch (_) {
-      // Never block the chat over a corrupt transcript.
+      if (mounted) setState(() => _restored = true);
     }
   }
 
@@ -104,7 +107,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> _send(String raw, {bool retry = false}) async {
     final text = raw.trim();
-    if (text.isEmpty || _busy) return;
+    if (text.isEmpty || _busy || !_restored) return;
     unawaited(HapticFeedback.lightImpact());
     if (!retry) _input.clear();
     setState(() {
@@ -204,54 +207,27 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final showSuggestions = _restored && !_proRequired && !_busy;
     return Scaffold(
-      backgroundColor: isDark
-          ? MacroSnapTheme.surfaceDark
-          : MacroSnapTheme.surfaceLight,
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Back',
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-            size: 20,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text('Guru'),
-      ),
+      backgroundColor: StitchTokens.surface,
       body: Column(
         children: [
+          _buildHeader(),
           Expanded(
             child: ListView.builder(
               controller: _scroll,
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
               itemCount: _messages.length + (_busy ? 1 : 0) + 1,
               itemBuilder: (context, i) {
                 if (i == 0) {
-                  return const Align(
-                    child: Padding(
-                      padding: EdgeInsets.only(bottom: StitchTokens.gutterMd),
-                      child: Chip(
-                        avatar: Icon(Icons.restaurant_outlined, size: 16),
-                        label: Text(
-                          'Nutrition assistant',
-                          style: StitchTokens.labelSm,
-                        ),
-                        backgroundColor: StitchTokens.surfaceContainerLow,
-                        side: BorderSide.none,
-                      ),
-                    ),
-                  );
+                  return _buildDailyPill();
                 }
                 if (i > _messages.length) return const _TypingBubble();
                 return _ChatBubble(message: _messages[i - 1]);
               },
             ),
           ),
-          if (_messages.length == 1 && _restored && !_proRequired && !_busy)
-            _buildSuggestions(isDark),
+          if (showSuggestions) _buildSuggestions(),
           if (_failedMessage case final failed?)
             Align(
               alignment: Alignment.centerRight,
@@ -266,8 +242,129 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
               ),
             ),
-          _proRequired ? _buildUpsellBar(isDark) : _buildInputBar(isDark),
+          _proRequired
+              ? _buildUpsellBar()
+              : _buildInputBar(showDivider: !showSuggestions),
         ],
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return SafeArea(
+      bottom: false,
+      child: Container(
+        decoration: const BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: StitchTokens.outlineVariant),
+          ),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 40,
+              height: 40,
+              child: Material(
+                color: StitchTokens.surfaceContainer,
+                borderRadius: StitchTokens.borderMd,
+                child: IconButton(
+                  tooltip: 'Back',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 40,
+                    height: 40,
+                  ),
+                  icon: const Icon(
+                    Icons.arrow_back_rounded,
+                    size: 20,
+                    color: StitchTokens.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 18,
+                        color: StitchTokens.emberOrange,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Guru',
+                        style: StitchTokens.headlineMd.copyWith(
+                          color: StitchTokens.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    'Nutrition assistant',
+                    style: StitchTokens.labelSm.copyWith(
+                      color: StitchTokens.secondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: const BoxDecoration(
+                color: StitchTokens.surfaceContainerHigh,
+                borderRadius: BorderRadius.all(
+                  Radius.circular(StitchTokens.radiusFull),
+                ),
+              ),
+              child: Text(
+                'PRO',
+                style: StitchTokens.labelSm.copyWith(
+                  color: StitchTokens.success,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDailyPill() {
+    final profile = DietPlanService.instance.profile;
+    final calories = MealStore.instance.todayCalories;
+    final protein = MealStore.instance.todayProtein.round();
+    final target = profile?.targetCalories;
+    final summary = target == null
+        ? 'Today: $calories kcal · ${protein}g P'
+        : 'Today: $calories / $target kcal · ${protein}g P';
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: StitchTokens.gutterMd),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: const BoxDecoration(
+            color: StitchTokens.surfaceContainerLow,
+            borderRadius: BorderRadius.all(
+              Radius.circular(StitchTokens.radiusFull),
+            ),
+          ),
+          child: Text(
+            summary,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: StitchTokens.monoSm.copyWith(
+              color: StitchTokens.onSurfaceVariant,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -275,20 +372,14 @@ class _ChatScreenState extends State<ChatScreen> {
   /// Shown in place of the composer once the backend has refused with
   /// 403 `pro_required`: Guru needs Pro, so point at the plans instead of
   /// letting the user type into a box that can never answer.
-  Widget _buildUpsellBar(bool isDark) {
+  Widget _buildUpsellBar() {
     return SafeArea(
       top: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         decoration: BoxDecoration(
-          color: isDark
-              ? MacroSnapTheme.surfaceDark
-              : MacroSnapTheme.surfaceLight,
-          border: Border(
-            top: BorderSide(
-              color: isDark ? Colors.white10 : const Color(0xFFE5E5E5),
-            ),
-          ),
+          color: StitchTokens.surfaceContainerLowest,
+          border: Border(top: BorderSide(color: StitchTokens.outlineVariant)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -298,15 +389,14 @@ class _ChatScreenState extends State<ChatScreen> {
                 const Icon(
                   Icons.lock_outline_rounded,
                   size: 18,
-                  color: Color(0xFF175475),
+                  color: StitchTokens.emberOrange,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Guru is a Pro feature. Upgrade to keep chatting.',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: MacroSnapTheme.textSecondary(context),
+                    style: StitchTokens.bodyMd.copyWith(
+                      color: StitchTokens.onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -315,17 +405,16 @@ class _ChatScreenState extends State<ChatScreen> {
             const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
-              child: ElevatedButton(
+              child: FilledButton(
                 onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
                 ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF175475),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: StitchTokens.primaryContainer,
+                  foregroundColor: StitchTokens.onPrimaryContainer,
+                  shape: const StadiumBorder(),
+                  textStyle: StitchTokens.labelLg,
                 ),
                 child: const Text('See plans'),
               ),
@@ -338,49 +427,63 @@ class _ChatScreenState extends State<ChatScreen> {
 
   /// Empty-state guidance: with only the greeting in the thread, offer a few
   /// tappable openers instead of leaving the user staring at a blank composer.
-  Widget _buildSuggestions(bool isDark) {
-    const prompts = [
-      'How much protein in 100g paneer?',
-      'Healthy dinner under 400 kcal?',
-      'Am I hitting my protein today?',
-    ];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final p in prompts)
-            ActionChip(
-              label: Text(p, style: const TextStyle(fontSize: 12)),
-              backgroundColor: isDark
-                  ? Colors.white.withValues(alpha: 0.06)
-                  : Colors.black.withValues(alpha: 0.04),
-              side: BorderSide(
-                color: MacroSnapTheme.borderSubtle(context),
-                width: 0.5,
+  Widget _buildSuggestions() {
+    const prompts = ['High-protein dinner', '100g paneer macros'];
+    return Container(
+      decoration: const BoxDecoration(
+        color: StitchTokens.surfaceContainerLowest,
+        border: Border(top: BorderSide(color: StitchTokens.outlineVariant)),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 11, 16, 4),
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final p in prompts)
+              Material(
+                color: StitchTokens.surfaceContainerLow,
+                borderRadius: const BorderRadius.all(
+                  Radius.circular(StitchTokens.radiusFull),
+                ),
+                child: InkWell(
+                  onTap: () => _send(p),
+                  borderRadius: const BorderRadius.all(
+                    Radius.circular(StitchTokens.radiusFull),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
+                    child: Text(
+                      p,
+                      style: StitchTokens.labelSm.copyWith(
+                        color: StitchTokens.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
               ),
-              onPressed: () => _send(p),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildInputBar(bool isDark) {
+  Widget _buildInputBar({required bool showDivider}) {
     return SafeArea(
       top: false,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        padding: const EdgeInsets.fromLTRB(20, 0, 16, 9),
         decoration: BoxDecoration(
-          color: isDark
-              ? MacroSnapTheme.surfaceDark
-              : MacroSnapTheme.surfaceLight,
-          border: Border(
-            top: BorderSide(
-              color: isDark ? Colors.white10 : const Color(0xFFE5E5E5),
-            ),
-          ),
+          color: StitchTokens.surface,
+          border: showDivider
+              ? const Border(
+                  top: BorderSide(color: StitchTokens.outlineVariant),
+                )
+              : null,
         ),
         child: Row(
           children: [
@@ -401,24 +504,23 @@ class _ChatScreenState extends State<ChatScreen> {
                 decoration: InputDecoration(
                   counterText: '',
                   hintText: 'Ask Guru about food or macros…',
-                  hintStyle: TextStyle(
-                    color: MacroSnapTheme.textTertiary(context),
-                    fontSize: 14,
+                  hintStyle: StitchTokens.bodyMd.copyWith(
+                    color: StitchTokens.onSurfaceVariant,
                   ),
+                  isDense: true,
                   filled: true,
-                  fillColor: StitchTokens.surfaceContainer,
+                  fillColor: StitchTokens.surfaceContainerLow,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
-                    vertical: 10,
+                    vertical: 8,
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(24),
                     borderSide: BorderSide.none,
                   ),
                 ),
-                style: TextStyle(
-                  fontSize: 14,
-                  color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                style: StitchTokens.bodyMd.copyWith(
+                  color: StitchTokens.onSurface,
                 ),
               ),
             ),
@@ -430,7 +532,9 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
               child: IconButton(
                 tooltip: 'Send message',
-                onPressed: _busy ? null : () => _send(_input.text),
+                onPressed: _busy || !_restored
+                    ? null
+                    : () => _send(_input.text),
                 icon: const Icon(
                   Icons.arrow_upward_rounded,
                   color: StitchTokens.onPrimaryContainer,
@@ -452,8 +556,10 @@ class _ChatBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isUser = message.role == _Role.user;
+    final maxBubbleWidth =
+        MediaQuery.sizeOf(context).width * (isUser ? 0.8 : 0.7);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 16),
       child: Row(
         mainAxisAlignment: isUser
             ? MainAxisAlignment.end
@@ -461,40 +567,46 @@ class _ChatBubble extends StatelessWidget {
         children: [
           if (!isUser)
             Container(
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.all(7),
-              decoration: BoxDecoration(
+              margin: const EdgeInsets.only(right: StitchTokens.gutterSm),
+              width: 32,
+              height: 32,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
                 color: StitchTokens.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: StitchTokens.borderMd,
               ),
               child: const Icon(
-                Icons.smart_toy_rounded,
-                color: Colors.white,
-                size: 15,
+                Icons.auto_awesome_rounded,
+                color: StitchTokens.emberOrange,
+                size: 16,
               ),
             ),
           Flexible(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: isUser
-                    ? StitchTokens.primaryContainer
-                    : StitchTokens.surfaceContainer,
-                borderRadius: BorderRadius.only(
-                  topLeft: const Radius.circular(16),
-                  topRight: const Radius.circular(16),
-                  bottomLeft: Radius.circular(isUser ? 16 : 4),
-                  bottomRight: Radius.circular(isUser ? 4 : 16),
-                ),
-              ),
-              child: Text(
-                message.text,
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.35,
-                  color: isUser
-                      ? StitchTokens.onPrimaryContainer
-                      : StitchTokens.onSurface,
+            child: Align(
+              alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxBubbleWidth),
+                child: Container(
+                  padding: const EdgeInsets.all(StitchTokens.gutterLg),
+                  decoration: BoxDecoration(
+                    color: isUser
+                        ? StitchTokens.primaryContainer
+                        : StitchTokens.surfaceContainer,
+                    borderRadius: BorderRadius.only(
+                      topLeft: const Radius.circular(16),
+                      topRight: const Radius.circular(16),
+                      bottomLeft: Radius.circular(isUser ? 16 : 4),
+                      bottomRight: Radius.circular(isUser ? 4 : 16),
+                    ),
+                  ),
+                  child: Text(
+                    message.text,
+                    style: StitchTokens.bodyMd.copyWith(
+                      color: isUser
+                          ? StitchTokens.onPrimaryContainer
+                          : StitchTokens.onSurface,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -510,30 +622,29 @@ class _TypingBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         children: [
           Container(
-            margin: const EdgeInsets.only(right: 8),
-            padding: const EdgeInsets.all(7),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF175475), Color(0xFF264E63)],
-              ),
-              borderRadius: BorderRadius.circular(10),
+            margin: const EdgeInsets.only(right: StitchTokens.gutterSm),
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: StitchTokens.surfaceContainerHigh,
+              borderRadius: StitchTokens.borderMd,
             ),
             child: const Icon(
-              Icons.smart_toy_rounded,
-              color: Colors.white,
-              size: 15,
+              Icons.auto_awesome_rounded,
+              color: StitchTokens.emberOrange,
+              size: 16,
             ),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: const EdgeInsets.all(StitchTokens.gutterLg),
             decoration: BoxDecoration(
-              color: isDark ? Colors.white10 : const Color(0xFFF3F0FF),
+              color: StitchTokens.surfaceContainer,
               borderRadius: BorderRadius.circular(16),
             ),
             child: const SizedBox(
@@ -541,7 +652,7 @@ class _TypingBubble extends StatelessWidget {
               height: 10,
               child: LinearProgressIndicator(
                 backgroundColor: Colors.transparent,
-                color: Color(0xFF175475),
+                color: StitchTokens.emberOrange,
                 minHeight: 3,
               ),
             ),

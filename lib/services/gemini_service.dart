@@ -127,7 +127,7 @@ class NutritionResult {
   final int grams;
 
   /// True when [scansUsed]/[scansLimit] came from the SERVER (rather than
-  /// being the local defaults). The server is the authority on the free-scan
+  /// being the local defaults). The server is the authority on the Pro-scan
   /// allowance, so only a server-sent count may be trusted — see ScanGate.
   final bool serverScansKnown;
 
@@ -140,7 +140,7 @@ class NutritionResult {
     this.description = '',
     this.confidence = 0.7,
     this.scansUsed = 0,
-    this.scansLimit = AppLimits.freeScansPerDay,
+    this.scansLimit = AppLimits.proScansPerDay,
     this.grams = 100,
     this.serverScansKnown = false,
     this.serverResetAt,
@@ -212,7 +212,7 @@ class NutritionResult {
       confidence: (json['confidence'] as num?)?.toDouble() ?? 0.7,
       scansUsed: (json['scans_used'] as num?)?.toInt() ?? 0,
       scansLimit:
-          (json['scans_limit'] as num?)?.toInt() ?? AppLimits.freeScansPerDay,
+          (json['scans_limit'] as num?)?.toInt() ?? AppLimits.proScansPerDay,
       // The server always sends both on a successful /analyze; only then may
       // the numbers it reports be trusted over the local estimate.
       serverScansKnown:
@@ -267,7 +267,10 @@ class GeminiService {
   @visibleForTesting
   static NutritionResult? mockResult;
 
-  static Future<NutritionResult> analyzeFoodImage(String imagePath) async {
+  static Future<NutritionResult> analyzeFoodImage(
+    String imagePath, {
+    Map<String, dynamic>? itemNameCorrection,
+  }) async {
     final mock = mockResult;
     if (mock != null) return mock;
     if (!hasServerUrl) {
@@ -291,6 +294,9 @@ class GeminiService {
         Uri.parse('$_serverUrl/analyze'),
         fileField: 'image',
         filePath: imagePath,
+        fields: itemNameCorrection == null
+            ? const {}
+            : {'item_name_correction': jsonEncode(itemNameCorrection)},
       ).timeout(const Duration(seconds: 30));
 
       // Status first, body second. A gateway 502/504 and a Vercel function
@@ -300,8 +306,15 @@ class GeminiService {
       // type-checked.
       if (response.statusCode == 403) {
         final body = _jsonBody(response.body);
+        if (body?['error'] == 'pro_required') {
+          throw Exception('MacroSnap Pro is required to scan meals.');
+        }
         if (body?['error'] == 'scan_limit_reached') {
-          throw Exception('Scan limit reached. Subscribe for unlimited scans.');
+          final used = (body?['scans_used'] as num?)?.toInt();
+          final limit =
+              (body?['scans_limit'] as num?)?.toInt() ??
+              AppLimits.proScansPerDay;
+          throw Exception('Daily Pro scan limit reached ($used/$limit).');
         }
         throw Exception(body?['error'] as String? ?? 'Server error (403)');
       }

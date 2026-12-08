@@ -241,5 +241,51 @@ void main() {
       expect(tester.getSize(find.byType(WeightTrendChart)).height, 44);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('repaints when a middle weigh-in changes', (tester) async {
+      final today = DateTime.now();
+      final before = [
+        WeightEntry(date: today.subtract(const Duration(days: 6)), kg: 72),
+        WeightEntry(date: today.subtract(const Duration(days: 3)), kg: 71),
+        WeightEntry(date: today, kg: 70),
+      ];
+      await tester.pumpWidget(
+        host(WeightTrendChart(points: before, height: 44, animate: false)),
+      );
+      final chartPaint = find.descendant(
+        of: find.byType(WeightTrendChart),
+        matching: find.byType(CustomPaint),
+      );
+      final oldPainter = tester.widget<CustomPaint>(chartPaint.first).painter!;
+
+      final after = [
+        before[0],
+        WeightEntry(date: before[1].date, kg: 69.5),
+        before[2],
+      ];
+      await tester.pumpWidget(
+        host(WeightTrendChart(points: after, height: 44, animate: false)),
+      );
+      final newPainter = tester.widget<CustomPaint>(chartPaint.first).painter!;
+
+      expect(newPainter.shouldRepaint(oldPainter), isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('animated line reveals without paint errors', (tester) async {
+      final today = DateTime.now();
+      final points = [
+        WeightEntry(date: today.subtract(const Duration(days: 6)), kg: 72),
+        WeightEntry(date: today.subtract(const Duration(days: 3)), kg: 71),
+        WeightEntry(date: today, kg: 70),
+      ];
+      await tester.pumpWidget(
+        host(WeightTrendChart(points: points, height: 44)),
+      );
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    });
   });
 }

@@ -6,16 +6,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/auth_http.dart';
 import '../core/save_feedback.dart';
+import '../core/haptics.dart';
 import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
 import '../models/bmi.dart';
 import '../models/diet_profile.dart';
 import '../services/crash_reporting.dart';
 import '../services/gemini_service.dart';
-import '../services/meal_store.dart';
 import '../services/subscription_service.dart';
 import '../widgets/app_text_field.dart';
-import '../widgets/gradient_button.dart';
-import '../widgets/animations.dart';
 import 'subscription_screen.dart';
 
 part 'diet_plan_form.dart';
@@ -23,7 +22,9 @@ part 'diet_plan_ai_cards.dart';
 part 'diet_plan_summary.dart';
 
 class DietPlanScreen extends StatefulWidget {
-  const DietPlanScreen({super.key});
+  const DietPlanScreen({super.key, this.editDetailsOnly = false});
+
+  final bool editDetailsOnly;
 
   @override
   State<DietPlanScreen> createState() => _DietPlanScreenState();
@@ -200,13 +201,13 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
         decoration: BoxDecoration(
           color: selected
-              ? MacroSnapTheme.neonGreen.withValues(alpha: 0.15)
-              : Colors.transparent,
+              ? StitchTokens.emberOrange.withValues(alpha: 0.18)
+              : StitchTokens.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: selected
-                ? MacroSnapTheme.neonGreen.withValues(alpha: 0.6)
-                : Colors.transparent,
+                ? StitchTokens.emberOrange
+                : StitchTokens.outlineVariant,
           ),
         ),
         child: Text(
@@ -220,8 +221,8 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
             fontSize: 13,
             fontWeight: FontWeight.w700,
             color: selected
-                ? MacroSnapTheme.greenText(context)
-                : MacroSnapTheme.textSecondary(context),
+                ? StitchTokens.primary
+                : StitchTokens.onSurfaceVariant,
           ),
         ),
       ),
@@ -456,71 +457,182 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final hasSavedPlan = _profile != null && !widget.editDetailsOnly;
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Back',
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-            size: 20,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text('Diet plan'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.clear_all_rounded),
-            tooltip: 'Clear form',
-            onPressed: _clearForm,
-          ),
-        ],
-      ),
-      bottomNavigationBar: _profile == null
+      backgroundColor: StitchTokens.surface,
+      bottomNavigationBar: _profile == null || widget.editDetailsOnly
           ? null
           : ValueListenableBuilder<_AiPlanState>(
               valueListenable: _ai,
               builder: (_, ai, _) => ai.plan != null
                   ? const SizedBox.shrink()
-                  : SafeArea(
-                      minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                      child: GradientButton(
-                        label: ai.generating
-                            ? 'Generating…'
-                            : _subscribed
-                            ? 'Generate AI meal plan'
-                            : 'Unlock AI meal plans',
-                        icon: _subscribed
-                            ? Icons.auto_awesome_rounded
-                            : Icons.lock_outline_rounded,
-                        loading: ai.generating,
-                        onPressed: _generateAiPlan,
+                  : Container(
+                      width: double.infinity,
+                      decoration: const BoxDecoration(
+                        color: StitchTokens.surfaceContainerLowest,
+                        border: Border(
+                          top: BorderSide(color: StitchTokens.outlineVariant),
+                        ),
+                      ),
+                      child: SafeArea(
+                        minimum: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                        child: SizedBox(
+                          height: 52,
+                          child: FilledButton.icon(
+                            onPressed: ai.generating
+                                ? null
+                                : () {
+                                    unawaited(Haptics.light());
+                                    _generateAiPlan();
+                                  },
+                            style: FilledButton.styleFrom(
+                              backgroundColor: StitchTokens.primaryContainer,
+                              foregroundColor: StitchTokens.onPrimaryContainer,
+                              disabledBackgroundColor:
+                                  StitchTokens.surfaceContainerHigh,
+                              disabledForegroundColor:
+                                  StitchTokens.onSurfaceVariant,
+                              shape: const StadiumBorder(),
+                              textStyle: StitchTokens.labelLg,
+                            ),
+                            icon: ai.generating
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.auto_awesome_rounded),
+                            label: Text(
+                              ai.generating
+                                  ? 'Generating…'
+                                  : _subscribed
+                                  ? 'Generate AI meal plan'
+                                  : 'Unlock AI meal plans',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
             ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            if (_profile != null) ...[
-              _buildTargetsCard(isDark),
-              const SizedBox(height: 16),
-            ],
-            _buildInputSection(isDark),
-            if (_profile != null) ...[
-              const SizedBox(height: 16),
-              ValueListenableBuilder<_AiPlanState>(
-                valueListenable: _ai,
-                builder: (_, ai, _) => _buildAiSection(isDark, ai),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final header = Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+              child: Row(
+                children: [
+                  _dietHeaderControl(
+                    icon: Icons.arrow_back_rounded,
+                    label: 'Back',
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                  Expanded(
+                    child: Text(
+                      widget.editDetailsOnly
+                          ? 'Personal details & goals'
+                          : 'Diet plan',
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: StitchTokens.headlineMd.copyWith(
+                        color: StitchTokens.onSurface,
+                      ),
+                    ),
+                  ),
+                  if (hasSavedPlan)
+                    _planStatusBadge()
+                  else
+                    _dietHeaderControl(
+                      icon: Icons.clear_all_rounded,
+                      label: 'Clear form',
+                      onPressed: _clearForm,
+                    ),
+                ],
               ),
-              const SizedBox(height: 16),
-              _buildProgressCard(isDark),
-              const SizedBox(height: 16),
-              _buildMealPlan(isDark),
-            ],
-          ],
+            );
+            return Column(
+              children: [
+                header,
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (hasSavedPlan) ...[
+                          _buildTargetsCard(isDark),
+                          const SizedBox(height: 16),
+                          _buildProfileSummary(),
+                          const SizedBox(height: 16),
+                          _buildMealPlan(),
+                          ValueListenableBuilder<_AiPlanState>(
+                            valueListenable: _ai,
+                            builder: (_, ai, _) =>
+                                ai.plan != null ||
+                                    ai.generating ||
+                                    ai.error.isNotEmpty
+                                ? Padding(
+                                    padding: const EdgeInsets.only(top: 16),
+                                    child: _buildAiSection(isDark, ai),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                        ] else
+                          _buildInputSection(isDark),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
+    );
+  }
+
+  Widget _dietHeaderControl({
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+  }) {
+    return SizedBox(
+      width: 40,
+      height: 40,
+      child: Material(
+        color: StitchTokens.surfaceContainer,
+        borderRadius: StitchTokens.borderMd,
+        child: IconButton(
+          tooltip: label,
+          onPressed: onPressed,
+          icon: Icon(icon, size: 20, color: StitchTokens.onSurface),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+        ),
+      ),
+    );
+  }
+
+  Widget _planStatusBadge() {
+    final label = _subscribed ? 'PRO' : 'FREE';
+    final color = _subscribed
+        ? StitchTokens.success
+        : StitchTokens.onSurfaceVariant;
+    return Container(
+      constraints: const BoxConstraints(minWidth: 40),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: const BoxDecoration(
+        color: StitchTokens.surfaceContainerHigh,
+        borderRadius: BorderRadius.all(
+          Radius.circular(StitchTokens.radiusFull),
+        ),
+      ),
+      alignment: Alignment.center,
+      child: Text(label, style: StitchTokens.labelSm.copyWith(color: color)),
     );
   }
 

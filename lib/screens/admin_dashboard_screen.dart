@@ -6,6 +6,8 @@ import '../core/theme.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../ui/stitch/stitch_widgets.dart';
 import '../services/admin_dashboard_service.dart';
+import '../widgets/animations.dart';
+import 'settings_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -118,7 +120,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: StitchTokens.surface,
       appBar: AppBar(
+        backgroundColor: StitchTokens.surface,
+        automaticallyImplyLeading: false,
+        titleSpacing: StitchTokens.pageMargin,
         title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -129,19 +135,29 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         ),
         actions: [
           IconButton(
-            onPressed: _openModeration,
-            tooltip: 'Manage leaderboard users',
-            icon: const Icon(Icons.admin_panel_settings_outlined),
-          ),
-          IconButton(
-            onPressed: _openAlerts,
-            tooltip: 'Admin alerts',
-            icon: const Icon(Icons.notifications_outlined),
-          ),
-          IconButton(
             onPressed: _refresh,
             tooltip: 'Refresh dashboard',
+            style: IconButton.styleFrom(
+              foregroundColor: StitchTokens.onSurfaceVariant,
+              backgroundColor: StitchTokens.surfaceContainer,
+              shape: RoundedRectangleBorder(
+                borderRadius: StitchTokens.borderMd,
+              ),
+            ),
             icon: const Icon(Icons.refresh_rounded),
+          ),
+          IconButton(
+            onPressed: () =>
+                Navigator.push(context, habitFlowRoute(const SettingsScreen())),
+            tooltip: 'Settings',
+            style: IconButton.styleFrom(
+              foregroundColor: StitchTokens.onSurfaceVariant,
+              backgroundColor: StitchTokens.surfaceContainer,
+              shape: RoundedRectangleBorder(
+                borderRadius: StitchTokens.borderMd,
+              ),
+            ),
+            icon: const Icon(Icons.settings_rounded),
           ),
         ],
       ),
@@ -242,7 +258,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       onRefresh: _refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
         children: [
           if (_alertsBlocked) ...[
             ListTile(
@@ -314,8 +330,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 const SizedBox(height: 8),
                 Text(
                   '$payments recorded Razorpay payments across all installs',
-                  style: TextStyle(
-                    color: MacroSnapTheme.heroMutedText(context),
+                  style: StitchTokens.bodyMd.copyWith(
+                    color: StitchTokens.onSurfaceVariant,
                   ),
                 ),
                 if (payments == 0) ...[
@@ -330,20 +346,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          Text(
-            'Google Play users',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Active, Free and Pro reflect signed-in Google Play accounts.',
-            style: TextStyle(color: MacroSnapTheme.textSecondary(context)),
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: StitchTokens.gutterLg),
           LayoutBuilder(
             builder: (context, constraints) {
-              const gap = 10.0;
+              const gap = StitchTokens.gutterMd;
               final oneColumn =
                   constraints.maxWidth < 280 ||
                   MediaQuery.textScalerOf(context).scale(14) > 21;
@@ -361,17 +367,34 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                         color: StitchTokens.surfaceContainerLow,
                         borderRadius: StitchTokens.borderLg,
                       ),
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(StitchTokens.gutterLg),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            metric.title,
-                            style: StitchTokens.labelSm.copyWith(
-                              color: StitchTokens.onSurfaceVariant,
-                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  metric.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: StitchTokens.labelSm.copyWith(
+                                    color: StitchTokens.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                              Icon(
+                                metric.icon,
+                                size: 18,
+                                color: metric.title == 'Pro on Google Play'
+                                    ? StitchTokens.success
+                                    : metric.title == 'Active users'
+                                    ? StitchTokens.emberOrange
+                                    : StitchTokens.secondary,
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: StitchTokens.gutterXs),
                           Text(
                             metric.value?.toString() ?? '—',
                             style: StitchTokens.monoLg.copyWith(
@@ -380,7 +403,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                                   : StitchTokens.onSurface,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: StitchTokens.gutterXs),
                           Text(
                             metric.detail,
                             maxLines: 3,
@@ -438,6 +461,51 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               ),
             ),
           ],
+          const SizedBox(height: StitchTokens.gutterLg),
+          const Text('Admin tools', style: StitchTokens.titleLg),
+          const SizedBox(height: StitchTokens.gutterSm),
+          StitchSurface.interactive(
+            onTap: _openAlerts,
+            child: const Row(
+              children: [
+                Icon(
+                  Icons.notifications_outlined,
+                  color: StitchTokens.secondary,
+                ),
+                SizedBox(width: StitchTokens.gutterMd),
+                Expanded(
+                  child: Text('Admin alerts', style: StitchTokens.titleMd),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: StitchTokens.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: StitchTokens.gutterSm),
+          StitchSurface.interactive(
+            onTap: _openModeration,
+            child: const Row(
+              children: [
+                Icon(
+                  Icons.admin_panel_settings_outlined,
+                  color: StitchTokens.secondary,
+                ),
+                SizedBox(width: StitchTokens.gutterMd),
+                Expanded(
+                  child: Text(
+                    'Manage leaderboard users',
+                    style: StitchTokens.titleMd,
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: StitchTokens.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 16),
           Text(
             'Updated $updated at $time',

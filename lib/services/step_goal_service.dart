@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'account_partition.dart';
 import 'crash_reporting.dart';
+import 'meal_sync_service.dart';
 import 'step_limit.dart';
 
 /// The user's daily step target, plus the streak of days that target was hit.
@@ -16,12 +18,17 @@ class StepGoalService extends ChangeNotifier {
   StepGoalService._();
   static final StepGoalService instance = StepGoalService._();
 
-  /// Prefs keys. The goal is per device (not per account): it is a body
-  /// target, like the step count it is compared against.
+  /// Account-scoped keys for the chosen goal and its streak.
   static const String goalKey = 'health_step_goal';
-  static const String _streakDayKey = 'health_step_streak_day';
-  static const String _streakCountKey = 'health_step_streak_count';
-  static const String _streakBestKey = 'health_step_streak_best';
+  static const String streakDayKey = 'health_step_streak_day';
+  static const String streakCountKey = 'health_step_streak_count';
+  static const String streakBestKey = 'health_step_streak_best';
+  static const backupKeys = [
+    goalKey,
+    streakDayKey,
+    streakCountKey,
+    streakBestKey,
+  ];
 
   /// 10,000 is the target the dashboard shipped with, so an existing install
   /// keeps the ring it already understands.
@@ -38,6 +45,7 @@ class StepGoalService extends ChangeNotifier {
   int _best = 0;
   String? _lastGoalDay;
   bool _loaded = false;
+  String? _account;
 
   /// The daily target in steps, as the user chose it.
   int get goal => _goal;
@@ -84,13 +92,17 @@ class StepGoalService extends ChangeNotifier {
     if (_loaded) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final stored = prefs.getInt(goalKey);
-      if (stored != null && stored >= minGoal && stored <= maxGoal) {
-        _goal = stored;
-      }
-      _streak = prefs.getInt(_streakCountKey) ?? 0;
-      _best = prefs.getInt(_streakBestKey) ?? 0;
-      _lastGoalDay = prefs.getString(_streakDayKey);
+      final account = AccountPartition.activeFromPrefs(prefs);
+      _account = account;
+      final suffix = AccountPartition.suffix(account);
+      String key(String base) => AccountPartition.key(base, suffix);
+      final stored = prefs.getInt(key(goalKey));
+      _goal = stored != null && stored >= minGoal && stored <= maxGoal
+          ? stored
+          : defaultGoal;
+      _streak = prefs.getInt(key(streakCountKey)) ?? 0;
+      _best = prefs.getInt(key(streakBestKey)) ?? 0;
+      _lastGoalDay = prefs.getString(key(streakDayKey));
     } catch (e, st) {
       logError('StepGoalService.load', e, st);
     }
@@ -124,7 +136,15 @@ class StepGoalService extends ChangeNotifier {
     notifyListeners();
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt(goalKey, snapped);
+      final account = AccountPartition.activeFromPrefs(prefs);
+      if (_account != null && _account != account) return;
+      await prefs.setInt(
+        AccountPartition.key(goalKey, AccountPartition.suffix(account)),
+        snapped,
+      );
+      await MealSyncService.syncPreferences({
+        goalKey: snapped,
+      }, account: account);
     } catch (e, st) {
       logError('StepGoalService.setGoal', e, st);
     }
@@ -177,13 +197,25 @@ class StepGoalService extends ChangeNotifier {
     notifyListeners();
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt(_streakCountKey, _streak);
-      await prefs.setInt(_streakBestKey, _best);
-      if (_lastGoalDay == null) {
-        await prefs.remove(_streakDayKey);
+      final account = AccountPartition.activeFromPrefs(prefs);
+      if (_account != null && _account != account) return newlyReached;
+      final suffix = AccountPartition.suffix(account);
+      final streak = _streak;
+      final best = _best;
+      final last = _lastGoalDay;
+      await prefs.setInt(AccountPartition.key(streakCountKey, suffix), streak);
+      await prefs.setInt(AccountPartition.key(streakBestKey, suffix), best);
+      final dayKey = AccountPartition.key(streakDayKey, suffix);
+      if (last == null) {
+        await prefs.remove(dayKey);
       } else {
-        await prefs.setString(_streakDayKey, _lastGoalDay!);
+        await prefs.setString(dayKey, last);
       }
+      await MealSyncService.syncPreferences({
+        streakCountKey: streak,
+        streakBestKey: best,
+        streakDayKey: last,
+      }, account: account);
     } catch (e, st) {
       logError('StepGoalService.recordToday', e, st);
     }

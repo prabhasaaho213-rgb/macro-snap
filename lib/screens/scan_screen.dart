@@ -6,10 +6,10 @@ import 'package:camera/camera.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../core/app_nav.dart';
+import '../core/haptics.dart';
 import '../core/theme.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../ui/stitch/stitch_widgets.dart';
-import '../services/currency_service.dart';
 import '../services/scan_gate.dart';
 import '../services/meal_store.dart';
 import '../services/subscription_service.dart';
@@ -45,10 +45,11 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   /// that state request() never re-shows the dialog, so the user must be
   /// sent to the system Settings screen instead.
   bool _cameraPermanentlyDenied = false;
-  // Seed from the value Home already published (999 = unlimited) instead of a
-  // hardcoded free count, so opening Cam on a Pro account does not flash "3
-  // left" before the first server read.
-  int _scansLeft = ScanGate.remaining.value ?? ScanGate.freeLimitPerDay;
+  // Seed from Home's shared Pro counter. Unknown/free accounts start at zero,
+  // so the camera badge never flashes a false daily allowance before refresh.
+  int _scansLeft =
+      ScanGate.remaining.value ??
+      (SubscriptionService.instance.isPro ? ScanGate.dailyLimit : 0);
   String? _capturedImagePath;
   Timer? _previewTimer;
 
@@ -318,7 +319,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       );
       await xfile.saveTo(tempFile.path);
       // Scan is only counted AFTER successful AI analysis (in ResultScreen),
-      // so failed analyses don't consume the free limit.
+      // so failed analyses don't consume the daily Pro allowance.
       if (mounted) {
         _showPreview(tempFile.path);
       }
@@ -372,23 +373,26 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   }
 
   void _showLimitDialog() {
-    final money = CurrencyService.instance;
-    final eligible = SubscriptionService.instance.introEligible;
+    unawaited(Haptics.light());
+    final isPro = SubscriptionService.instance.isPro;
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
         icon: const Icon(Icons.bolt_rounded, color: StitchTokens.emberOrange),
-        title: const Text('Daily free scans used', textAlign: TextAlign.center),
+        title: Text(
+          isPro ? 'Daily scan limit reached' : 'Scanning requires Pro',
+          textAlign: TextAlign.center,
+        ),
         content: Text(
-          'You’ve used all ${ScanGate.freeLimitPerDay} free AI meal scans today. Upgrade to MacroSnap Pro for unlimited scans, Guru chat, and AI meal plans.',
+          isPro
+              ? 'You’ve used all ${ScanGate.dailyLimit} Pro scans for today. Your allowance resets at midnight.'
+              : 'Choose a MacroSnap Pro plan to scan meals and barcodes. Pro includes up to ${ScanGate.dailyLimit} scans each day.',
           textAlign: TextAlign.center,
         ),
         actions: [
           GradientButton(
-            label: eligible
-                ? 'Unlock Pro for ${money.introLabel}'
-                : 'Unlock Pro for ${money.monthlyLabel}/month',
+            label: 'View monthly and yearly plans',
             onPressed: () {
               Navigator.pop(dialogContext);
               Navigator.push(
@@ -623,7 +627,9 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   }
 
   Widget _buildLiveCamera() {
-    final scans = _scansLeft >= 99 ? 'Unlimited' : '$_scansLeft left';
+    final scans = SubscriptionService.instance.isPro
+        ? '$_scansLeft left today'
+        : 'Pro only';
     return Scaffold(
       backgroundColor: StitchTokens.surface,
       body: SafeArea(

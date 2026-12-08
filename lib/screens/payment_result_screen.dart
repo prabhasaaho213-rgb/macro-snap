@@ -24,17 +24,15 @@ class PaymentSuccessScreen extends StatefulWidget {
   const PaymentSuccessScreen({
     super.key,
     this.celebrate = true,
-    this.introOffer = true,
+    this.yearly = false,
   });
 
   /// Confetti is skipped in widget tests (its repeating controller would
   /// outlive the pump), and anywhere motion should stay cheap.
   final bool celebrate;
 
-  /// True when this checkout carried the ₹1 intro month. False for an
-  /// account that already used it (re-subscribers pay ₹49 from day one),
-  /// so the confirmation never claims a price the customer was not charged.
-  final bool introOffer;
+  /// Whether this checkout selected the yearly recurring plan.
+  final bool yearly;
 
   @override
   State<PaymentSuccessScreen> createState() => _PaymentSuccessScreenState();
@@ -158,8 +156,8 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen>
               ),
               const SizedBox(height: 8),
               Text(
-                widget.introOffer
-                    ? '${CurrencyService.instance.introLabel} first month · then ${CurrencyService.instance.monthlyLabel}/month · cancel anytime'
+                widget.yearly
+                    ? '${CurrencyService.instance.yearlyLabel}/year · renews automatically · cancel anytime'
                     : '${CurrencyService.instance.monthlyLabel}/month · renews automatically · cancel anytime',
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -177,15 +175,11 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen>
                     SizedBox(height: StitchTokens.gutterSm),
                     _SuccessRow(
                       icon: Icons.photo_camera_rounded,
-                      label: 'Unlimited AI food scans',
+                      label: 'Up to 10 AI meal and barcode scans per day',
                     ),
                     _SuccessRow(
                       icon: Icons.chat_bubble_rounded,
                       label: 'Guru chat and AI meal plans',
-                    ),
-                    _SuccessRow(
-                      icon: Icons.cloud_done_rounded,
-                      label: 'Everything synced to your account',
                     ),
                   ],
                 ),

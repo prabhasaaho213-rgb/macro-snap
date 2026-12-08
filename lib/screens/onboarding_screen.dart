@@ -244,7 +244,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
               child: ValueListenableBuilder<int>(
                 valueListenable: _page,
                 builder: (_, page, _) => Column(
@@ -258,23 +258,33 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                             onTap: _prev,
                           )
                         else
-                          const SizedBox(width: 48),
-                        Expanded(
-                          child: Center(
-                            child: Text(
-                              'Step ${page + 1} of $_totalSteps',
-                              textAlign: TextAlign.center,
-                              style: StitchTokens.numberSm.copyWith(
-                                color: StitchTokens.onSurfaceVariant,
-                              ),
+                          Text(
+                            'Step ${page + 1} of $_totalSteps',
+                            style: StitchTokens.numberSm.copyWith(
+                              color: StitchTokens.onSurfaceVariant,
                             ),
                           ),
-                        ),
+                        if (page > 0)
+                          Expanded(
+                            child: Center(
+                              child: Text(
+                                'Step ${page + 1} of $_totalSteps',
+                                textAlign: TextAlign.center,
+                                style: StitchTokens.numberSm.copyWith(
+                                  color: StitchTokens.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          )
+                        else
+                          const Spacer(),
                         TextButton(
                           onPressed: _skip,
                           style: TextButton.styleFrom(
                             foregroundColor: StitchTokens.onSurfaceVariant,
                             padding: EdgeInsets.zero,
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
                           child: const Text(
                             'Skip',
@@ -320,7 +330,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   width: double.infinity,
                   child: FilledButton.icon(
                     onPressed: _next,
-                    iconAlignment: IconAlignment.end,
+                    iconAlignment: page == 2
+                        ? IconAlignment.start
+                        : IconAlignment.end,
                     style: FilledButton.styleFrom(
                       backgroundColor: StitchTokens.primaryContainer,
                       foregroundColor: StitchTokens.onPrimaryContainer,
@@ -331,7 +343,12 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         vertical: 10,
                       ),
                     ),
-                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                    icon: Icon(
+                      page == 2
+                          ? Icons.check_circle_rounded
+                          : Icons.arrow_forward_rounded,
+                      size: 18,
+                    ),
                     label: Text(
                       switch (page) {
                         1 => 'Build my plan',

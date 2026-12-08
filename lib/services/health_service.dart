@@ -19,18 +19,164 @@ class HealthToday {
   /// silent "—".
   final bool ok;
 
+  /// At least one platform read threw. The dashboard re-checks grants after
+  /// such failures to catch revocations when a permission query is ambiguous.
+  final bool readError;
+
   const HealthToday({
     this.steps,
     this.caloriesBurned,
     this.activeCalories,
     this.ok = true,
+    this.readError = false,
   });
 
   const HealthToday.unavailable()
     : steps = null,
       caloriesBurned = null,
       activeCalories = null,
-      ok = false;
+      ok = false,
+      readError = false;
+}
+
+/// Health Connect can be definitely present/absent, or the platform check can
+/// fail transiently. `unknown` must never be treated as a permission revocation.
+enum HealthAvailability { available, unavailable, unknown }
+
+/// Injectable boundary used by the dashboard's connection-state refresh and
+/// by its tests.
+abstract interface class HealthStatusSource {
+  Future<HealthAvailability> checkAvailability();
+  Future<HealthAccess> checkAccess();
+}
+
+/// The last known connection state. Unknown platform replies leave it intact;
+/// only explicit unavailable/denied replies can clear a known connection.
+@immutable
+class HealthConnectionStatus {
+  static const int inconclusiveDenialLimit = 3;
+
+  final HealthAvailability availability;
+
+  /// Null means no reliable permission answer has been received yet.
+  final bool? readPermission;
+  final int inconclusiveAccessChecks;
+
+  const HealthConnectionStatus({
+    this.availability = HealthAvailability.unknown,
+    this.readPermission,
+    this.inconclusiveAccessChecks = 0,
+  });
+
+  bool get available => availability == HealthAvailability.available;
+  bool get hasReadPermission => readPermission == true;
+
+  static Future<HealthConnectionStatus> refresh(
+    HealthConnectionStatus previous,
+    HealthStatusSource source,
+  ) async {
+    HealthAvailability availability;
+    try {
+      availability = await source.checkAvailability();
+    } catch (_) {
+      return previous;
+    }
+    if (availability == HealthAvailability.unknown) return previous;
+    if (availability == HealthAvailability.unavailable) {
+      return const HealthConnectionStatus(
+        availability: HealthAvailability.unavailable,
+        readPermission: false,
+      );
+    }
+
+    HealthAccess access;
+    try {
+      access = await source.checkAccess();
+    } catch (_) {
+      return HealthConnectionStatus(
+        availability: HealthAvailability.available,
+        readPermission: previous.readPermission,
+        inconclusiveAccessChecks: 0,
+      );
+    }
+    if (access.activityStatusKnown) {
+      return HealthConnectionStatus(
+        availability: HealthAvailability.available,
+        readPermission: access.canReadActivity,
+      );
+    }
+    if (access.hasNegativeActivityEvidence) {
+      final negativeChecks = previous.inconclusiveAccessChecks + 1;
+      if (negativeChecks >= inconclusiveDenialLimit) {
+        return const HealthConnectionStatus(
+          availability: HealthAvailability.available,
+          readPermission: false,
+        );
+      }
+      return HealthConnectionStatus(
+        availability: HealthAvailability.available,
+        readPermission: previous.readPermission,
+        inconclusiveAccessChecks: negativeChecks,
+      );
+    }
+    return HealthConnectionStatus(
+      availability: HealthAvailability.available,
+      readPermission: previous.readPermission,
+      inconclusiveAccessChecks: 0,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is HealthConnectionStatus &&
+      other.availability == availability &&
+      other.readPermission == readPermission &&
+      other.inconclusiveAccessChecks == inconclusiveAccessChecks;
+
+  @override
+  int get hashCode =>
+      Object.hash(availability, readPermission, inconclusiveAccessChecks);
+}
+
+/// Serializes regular checks and ensures that a forced refresh (for example,
+/// after returning from the Health Connect permission screen) supersedes an
+/// older, slower platform response.
+class HealthConnectionMonitor {
+  HealthConnectionMonitor(
+    this.source, {
+    HealthConnectionStatus initial = const HealthConnectionStatus(),
+  }) : _status = initial;
+
+  final HealthStatusSource source;
+  HealthConnectionStatus _status;
+  Future<HealthConnectionStatus>? _inFlight;
+  int _revision = 0;
+
+  HealthConnectionStatus get status => _status;
+
+  Future<HealthConnectionStatus> refresh({bool force = false}) {
+    final pending = _inFlight;
+    if (pending != null && !force) return pending;
+    final revision = ++_revision;
+    final request = _refresh(revision);
+    _inFlight = request;
+    return request.whenComplete(() {
+      if (identical(_inFlight, request)) _inFlight = null;
+    });
+  }
+
+  /// Invalidates any pending result before an external permission flow starts.
+  /// Its eventual response can no longer overwrite the post-dialog refresh.
+  void invalidate() {
+    _revision++;
+    _inFlight = null;
+  }
+
+  Future<HealthConnectionStatus> _refresh(int revision) async {
+    final next = await HealthConnectionStatus.refresh(_status, source);
+    if (revision == _revision) _status = next;
+    return _status;
+  }
 }
 
 /// Which health permissions this app actually holds.
@@ -43,10 +189,11 @@ class HealthToday {
 /// disconnected on every launch, even though steps and active energy were
 /// granted. Hence one flag per type.
 class HealthAccess {
-  final bool steps;
-  final bool activeEnergy;
-  final bool totalEnergy;
-  final bool nutritionWrite;
+  /// `null` means the corresponding platform query failed or was indeterminate.
+  final bool? steps;
+  final bool? activeEnergy;
+  final bool? totalEnergy;
+  final bool? nutritionWrite;
 
   const HealthAccess({
     this.steps = false,
@@ -63,7 +210,20 @@ class HealthAccess {
 
   /// True when at least one activity figure can be read. This — not
   /// "everything was granted" — is what makes the dashboard connected.
-  bool get canReadActivity => steps || activeEnergy || totalEnergy;
+  bool get canReadActivity =>
+      steps == true || activeEnergy == true || totalEnergy == true;
+
+  /// A positive grant is conclusive; a negative result is conclusive only if
+  /// every activity permission was successfully checked.
+  bool get activityStatusKnown =>
+      canReadActivity ||
+      (steps == false && activeEnergy == false && totalEnergy == false);
+
+  /// At least one query explicitly denied access, while another activity
+  /// permission could not be checked.
+  bool get hasNegativeActivityEvidence =>
+      !canReadActivity &&
+      (steps == false || activeEnergy == false || totalEnergy == false);
 }
 
 /// Thin wrapper around the `health` package (Health Connect on Android,
@@ -78,7 +238,7 @@ class HealthAccess {
 /// Everything is best-effort: if Health Connect is unavailable, denied, or
 /// the device is too old, the service returns sensible nulls / false and the
 /// dashboard shows an empty state instead of throwing.
-class HealthService {
+class HealthService implements HealthStatusSource {
   HealthService._();
   static final HealthService instance = HealthService._();
 
@@ -97,15 +257,24 @@ class HealthService {
   ///
   /// On Android 13 and lower this also implies the separate Health Connect
   /// app from Play Store is installed (or the OS has it built in).
-  Future<bool> get isHealthAvailable async {
-    if (!isPlatformSupported) return false;
+  @override
+  Future<HealthAvailability> checkAvailability() async {
+    if (!isPlatformSupported) return HealthAvailability.unavailable;
     try {
-      return await _health.isHealthConnectAvailable();
+      return await _health.isHealthConnectAvailable()
+          ? HealthAvailability.available
+          : HealthAvailability.unavailable;
     } catch (e, st) {
       debugHealthError('isHealthAvailable', e, st);
-      return false;
+      return HealthAvailability.unknown;
     }
   }
+
+  /// Compatibility convenience for callers that only need a yes/no answer.
+  /// The dashboard uses [checkAvailability] so a transient error is distinct
+  /// from a confirmed unavailable result.
+  Future<bool> get isHealthAvailable async =>
+      await checkAvailability() == HealthAvailability.available;
 
   /// Asks the platform whether ONE type is granted.
   ///
@@ -113,18 +282,19 @@ class HealthService {
   /// "all of the listed types?" — and throws when the list contains a type
   /// this build is not allowed to request. A throw is reported as "not
   /// granted" rather than being allowed to fail the whole check.
-  Future<bool> _has(HealthDataType type) async {
+  Future<bool?> _has(HealthDataType type) async {
     try {
       final result = await _health.hasPermissions([type]);
-      return result ?? false;
+      return result;
     } catch (e, st) {
       debugHealthError('hasPermissions(${type.name})', e, st);
-      return false;
+      return null;
     }
   }
 
   /// Which of the three activity permissions (and the nutrition write) are
   /// currently granted.
+  @override
   Future<HealthAccess> checkAccess() async {
     if (!isPlatformSupported) return const HealthAccess.none();
     final steps = await _has(HealthDataType.STEPS);
@@ -180,19 +350,19 @@ class HealthService {
 
     final types = <HealthDataType>[];
     final grants = <HealthDataAccess>[];
-    if (!access.steps) {
+    if (access.steps != true) {
       types.add(HealthDataType.STEPS);
       grants.add(HealthDataAccess.READ);
     }
-    if (!access.activeEnergy) {
+    if (access.activeEnergy != true) {
       types.add(HealthDataType.ACTIVE_ENERGY_BURNED);
       grants.add(HealthDataAccess.READ);
     }
-    if (!access.totalEnergy) {
+    if (access.totalEnergy != true) {
       types.add(HealthDataType.TOTAL_CALORIES_BURNED);
       grants.add(HealthDataAccess.READ);
     }
-    if (!access.nutritionWrite) {
+    if (access.nutritionWrite != true) {
       types.add(HealthDataType.NUTRITION);
       grants.add(HealthDataAccess.WRITE);
     }
@@ -212,7 +382,7 @@ class HealthService {
 
     // Steps alone is the last resort: it is the one type the dashboard cannot
     // work without, and the per-type call cannot be sunk by a sibling type.
-    if (!fresh.steps) {
+    if (fresh.steps != true) {
       await _request(HealthDataType.STEPS, HealthDataAccess.READ);
     }
     return (await checkAccess()).canReadActivity;
@@ -255,6 +425,7 @@ class HealthService {
     double? totalCalories;
     double? activeCalories;
     var ok = false;
+    var readError = false;
 
     try {
       final total = await _health.getTotalStepsInInterval(startOfDay, now);
@@ -263,6 +434,7 @@ class HealthService {
         ok = true;
       }
     } catch (e, st) {
+      readError = true;
       debugHealthError('fetchToday(steps)', e, st);
     }
 
@@ -288,6 +460,7 @@ class HealthService {
         }
         return found ? sum : null;
       } catch (e, st) {
+        readError = true;
         debugHealthError('fetchToday(${type.name})', e, st);
         return null;
       }
@@ -315,6 +488,7 @@ class HealthService {
       caloriesBurned: totalCalories ?? activeCalories,
       activeCalories: activeCalories,
       ok: ok,
+      readError: readError,
     );
   }
 

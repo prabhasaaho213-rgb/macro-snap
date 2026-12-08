@@ -6,7 +6,7 @@ import '../models/bmi.dart';
 /// The 270° segmented ring from the calculator: one arc per BMI band, in band
 /// colours, with a white marker at the score. Drawn rather than built from
 /// widgets so the arcs meet exactly and the marker can sit ON the ring.
-class BmiGauge extends StatelessWidget {
+class BmiGauge extends StatefulWidget {
   const BmiGauge({
     super.key,
     required this.bmi,
@@ -28,35 +28,69 @@ class BmiGauge extends StatelessWidget {
   final bool animate;
 
   @override
+  State<BmiGauge> createState() => _BmiGaugeState();
+}
+
+class _BmiGaugeState extends State<BmiGauge>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+      value: widget.animate ? 0 : 1,
+    );
+    if (widget.animate) _controller.forward();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) _controller.value = 1;
+  }
+
+  @override
+  void didUpdateWidget(BmiGauge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.animate || MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1;
+    } else if (!oldWidget.animate || oldWidget.bmi != widget.bmi) {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final painter = _GaugePainter(bmi: bmi, strokeWidth: strokeWidth);
-    final canvas = SizedBox(
-      width: size,
-      height: size,
+    return SizedBox(
+      width: widget.size,
+      height: widget.size,
       child: Stack(
         alignment: Alignment.center,
         children: [
-          if (animate)
-            TweenAnimationBuilder<double>(
-              tween: Tween<double>(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 700),
-              curve: Curves.easeOutCubic,
-              builder: (_, reveal, _) => CustomPaint(
-                size: Size(size, size),
-                painter: _GaugePainter(
-                  bmi: bmi,
-                  strokeWidth: strokeWidth,
-                  reveal: reveal,
-                ),
+          AnimatedBuilder(
+            animation: _controller,
+            builder: (context, _) => CustomPaint(
+              size: Size(widget.size, widget.size),
+              painter: _GaugePainter(
+                bmi: widget.bmi,
+                strokeWidth: widget.strokeWidth,
+                reveal: widget.animate ? _controller.value : 1,
               ),
-            )
-          else
-            CustomPaint(size: Size(size, size), painter: painter),
-          ?child,
+            ),
+          ),
+          ?widget.child,
         ],
       ),
     );
-    return canvas;
   }
 }
 

@@ -37,12 +37,14 @@ void main() {
     expect(find.text("You're Pro"), findsOneWidget);
     expect(
       find.text(
-        '${CurrencyService.instance.introLabel} first month · then '
-        '${CurrencyService.instance.monthlyLabel}/month · cancel anytime',
+        '${CurrencyService.instance.monthlyLabel}/month · renews automatically · cancel anytime',
       ),
       findsOneWidget,
     );
-    expect(find.text('Unlimited AI food scans'), findsOneWidget);
+    expect(
+      find.text('Up to 10 AI meal and barcode scans per day'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Start using MacroSnap'));
     await tester.pump();

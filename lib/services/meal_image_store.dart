@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'account_partition.dart';
 import 'crash_reporting.dart';
+import 'meal_sync_service.dart';
 
 /// Keeps the photo a meal was logged from — for a configurable duration
 /// (24 hours by default, 7 or 30 days, or forever on Pro).
@@ -67,10 +69,15 @@ class MealImageStore {
   static Future<void> loadRetention() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final stored = prefs.getInt(retentionPrefKey);
-      if (stored != null) {
-        _hours = stored;
-      }
+      final account = AccountPartition.activeFromPrefs(prefs);
+      final key = AccountPartition.key(
+        retentionPrefKey,
+        AccountPartition.suffix(account),
+      );
+      _hours =
+          prefs.getInt(key) ??
+          prefs.getInt(retentionPrefKey) ??
+          defaultRetention.inHours;
     } catch (e, st) {
       logError('MealImageStore.loadRetention', e, st);
     }
@@ -83,7 +90,15 @@ class MealImageStore {
     _hours = hours;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt(retentionPrefKey, hours);
+      final account = AccountPartition.activeFromPrefs(prefs);
+      final key = AccountPartition.key(
+        retentionPrefKey,
+        AccountPartition.suffix(account),
+      );
+      await prefs.setInt(key, hours);
+      await MealSyncService.syncPreferences({
+        retentionPrefKey: hours,
+      }, account: account);
     } catch (e, st) {
       logError('MealImageStore.setRetentionHours', e, st);
     }
@@ -231,7 +246,10 @@ class MealImageStore {
 
   /// Deletes every stored image past [retention] and returns the paths that
   /// survived, so the caller can drop the rest from its records.
-  Future<Set<String>> prune({DateTime? now}) async {
+  Future<Set<String>> prune({
+    DateTime? now,
+    Set<String> keepMealIds = const {},
+  }) async {
     final survivors = <String>{};
     final dir = await _imagesDir();
     if (dir == null) return survivors;
@@ -241,7 +259,10 @@ class MealImageStore {
         if (entity is! File) continue;
         try {
           final stat = await entity.stat();
-          if (stat.modified.isBefore(cutoff)) {
+          final name = entity.uri.pathSegments.last;
+          final extension = name.lastIndexOf('.');
+          final mealId = extension < 0 ? name : name.substring(0, extension);
+          if (!keepMealIds.contains(mealId) && stat.modified.isBefore(cutoff)) {
             await entity.delete();
           } else {
             survivors.add(entity.path);

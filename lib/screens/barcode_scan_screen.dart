@@ -1,19 +1,23 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import '../core/theme.dart';
+import '../core/haptics.dart';
 import '../ui/stitch/stitch_tokens.dart';
-import '../ui/stitch/stitch_widgets.dart';
 import '../models/meal_record.dart';
 import '../services/barcode_db.dart';
 import '../services/barcode_lookup.dart';
 import '../services/meal_store.dart';
+import '../services/scan_gate.dart';
+import '../services/subscription_service.dart';
 import '../widgets/animations.dart';
-import '../widgets/gradient_button.dart';
-import '../widgets/scan_overlay.dart';
 import 'manual_barcode_entry_screen.dart';
+import 'subscription_screen.dart';
+
+const double _barcodeReticleWidth = 256;
+const double _barcodeReticleHeight = 128;
 
 /// Turns a barcode product plus a portion into the meal that gets logged.
 ///
@@ -38,31 +42,29 @@ MealRecord mealFromBarcode(BarcodeFood food, int grams, {DateTime? now}) {
 }
 
 class BarcodeScanScreen extends StatefulWidget {
-  const BarcodeScanScreen({super.key});
+  /// The optional preview data is used only by the native Stitch review entry
+  /// point; normal navigation always opens the live camera scanner.
+  const BarcodeScanScreen({super.key, this.reviewFood, this.reviewGrams = 100});
+
+  final BarcodeFood? reviewFood;
+  final int reviewGrams;
 
   @override
   State<BarcodeScanScreen> createState() => _BarcodeScanScreenState();
 }
 
 class _BarcodeScanScreenState extends State<BarcodeScanScreen>
-    with TickerProviderStateMixin, WidgetsBindingObserver {
+    with WidgetsBindingObserver {
   final _camera = MobileScannerController();
   BarcodeFood? _found;
   bool _scanning = true;
-
-  /// The same Lens-style sweep the photo scanner uses: one direction, faded at
-  /// both ends. Runs while the camera is looking for a code.
-  late final AnimationController _sweep;
-
-  /// The green wash when a code is caught. 1 = spent (no wash), 0 = fresh.
-  late final AnimationController _flash;
-
-  bool _reduceMotion = false;
 
   /// Set while a barcode is being resolved. Also stops the scanner for that
   /// moment, so one package does not fire five lookups and five dialogs.
   bool _lookingUp = false;
   String? _pendingCode;
+  bool _scanAccessChecked = false;
+  bool _hasScanAccess = false;
 
   /// How many grams were eaten. Barcode nutrition is per 100 g, but a packet
   /// is never eaten a full 100 g at a time — without this the meal was logged
@@ -73,35 +75,27 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _sweep = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2400),
-    );
-    _flash = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 420),
-      value: 1,
-    );
-    _sweep.repeat();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    _syncSweep();
-  }
-
-  /// The sweep only runs while the camera is actually looking for a code, and
-  /// parks mid-frame when the OS asks for reduced motion.
-  void _syncSweep() {
-    if (_reduceMotion) {
-      _sweep.stop();
-      _sweep.value = 0.5;
-      return;
+    final previewFood = widget.reviewFood;
+    if (previewFood != null) {
+      _found = previewFood;
+      _pendingCode = previewFood.barcode;
+      _scanning = false;
+      _gramsCtrl.text = widget.reviewGrams.clamp(1, 2000).toString();
+      _scanAccessChecked = true;
+      _hasScanAccess = true;
+    } else {
+      unawaited(_checkScanAccess());
     }
-    if (_scanning && !_sweep.isAnimating) _sweep.repeat();
-    if (!_scanning && _sweep.isAnimating) _sweep.stop();
+  }
+
+  Future<void> _checkScanAccess() async {
+    final allowed = await ScanGate.canScan();
+    if (!mounted) return;
+    setState(() {
+      _scanAccessChecked = true;
+      _hasScanAccess = allowed;
+      if (!allowed) _scanning = false;
+    });
   }
 
   @override
@@ -118,8 +112,6 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_camera.dispose());
-    _sweep.dispose();
-    _flash.dispose();
     _gramsCtrl.dispose();
     super.dispose();
   }
@@ -160,13 +152,36 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
       _lookingUp = true;
       _pendingCode = code;
     });
-    _syncSweep();
-    // The catch: the frame washes green once, then fades — the same beat as a
-    // dish chip landing on the photo scan.
-    _flash.forward(from: 0);
     unawaited(HapticFeedback.mediumImpact());
 
-    final food = await BarcodeService.lookup(code);
+    BarcodeFood? food;
+    try {
+      // Barcode lookups share the same 10/day allowance as photo analysis.
+      await ScanGate.consumeBarcodeScan();
+      food = await BarcodeService.lookup(code);
+    } catch (error) {
+      if (!mounted) return;
+      final message = error.toString();
+      final accessEnded =
+          message.contains('required to scan') ||
+          message.contains('Daily Pro scan limit');
+      setState(() {
+        _lookingUp = false;
+        _scanning = !accessEnded;
+        _hasScanAccess = !accessEnded;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            accessEnded
+                ? 'Scanning requires Pro and is limited to ${ScanGate.dailyLimit} per day.'
+                : 'Could not verify scan access. Check your connection and try again.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
     if (!mounted) return;
 
     if (food != null) {
@@ -190,7 +205,6 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
       _scanning = manual == null;
       _pendingCode = null;
     });
-    _syncSweep();
   }
 
   Future<void> _log() async {
@@ -212,104 +226,20 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Scan Barcode',
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-          ),
-        ),
-        actions: [
-          if (_found == null)
-            ValueListenableBuilder(
-              valueListenable: _camera,
-              builder: (context, state, _) {
-                final on = state.torchState == TorchState.on;
-                return IconButton(
-                  tooltip: on ? 'Turn flash off' : 'Turn flash on',
-                  icon: Icon(
-                    on ? Icons.flash_on_rounded : Icons.flash_off_rounded,
-                  ),
-                  onPressed:
-                      !state.isRunning ||
-                          state.torchState == TorchState.unavailable
-                      ? null
-                      : _camera.toggleTorch,
-                );
-              },
-            ),
-        ],
-      ),
-      body: _found != null ? _buildResult(isDark) : _buildScanner(isDark),
-    );
-  }
-
-  Widget _buildScanner(bool isDark) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-      child: ClipRRect(
-        borderRadius: StitchTokens.borderXl,
-        child: Stack(
-          fit: StackFit.expand,
+      backgroundColor: StitchTokens.surface,
+      body: SafeArea(
+        child: Column(
           children: [
-            MobileScanner(
-              controller: _camera,
-              onDetect: _onDetect,
-              // A refused camera used to be a silent black rectangle: no message,
-              // and manual entry was reachable only AFTER a failed scan, so there
-              // was no way into the screen at all.
-              errorBuilder: (context, error, child) => _buildCameraError(),
-            ),
-            Positioned(
-              bottom: 28,
-              left: 20,
-              right: 20,
-              child: OutlinedButton.icon(
-                onPressed: _enterManually,
-                icon: const Icon(Icons.keyboard_rounded, size: 18),
-                label: const Text('Enter it manually'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: BorderSide(color: Colors.white.withValues(alpha: 0.45)),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-              ),
-            ),
-            Center(child: _buildFrame()),
-            if (_lookingUp)
-              Positioned.fill(
-                child: ColoredBox(
-                  color: Colors.black.withValues(alpha: 0.5),
-                  child: Center(
-                    child: _LookupCard(code: _pendingCode ?? 'barcode'),
-                  ),
-                ),
-              ),
-            Positioned(
-              bottom: 96,
-              left: 0,
-              right: 0,
-              child: Text(
-                'Point camera at barcode',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  shadows: [
-                    Shadow(
-                      blurRadius: 10,
-                      color: Colors.black.withValues(alpha: 0.5),
-                    ),
-                  ],
-                ),
-              ),
+            _buildHeader(),
+            Expanded(
+              child: _found != null
+                  ? _buildResult()
+                  : !_scanAccessChecked
+                  ? const Center(child: CircularProgressIndicator())
+                  : !_hasScanAccess
+                  ? _buildProGate()
+                  : _buildScanner(),
             ),
           ],
         ),
@@ -317,62 +247,243 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
     );
   }
 
-  /// The viewfinder. Same chrome as the photo scan: a thin green frame, white
-  /// breathing brackets and a Lens-style sweep, plus a one-shot green wash when
-  /// a code is caught.
-  Widget _buildFrame() {
-    final green = MacroSnapTheme.neonGreen;
-    return SizedBox(
-      width: 250,
-      height: 250,
-      child: Stack(
-        fit: StackFit.expand,
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+      child: Row(
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: green.withValues(alpha: _scanning ? 0.55 : 0.9),
-                width: 2,
+          _headerButton(
+            icon: Icons.arrow_back_rounded,
+            tooltip: 'Go back',
+            onPressed: () => Navigator.maybePop(context),
+          ),
+          Expanded(
+            child: Text(
+              'Scan Barcode',
+              textAlign: TextAlign.center,
+              style: StitchTokens.headlineMd.copyWith(
+                color: StitchTokens.onSurface,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: green.withValues(alpha: _scanning ? 0.18 : 0.32),
-                  blurRadius: 26,
+            ),
+          ),
+          ValueListenableBuilder(
+            valueListenable: _camera,
+            builder: (context, state, _) {
+              final on = state.torchState == TorchState.on;
+              return _headerButton(
+                icon: on
+                    ? Icons.flashlight_on_rounded
+                    : Icons.flashlight_off_rounded,
+                tooltip: on ? 'Turn flashlight off' : 'Turn flashlight on',
+                onPressed:
+                    !state.isRunning ||
+                        state.torchState == TorchState.unavailable
+                    ? null
+                    : _camera.toggleTorch,
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _headerButton({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback? onPressed,
+  }) {
+    return SizedBox(
+      width: 40,
+      height: 40,
+      child: IconButton(
+        onPressed: onPressed,
+        tooltip: tooltip,
+        icon: Icon(icon, size: 22),
+        color: StitchTokens.onSurfaceVariant,
+        style: IconButton.styleFrom(
+          backgroundColor: StitchTokens.surfaceContainer,
+          disabledBackgroundColor: StitchTokens.surfaceContainer,
+          disabledForegroundColor: StitchTokens.onSurfaceVariant,
+          shape: RoundedRectangleBorder(borderRadius: StitchTokens.borderMd),
+          padding: EdgeInsets.zero,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildScanner() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      child: Column(
+        children: [
+          _buildLiveViewfinder(),
+          const Spacer(),
+          Text('Point camera at barcode', style: StitchTokens.titleMd),
+          const SizedBox(height: 8),
+          Text(
+            'Keep the barcode inside the frame',
+            textAlign: TextAlign.center,
+            style: StitchTokens.bodyMd.copyWith(
+              color: StitchTokens.onSurfaceVariant,
+            ),
+          ),
+          const Spacer(),
+          TextButton.icon(
+            onPressed: _enterManually,
+            icon: const Icon(Icons.keyboard_rounded, size: 18),
+            label: const Text('Enter it manually'),
+            style: TextButton.styleFrom(
+              foregroundColor: StitchTokens.onSurfaceVariant,
+              textStyle: StitchTokens.labelLg,
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLiveViewfinder() {
+    return ClipRRect(
+      borderRadius: StitchTokens.borderXl,
+      child: SizedBox(
+        height: 224,
+        width: double.infinity,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final previewSize = constraints.biggest;
+            final frameWidth = math.min(
+              _barcodeReticleWidth,
+              previewSize.width - 24,
+            );
+            final frameHeight = math.min(
+              _barcodeReticleHeight,
+              previewSize.height - 24,
+            );
+            final scanWindow = Rect.fromCenter(
+              center: previewSize.center(Offset.zero),
+              width: frameWidth,
+              height: frameHeight,
+            );
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                MobileScanner(
+                  controller: _camera,
+                  onDetect: _onDetect,
+                  // Native barcode decoding is confined to the visible Stitch
+                  // reticle; the rest of the camera preview is ignored.
+                  scanWindow: scanWindow,
+                  errorBuilder: (context, error, child) => _buildCameraError(),
+                ),
+                Center(
+                  child: SizedBox(
+                    width: frameWidth,
+                    height: frameHeight,
+                    child: CustomPaint(
+                      painter: _BarcodeReticlePainter(),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.qr_code_scanner_rounded,
+                            size: 48,
+                            color: StitchTokens.onSurfaceVariant,
+                          ),
+                          if (_pendingCode case final code?) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              code,
+                              style: StitchTokens.monoSm.copyWith(
+                                color: StitchTokens.success,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                if (_lookingUp)
+                  Positioned.fill(
+                    child: ColoredBox(
+                      color: StitchTokens.surface.withValues(alpha: 0.6),
+                      child: Center(
+                        child: _LookupCard(code: _pendingCode ?? 'barcode'),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMatchedViewfinder() {
+    final code = _pendingCode ?? '';
+    return Container(
+      height: 224,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: StitchTokens.surfaceContainerLowest,
+        borderRadius: StitchTokens.borderXl,
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: _barcodeReticleWidth,
+            height: _barcodeReticleHeight,
+            child: CustomPaint(
+              painter: _BarcodeReticlePainter(),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.qr_code_scanner_rounded,
+                    size: 48,
+                    color: StitchTokens.onSurfaceVariant,
+                  ),
+                  if (code.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      code,
+                      style: StitchTokens.monoSm.copyWith(
+                        color: StitchTokens.success,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: StitchTokens.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(StitchTokens.radiusFull),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.check_circle_rounded,
+                  size: 14,
+                  color: StitchTokens.success,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  'Product matched',
+                  style: StitchTokens.labelSm.copyWith(
+                    color: StitchTokens.success,
+                  ),
                 ),
               ],
             ),
-          ),
-          RepaintBoundary(
-            child: CustomPaint(
-              painter: ScanOverlayPainter(
-                sweep: _sweep,
-                color: green,
-                revealing: !_scanning,
-                // A live preview is not a photo: no vignette inside the frame.
-                vignette: false,
-              ),
-            ),
-          ),
-          Center(
-            child: Icon(
-              Icons.qr_code_scanner_rounded,
-              size: 80,
-              color: Colors.white.withValues(alpha: _scanning ? 0.16 : 0.3),
-            ),
-          ),
-          AnimatedBuilder(
-            animation: _flash,
-            builder: (context, _) {
-              final wash = (1 - _flash.value) * 0.35;
-              if (wash <= 0.001) return const SizedBox.shrink();
-              return DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  color: green.withValues(alpha: wash),
-                ),
-              );
-            },
           ),
         ],
       ),
@@ -384,21 +495,23 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
   /// The button above still works, so this is an explanation rather than a
   /// dead end.
   Widget _buildCameraError() {
-    return const Center(
+    return Center(
       child: Padding(
-        padding: EdgeInsets.all(28),
+        padding: const EdgeInsets.all(28),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.no_photography_rounded, size: 44, color: Colors.white),
+            Icon(
+              Icons.no_photography_rounded,
+              size: 44,
+              color: StitchTokens.onSurface,
+            ),
             SizedBox(height: 14),
             Text(
               'The camera is not available',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
+              style: StitchTokens.titleLg.copyWith(
+                color: StitchTokens.onSurface,
               ),
             ),
             SizedBox(height: 8),
@@ -406,10 +519,8 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
               'Allow camera access in Settings to scan a barcode, or use the '
               'button below to type the label numbers instead.',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.white70,
-                fontSize: 13,
-                height: 1.4,
+              style: StitchTokens.bodyMd.copyWith(
+                color: StitchTokens.onSurfaceVariant,
               ),
             ),
           ],
@@ -418,14 +529,31 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
     );
   }
 
-  /// Manual entry without a scan, for a refused camera or a label with no
-  /// readable barcode.
-  Future<void> _enterManually() async {
+  /// Manual entry is part of the barcode scan flow and uses the shared daily
+  /// Pro allowance too.
+  Future<void> _enterManually([String barcode = '']) async {
+    try {
+      await ScanGate.consumeBarcodeScan();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _scanning = false;
+        _hasScanAccess = false;
+        _scanAccessChecked = true;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not start scan: $error'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    if (!mounted) return;
     setState(() => _scanning = false);
-    _syncSweep();
     final manual = await Navigator.push<BarcodeFood>(
       context,
-      habitFlowRoute<BarcodeFood>(const ManualBarcodeEntryScreen(barcode: '')),
+      habitFlowRoute<BarcodeFood>(ManualBarcodeEntryScreen(barcode: barcode)),
     );
     if (!mounted) return;
     setState(() {
@@ -433,253 +561,379 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
       // Cancel means "back to scanning", not a dead end.
       _scanning = manual == null;
     });
-    _syncSweep();
   }
 
-  Widget _buildResult(bool isDark) {
+  Widget _buildProGate() {
+    final isPro = SubscriptionService.instance.isPro;
+    final limitReached = isPro && ScanGate.remaining.value == 0;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.lock_outline_rounded, size: 42),
+            const SizedBox(height: 16),
+            Text(
+              limitReached
+                  ? 'Daily scan limit reached'
+                  : 'Barcode scanning is Pro',
+              style: StitchTokens.titleLg,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              limitReached
+                  ? 'You can scan up to ${ScanGate.dailyLimit} meals each day. Your limit resets at midnight.'
+                  : 'Choose a MacroSnap Pro plan to scan barcodes. Pro includes up to ${ScanGate.dailyLimit} scans each day.',
+              style: StitchTokens.bodyMd.copyWith(
+                color: StitchTokens.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: _openSubscription,
+              child: const Text('View Pro plans'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openSubscription() {
+    unawaited(Haptics.tap());
+    Navigator.push(context, habitFlowRoute(const SubscriptionScreen()));
+  }
+
+  Widget _buildResult() {
     final f = _found!;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+    final calories = (f.caloriesPer100g * _ratio).round();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
       child: Column(
         children: [
-          StitchSurface.hero(
+          _buildMatchedViewfinder(),
+          const SizedBox(height: 16),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: StitchTokens.surfaceContainer,
+              borderRadius: StitchTokens.borderXl,
+            ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: MacroSnapTheme.neonGreen.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Icon(
-                    Icons.check_circle_rounded,
-                    color: MacroSnapTheme.neonGreen,
-                    size: 36,
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (f.brand.isNotEmpty)
+                            Text(
+                              f.brand,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: StitchTokens.labelSm.copyWith(
+                                color: StitchTokens.onSurfaceVariant,
+                              ),
+                            ),
+                          const SizedBox(height: 4),
+                          Text(
+                            f.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: StitchTokens.titleLg.copyWith(
+                              color: StitchTokens.onSurface,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          '$calories',
+                          style: StitchTokens.headlineLg.copyWith(
+                            color: StitchTokens.emberOrange,
+                          ),
+                        ),
+                        Text(
+                          'kcal',
+                          style: StitchTokens.labelSm.copyWith(
+                            color: StitchTokens.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
-                Text(
-                  f.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _macroPill(
+                        '${(f.proteinPer100g * _ratio).toStringAsFixed(1)}g',
+                        'Protein',
+                        StitchTokens.macroProtein,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _macroPill(
+                        '${(f.carbsPer100g * _ratio).toStringAsFixed(1)}g',
+                        'Carbs',
+                        StitchTokens.macroCarbs,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _macroPill(
+                        '${(f.fatsPer100g * _ratio).toStringAsFixed(1)}g',
+                        'Fats',
+                        StitchTokens.macroFats,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  f.brand,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: MacroSnapTheme.textTertiary(context),
-                  ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Text(
+                      'Portion eaten',
+                      style: StitchTokens.labelLg.copyWith(
+                        color: StitchTokens.onSurface,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '${f.caloriesPer100g.round()} kcal / 100g',
+                      style: StitchTokens.monoSm.copyWith(
+                        color: StitchTokens.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
-                const Divider(height: 32),
-                _amountEditor(isDark),
-                const Divider(height: 32),
-                _row(
-                  'Calories',
-                  '${(f.caloriesPer100g * _ratio).round()} kcal',
-                  MacroSnapTheme.macroCalories,
-                  isDark,
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    for (final grams in const [100, 200, 250]) ...[
+                      Expanded(
+                        child: _portionButton(
+                          label: '${grams}g',
+                          selected: _grams == grams,
+                          onTap: () => _setGrams(grams),
+                          monospace: true,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: _portionButton(
+                        label: 'Custom',
+                        selected: !const [100, 200, 250].contains(_grams),
+                        onTap: _showCustomGrams,
+                        monospace: false,
+                      ),
+                    ),
+                  ],
                 ),
-                _row(
-                  'Protein',
-                  '${(f.proteinPer100g * _ratio).toStringAsFixed(1)}g',
-                  MacroSnapTheme.macroProtein,
-                  isDark,
-                ),
-                _row(
-                  'Carbs',
-                  '${(f.carbsPer100g * _ratio).toStringAsFixed(1)}g',
-                  MacroSnapTheme.macroCalories,
-                  isDark,
-                ),
-                _row(
-                  'Fats',
-                  '${(f.fatsPer100g * _ratio).toStringAsFixed(1)}g',
-                  MacroSnapTheme.macroFats,
-                  isDark,
-                ),
-                if (f.fiberPer100g > 0)
-                  _row(
-                    'Fiber',
-                    '${(f.fiberPer100g * _ratio).toStringAsFixed(1)}g',
-                    MacroSnapTheme.greenText(context),
-                    isDark,
-                  ),
-                if (f.sugarPer100g > 0)
-                  _row(
-                    'Sugar',
-                    '${(f.sugarPer100g * _ratio).toStringAsFixed(1)}g',
-                    const Color(0xFFDB2777),
-                    isDark,
-                  ),
               ],
             ),
           ),
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              Expanded(
-                child: GradientButton(
-                  label:
-                      'Log ${_grams}g · ${(f.caloriesPer100g * _ratio).round()} kcal',
-                  onPressed: _gramsOrNull == null ? null : _log,
-                ),
+          const Spacer(),
+          SizedBox(
+            width: double.infinity,
+            height: 40,
+            child: FilledButton(
+              onPressed: _gramsOrNull == null ? null : _log,
+              style: FilledButton.styleFrom(
+                backgroundColor: StitchTokens.primaryContainer,
+                foregroundColor: StitchTokens.onPrimaryContainer,
+                disabledBackgroundColor: StitchTokens.surfaceContainerHigh,
+                disabledForegroundColor: StitchTokens.onSurfaceVariant,
+                shape: const StadiumBorder(),
+                textStyle: StitchTokens.labelLg,
+                padding: const EdgeInsets.symmetric(horizontal: 24),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () {
-                    setState(() {
-                      _found = null;
-                      _scanning = true;
-                      _gramsCtrl.text = '100';
-                    });
-                    _syncSweep();
-                  },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: isDark
-                        ? MacroSnapTheme.cardDark
-                        : const Color(0xFFCBD5E1),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                  child: Text(
-                    'Scan Again',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: MacroSnapTheme.textPrimaryMuted(context),
-                    ),
-                  ),
-                ),
+              child: Text(
+                'Log ${_grams}g · $calories kcal',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-            ],
+            ),
+          ),
+          TextButton(
+            onPressed: () => _enterManually(_pendingCode ?? ''),
+            style: TextButton.styleFrom(
+              foregroundColor: StitchTokens.onSurfaceVariant,
+              textStyle: StitchTokens.labelLg,
+            ),
+            child: const Text('Enter nutrition label manually'),
           ),
         ],
       ),
     );
   }
 
-  /// The portion picker. A typable grams box plus the usual packet sizes, so
-  /// "I ate 30 g of this" is one tap — or a typed number for anything else.
-  Widget _amountEditor(bool isDark) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(
-              'Amount eaten',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: MacroSnapTheme.textPrimaryMuted(context),
-              ),
-            ),
-            const Spacer(),
-            SizedBox(
-              width: 96,
-              child: TextField(
-                controller: _gramsCtrl,
-                keyboardType: TextInputType.number,
-                textAlign: TextAlign.center,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(
-                  labelText: 'grams',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            for (final grams in const [100, 200, 250])
-              ChoiceChip(
-                label: Text(
-                  '${grams}g',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: _grams == grams
-                        ? Theme.of(context).colorScheme.onPrimaryContainer
-                        : Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                selected: _grams == grams,
-                onSelected: (_) => _setGrams(grams),
-                showCheckmark: false,
-                selectedColor: Theme.of(context).colorScheme.primaryContainer,
-                backgroundColor: Theme.of(
-                  context,
-                ).colorScheme.surfaceContainerLow,
-                side: BorderSide.none,
-              ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Text(
-          _gramsOrNull == null
-              ? 'Enter the amount you ate — label values are per 100 g'
-              : 'Label values are per 100 g — the numbers below are for $_grams g',
-          style: TextStyle(
-            fontSize: 11.5,
-            color: MacroSnapTheme.textTertiary(context),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _row(String label, String value, Color color, bool isDark) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
+  Widget _macroPill(String amount, String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+      decoration: BoxDecoration(
+        color: StitchTokens.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(StitchTokens.radiusLg),
+      ),
+      child: Column(
         children: [
-          Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          Text(
+            amount,
+            maxLines: 1,
+            style: StitchTokens.monoSm.copyWith(color: color),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(height: 4),
           Text(
             label,
-            style: TextStyle(
-              fontSize: 14,
-              color: MacroSnapTheme.textPrimaryMuted(context),
-            ),
-          ),
-          const Spacer(),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+            style: StitchTokens.labelSm.copyWith(
+              color: StitchTokens.onSurfaceVariant,
             ),
           ),
         ],
       ),
     );
+  }
+
+  Widget _portionButton({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+    required bool monospace,
+  }) {
+    return Material(
+      color: selected
+          ? StitchTokens.primaryContainer
+          : StitchTokens.surfaceContainerLow,
+      borderRadius: StitchTokens.borderMd,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: StitchTokens.borderMd,
+        child: SizedBox(
+          height: 36,
+          child: Center(
+            child: Text(
+              label,
+              maxLines: 1,
+              style: (monospace ? StitchTokens.monoSm : StitchTokens.labelSm)
+                  .copyWith(
+                    color: selected
+                        ? StitchTokens.onPrimaryContainer
+                        : StitchTokens.onSurfaceVariant,
+                  ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showCustomGrams() async {
+    final input = TextEditingController(text: _grams.toString());
+    final grams = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: StitchTokens.surfaceContainer,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(StitchTokens.radiusXl),
+        ),
+      ),
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          24,
+          24,
+          24,
+          MediaQuery.viewInsetsOf(sheetContext).bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Custom portion', style: StitchTokens.titleLg),
+            const SizedBox(height: 16),
+            TextField(
+              controller: input,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: const InputDecoration(
+                labelText: 'Grams eaten',
+                suffixText: 'g',
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: FilledButton(
+                onPressed: () {
+                  final value = int.tryParse(input.text);
+                  if (value != null && value >= 1 && value <= 2000) {
+                    Navigator.pop(sheetContext, value);
+                  }
+                },
+                style: FilledButton.styleFrom(
+                  backgroundColor: StitchTokens.primaryContainer,
+                  foregroundColor: StitchTokens.onPrimaryContainer,
+                  shape: const StadiumBorder(),
+                ),
+                child: const Text('Apply portion'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    input.dispose();
+    if (grams != null && mounted) _setGrams(grams);
   }
 }
 
 // ──— "Looking up" card ────────────────────────────────────────────────—
+
+class _BarcodeReticlePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = StitchTokens.emberOrange
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    const length = 24.0;
+    const radius = 8.0;
+
+    void corner(Offset origin, double xDirection, double yDirection) {
+      final path = Path()
+        ..moveTo(origin.dx, origin.dy + yDirection * length)
+        ..lineTo(origin.dx, origin.dy + yDirection * radius)
+        ..lineTo(origin.dx + xDirection * radius, origin.dy)
+        ..lineTo(origin.dx + xDirection * length, origin.dy);
+      canvas.drawPath(path, paint);
+    }
+
+    corner(Offset.zero, 1, 1);
+    corner(Offset(size.width, 0), -1, 1);
+    corner(Offset(0, size.height), 1, -1);
+    corner(Offset(size.width, size.height), -1, -1);
+  }
+
+  @override
+  bool shouldRepaint(covariant _BarcodeReticlePainter oldDelegate) => false;
+}
 
 /// Lands with the same short overshoot as a dish chip on the photo scan, so
 /// a barcode catch feels like the same gesture in both scanners.
@@ -703,12 +957,12 @@ class _LookupCard extends StatelessWidget {
           color: Colors.black.withValues(alpha: 0.78),
           borderRadius: BorderRadius.circular(22),
           border: Border.all(
-            color: MacroSnapTheme.neonGreen.withValues(alpha: 0.9),
+            color: StitchTokens.emberOrange.withValues(alpha: 0.9),
             width: 1.5,
           ),
           boxShadow: [
             BoxShadow(
-              color: MacroSnapTheme.neonGreen.withValues(alpha: 0.35),
+              color: StitchTokens.emberOrange.withValues(alpha: 0.35),
               blurRadius: 20,
             ),
           ],

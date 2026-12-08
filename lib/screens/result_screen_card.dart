@@ -139,8 +139,13 @@ extension _ResultCard on _ResultScreenState {
       _tastiness ?? Tastiness.fromId(widget.existingMeal?.tastiness);
 
   Widget _buildNutritionCard(bool isDark, NutritionResult r) {
-    final health = _cardHealth;
-    return StitchSurface(
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: const BoxDecoration(
+        color: StitchTokens.surfaceContainer,
+        borderRadius: StitchTokens.borderXl,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -148,57 +153,98 @@ extension _ResultCard on _ResultScreenState {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(
-                  _cardTitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    height: 1.2,
-                    letterSpacing: -0.4,
-                    color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: InkWell(
+                            onTap: _cardReadOnly ? null : _editDishName,
+                            child: Text(
+                              _cardTitle,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: StitchTokens.headlineMd,
+                            ),
+                          ),
+                        ),
+                        if (!_cardReadOnly)
+                          SizedBox(
+                            width: 40,
+                            height: 40,
+                            child: IconButton(
+                              tooltip: 'Edit meal name',
+                              visualDensity: VisualDensity.compact,
+                              style: IconButton.styleFrom(
+                                minimumSize: const Size(40, 40),
+                                maximumSize: const Size(40, 40),
+                                padding: EdgeInsets.zero,
+                              ),
+                              onPressed: () {
+                                unawaited(Haptics.tap());
+                                _editDishName();
+                              },
+                              icon: const Icon(
+                                Icons.edit_outlined,
+                                size: 17,
+                                color: StitchTokens.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _stripGrams(r.description),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: StitchTokens.bodyMd.copyWith(
+                        color: StitchTokens.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Semantics(
+                button: !_cardReadOnly,
+                label: 'Calories',
+                child: InkWell(
+                  onTap: _cardReadOnly
+                      ? null
+                      : () => _editMacroTotal(r, _MacroField.calories),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      CalorieReveal(
+                        key: _calorieKey,
+                        calories: r.calories,
+                        protein: r.protein,
+                        animate: widget.existingMeal == null,
+                        style: StitchTokens.displayLgMobile.copyWith(
+                          color: StitchTokens.emberOrange,
+                        ),
+                      ),
+                      Text(
+                        'kcal',
+                        style: StitchTokens.labelSm.copyWith(
+                          color: StitchTokens.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              if (!_cardReadOnly)
-                EditPencil(
-                  onTap: _editDishName,
-                  semanticLabel: 'Edit dish name',
-                ),
             ],
           ),
-          const SizedBox(height: 6),
-          HealthScorePill(
-            score: health.scored ? health.score : null,
-            max: HealthScore.max,
-            label: health.label,
-            onEdit: _cardReadOnly ? null : _editHealthScore,
-          ),
+          if (!_cardReadOnly) ...[
+            const SizedBox(height: 16),
+            _buildGramAdjuster(isDark),
+          ],
           const SizedBox(height: 16),
-          CalorieReveal(
-            key: _calorieKey,
-            calories: r.calories,
-            protein: r.protein,
-            animate: widget.existingMeal == null,
-            style: StitchTokens.displayLgMobile.copyWith(
-              color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-            ),
-          ),
-          if (_cardReadOnly)
-            const Text('kcal', style: StitchTokens.labelLg)
-          else
-            TextButton(
-              onPressed: () => _editMacroTotal(r, _MacroField.calories),
-              child: const Text('kcal'),
-            ),
-          if (!_cardReadOnly) _buildGramAdjuster(isDark),
-          const SizedBox(height: StitchTokens.gutterMd),
           _buildMacroGrid(isDark, r),
-          const SizedBox(height: StitchTokens.gutterLg),
-          _buildIngredients(isDark),
-          const SizedBox(height: StitchTokens.gutterLg),
-          _buildTastiness(isDark),
         ],
       ),
     );
@@ -211,7 +257,6 @@ extension _ResultCard on _ResultScreenState {
         label: 'Protein',
         value: result.protein.round(),
         color: StitchTokens.macroProtein,
-        icon: Icons.fitness_center_rounded,
         field: _MacroField.protein,
       ),
       (
@@ -219,7 +264,6 @@ extension _ResultCard on _ResultScreenState {
         label: 'Carbs',
         value: result.carbs.round(),
         color: StitchTokens.macroCarbs,
-        icon: Icons.grain_rounded,
         field: _MacroField.carbs,
       ),
       (
@@ -227,17 +271,16 @@ extension _ResultCard on _ResultScreenState {
         label: 'Fats',
         value: result.fats.round(),
         color: StitchTokens.macroFats,
-        icon: Icons.water_drop_rounded,
         field: _MacroField.fats,
       ),
     ];
     return LayoutBuilder(
       builder: (context, constraints) {
-        final useColumns =
-            constraints.maxWidth >= 240 &&
-            MediaQuery.textScalerOf(context).scale(14) <= 20;
         const spacing = StitchTokens.gutterSm;
-        final tileWidth = useColumns
+        final columns =
+            constraints.maxWidth >= 270 &&
+            MediaQuery.textScalerOf(context).scale(14) <= 20;
+        final tileWidth = columns
             ? (constraints.maxWidth - 2 * spacing) / 3
             : constraints.maxWidth;
         return Wrap(
@@ -247,24 +290,53 @@ extension _ResultCard on _ResultScreenState {
             for (final nutrient in nutrients)
               SizedBox(
                 width: tileWidth,
-                child: NutritionTile(
-                  label: nutrient.label,
-                  value: '${nutrient.value}',
-                  unit: 'g',
-                  color: nutrient.color,
-                  icon: nutrient.icon,
-                  onEdit: _cardReadOnly
-                      ? null
-                      : () => _editMacroTotal(result, nutrient.field),
-                  valueWidget: CalorieReveal(
-                    key: nutrient.key,
-                    calories: nutrient.value,
-                    protein: result.protein,
-                    animate: widget.existingMeal == null,
-                    celebrate: false,
-                    haptics: false,
-                    style: StitchTokens.numberSm.copyWith(
-                      color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                height: 64,
+                child: Material(
+                  color: StitchTokens.surfaceContainerLow,
+                  borderRadius: StitchTokens.borderLg,
+                  child: InkWell(
+                    onTap: _cardReadOnly
+                        ? null
+                        : () {
+                            unawaited(Haptics.tap());
+                            _editMacroTotal(result, nutrient.field);
+                          },
+                    borderRadius: StitchTokens.borderLg,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            nutrient.label,
+                            style: StitchTokens.labelSm.copyWith(
+                              color: nutrient.color,
+                            ),
+                          ),
+                          const Spacer(),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: CalorieReveal(
+                                    key: nutrient.key,
+                                    calories: nutrient.value,
+                                    protein: result.protein,
+                                    animate: widget.existingMeal == null,
+                                    celebrate: false,
+                                    haptics: false,
+                                    style: StitchTokens.monoLg,
+                                  ),
+                                ),
+                              ),
+                              Text('g', style: StitchTokens.monoLg),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -285,118 +357,62 @@ extension _ResultCard on _ResultScreenState {
           widget.existingMeal != null && widget.existingMeal!.items.isEmpty
               ? 'Meal details'
               : 'Detected items',
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.9,
-            color: MacroSnapTheme.textTertiary(context),
-          ),
+          style: StitchTokens.titleLg,
         ),
         const SizedBox(height: 8),
-        for (final line in lines)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    // Wrap instead of cutting: a long ingredient name takes a
-                    // second line rather than vanishing past '…'.
-                    line.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                    ),
+        Container(
+          decoration: const BoxDecoration(
+            color: StitchTokens.surfaceContainerLow,
+            borderRadius: StitchTokens.borderLg,
+          ),
+          child: Column(
+            children: [
+              for (var index = 0; index < lines.length; index++) ...[
+                if (index > 0)
+                  const Divider(height: 1, color: StitchTokens.outlineVariant),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          lines[index].name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: StitchTokens.titleMd,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      if (lines[index].grams > 0 ||
+                          lines[index].calories != null)
+                        Text(
+                          _ingredientAmount(lines[index]),
+                          style: StitchTokens.monoSm.copyWith(
+                            color: StitchTokens.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                if (line.grams > 0) ...[
-                  Text(
-                    '${line.approximate ? '≈' : ''}${line.grams.round()}g'
-                    '${line.calories == null ? '' : ' · ${line.calories} kcal'}',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: MacroSnapTheme.textSecondary(context),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                ],
-                _buildIngredientScore(line.score),
               ],
-            ),
+            ],
           ),
+        ),
       ],
     );
   }
 
-  Widget _buildIngredientScore(int? score) {
-    // No data for this component: an explicit dash, not an invented number.
-    if (score == null) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 18,
-            height: 18,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: MacroSnapTheme.textTertiary(context),
-                width: 1.2,
-              ),
-            ),
-            child: Text(
-              '—',
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w800,
-                color: MacroSnapTheme.textTertiary(context),
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-        ],
-      );
-    }
-    final color = score >= 5
-        ? MacroSnapTheme.successGreen
-        : score >= 4
-        ? MacroSnapTheme.neonGreen
-        : score >= 3
-        ? MacroSnapTheme.neonYellow
-        : MacroSnapTheme.neonRed;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 18,
-          height: 18,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: color, width: 1.4),
-          ),
-          child: Text(
-            '$score',
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w800,
-              color: MacroSnapTheme.accentText(context, color),
-            ),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-      ],
-    );
+  String _ingredientAmount(_IngredientLine line) {
+    final grams = line.grams > 0
+        ? '${line.approximate ? '≈' : ''}${line.grams.round()}g'
+        : '';
+    final calories = line.calories == null
+        ? ''
+        : '${grams.isEmpty ? '' : ' · '}${line.calories} kcal';
+    return '$grams$calories';
   }
 
   Widget _buildTastiness(bool isDark) {
@@ -404,88 +420,68 @@ extension _ResultCard on _ResultScreenState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Tooltip(
+          message: 'What is Tastiness?',
+          child: InkWell(
+            onTap: _showTastinessInfo,
+            child: const Text('How did it taste?', style: StitchTokens.titleLg),
+          ),
+        ),
+        const SizedBox(height: 8),
         Row(
           children: [
-            Text(
-              'How did it taste?',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-              ),
-            ),
-            const Spacer(),
-            IconButton(
-              onPressed: _showTastinessInfo,
-              tooltip: 'What is Tastiness?',
-              visualDensity: VisualDensity.compact,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 36, minHeight: 32),
-              icon: Icon(
-                Icons.more_horiz_rounded,
-                size: 20,
-                color: MacroSnapTheme.textTertiary(context),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 2),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final value in Tastiness.values)
-              _buildTastinessPill(value, selected == value),
+            for (final value in Tastiness.values) ...[
+              Expanded(child: _tastinessTile(value, selected == value)),
+              if (value != Tastiness.values.last) const SizedBox(width: 8),
+            ],
           ],
         ),
       ],
     );
   }
 
-  Widget _buildTastinessPill(Tastiness value, bool selected) {
-    const accent = StitchTokens.primary;
+  Widget _tastinessTile(Tastiness value, bool selected) {
     final icon = switch (value) {
       Tastiness.delicious => Icons.sentiment_very_satisfied_rounded,
       Tastiness.okay => Icons.sentiment_satisfied_rounded,
       Tastiness.bland => Icons.sentiment_dissatisfied_rounded,
     };
-    final pill = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: selected ? accent.withValues(alpha: 0.08) : Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: selected ? accent : MacroSnapTheme.borderSubtle(context),
-          width: selected ? 1.4 : 1,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            size: 16,
-            color: selected ? accent : MacroSnapTheme.textSecondary(context),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            value.label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-              color: selected ? accent : MacroSnapTheme.textSecondary(context),
+    return Semantics(
+      button: !_cardReadOnly,
+      selected: selected,
+      child: Material(
+        color: selected
+            ? StitchTokens.primaryContainer
+            : StitchTokens.surfaceContainerLow,
+        borderRadius: StitchTokens.borderLg,
+        child: InkWell(
+          onTap: _cardReadOnly ? null : () => _setTastiness(value),
+          borderRadius: StitchTokens.borderLg,
+          child: SizedBox(
+            height: 62,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 20,
+                  color: selected
+                      ? StitchTokens.onPrimaryContainer
+                      : StitchTokens.onSurfaceVariant,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  value.label,
+                  style: StitchTokens.labelSm.copyWith(
+                    color: selected
+                        ? StitchTokens.onPrimaryContainer
+                        : StitchTokens.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
-    );
-    if (_cardReadOnly) return pill;
-    return Semantics(
-      selected: selected,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => _setTastiness(value),
-        child: pill,
+        ),
       ),
     );
   }
@@ -587,7 +583,9 @@ extension _ResultCard on _ResultScreenState {
                       selected: chosen == i,
                       onSelected: (_) => setDialogState(() => chosen = i),
                       showCheckmark: false,
-                      selectedColor: Theme.of(ctx).colorScheme.primaryContainer,
+                      selectedColor: Theme.of(ctx).brightness == Brightness.dark
+                          ? MacroSnapTheme.neonOrange
+                          : Theme.of(ctx).colorScheme.primaryContainer,
                       backgroundColor: Theme.of(
                         ctx,
                       ).colorScheme.surfaceContainerLow,

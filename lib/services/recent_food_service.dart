@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/meal_record.dart';
+import 'account_backup_queue.dart';
 import '../services/account_partition.dart';
 import '../services/meal_sync_service.dart';
 import 'crash_reporting.dart';
@@ -119,13 +120,18 @@ class RecentFoodService {
   List<RecentFood> _foods = [];
   List<RecentFood> get foods => List.unmodifiable(_foods);
 
+  String? _loadedAccount;
+  String? _restoredAccount;
+  String? _restoringAccount;
+  int _revision = 0;
+
   /// Load recent foods from disk, then merge from cloud in background.
   Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final suffix = AccountPartition.suffix(
-        AccountPartition.activeFromPrefs(prefs),
-      );
+      final account = AccountPartition.activeFromPrefs(prefs);
+      _loadedAccount = account;
+      final suffix = AccountPartition.suffix(account);
       final key = AccountPartition.key(_prefsKey, suffix);
       final raw = prefs.getString(key);
       if (raw != null && raw.isNotEmpty) {
@@ -150,6 +156,8 @@ class RecentFoodService {
   /// this, the previous account's recents stayed on screen (and a fresh
   /// install showed an empty list until the app was restarted).
   Future<void> reload() async {
+    _restoredAccount = null;
+    _revision++;
     _foods = [];
     await load();
   }
@@ -166,22 +174,18 @@ class RecentFoodService {
       _foods = _foods.sublist(0, _maxItems);
     }
     await _save();
-    // Auto-sync to cloud (fire-and-forget)
-    _syncToCloud();
   }
 
   /// Remove a specific food by id.
   Future<void> remove(String id) async {
     _foods.removeWhere((f) => f.id == id);
     await _save();
-    _syncToCloud();
   }
 
   /// Clear all recent foods.
   Future<void> clear() async {
     _foods.clear();
     await _save();
-    _syncToCloud();
   }
 
   /// Get the N most recent foods (for quick display). Favorites keep their
@@ -216,7 +220,6 @@ class RecentFoodService {
       favorite: !f.favorite,
     );
     await _save();
-    _syncToCloud();
   }
 
   /// Foods tagged [tag].
@@ -234,35 +237,60 @@ class RecentFoodService {
     return [...favs, ...rest];
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool backup = true}) async {
+    final revision = backup ? ++_revision : _revision;
+    final snapshot = _foods.map((food) => food.toJson()).toList();
     try {
       final prefs = await SharedPreferences.getInstance();
-      final suffix = AccountPartition.suffix(
-        AccountPartition.activeFromPrefs(prefs),
-      );
+      final account = AccountPartition.activeFromPrefs(prefs);
+      if (_loadedAccount != null && _loadedAccount != account) return;
+      final suffix = AccountPartition.suffix(account);
       final key = AccountPartition.key(_prefsKey, suffix);
-      final raw = jsonEncode(_foods.map((f) => f.toJson()).toList());
-      await prefs.setString(key, raw);
+      await prefs.setString(key, jsonEncode(snapshot));
+      if (backup && revision == _revision) {
+        await MealSyncService.syncRecentFoods([
+          for (final food in snapshot) Map.of(food)..remove('imagePath'),
+        ], account: account);
+      }
     } catch (e, st) {
       logError('RecentFoodService._save', e, st);
     }
   }
 
-  /// Auto-sync to cloud (fire-and-forget).
-  void _syncToCloud() {
-    try {
-      final json = _foods.map((f) => f.toJson()).toList();
-      MealSyncService.syncRecentFoods(json);
-    } catch (e) {
-      logDiagnostic('RecentFoodService._syncToCloud failed: $e');
-    }
-  }
+  Future<void> retryBackup() => _syncFromCloud();
 
   /// Merge missing foods from cloud (background restore on load).
   Future<void> _syncFromCloud() async {
+    final account = _loadedAccount;
+    if (account == null ||
+        account == _restoredAccount ||
+        account == _restoringAccount ||
+        AccountPartition.suffix(account).isEmpty) {
+      return;
+    }
+    _restoringAccount = account;
+    final revision = _revision;
     try {
-      final cloudFoods = await MealSyncService.fetchRecentFoods();
-      if (cloudFoods == null || cloudFoods.isEmpty) return;
+      if (await MealSyncService.hasPendingBackup(
+        account,
+        BackupSection.recentFoods,
+      )) {
+        return;
+      }
+      final result = await MealSyncService.fetchRecentFoodsBackup(
+        account: account,
+      );
+      if (!result.available ||
+          _loadedAccount != account ||
+          revision != _revision) {
+        return;
+      }
+      _restoredAccount = account;
+      final cloudFoods = result.data;
+      if (cloudFoods == null) {
+        if (_foods.isNotEmpty) await _save();
+        return;
+      }
       final localIds = _foods.map((f) => f.id).toSet();
       bool added = false;
       for (final f in cloudFoods) {
@@ -277,10 +305,12 @@ class RecentFoodService {
         if (_foods.length > _maxItems) {
           _foods = _foods.sublist(0, _maxItems);
         }
-        await _save();
+        await _save(backup: false);
       }
     } catch (e) {
       logDiagnostic('RecentFoodService._syncFromCloud failed: $e');
+    } finally {
+      if (_restoringAccount == account) _restoringAccount = null;
     }
   }
 }

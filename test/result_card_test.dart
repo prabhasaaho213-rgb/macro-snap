@@ -5,7 +5,7 @@ import 'package:macro_snap/screens/result_screen.dart';
 import 'package:macro_snap/widgets/nutrition_tile.dart';
 
 /// The result card is the screen users see after every scan, so its shape is
-/// pinned here: a health verdict, the 2×2 macro grid, an ingredient breakdown
+/// pinned here: a health verdict, three macro tiles, an ingredient breakdown
 /// and a tastiness verdict — plus no editors when the meal is already logged.
 void main() {
   MealRecord salad() => MealRecord(
@@ -39,25 +39,16 @@ void main() {
       expect(find.text('Grilled Chicken Salad'), findsWidgets);
 
       // Health score: lean + high fibre ⇒ full marks.
-      expect(find.text('Health Score: '), findsOneWidget);
-      expect(find.text('5/5'), findsOneWidget);
-      expect(find.textContaining('Excellent'), findsOneWidget);
+      expect(find.textContaining('Score 5/5'), findsOneWidget);
 
-      // The 2×2 grid, one tile per macro. Scoped to the tiles: these four
-      // macros appear ONLY here — the "Nutrition Details" list below carries
-      // just the extras (Sugar, Fiber) rather than repeating them.
-      expect(find.byType(NutritionTile), findsNWidgets(3));
-      Finder inTile(String text) => find.descendant(
-        of: find.byType(NutritionTile),
-        matching: find.text(text),
-      );
+      // Three compact macro tiles, with the extra nutrients below.
       for (final label in ['Carbs', 'Protein', 'Fats']) {
-        expect(inTile(label), findsOneWidget, reason: '$label tile');
+        expect(find.text(label), findsOneWidget, reason: '$label tile');
       }
       expect(find.text('350'), findsOneWidget); // calorie hero
-      expect(inTile('15'), findsOneWidget); // carbs
-      expect(inTile('35'), findsOneWidget); // protein
-      expect(inTile('10'), findsOneWidget); // fats
+      expect(find.text('15'), findsOneWidget); // carbs
+      expect(find.text('35'), findsOneWidget); // protein
+      expect(find.text('10'), findsOneWidget); // fats
 
       // Ingredient breakdown: the dish's weight and its own score.
       expect(find.text('Meal details'), findsOneWidget);

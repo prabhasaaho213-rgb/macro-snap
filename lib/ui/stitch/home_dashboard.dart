@@ -228,12 +228,18 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
         ValueListenableBuilder<int?>(
           valueListenable: ScanGate.remaining,
           builder: (context, scans, _) {
-            final value = scans == null
+            final pro = SubscriptionService.instance.isPro;
+            final value = !pro
+                ? 'Pro only'
+                : scans == null
                 ? '—'
-                : scans >= 99
-                ? 'Unlimited'
                 : '$scans';
-            return StitchBadge(value: value, label: '$value scans remaining');
+            return StitchBadge(
+              value: value,
+              label: pro
+                  ? '$value of ${ScanGate.dailyLimit} scans left today'
+                  : 'MacroSnap Pro required to scan',
+            );
           },
         ),
         StitchIconButton(
@@ -541,6 +547,7 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
                     points: trend.points,
                     height: 32,
                     color: StitchTokens.secondary,
+                    animate: false,
                   ),
                 ),
                 const SizedBox(width: StitchTokens.gutterMd),

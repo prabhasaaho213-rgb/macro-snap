@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:uuid/uuid.dart';
 import '../core/save_feedback.dart';
+import '../core/haptics.dart';
 import '../core/theme.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../models/health_score.dart';
@@ -22,7 +23,7 @@ import '../widgets/meal_photo.dart';
 import '../widgets/scan_animation.dart';
 import '../services/crash_reporting.dart';
 import '../widgets/nutrient_row.dart';
-import '../widgets/nutrition_tile.dart';
+import 'subscription_screen.dart';
 
 part 'result_screen_states.dart';
 part 'result_screen_results.dart';
@@ -38,7 +39,15 @@ class ResultScreen extends StatefulWidget {
   /// the same nutrition layout shown right after a scan.
   final MealRecord? existingMeal;
 
-  const ResultScreen({super.key, required this.imagePath, this.existingMeal});
+  /// A local fixture for Android design review; production scan routes omit it.
+  final NutritionResult? reviewResult;
+
+  const ResultScreen({
+    super.key,
+    required this.imagePath,
+    this.existingMeal,
+    this.reviewResult,
+  });
 
   @override
   State<ResultScreen> createState() => _ResultScreenState();
@@ -93,6 +102,7 @@ class _ResultScreenState extends State<ResultScreen>
   /// its icon instead of the photo. Copied here, under a temporary name, and
   /// renamed to the meal id when the meal is actually logged.
   String? _stagedImagePath;
+  MealRecord? _restoredMealPhoto;
   String _analysisStage = 'Analyzing your meal...';
   String _analysisSub =
       'Our AI is identifying each dish\nand calculating nutrition';
@@ -110,8 +120,14 @@ class _ResultScreenState extends State<ResultScreen>
           CurvedAnimation(parent: _animController, curve: Curves.easeOutCubic),
         );
 
+    final review = widget.reviewResult;
     final existing = widget.existingMeal;
-    if (existing != null) {
+    if (review != null) {
+      _result = review;
+      _grams = review.grams;
+      _isAnalyzing = false;
+      _animController.value = 1;
+    } else if (existing != null) {
       // View mode: render the logged meal's stored nutrition directly —
       // nothing to analyze and no scan counted. When the meal was logged
       // from a scan, the scan's per-item breakdown was stored with it, so
@@ -161,11 +177,18 @@ class _ResultScreenState extends State<ResultScreen>
       );
       _isAnalyzing = false;
       _animController.forward();
+      unawaited(_loadMealPhoto(existing.id));
     } else {
       unawaited(_stagePhoto());
       _analyze();
       _animateStages();
     }
+  }
+
+  Future<void> _loadMealPhoto(String id) async {
+    final restored = await MealStore.instance.restorePhoto(id);
+    if (!mounted || restored?.imagePath == null) return;
+    setState(() => _restoredMealPhoto = restored);
   }
 
   /// Copies the scanned photo into app storage right away so it outlives the
@@ -205,7 +228,20 @@ class _ResultScreenState extends State<ResultScreen>
     });
   }
 
-  Future<void> _analyze() async {
+  Future<void> _analyze({Map<String, dynamic>? itemNameCorrection}) async {
+    final isCorrection = itemNameCorrection != null;
+    if (isCorrection && mounted) {
+      _animController.reset();
+      setState(() {
+        _isAnalyzing = true;
+        _revealing = false;
+        _error = null;
+        _analysisStage = 'Rechecking your photo...';
+        _analysisSub =
+            'Reviewing the corrected name and recalculating every item';
+      });
+      _animateStages();
+    }
     // AI is the ONLY identifier — there is no offline fallback. If the AI
     // can't be reached or fails, show a clear error instead of a wrong
     // offline guess.
@@ -223,7 +259,10 @@ class _ResultScreenState extends State<ResultScreen>
       return;
     }
     try {
-      final result = await GeminiService.analyzeFoodImage(widget.imagePath);
+      final result = await GeminiService.analyzeFoodImage(
+        _stagedImagePath ?? widget.imagePath,
+        itemNameCorrection: itemNameCorrection,
+      );
       if (!mounted) return;
 
       final isUnidentified =
@@ -319,17 +358,40 @@ class _ResultScreenState extends State<ResultScreen>
     } catch (e) {
       // Scan limit reached is not a recognition failure — show the clear
       // upsell message.
-      if (e.toString().contains('Scan limit')) {
-        // The server refused the scan: today's free allowance is gone. Record
-        // it as used-up so the UI immediately shows 0 scans left.
+      if (e.toString().contains('Daily Pro scan limit')) {
+        // The backend owns the shared photo and barcode allowance.
         await ScanGate.markLimitReached();
         if (!mounted) return;
         setState(() {
           _error =
-              'Your ${ScanGate.freeLimitPerDay} free scans for today are used.\n'
+              'Your ${ScanGate.dailyLimit} Pro scans for today are used.\n'
               'They reset at midnight.';
           _isAnalyzing = false;
         });
+        return;
+      }
+      if (e.toString().contains('MacroSnap Pro is required to scan')) {
+        if (!mounted) return;
+        setState(() {
+          _error = 'AI meal scanning requires MacroSnap Pro.';
+          _isAnalyzing = false;
+        });
+        return;
+      }
+      if (isCorrection && mounted) {
+        setState(() {
+          _isAnalyzing = false;
+          _revealing = false;
+          _error = null;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Could not refresh the result: ${_friendlyErrorMessage(e.toString())}',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
         return;
       }
       if (e.toString().contains('sign in')) {
@@ -370,6 +432,64 @@ class _ResultScreenState extends State<ResultScreen>
       _error = null;
     });
     _analyze();
+  }
+
+  Future<void> _editItemName(int index, DishItem dish) async {
+    final controller = TextEditingController(text: dish.name);
+    String? correctedName;
+    try {
+      correctedName = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Correct item name'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            maxLength: 60,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.done,
+            decoration: const InputDecoration(
+              labelText: 'Food item',
+              hintText: 'Enter the correct food name',
+            ),
+            onSubmitted: (_) =>
+                Navigator.pop(dialogContext, controller.text.trim()),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton.icon(
+              onPressed: () {
+                final name = controller.text.trim();
+                if (name.isEmpty) return;
+                Navigator.pop(dialogContext, name);
+              },
+              icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+              label: const Text('Recheck photo'),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      controller.dispose();
+    }
+    final name = correctedName?.trim();
+    if (!mounted || name == null || name.isEmpty || name == dish.name) return;
+    unawaited(Haptics.medium());
+    await _analyze(
+      itemNameCorrection: {
+        'index': index,
+        'detectedName': dish.name,
+        'name': name,
+      },
+    );
+  }
+
+  void _openProPlans() {
+    unawaited(Haptics.tap());
+    Navigator.push(context, habitFlowRoute(const SubscriptionScreen()));
   }
 
   /// Applies a new total serving size: updates the slider value AND rebuilds
@@ -484,15 +604,27 @@ class _ResultScreenState extends State<ResultScreen>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Back',
-          icon: Icon(
-            Icons.arrow_back_rounded,
-            color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-            size: 24,
+        backgroundColor: StitchTokens.surface,
+        centerTitle: true,
+        leadingWidth: 60,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 20),
+          child: IconButton(
+            tooltip: 'Back',
+            icon: const Icon(Icons.arrow_back_rounded, size: 22),
+            style: IconButton.styleFrom(
+              backgroundColor: StitchTokens.surfaceContainer,
+              foregroundColor: StitchTokens.onSurfaceVariant,
+              minimumSize: const Size(40, 40),
+              maximumSize: const Size(40, 40),
+              padding: EdgeInsets.zero,
+              shape: RoundedRectangleBorder(
+                borderRadius: StitchTokens.borderMd,
+              ),
+            ),
+            onPressed: () =>
+                Navigator.of(context).popUntil((route) => route.isFirst),
           ),
-          onPressed: () =>
-              Navigator.of(context).popUntil((route) => route.isFirst),
         ),
         title: Text(
           _isAnalyzing
@@ -504,37 +636,60 @@ class _ResultScreenState extends State<ResultScreen>
               : 'Nutrition analysis',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-          ),
+          style: StitchTokens.titleMd.copyWith(color: StitchTokens.secondary),
         ),
         actions: [
           if (!_isAnalyzing &&
               _error == null &&
               widget.existingMeal == null &&
               _result != null)
-            IconButton(
-              tooltip: 'Edit',
-              icon: const Icon(Icons.edit_outlined),
-              onPressed: _loggingMeal
-                  ? null
-                  : () => _showEditDialog(isDark, _result!),
+            Padding(
+              padding: const EdgeInsets.only(right: 20),
+              child: IconButton(
+                tooltip: 'Edit',
+                icon: const Icon(Icons.edit_outlined, size: 20),
+                style: IconButton.styleFrom(
+                  backgroundColor: StitchTokens.surfaceContainer,
+                  foregroundColor: StitchTokens.secondary,
+                  minimumSize: const Size(40, 40),
+                  maximumSize: const Size(40, 40),
+                  padding: EdgeInsets.zero,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: StitchTokens.borderMd,
+                  ),
+                ),
+                onPressed: _loggingMeal
+                    ? null
+                    : () {
+                        unawaited(Haptics.light());
+                        _showEditDialog(isDark, _result!);
+                      },
+              ),
             ),
           // A logged meal is opened here from Home's list, and this detail view
           // had no way to remove it: delete only existed behind the small bolt
           // button on the list card, which is not where people look once they
           // have tapped through to the meal.
           if (widget.existingMeal != null)
-            IconButton(
-              tooltip: 'Delete meal',
-              icon: Icon(
-                Icons.delete_outline_rounded,
-                color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                size: 22,
+            Padding(
+              padding: const EdgeInsets.only(right: 20),
+              child: IconButton(
+                tooltip: 'Delete meal',
+                icon: const Icon(Icons.delete_outline_rounded, size: 22),
+                style: IconButton.styleFrom(
+                  backgroundColor: StitchTokens.surfaceContainer,
+                  foregroundColor: StitchTokens.onSurfaceVariant,
+                  minimumSize: const Size(40, 40),
+                  maximumSize: const Size(40, 40),
+                  padding: EdgeInsets.zero,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: StitchTokens.borderMd,
+                  ),
+                ),
+                onPressed: _deleteLoggedMeal,
               ),
-              onPressed: _deleteLoggedMeal,
             ),
+          if (_isAnalyzing || _error != null) const SizedBox(width: 60),
         ],
       ),
       bottomNavigationBar:

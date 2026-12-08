@@ -78,6 +78,49 @@ android {
         }
     }
 
+    // Gradle still configures the release signing block for debug builds, so
+    // validate here in the release task graph rather than failing every local
+    // Android sync when a developer has not installed the upload key. When an
+    // APK/AAB release is actually requested, report the missing file/properties
+    // directly instead of letting AGP emit a confusing null-password error.
+    gradle.taskGraph.whenReady {
+        val isReleaseArtifactBuild = allTasks.any { task ->
+            task.name == "assembleRelease" || task.name == "bundleRelease"
+        }
+        if (isReleaseArtifactBuild) {
+            val requiredProperties = listOf(
+                "storePassword",
+                "keyAlias",
+                "keyPassword",
+            )
+            val missingProperties = requiredProperties.filter { key ->
+                keystoreProperties.getProperty(key).isNullOrBlank()
+            }
+            val storeFilePath = keystoreProperties.getProperty(
+                "storeFile",
+                "upload-keystore.jks",
+            )
+            val releaseKeystore = rootProject.file(storeFilePath)
+            val missing = buildList {
+                if (!keystorePropertiesFile.isFile) {
+                    add("android/key.properties")
+                }
+                if (missingProperties.isNotEmpty()) {
+                    add("${missingProperties.joinToString(", ")} in android/key.properties")
+                }
+                if (!releaseKeystore.isFile) {
+                    add("release keystore at ${releaseKeystore.path}")
+                }
+            }
+            if (missing.isNotEmpty()) {
+                throw GradleException(
+                    "Cannot build a signed release APK/AAB. Missing ${missing.joinToString("; ")}. " +
+                        "Provide the release signing properties and upload keystore, then retry.",
+                )
+            }
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")

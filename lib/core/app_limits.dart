@@ -1,13 +1,10 @@
 /// Product limits that more than one layer needs to agree on.
 ///
-/// The free scan allowance used to exist as three separate 3s: one in
-/// `ScanGate`, one as the default `NutritionResult.scansLimit`, and one on the
-/// server. Two copies in the client could disagree after an edit; this is the
-/// single client-side source. The server remains the authority — it can send a
-/// different limit per account, and `ScanGate` trusts that number when present.
+/// The daily scan allowance is shared across photo and barcode scans. The
+/// backend enforces it transactionally; this client copy is only for display.
 class AppLimits {
   AppLimits._();
 
-  /// AI scans a free account gets per IST day.
-  static const int freeScansPerDay = 3;
+  /// Maximum scans for an active Pro account per IST day.
+  static const int proScansPerDay = 10;
 }

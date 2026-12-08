@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import '../core/theme.dart';
 import '../models/habit.dart' show Habit, dateKey;
+import '../ui/stitch/stitch_tokens.dart';
 
-/// A GitHub-style contribution heatmap showing habit completion
-/// consistency as a monthly calendar.
+/// A monthly habit calendar styled to the Stitch consistency-map design.
 ///
 /// Shows one month at a time with ◀ ▶ arrows to navigate; each day cell is
 /// tinted by how many habits were completed that day (intensity scales with
@@ -65,7 +64,6 @@ class _ConsistencyMapState extends State<ConsistencyMap> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final today = DateTime.now();
     final shownYear = _shownMonth.year;
     final shownMonth = _shownMonth.month;
@@ -88,182 +86,224 @@ class _ConsistencyMapState extends State<ConsistencyMap> {
     }
     if (maxCount < 1) maxCount = 1;
 
-    const cellSize = 15.0;
-    const cellGap = 3.0;
+    const cellSize = 16.0;
+    const cellGap = 4.0;
+    final emptyCell = StitchTokens.surfaceContainerHighest;
+    final activeDays = dailyCount.keys.where((key) {
+      final date = DateTime.tryParse(key);
+      return date != null && date.year == shownYear && date.month == shownMonth;
+    }).length;
 
     Color cellColor(DateTime date) {
       final key = dateKey(date);
       final count = dailyCount[key] ?? 0;
-      if (count == 0) {
-        return isDark ? const Color(0xFF26262E) : const Color(0xFFEDE9FE);
-      }
+      if (count == 0) return emptyCell;
       final intensity = count / maxCount;
-      return Color.lerp(
-        MacroSnapTheme.neonGreen.withValues(alpha: 0.3),
-        MacroSnapTheme.neonGreen,
-        intensity,
-      )!;
+      final alpha = intensity <= 1 / 3
+          ? 0.3
+          : intensity <= 2 / 3
+          ? 0.6
+          : 1.0;
+      return StitchTokens.success.withValues(alpha: alpha);
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // ─── Month header with navigation ───────────────────
+        // Title and month navigation match the Stitch card header.
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _navButton(
-              icon: Icons.chevron_left_rounded,
-              tooltip: 'Previous month',
-              onTap: _isEarliestMonth ? null : () => _shiftMonth(-1),
-            ),
             Text(
-              '${_monthName(shownMonth)} $shownYear',
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+              'Consistency map',
+              style: StitchTokens.titleLg.copyWith(
+                color: StitchTokens.onSurface,
+              ),
             ),
-            _navButton(
-              icon: Icons.chevron_right_rounded,
-              tooltip: 'Next month',
-              onTap: _isCurrentMonth ? null : () => _shiftMonth(1),
+            Row(
+              children: [
+                _navButton(
+                  icon: Icons.chevron_left_rounded,
+                  tooltip: 'Previous month',
+                  onTap: _isEarliestMonth ? null : () => _shiftMonth(-1),
+                ),
+                const SizedBox(width: StitchTokens.gutterXs),
+                _navButton(
+                  icon: Icons.chevron_right_rounded,
+                  tooltip: 'Next month',
+                  onTap: _isCurrentMonth ? null : () => _shiftMonth(1),
+                ),
+              ],
             ),
           ],
         ),
-        const SizedBox(height: 12),
-
-        // ─── Weekday labels ──────────────────────────────────
-        Row(
-          children: List.generate(7, (i) {
-            return SizedBox(
-              width: cellSize + cellGap,
+        const SizedBox(height: StitchTokens.gutterXs),
+        Text(
+          '${_monthName(shownMonth)} $shownYear',
+          style: StitchTokens.bodyMd.copyWith(
+            color: StitchTokens.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: StitchTokens.gutterMd),
+        if (widget.habits.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              vertical: StitchTokens.gutterXl,
+            ),
+            child: Center(
               child: Text(
-                _weekdayAbbr(i),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w700,
-                  color: MacroSnapTheme.textTertiary(context),
+                'Create habits to see your consistency map',
+                style: StitchTokens.bodyMd.copyWith(
+                  color: StitchTokens.onSurfaceVariant,
                 ),
               ),
-            );
-          }),
-        ),
-        const SizedBox(height: 6),
-
-        // ─── Day grid (7 columns, rows grow to fill) ────────
-        SizedBox(
-          width: double.infinity,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: List.generate(totalCells ~/ 7, (rowIndex) {
-              return Padding(
-                padding: EdgeInsets.only(
-                  bottom: rowIndex == (totalCells ~/ 7) - 1 ? 0 : cellGap,
-                ),
-                child: Row(
-                  children: List.generate(7, (colIndex) {
-                    final cell = rowIndex * 7 + colIndex;
-                    final day = cell - leading + 1;
-                    final isThisMonth = day >= 1 && day <= daysInMonth;
-                    final date = DateTime(shownYear, shownMonth, day);
-                    final isToday =
-                        isThisMonth &&
-                        date.year == today.year &&
-                        date.month == today.month &&
-                        date.day == today.day;
-                    final isFuture = date.isAfter(today);
-
-                    if (!isThisMonth) {
-                      return const SizedBox(
-                        width: cellSize + cellGap,
-                        height: cellSize,
-                      );
-                    }
-
-                    final count = dailyCount[dateKey(date)] ?? 0;
-                    final names = widget.habits
-                        .where((h) => h.isCompleted(date))
-                        .map((h) => h.emoji + h.name)
-                        .toList();
-
-                    return Padding(
-                      padding: EdgeInsets.only(
-                        right: colIndex == 6 ? 0 : cellGap,
-                      ),
-                      child: Tooltip(
-                        message: widget.habits.isEmpty
-                            ? '${date.day}/${date.month}/${date.year}: no habits yet'
-                            : '${date.day}/${date.month}/${date.year}: $count/'
-                                  '${widget.habits.length} '
-                                  'habit${widget.habits.length == 1 ? '' : 's'}',
-                        child: GestureDetector(
-                          onTap: isFuture
-                              ? null
-                              : () =>
-                                    widget.onCellTap?.call(date, count, names),
-                          child: Container(
-                            width: cellSize,
-                            height: cellSize,
-                            decoration: BoxDecoration(
-                              color: cellColor(date),
-                              borderRadius: BorderRadius.circular(4),
-                              border: isToday
-                                  ? Border.all(
-                                      color: MacroSnapTheme.neonPink,
-                                      width: 2,
-                                    )
-                                  : null,
-                            ),
-                          ),
+            ),
+          )
+        else
+          Center(
+            child: Column(
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: List.generate(7, (i) {
+                    return SizedBox(
+                      width: cellSize + cellGap,
+                      child: Text(
+                        _weekdayAbbr(i),
+                        textAlign: TextAlign.center,
+                        style: StitchTokens.labelSm.copyWith(
+                          color: StitchTokens.onSurfaceVariant,
                         ),
                       ),
                     );
                   }),
                 ),
-              );
-            }),
-          ),
-        ),
-        const SizedBox(height: 12),
+                const SizedBox(height: StitchTokens.gutterXs),
+                ...List.generate(totalCells ~/ 7, (rowIndex) {
+                  return Padding(
+                    padding: EdgeInsets.only(
+                      bottom: rowIndex == (totalCells ~/ 7) - 1 ? 0 : cellGap,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: List.generate(7, (colIndex) {
+                        final cell = rowIndex * 7 + colIndex;
+                        final day = cell - leading + 1;
+                        final isThisMonth = day >= 1 && day <= daysInMonth;
+                        final date = DateTime(shownYear, shownMonth, day);
+                        final isToday =
+                            isThisMonth &&
+                            date.year == today.year &&
+                            date.month == today.month &&
+                            date.day == today.day;
+                        final isFuture = date.isAfter(today);
 
-        // ─── Legend ─────────────────────────────────────────
+                        if (!isThisMonth) {
+                          return const SizedBox(
+                            width: cellSize + cellGap,
+                            height: cellSize,
+                          );
+                        }
+
+                        final count = dailyCount[dateKey(date)] ?? 0;
+                        final names = widget.habits
+                            .where((h) => h.isCompleted(date))
+                            .map((h) => h.emoji + h.name)
+                            .toList();
+
+                        return Padding(
+                          padding: EdgeInsets.only(
+                            right: colIndex == 6 ? 0 : cellGap,
+                          ),
+                          child: Tooltip(
+                            message:
+                                '${date.day}/${date.month}/${date.year}: $count/'
+                                '${widget.habits.length} habit'
+                                '${widget.habits.length == 1 ? '' : 's'}',
+                            child: GestureDetector(
+                              onTap: isFuture
+                                  ? null
+                                  : () => widget.onCellTap?.call(
+                                      date,
+                                      count,
+                                      names,
+                                    ),
+                              child: Container(
+                                width: cellSize,
+                                height: cellSize,
+                                decoration: BoxDecoration(
+                                  color: cellColor(date),
+                                  borderRadius: StitchTokens.borderSm,
+                                  border: isToday
+                                      ? Border.all(
+                                          color: StitchTokens.emberOrange,
+                                          width: 2,
+                                        )
+                                      : null,
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        const SizedBox(height: StitchTokens.gutterLg),
         Row(
-          mainAxisAlignment: MainAxisAlignment.end,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Less',
-              style: TextStyle(
-                fontSize: 10,
-                color: MacroSnapTheme.textTertiary(context),
+              '$activeDays active days',
+              style: StitchTokens.monoSm.copyWith(
+                color: StitchTokens.onSurfaceVariant,
               ),
             ),
-            const SizedBox(width: 6),
-            ...List.generate(5, (i) {
-              final intensity = (i * maxCount ~/ 4) / maxCount;
-              final Color c = i == 0
-                  ? (isDark ? const Color(0xFF26262E) : const Color(0xFFEDE9FE))
-                  : Color.lerp(
-                      MacroSnapTheme.neonGreen.withValues(alpha: 0.3),
-                      MacroSnapTheme.neonGreen,
-                      intensity,
-                    )!;
-              return Padding(
-                padding: const EdgeInsets.only(right: 3),
-                child: Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    color: c,
-                    borderRadius: BorderRadius.circular(2),
+            const SizedBox(width: StitchTokens.gutterSm),
+            Flexible(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Text(
+                    'Less',
+                    style: StitchTokens.labelSm.copyWith(
+                      color: StitchTokens.onSurfaceVariant,
+                    ),
                   ),
-                ),
-              );
-            }),
-            const SizedBox(width: 6),
-            Text(
-              'More',
-              style: TextStyle(
-                fontSize: 10,
-                color: MacroSnapTheme.textTertiary(context),
+                  const SizedBox(width: StitchTokens.gutterXs),
+                  ...[
+                    emptyCell,
+                    StitchTokens.success.withValues(alpha: 0.3),
+                    StitchTokens.success.withValues(alpha: 0.6),
+                    StitchTokens.success,
+                  ].asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final color = entry.value;
+                    return Padding(
+                      padding: EdgeInsets.only(
+                        right: index == 3 ? 0 : StitchTokens.gutterXs,
+                      ),
+                      child: Container(
+                        width: cellSize - 4,
+                        height: cellSize - 4,
+                        decoration: BoxDecoration(
+                          color: color,
+                          borderRadius: StitchTokens.borderSm,
+                        ),
+                      ),
+                    );
+                  }),
+                  const SizedBox(width: StitchTokens.gutterXs),
+                  Text(
+                    'More',
+                    style: StitchTokens.labelSm.copyWith(
+                      color: StitchTokens.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -277,19 +317,24 @@ class _ConsistencyMapState extends State<ConsistencyMap> {
     required String tooltip,
     required VoidCallback? onTap,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.all(2),
-        child: Icon(
-          icon,
-          size: 20,
-          color: MacroSnapTheme.accentText(
-            context,
-            onTap == null
-                ? MacroSnapTheme.textQuaternary(context)
-                : MacroSnapTheme.neonGreen,
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(StitchTokens.radiusFull),
+        child: Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: StitchTokens.surfaceContainer,
+            borderRadius: StitchTokens.borderMd,
+          ),
+          child: Icon(
+            icon,
+            size: 20,
+            color: onTap == null
+                ? StitchTokens.onSurfaceVariant
+                : StitchTokens.onSurface,
           ),
         ),
       ),

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../core/theme.dart';
 import '../ui/stitch/stitch_widgets.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../services/barcode_db.dart';
@@ -67,8 +66,12 @@ class _ManualBarcodeEntryScreenState extends State<ManualBarcodeEntryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(title: const Text('Add this product')),
+      backgroundColor: StitchTokens.surface,
+      appBar: AppBar(
+        backgroundColor: StitchTokens.surface,
+        titleTextStyle: StitchTokens.headlineMd,
+        title: const Text('Add this product'),
+      ),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -99,7 +102,25 @@ class _ManualBarcodeEntryScreenState extends State<ManualBarcodeEntryScreen> {
                 decoration: const InputDecoration(
                   labelText: 'Food name',
                   hintText: 'e.g. Masala oats',
-                  border: OutlineInputBorder(),
+                  filled: true,
+                  fillColor: StitchTokens.surfaceContainer,
+                  labelStyle: TextStyle(color: StitchTokens.onSurfaceVariant),
+                  hintStyle: TextStyle(color: StitchTokens.onSurfaceVariant),
+                  border: OutlineInputBorder(
+                    borderRadius: StitchTokens.borderMd,
+                    borderSide: BorderSide(color: StitchTokens.outlineVariant),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: StitchTokens.borderMd,
+                    borderSide: BorderSide(color: StitchTokens.outlineVariant),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: StitchTokens.borderMd,
+                    borderSide: BorderSide(
+                      color: StitchTokens.emberOrange,
+                      width: 1.5,
+                    ),
+                  ),
                 ),
                 validator: (v) =>
                     (v == null || v.trim().isEmpty) ? 'Name is required' : null,
@@ -146,10 +167,9 @@ class _ManualBarcodeEntryScreenState extends State<ManualBarcodeEntryScreen> {
                 child: FilledButton(
                   onPressed: _save,
                   style: FilledButton.styleFrom(
-                    backgroundColor: MacroSnapTheme.neonGreen,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                    backgroundColor: StitchTokens.emberOrange,
+                    foregroundColor: StitchTokens.onPrimaryContainer,
+                    shape: const StadiumBorder(),
                   ),
                   child: const Text(
                     'Use these values',
@@ -199,7 +219,25 @@ class _NumberField extends StatelessWidget {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        border: const OutlineInputBorder(),
+        filled: true,
+        fillColor: StitchTokens.surfaceContainer,
+        labelStyle: const TextStyle(color: StitchTokens.onSurfaceVariant),
+        hintStyle: const TextStyle(color: StitchTokens.onSurfaceVariant),
+        border: OutlineInputBorder(
+          borderRadius: StitchTokens.borderMd,
+          borderSide: const BorderSide(color: StitchTokens.outlineVariant),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: StitchTokens.borderMd,
+          borderSide: const BorderSide(color: StitchTokens.outlineVariant),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: StitchTokens.borderMd,
+          borderSide: const BorderSide(
+            color: StitchTokens.emberOrange,
+            width: 1.5,
+          ),
+        ),
       ),
       validator: (v) {
         final text = v?.trim() ?? '';

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
 
 class AppTextField extends StatelessWidget {
   final TextEditingController controller;
@@ -21,34 +21,30 @@ class AppTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return TextField(
       controller: controller,
       keyboardType: keyboardType,
-      style: TextStyle(
-        fontSize: 15,
-        color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-      ),
+      style: TextStyle(fontSize: 15, color: StitchTokens.onSurface),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        hintStyle: TextStyle(color: MacroSnapTheme.textQuaternary(context)),
+        hintStyle: const TextStyle(color: StitchTokens.onSurfaceVariant),
         prefixIcon: prefixIcon,
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
+        fillColor: StitchTokens.surfaceContainer,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: StitchTokens.borderMd,
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: MacroSnapTheme.borderSubtle(context)),
+          borderRadius: StitchTokens.borderMd,
+          borderSide: const BorderSide(color: StitchTokens.outlineVariant),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(
-            color: Theme.of(context).colorScheme.primary,
+          borderRadius: StitchTokens.borderMd,
+          borderSide: const BorderSide(
+            color: StitchTokens.emberOrange,
             width: 2,
           ),
         ),
@@ -58,7 +54,7 @@ class AppTextField extends StatelessWidget {
         ),
         labelStyle: TextStyle(
           fontSize: 14,
-          color: MacroSnapTheme.textTertiary(context),
+          color: StitchTokens.onSurfaceVariant,
         ),
       ),
     );

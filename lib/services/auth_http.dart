@@ -32,12 +32,17 @@ class AuthHttp {
   /// The signed-in user's current ID token, or null for a guest.
   /// Never throws: a sign-in state mid-restore, or an uninitialized Firebase
   /// in tests, simply means "no token".
-  static Future<String?> idToken({bool forceRefresh = false}) async {
+  static Future<String?> idToken({
+    bool forceRefresh = false,
+    String? expectedUid,
+  }) async {
     final override = tokenOverride;
     if (override != null) return override(forceRefresh: forceRefresh);
     try {
       final user = FirebaseAuth.instance.currentUser;
-      if (user == null) return null;
+      if (user == null || (expectedUid != null && user.uid != expectedUid)) {
+        return null;
+      }
       return await user.getIdToken(forceRefresh);
     } catch (_) {
       return null;
@@ -49,30 +54,43 @@ class AuthHttp {
   static Future<Map<String, String>> headers({
     Map<String, String>? extra,
     bool forceRefresh = false,
+    String? expectedUid,
   }) async {
-    final token = await idToken(forceRefresh: forceRefresh);
+    final token = await idToken(
+      forceRefresh: forceRefresh,
+      expectedUid: expectedUid,
+    );
+    if (expectedUid != null && (token == null || token.isEmpty)) {
+      throw StateError('The account for this request is no longer signed in.');
+    }
     return <String, String>{
       ...?extra,
       if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
     };
   }
 
-  static Future<http.Response> get(Uri url, {Map<String, String>? headers}) =>
-      _send((h) => client.get(url, headers: h), headers);
+  static Future<http.Response> get(
+    Uri url, {
+    Map<String, String>? headers,
+    String? expectedUid,
+  }) => _send((h) => client.get(url, headers: h), headers, expectedUid);
 
   static Future<http.Response> delete(
     Uri url, {
     Map<String, String>? headers,
-  }) => _send((h) => client.delete(url, headers: h), headers);
+    String? expectedUid,
+  }) => _send((h) => client.delete(url, headers: h), headers, expectedUid);
 
   static Future<http.Response> post(
     Uri url, {
     Map<String, String>? headers,
     Object? body,
     Encoding? encoding,
+    String? expectedUid,
   }) => _send(
     (h) => client.post(url, headers: h, body: body, encoding: encoding),
     headers,
+    expectedUid,
   );
 
   /// Authenticated multipart POST (image upload). The request is rebuilt for
@@ -82,10 +100,13 @@ class AuthHttp {
     required String fileField,
     required String filePath,
     Map<String, String> fields = const {},
+    String? expectedUid,
   }) async {
     Future<http.Response> attempt({required bool refresh}) async {
       final request = http.MultipartRequest('POST', url);
-      request.headers.addAll(await headers(forceRefresh: refresh));
+      request.headers.addAll(
+        await headers(forceRefresh: refresh, expectedUid: expectedUid),
+      );
       request.fields.addAll(fields);
       request.files.add(await http.MultipartFile.fromPath(fileField, filePath));
       return http.Response.fromStream(await client.send(request));
@@ -102,11 +123,20 @@ class AuthHttp {
   /// token when the server answers 401.
   static Future<http.Response> _send(
     Future<http.Response> Function(Map<String, String> headers) attempt,
-    Map<String, String>? extra,
-  ) async {
-    var response = await attempt(await headers(extra: extra));
+    Map<String, String>? extra, [
+    String? expectedUid,
+  ]) async {
+    var response = await attempt(
+      await headers(extra: extra, expectedUid: expectedUid),
+    );
     if (response.statusCode == 401) {
-      response = await attempt(await headers(extra: extra, forceRefresh: true));
+      response = await attempt(
+        await headers(
+          extra: extra,
+          forceRefresh: true,
+          expectedUid: expectedUid,
+        ),
+      );
     }
     return response;
   }

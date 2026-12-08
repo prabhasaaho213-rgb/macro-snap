@@ -93,8 +93,19 @@ class AccountPartition {
     'weight_log',
     'recent_foods',
     'guru_chat',
+    'guru_chat_updated',
     'pending_sync',
+    'pending_account_backup_habits',
+    'pending_account_backup_recentFoods',
+    'pending_account_backup_preferences',
     'synced_meal_ids',
+    'synced_photo_ids',
+    'meal_photo_cloud_sync',
+    'meal_photo_retention_hours',
+    'health_step_goal',
+    'health_step_streak_day',
+    'health_step_streak_count',
+    'health_step_streak_best',
     // The calorie-goal streak moved out of a global key: on a shared phone a
     // second account inherited the first one's banked days (and the streak
     // badges computed from them).

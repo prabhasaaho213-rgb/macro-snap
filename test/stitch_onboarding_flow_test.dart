@@ -38,6 +38,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Activity & diet'), findsOneWidget);
     expect(find.text('Start tracking'), findsOneWidget);
+    await tester.tap(find.text('More options'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sex for calorie estimates'), findsOneWidget);
+    await tester.ensureVisible(find.text('Mostly seated'));
+    await tester.tap(find.text('Mostly seated'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Done'));
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mostly seated'), findsOneWidget);
     await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
 

@@ -148,7 +148,10 @@ extension _ResultStates on _ResultScreenState {
   }
 
   Widget _buildError(bool isDark) {
-    final isScanLimit = _error?.toLowerCase().contains('free scans') == true;
+    final lowerError = _error?.toLowerCase() ?? '';
+    final isScanLimit = lowerError.contains('daily pro scan limit');
+    final requiresPro = lowerError.contains('requires macrosnap pro');
+    final isScanBlocked = isScanLimit || requiresPro;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -156,18 +159,22 @@ extension _ResultStates on _ResultScreenState {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              isScanLimit ? Icons.lock_rounded : Icons.help_outline_rounded,
+              isScanBlocked ? Icons.lock_rounded : Icons.help_outline_rounded,
               size: 56,
               color: MacroSnapTheme.accentText(
                 context,
-                isScanLimit
+                isScanBlocked
                     ? MacroSnapTheme.neonPink
                     : MacroSnapTheme.neonOrange,
               ),
             ),
             const SizedBox(height: 12),
             Text(
-              isScanLimit ? 'Free Scans Used Today' : 'Could Not Identify',
+              isScanLimit
+                  ? 'Daily Pro scan limit reached'
+                  : requiresPro
+                  ? 'MacroSnap Pro required'
+                  : 'Could Not Identify',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
@@ -195,7 +202,7 @@ extension _ResultStates on _ResultScreenState {
             // same server-side allowance and fails identically, so TRY AGAIN
             // is hidden and manual entry stays the way out. Every other
             // failure is transient and keeps its retry.
-            if (!isScanLimit) ...[
+            if (!isScanBlocked) ...[
               SizedBox(
                 width: double.infinity,
                 height: 50,
@@ -220,6 +227,17 @@ extension _ResultStates on _ResultScreenState {
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (requiresPro) ...[
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: FilledButton(
+                  onPressed: _openProPlans,
+                  child: const Text('View Pro plans'),
                 ),
               ),
               const SizedBox(height: 12),
@@ -282,7 +300,7 @@ extension _ResultStates on _ResultScreenState {
       ),
     );
 
-    final meal = widget.existingMeal;
+    final meal = _restoredMealPhoto ?? widget.existingMeal;
     if (meal == null || meal.imagePath == null) return fallback;
 
     // The meal-detail card is the one place a full-size photo shows, so this
@@ -290,6 +308,7 @@ extension _ResultStates on _ResultScreenState {
     // only when) there is still a live file to save.
     final path = meal.imagePath!;
     final stillLive =
+        _restoredMealPhoto != null ||
         DateTime.now().difference(meal.date) < MealImageStore.retention;
 
     // MealPhoto already resolves the 24-hour rule and a file the OS removed;
@@ -305,6 +324,7 @@ extension _ResultStates on _ResultScreenState {
               size: 180,
               width: double.infinity,
               radius: 24,
+              showRestoredPhoto: _restoredMealPhoto != null,
               fallback: fallback,
             ),
           ),

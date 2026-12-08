@@ -10,7 +10,7 @@ void main() {
   testWidgets('long label never overflows the button',
       (tester) async {
     const longLabel =
-        'SUBSCRIBE - ₹49/mo · AUTO-RENEWS · Cancel anytime anywhere';
+        'SUBSCRIBE - ₹99/mo · AUTO-RENEWS · Cancel anytime anywhere';
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -56,7 +56,7 @@ void main() {
             child: SizedBox(
               width: 300,
               child: GradientButton(
-                label: 'Pay ₹49 & Subscribe',
+                label: 'Pay ₹99 & Subscribe',
                 onPressed: () {},
               ),
             ),
@@ -66,6 +66,6 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Pay ₹49 & Subscribe'), findsOneWidget);
+    expect(find.text('Pay ₹99 & Subscribe'), findsOneWidget);
   });
 }

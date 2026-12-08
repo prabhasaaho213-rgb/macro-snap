@@ -15,6 +15,12 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
       _PointsPeriod.month => monthPoints,
     };
     final streak = _service.activeStreak;
+    final joined = _service.optIn && _service.hasLocation;
+    final place = _locationLabel();
+    String formatPoints(int value) => value.toString().replaceAllMapped(
+      RegExp(r'\B(?=(?:\d{3})+$)'),
+      (_) => ',',
+    );
     return StitchSurface.hero(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -40,37 +46,84 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
             ],
           ),
           const SizedBox(height: StitchTokens.gutterMd),
-          AnimatedValue(
-            target: points.toDouble(),
-            builder: (_, value) => Text(
-              '${value.round()} pts',
-              style: StitchTokens.displayLgMobile.copyWith(
-                color: StitchTokens.emberOrange,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AnimatedValue(
+                      target: points.toDouble(),
+                      builder: (_, value) => Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: '${formatPoints(value.round())} ',
+                              style: StitchTokens.displayLgMobile.copyWith(
+                                color: StitchTokens.emberOrange,
+                              ),
+                            ),
+                            TextSpan(
+                              text: 'pts',
+                              style: StitchTokens.titleMd.copyWith(
+                                color: StitchTokens.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Text(
+                      joined
+                          ? 'Ranked ${_myRankLabel()} in $place'
+                          : streak > 0
+                          ? '$streak-day streak'
+                          : 'Public rankings use weekly points.',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: joined
+                          ? StitchTokens.bodyMd.copyWith(
+                              color: StitchTokens.onSurfaceVariant,
+                            )
+                          : StitchTokens.labelSm.copyWith(
+                              color: streak > 0
+                                  ? StitchTokens.success
+                                  : StitchTokens.onSurfaceVariant,
+                            ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+              Container(
+                width: 48,
+                height: 48,
+                decoration: const BoxDecoration(
+                  color: StitchTokens.surfaceContainerHigh,
+                  borderRadius: StitchTokens.borderLg,
+                ),
+                child: const Icon(
+                  Icons.emoji_events_rounded,
+                  color: StitchTokens.macroCarbs,
+                  size: 26,
+                ),
+              ),
+            ],
           ),
-          if (points == 0)
+          if (points == 0) ...[
+            const SizedBox(height: StitchTokens.gutterXs),
             const Text(
               'Log meals or habits to start earning points.',
               style: StitchTokens.bodyMd,
             ),
-          if (streak > 0)
-            Text(
-              '$streak-day streak',
-              style: StitchTokens.labelSm.copyWith(color: StitchTokens.success),
-            ),
-          const SizedBox(height: StitchTokens.gutterXs),
-          const Text(
-            'Public rankings use weekly points.',
-            style: StitchTokens.labelSm,
-          ),
+          ],
         ],
       ),
     );
   }
 
   /// Monday..Sunday strip: which days paid, and how much.
-  Widget _buildWeekStrip(BuildContext context, bool isDark) {
+  Widget _buildWeekStrip(BuildContext context) {
     final week = _service.currentWeek;
     final today = DateTime.now();
     return StitchSurface(
@@ -78,80 +131,86 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'This week',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w900,
-              color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Day-wise points',
+                  style: StitchTokens.titleLg.copyWith(
+                    color: StitchTokens.onSurface,
+                  ),
+                ),
+              ),
+              Text(
+                'Mon–Sun',
+                style: StitchTokens.monoSm.copyWith(
+                  color: StitchTokens.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: StitchTokens.gutterMd),
           Row(
             children: [
               for (final (:date, :points) in week)
                 Expanded(
                   child: Column(
                     children: [
-                      Container(
-                        height: 56,
-                        margin: const EdgeInsets.symmetric(horizontal: 3),
-                        decoration: BoxDecoration(
-                          color: points.isEmpty
-                              ? MacroSnapTheme.borderSubtle(
-                                  context,
-                                ).withValues(alpha: 0.35)
-                              : MacroSnapTheme.neonGreen.withValues(
-                                  alpha: 0.16,
-                                ),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: _sameDay(date, today)
-                                ? MacroSnapTheme.neonGreen
-                                : Colors.transparent,
-                            width: 1.4,
-                          ),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              '${points.total}',
-                              style: TextStyle(
-                                fontSize: 15,
-                                height: 1,
-                                fontWeight: FontWeight.w900,
-                                color: points.isEmpty
-                                    ? MacroSnapTheme.textTertiary(context)
-                                    : (isDark
-                                          ? Colors.white
-                                          : const Color(0xFF1A1A1A)),
+                      Builder(
+                        builder: (context) {
+                          final isToday = _sameDay(date, today);
+                          final barHeight = points.total <= 0
+                              ? 2.0
+                              : (points.total /
+                                        LeaderboardService.dailyMax *
+                                        48)
+                                    .clamp(8.0, 48.0);
+                          final barColor = isToday
+                              ? StitchTokens.emberOrange
+                              : points.total >= LeaderboardService.dailyMax
+                              ? StitchTokens.success
+                              : StitchTokens.secondary;
+                          return Container(
+                            height: 56,
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            padding: const EdgeInsets.all(
+                              StitchTokens.gutterXs,
+                            ),
+                            decoration: BoxDecoration(
+                              color: StitchTokens.surfaceContainer,
+                              borderRadius: StitchTokens.borderMd,
+                              border: isToday
+                                  ? Border.all(color: StitchTokens.emberOrange)
+                                  : null,
+                            ),
+                            alignment: Alignment.bottomCenter,
+                            child: Container(
+                              width: double.infinity,
+                              height: barHeight,
+                              decoration: BoxDecoration(
+                                color: barColor,
+                                borderRadius: StitchTokens.borderSm,
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'pts',
-                              style: TextStyle(
-                                fontSize: 8.5,
-                                fontWeight: FontWeight.w600,
-                                color: MacroSnapTheme.textTertiary(context),
-                              ),
-                            ),
-                          ],
-                        ),
+                          );
+                        },
                       ),
                       const SizedBox(height: 5),
                       Text(
+                        '${points.total}',
+                        style: StitchTokens.monoSm.copyWith(
+                          color: _sameDay(date, today)
+                              ? StitchTokens.emberOrange
+                              : StitchTokens.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: StitchTokens.gutterXs),
+                      Text(
                         _weekdayLetter(date.weekday),
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                          color: MacroSnapTheme.accentText(
-                            context,
-                            _sameDay(date, today)
-                                ? MacroSnapTheme.neonGreen
-                                : MacroSnapTheme.textTertiary(context),
-                          ),
+                        style: StitchTokens.labelSm.copyWith(
+                          color: _sameDay(date, today)
+                              ? StitchTokens.emberOrange
+                              : StitchTokens.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -180,7 +239,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
         >[
           (
             icon: Icons.directions_walk_rounded,
-            colour: MacroSnapTheme.neonCyan,
+            colour: StitchTokens.secondary,
             label: 'Movement',
             hint: 'Every 5,000 steps',
             value: points.movement,
@@ -188,7 +247,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
           ),
           (
             icon: Icons.restaurant_rounded,
-            colour: MacroSnapTheme.neonPurple,
+            colour: StitchTokens.macroProtein,
             label: 'Nutrition',
             hint: 'Meals logged + calorie goal',
             value: points.nutrition,
@@ -196,7 +255,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
           ),
           (
             icon: Icons.checklist_rounded,
-            colour: MacroSnapTheme.neonGreen,
+            colour: StitchTokens.emberOrange,
             label: 'Habits',
             hint: 'Completed habits',
             value: points.habits,
@@ -204,7 +263,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
           ),
           (
             icon: Icons.water_drop_rounded,
-            colour: MacroSnapTheme.neonCyan,
+            colour: StitchTokens.secondary,
             label: 'Hydration',
             hint: 'Water logged + daily goal',
             value: points.hydration,
@@ -212,7 +271,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
           ),
           (
             icon: Icons.monitor_weight_rounded,
-            colour: MacroSnapTheme.neonOrange,
+            colour: StitchTokens.emberOrange,
             label: 'Body',
             hint: 'A weigh-in',
             value: points.body,
@@ -232,7 +291,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w900,
-                  color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                  color: StitchTokens.onSurface,
                 ),
               ),
               const Spacer(),
@@ -274,8 +333,8 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
                                 color: isDark
-                                    ? Colors.white
-                                    : const Color(0xFF1A1A1A),
+                                    ? StitchTokens.onSurface
+                                    : StitchTokens.onSurface,
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -337,7 +396,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
   /// user learns the feature exists, so a locked card that opens the plans is
   /// more useful than a card that is not there.
   Widget _buildFriendsCard(BuildContext context, bool isDark) {
-    final titleColour = isDark ? Colors.white : const Color(0xFF1A1A1A);
+    const titleColour = StitchTokens.onSurface;
     return StitchSurface(
       padding: EdgeInsets.zero,
       child: GestureDetector(
@@ -351,7 +410,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: MacroSnapTheme.neonPurple.withValues(alpha: 0.14),
+                  color: StitchTokens.secondary.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
@@ -359,7 +418,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
                   size: 19,
                   color: MacroSnapTheme.accentText(
                     context,
-                    MacroSnapTheme.neonPurple,
+                    StitchTokens.secondary,
                   ),
                 ),
               ),
@@ -385,7 +444,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: MacroSnapTheme.neonOrange.withValues(
+                            color: StitchTokens.emberOrange.withValues(
                               alpha: 0.16,
                             ),
                             borderRadius: BorderRadius.circular(6),
@@ -398,7 +457,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
                               fontWeight: FontWeight.w900,
                               color: MacroSnapTheme.accentText(
                                 context,
-                                MacroSnapTheme.neonOrange,
+                                StitchTokens.emberOrange,
                               ),
                             ),
                           ),
@@ -460,7 +519,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
 
   /// What pays, how much, and how often — the same table the scoring code uses.
   Widget _buildRules(BuildContext context, bool isDark) {
-    final titleColour = isDark ? Colors.white : const Color(0xFF1A1A1A);
+    const titleColour = StitchTokens.onSurface;
     final rules = <({String label, String points, String limit})>[
       (label: 'Walk 5,000 steps', points: '+10', limit: 'per 5k, up to 30k'),
       (label: 'Log a meal', points: '+10', limit: 'up to 3 meals'),
@@ -507,7 +566,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
                         fontWeight: FontWeight.w600,
                         color: isDark
                             ? MacroSnapTheme.darkMutedText
-                            : const Color(0xFF3A3A3A),
+                            : StitchTokens.onSurfaceVariant,
                       ),
                     ),
                   ),
@@ -518,7 +577,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
                       fontWeight: FontWeight.w900,
                       color: MacroSnapTheme.accentText(
                         context,
-                        MacroSnapTheme.neonGreen,
+                        StitchTokens.emberOrange,
                       ),
                     ),
                   ),

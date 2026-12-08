@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macro_snap/models/meal_record.dart';
 import 'package:macro_snap/services/meal_sync_service.dart';
@@ -26,6 +27,8 @@ void main() {
     double fiber = 3,
     String serving = '2 pieces',
     String category = 'Breakfast',
+    String? tastiness,
+    int? servingGrams,
   }) => MealRecord(
     id: 'meal-1',
     date: DateTime(2026, 10, 30, 9, 30),
@@ -37,6 +40,8 @@ void main() {
     fats: fats,
     fiber: fiber,
     serving: serving,
+    tastiness: tastiness,
+    servingGrams: servingGrams,
   );
 
   group('restore page size', () {
@@ -69,10 +74,7 @@ void main() {
 
   group('mealDoc', () {
     test('clamps a long AI dish name to the rule limit', () {
-      final doc = MealSyncService.mealDoc(
-        meal(name: 'P' * 400),
-        'user-123',
-      );
+      final doc = MealSyncService.mealDoc(meal(name: 'P' * 400), 'user-123');
       final name = doc['name'] as String;
       expect(name.length, lessThanOrEqualTo(80));
       expect(utf8.encode(name).length, lessThanOrEqualTo(80));
@@ -97,6 +99,23 @@ void main() {
       expect(doc['protein'], isA<num>());
     });
 
+    test('cleared optional fields send Firestore delete transforms', () {
+      final doc = MealSyncService.mealDoc(meal(), 'user-123');
+
+      expect(doc['tastiness'], FieldValue.delete());
+      expect(doc['servingGrams'], FieldValue.delete());
+    });
+
+    test('non-null optional fields are still uploaded as values', () {
+      final doc = MealSyncService.mealDoc(
+        meal(tastiness: 'delicious', servingGrams: 240),
+        'user-123',
+      );
+
+      expect(doc['tastiness'], 'delicious');
+      expect(doc['servingGrams'], 240);
+    });
+
     test('stays within the 20-field document cap', () {
       final doc = MealSyncService.mealDoc(meal(), 'user-123');
       expect(doc.length, lessThanOrEqualTo(20));
@@ -107,7 +126,10 @@ void main() {
         meal(serving: 's' * 500, category: 'c' * 100),
         'user-123',
       );
-      expect(utf8.encode(doc['serving'] as String).length, lessThanOrEqualTo(200));
+      expect(
+        utf8.encode(doc['serving'] as String).length,
+        lessThanOrEqualTo(200),
+      );
       expect(
         utf8.encode(doc['category'] as String).length,
         lessThanOrEqualTo(40),

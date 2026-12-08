@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../core/save_feedback.dart';
 import '../core/theme.dart';
+import '../core/haptics.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../models/habit.dart';
 import '../services/currency_service.dart';
@@ -17,7 +17,8 @@ import '../widgets/pro_badge.dart';
 import 'settings_screen.dart';
 import 'subscription_screen.dart';
 import '../widgets/swipe_action_background.dart';
-import '../widgets/reminder_time_picker.dart';
+import '../widgets/water_goal_picker.dart';
+import 'habit_editor_screen.dart';
 
 part 'habits_tab_cards.dart';
 part 'habits_tab_mission.dart';
@@ -36,10 +37,6 @@ class _HabitsTabState extends State<HabitsTab> {
   bool _isAdmin = false;
   bool _previousAllDone = false; // Track to detect transition to all-complete
   bool _celebrationBaselineSet = false; // First build must not celebrate
-  bool _waterExpanded = false;
-
-  void _toggleWaterExpanded() =>
-      setState(() => _waterExpanded = !_waterExpanded);
 
   /// True when this user can create unlimited habits: the owner/admin account
   /// is always exempt (lifetime Pro) even before [SubscriptionService.load]
@@ -94,9 +91,6 @@ class _HabitsTabState extends State<HabitsTab> {
     final completed = store.todayCompleted;
     final hasHabits = store.habits.isNotEmpty;
     final progress = active.isEmpty ? 0.0 : completed / active.length;
-    final waterProgress = store.waterGoal > 0
-        ? (store.waterToday / store.waterGoal).clamp(0.0, 1.0)
-        : 0.0;
 
     // 🎉 Detect: all missions JUST completed → confetti celebration.
     // The tab's State is recreated on every visit, so the very first build
@@ -130,7 +124,7 @@ class _HabitsTabState extends State<HabitsTab> {
           },
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 120),
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 120),
             children: [
               // Title row
               Row(
@@ -155,20 +149,22 @@ class _HabitsTabState extends State<HabitsTab> {
                       ],
                     ),
                   ),
-                  if (hasHabits) ...[
-                    FilledButton(
-                      onPressed: () => _onCreateTap(context),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: StitchTokens.emberOrange,
-                        foregroundColor: StitchTokens.onPrimaryContainer,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        visualDensity: VisualDensity.compact,
-                        shape: const StadiumBorder(),
+                  FilledButton.icon(
+                    onPressed: () => _onCreateTap(context),
+                    icon: const Icon(Icons.add_rounded, size: 16),
+                    label: Text('New habit', style: StitchTokens.labelLg),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: StitchTokens.emberOrange,
+                      foregroundColor: StitchTokens.onPrimaryContainer,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: StitchTokens.gutterLg,
+                        vertical: StitchTokens.gutterSm,
                       ),
-                      child: const Text('New habit'),
+                      visualDensity: VisualDensity.compact,
+                      shape: const StadiumBorder(),
                     ),
-                    const SizedBox(width: 8),
-                  ],
+                  ),
+                  const SizedBox(width: StitchTokens.gutterSm),
                   Row(
                     children: [
                       Semantics(
@@ -180,17 +176,15 @@ class _HabitsTabState extends State<HabitsTab> {
                             habitFlowRoute(const SettingsScreen()),
                           ),
                           child: Container(
-                            width: 38,
-                            height: 38,
+                            width: 40,
+                            height: 40,
                             decoration: BoxDecoration(
-                              color: isDark
-                                  ? Colors.white10
-                                  : Colors.black.withValues(alpha: 0.04),
-                              borderRadius: BorderRadius.circular(12),
+                              color: StitchTokens.surfaceContainer,
+                              borderRadius: StitchTokens.borderMd,
                             ),
                             child: Icon(
                               Icons.settings_rounded,
-                              color: MacroSnapTheme.textTertiary(context),
+                              color: StitchTokens.onSurfaceVariant,
                               size: 20,
                             ),
                           ),
@@ -203,9 +197,7 @@ class _HabitsTabState extends State<HabitsTab> {
               // ─── ─── NO HABITS YET ─── SHOW INLINE CREATE ─────
               if (!hasHabits) ...[
                 const SizedBox(height: 40),
-                _emptyState(isDark),
-                const SizedBox(height: 12),
-                _createButton(context),
+                _emptyState(),
               ]
               // ─── ─── HAS HABITS ─── FULL LAYOUT ──────────────
               else ...[
@@ -214,56 +206,27 @@ class _HabitsTabState extends State<HabitsTab> {
                 // ─── 1. Make It Count (Hero Card) ──────────────
                 AnimatedEntrance(
                   delayMs: 0,
-                  child: _heroCard(progress, completed, active.length, isDark),
+                  child: _heroCard(progress, completed, active.length),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: StitchTokens.gutterLg),
 
                 // ─── 4. Water Intake ────────────────────────────
-                AnimatedEntrance(
-                  delayMs: 150,
-                  child: _waterCard(waterProgress, isDark),
-                ),
-                const SizedBox(height: 12),
+                AnimatedEntrance(delayMs: 150, child: _waterCard()),
+                const SizedBox(height: StitchTokens.gutterLg),
 
                 // ─── 5. Consistency Map ─────────────────────────
-                AnimatedEntrance(
-                  delayMs: 200,
-                  child: _consistencyMapCard(isDark),
-                ),
-                const SizedBox(height: 12),
+                AnimatedEntrance(delayMs: 200, child: _consistencyMapCard()),
+                const SizedBox(height: StitchTokens.gutterLg),
                 // ─── 2. Missions ────────────────────────
                 AnimatedEntrance(
                   delayMs: 50,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              "Missions",
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w900,
-                                color: isDark
-                                    ? Colors.white
-                                    : const Color(0xFF1A1A1A),
-                              ),
-                            ),
-                          ),
-                          Text(
-                            '$completed/${active.length}',
-                            style: TextStyle(
-                              color: MacroSnapTheme.greenText(context),
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
+                      Text('Missions', style: StitchTokens.titleLg),
+                      const SizedBox(height: StitchTokens.gutterSm),
                       if (active.isEmpty)
-                        _emptyState(isDark)
+                        _emptyState()
                       else
                         ReorderableListView(
                           shrinkWrap: true,
@@ -390,80 +353,5 @@ class _HabitsTabState extends State<HabitsTab> {
     } else {
       _showCreateHabitSheet(context);
     }
-  }
-
-  String _formatTime(int hour, int minute) {
-    final period = hour >= 12 ? 'PM' : 'AM';
-    final h12 = hour % 12 == 0 ? 12 : hour % 12;
-    return '$h12:${minute.toString().padLeft(2, '0')} $period';
-  }
-
-  /// Reads the clipboard and applies the first emoji found to the picker.
-  Future<void> _pasteEmojiFromClipboard(
-    BuildContext sheetContext,
-    StateSetter setModalState,
-    ValueChanged<String> onEmoji,
-  ) async {
-    try {
-      final data = await Clipboard.getData(Clipboard.kTextPlain);
-      final text = data?.text?.trim() ?? '';
-      final emoji = _extractFirstEmoji(text);
-      if (emoji == null) {
-        if (sheetContext.mounted) {
-          ScaffoldMessenger.of(sheetContext).showSnackBar(
-            SnackBar(
-              content: const Text(
-                'No emoji found in clipboard. Copy one first!',
-              ),
-              behavior: SnackBarBehavior.floating,
-              backgroundColor: MacroSnapTheme.neonOrange,
-            ),
-          );
-        }
-        return;
-      }
-      setModalState(() => onEmoji(emoji));
-      unawaited(HapticFeedback.lightImpact());
-      if (sheetContext.mounted) {
-        ScaffoldMessenger.of(sheetContext).showSnackBar(
-          SnackBar(
-            content: Text('Emoji pasted: $emoji'),
-            behavior: SnackBarBehavior.floating,
-            backgroundColor: MacroSnapTheme.neonGreen,
-            duration: const Duration(seconds: 1),
-          ),
-        );
-      }
-    } catch (_) {
-      if (sheetContext.mounted) {
-        ScaffoldMessenger.of(sheetContext).showSnackBar(
-          SnackBar(
-            content: const Text(
-              'Could not read clipboard',
-              style: TextStyle(color: Colors.white),
-            ),
-            behavior: SnackBarBehavior.floating,
-            backgroundColor: MacroSnapTheme.neonPink,
-          ),
-        );
-      }
-    }
-  }
-
-  /// Extracts the first emoji (including multi-code-point emoji like flags
-  /// or skin-tone sequences) from arbitrary clipboard text.
-  static String? _extractFirstEmoji(String text) {
-    if (text.isEmpty) return null;
-    // The match must START on a real emoji glyph (excludes U+FE0F / U+200D,
-    // which are invisible modifiers) and may then continue through ZWJ
-    // sequences, variation selectors, and skin tones so flags/family emoji
-    // and '👍🏻' style sequences paste as one unit.
-    final re = RegExp(
-      r'[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]'
-      r'[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}]*',
-      unicode: true,
-    );
-    final match = re.firstMatch(text);
-    return match?.group(0);
   }
 }

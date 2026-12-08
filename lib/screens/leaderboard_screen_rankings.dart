@@ -7,101 +7,63 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
     final joined = _service.optIn && _service.hasLocation;
     final needsLocation =
         _scope != LeaderboardScope.india && !_service.hasLocation;
-    // The card sits on the dark violet hero gradient, so its text is white
-    // rather than the theme's on-surface colour.
-    const titleColour = Colors.white;
-    final subtle = Colors.white.withValues(alpha: 0.75);
+    const subtle = StitchTokens.onSurfaceVariant;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-      decoration: const BoxDecoration(color: StitchTokens.surfaceContainer, borderRadius: StitchTokens.borderXl),
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Header ────────────────────────────────────────────────
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Fitness leaderboard',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                        color: titleColour,
+          _buildScopeTabs(context, enabled: canJoin, subtle: subtle),
+
+          if (canJoin && !needsLocation) ...[
+            const SizedBox(height: StitchTokens.gutterSm),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: StitchTokens.gutterXs,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _locationLabel(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: StitchTokens.bodyMd.copyWith(
+                        color: StitchTokens.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Row(
-                      children: [
-                        Text(
-                          'MacroSnap community',
-                          style: TextStyle(fontSize: 12.5, color: subtle),
-                        ),
-                        const SizedBox(width: 6),
-                        if (joined)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: MacroSnapTheme.neonGreen.withValues(
-                                alpha: 0.14,
-                              ),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _LiveDot(),
-                                SizedBox(width: 4),
-                                Text(
-                                  'LIVE',
-                                  style: TextStyle(
-                                    fontSize: 8.5,
-                                    letterSpacing: 0.6,
-                                    fontWeight: FontWeight.w900,
-                                    color: MacroSnapTheme.accentText(
-                                      context,
-                                      MacroSnapTheme.neonGreen,
-                                      onHero: true,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
+                  ),
+                  TextButton.icon(
+                    onPressed: _openJoinSheet,
+                    icon: const Icon(Icons.edit_location_alt_rounded, size: 14),
+                    label: const Text('Change area'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: StitchTokens.primary,
+                      padding: EdgeInsets.zero,
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      textStyle: StitchTokens.labelSm,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              Icon(
-                Icons.emoji_events_rounded,
-                color: MacroSnapTheme.accentText(
-                  context,
-                  MacroSnapTheme.neonOrange,
-                  onHero: true,
-                ),
-                size: 26,
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          // ── Scope tabs ────────────────────────────────────────────
-          _buildScopeTabs(context, enabled: canJoin, subtle: subtle),
+            ),
+          ],
 
           if (!canJoin) ...[
             const SizedBox(height: 14),
-            Text(
-              'Sign in with Google to see the board and join it. Until then '
-              'your points stay private on this phone.',
-              style: TextStyle(fontSize: 12, height: 1.45, color: subtle),
+            Container(
+              padding: const EdgeInsets.all(StitchTokens.gutterLg),
+              decoration: const BoxDecoration(
+                color: StitchTokens.surfaceContainerLow,
+                borderRadius: StitchTokens.borderLg,
+              ),
+              child: Text(
+                'Sign in with Google to see the board and join it. Until then '
+                'your points stay private on this phone.',
+                style: StitchTokens.bodyMd.copyWith(color: subtle),
+              ),
             ),
           ] else if (needsLocation) ...[
             const SizedBox(height: 14),
@@ -117,11 +79,9 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
               child: FilledButton(
                 onPressed: _openJoinSheet,
                 style: FilledButton.styleFrom(
-                  backgroundColor: MacroSnapTheme.neonOrange,
-                  foregroundColor: Colors.black,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                  backgroundColor: StitchTokens.emberOrange,
+                  foregroundColor: StitchTokens.onPrimaryContainer,
+                  shape: const StadiumBorder(),
                   padding: const EdgeInsets.symmetric(vertical: 13),
                 ),
                 child: const Text(
@@ -131,13 +91,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
               ),
             ),
           ] else ...[
-            const SizedBox(height: 14),
-            // Where this board is, and what it measures.
-            Text(
-              '${_scopePlace(context)} · Weekly ranking',
-              style: TextStyle(fontSize: 11.5, color: subtle),
-            ),
-            const SizedBox(height: 10),
+            const SizedBox(height: StitchTokens.gutterMd),
 
             if (_loadingBoard)
               const Padding(
@@ -148,7 +102,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: MacroSnapTheme.neonOrange,
+                      color: StitchTokens.emberOrange,
                     ),
                   ),
                 ),
@@ -158,7 +112,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: MacroSnapTheme.neonPink.withValues(alpha: 0.08),
+                  color: StitchTokens.error.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -170,7 +124,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                     height: 1.45,
                     color: MacroSnapTheme.accentText(
                       context,
-                      MacroSnapTheme.neonPink,
+                      StitchTokens.error,
                       onHero: true,
                     ),
                   ),
@@ -222,19 +176,18 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                 ),
             ],
 
-            Divider(height: 22, color: MacroSnapTheme.borderSubtle(context)),
+            if (canJoin)
+              Divider(height: 22, color: MacroSnapTheme.borderSubtle(context)),
 
-            if (!joined) ...[
+            if (!joined && canJoin) ...[
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: _openJoinSheet,
                   style: FilledButton.styleFrom(
-                    backgroundColor: MacroSnapTheme.neonOrange,
-                    foregroundColor: Colors.black,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    backgroundColor: StitchTokens.emberOrange,
+                    foregroundColor: StitchTokens.onPrimaryContainer,
+                    shape: const StadiumBorder(),
                     padding: const EdgeInsets.symmetric(vertical: 13),
                   ),
                   child: Text(
@@ -251,26 +204,22 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                 'meals, health data or contact details.',
                 style: TextStyle(fontSize: 10.5, height: 1.4, color: subtle),
               ),
-            ] else ...[
+            ] else if (joined) ...[
               // ── Your row ──────────────────────────────────────────
               Row(
                 children: [
                   Expanded(
                     child: Text(
                       'Your rank: ${_myRankLabel()}',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w900,
-                        color: titleColour,
+                      style: StitchTokens.titleMd.copyWith(
+                        color: StitchTokens.onSurface,
                       ),
                     ),
                   ),
                   Text(
                     '${_service.weekPoints} pts',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                      color: titleColour,
+                    style: StitchTokens.monoSm.copyWith(
+                      color: StitchTokens.onSurface,
                     ),
                   ),
                 ],
@@ -299,7 +248,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                         fontWeight: FontWeight.w800,
                         color: MacroSnapTheme.accentText(
                           context,
-                          MacroSnapTheme.neonOrange,
+                          StitchTokens.emberOrange,
                           onHero: true,
                         ),
                       ),
@@ -383,7 +332,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                         child: Text(
                           switch (scope) {
                             LeaderboardScope.district => 'District',
-                            LeaderboardScope.state => 'Region',
+                            LeaderboardScope.state => 'State',
                             LeaderboardScope.india => 'Country',
                           },
                           style: TextStyle(
@@ -412,76 +361,80 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
     required int position,
     required LeaderboardRow row,
   }) {
-    final colour = row.isMe ? MacroSnapTheme.neonGreen : Colors.white;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
+    final rankColor = position == 1
+        ? StitchTokens.macroCarbs
+        : StitchTokens.onSurfaceVariant;
+    final textColor = row.isMe
+        ? StitchTokens.emberOrange
+        : StitchTokens.onSurface;
+    final formattedPoints = row.points.toString().replaceAllMapped(
+      RegExp(r'\B(?=(?:\d{3})+$)'),
+      (_) => ',',
+    );
+    return Container(
+      margin: const EdgeInsets.only(bottom: StitchTokens.gutterSm),
+      padding: const EdgeInsets.all(StitchTokens.gutterLg),
+      decoration: BoxDecoration(
+        color: row.isMe
+            ? StitchTokens.surfaceContainer
+            : StitchTokens.surfaceContainerLow,
+        borderRadius: StitchTokens.borderLg,
+        border: row.isMe ? Border.all(color: StitchTokens.emberOrange) : null,
+      ),
       child: Row(
         children: [
+          SizedBox(
+            width: 24,
+            child: Text(
+              '#$position',
+              style: StitchTokens.monoSm.copyWith(color: rankColor),
+            ),
+          ),
+          const SizedBox(width: StitchTokens.gutterMd),
           SnapAvatar(
             avatar: row.avatar.isEmpty ? null : row.avatar,
-            size: 26,
+            size: 36,
             fallbackInitial: row.name,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: StitchTokens.gutterMd),
           Expanded(
             child: Text(
-              '$position. ${row.name}',
+              row.isMe ? '${row.name} (You)' : row.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w800,
-                color: MacroSnapTheme.accentText(context, colour, onHero: true),
-              ),
+              style: StitchTokens.titleMd.copyWith(color: textColor),
             ),
           ),
-          if (row.isMe)
-            Container(
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: BoxDecoration(
-                color: MacroSnapTheme.neonGreen.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                'You',
-                style: TextStyle(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w900,
-                  color: MacroSnapTheme.accentText(
-                    context,
-                    MacroSnapTheme.neonGreen,
-                    onHero: true,
-                  ),
-                ),
-              ),
-            ),
+          const SizedBox(width: StitchTokens.gutterSm),
           Text(
-            '${row.points} pts',
-            style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w900,
-              color: MacroSnapTheme.accentText(context, colour, onHero: true),
-            ),
+            '$formattedPoints pts',
+            style: StitchTokens.monoSm.copyWith(color: textColor),
           ),
         ],
       ),
     );
   }
 
-  /// "Pune · Maharashtra" style label for the current board.
-  String _scopePlace(BuildContext context) {
-    final key = _service.district ?? '';
-    final district =
-        LeaderboardLocations.districtName(_service.stateKey, key) ??
-        _titleCase(key);
+  String _locationLabel() {
     final state = LeaderboardRemote.stateName(_service.stateKey ?? '');
+    final country = LeaderboardLocations.countryName(
+      LeaderboardLocations.countryCode(_service.stateKey),
+    );
+    final districtKey = _service.district ?? '';
+    final district =
+        LeaderboardLocations.districtName(_service.stateKey, districtKey) ??
+        _titleCase(districtKey);
     return switch (_scope) {
-      LeaderboardScope.district => district.isEmpty ? state : district,
-      LeaderboardScope.state => state,
-      LeaderboardScope.india => LeaderboardLocations.countryName(
-        LeaderboardLocations.countryCode(_service.stateKey),
-      ),
+      LeaderboardScope.district => [
+        district,
+        state,
+        country,
+      ].where((part) => part.isNotEmpty).join(' · '),
+      LeaderboardScope.state => [
+        state,
+        country,
+      ].where((part) => part.isNotEmpty).join(' · '),
+      LeaderboardScope.india => country,
     };
   }
 
@@ -513,42 +466,4 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
       .where((word) => word.isNotEmpty)
       .map((word) => word[0].toUpperCase() + word.substring(1))
       .join(' ');
-}
-
-/// The pulsing dot next to LIVE — the board really is push-updated, and the
-/// dot is the one bit of motion that says so.
-class _LiveDot extends StatefulWidget {
-  const _LiveDot();
-
-  @override
-  State<_LiveDot> createState() => _LiveDotState();
-}
-
-class _LiveDotState extends State<_LiveDot>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: Tween<double>(begin: 0.3, end: 1).animate(_controller),
-      child: Container(
-        width: 5,
-        height: 5,
-        decoration: const BoxDecoration(
-          color: MacroSnapTheme.neonGreen,
-          shape: BoxShape.circle,
-        ),
-      ),
-    );
-  }
 }

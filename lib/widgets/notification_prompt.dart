@@ -1,4 +1,7 @@
 import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const _launchPromptedKey = 'notification_permission_launch_prompted';
 
 /// Asks the PHONE for notification permission — the system Allow / Deny
 /// dialog, answered with the phone's own controls.
@@ -14,12 +17,15 @@ import 'package:permission_handler/permission_handler.dart';
 /// denied, that is the only case that sends the user to the system screen; a
 /// launch-time call never leaves the app on its own.
 ///
-/// The functions are injectable so tests can fake the platform.
+/// Launch may ask once per install. [canShow] checks that the launch screen
+/// is still active after the asynchronous permission and preference reads.
+/// The platform calls are injectable for tests.
 Future<bool> maybeShowNotificationPrompt({
   Future<PermissionStatus> Function()? statusOf,
   Future<PermissionStatus> Function()? request,
   Future<void> Function()? openSettings,
   bool force = false,
+  bool Function()? canShow,
 }) async {
   final statusOfFn = statusOf ?? () => Permission.notification.status;
   final requestFn = request ?? () => Permission.notification.request();
@@ -46,6 +52,20 @@ Future<bool> maybeShowNotificationPrompt({
   }
 
   try {
+    if (!force) {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_launchPromptedKey) == true ||
+          canShow?.call() == false) {
+        return false;
+      }
+      // Claim the attempt before asking so a dismissal or process restart
+      // cannot replay the OS dialog the next time the app opens.
+      if (!await prefs.setBool(_launchPromptedKey, true)) return false;
+      if (canShow?.call() == false) {
+        await prefs.remove(_launchPromptedKey);
+        return false;
+      }
+    }
     final result = await requestFn();
     return result.isGranted || result.isLimited;
   } catch (_) {

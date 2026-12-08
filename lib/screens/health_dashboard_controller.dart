@@ -9,8 +9,9 @@ class _HealthDashboardController extends ChangeNotifier
   static const Duration _pollInterval = Duration(seconds: 5);
 
   bool _initialized = false;
-  bool _available = false;
-  bool _hasReadPermission = false;
+  late final HealthConnectionMonitor _healthMonitor = HealthConnectionMonitor(
+    HealthService.instance,
+  );
   int? _steps;
   double? _caloriesBurned;
   bool _loadFailed = false;
@@ -23,6 +24,10 @@ class _HealthDashboardController extends ChangeNotifier
 
   Timer? _pollTimer;
   bool _appInForeground = true;
+
+  HealthConnectionStatus get _healthStatus => _healthMonitor.status;
+  bool get _available => _healthStatus.available;
+  bool get _hasReadPermission => _healthStatus.hasReadPermission;
 
   bool get _sensorActive => StepCounterService.instance.active;
 
@@ -114,7 +119,13 @@ class _HealthDashboardController extends ChangeNotifier
       // Returning from Android app permissions must retry the phone sensor
       // even if neither source was connected before leaving the screen.
       unawaited(StepCounterService.instance.start());
-      if (_available) unawaited(_checkPermission());
+      // Start the known-good read immediately; don't hold fresh figures behind
+      // an availability/permission round trip.
+      if (_hasReadPermission) unawaited(_loadToday());
+      // Re-query availability every time. Health Connect may have been
+      // installed or enabled while MacroSnap was in the background, so a
+      // cached false must not permanently hide its connection action.
+      unawaited(_refreshHealthConnection(force: true));
     }
   }
 
@@ -124,7 +135,10 @@ class _HealthDashboardController extends ChangeNotifier
     // ones from up to [_pollInterval] ago.
     if (healthTabVisible.value) {
       unawaited(StepCounterService.instance.start());
+      // A known permission is enough to start the read now. Refreshing
+      // availability and grants continues independently in the background.
       if (_hasReadPermission) unawaited(_loadToday());
+      unawaited(_refreshHealthConnection(force: true));
     }
   }
 
@@ -161,32 +175,33 @@ class _HealthDashboardController extends ChangeNotifier
     // number — never at launch — and Android remembers the grant afterwards.
     await StepCounterService.instance.start(requestPermission: true);
     if (_disposed) return;
-    final service = HealthService.instance;
-    if (!service.isPlatformSupported) {
-      return;
-    }
-
-    final ok = await service.isHealthAvailable;
-    if (_disposed) return;
-    _available = ok;
-    notifyListeners();
-    if (ok) {
-      await _checkPermission();
-    }
+    await _refreshHealthConnection();
   }
 
-  Future<void> _checkPermission() async {
-    final service = HealthService.instance;
-    final access = await service.checkAccess();
+  /// Refresh both Health Connect availability and its current grants.
+  ///
+  /// A cached `_available == false` used to prevent future permission checks,
+  /// even after the user installed Health Connect or returned from its access
+  /// screen. Re-checking on tab entry and app resume keeps the badge and card
+  /// in sync with the platform's actual state.
+  Future<void> _refreshHealthConnection({
+    bool force = false,
+    bool loadToday = true,
+  }) async {
+    final previous = _healthStatus;
+    final fresh = await _healthMonitor.refresh(force: force);
     if (_disposed) return;
-    _hasReadPermission = access.canReadActivity;
-    if (!_hasReadPermission) {
+
+    // `unknown` is deliberately non-destructive. The status model keeps the
+    // last known grant when availability or permission reads fail transiently.
+    if (fresh.readPermission == false) {
       _steps = null;
       _caloriesBurned = null;
+      _lastUpdated = null;
       _loadFailed = false;
     }
-    notifyListeners();
-    if (access.canReadActivity) {
+    if (fresh != previous) notifyListeners();
+    if (loadToday && fresh.hasReadPermission) {
       await _loadToday();
     }
     _syncPolling();
@@ -200,17 +215,12 @@ class _HealthDashboardController extends ChangeNotifier
   /// counting, and this only adds the health records on top.
   Future<void> _connectHealth() async {
     unawaited(Haptics.light());
+    _healthMonitor.invalidate();
     await HealthService.instance.requestReadPermissions();
     if (_disposed) return;
-    final access = await HealthService.instance.checkAccess();
-    if (_disposed) return;
-    _hasReadPermission = access.canReadActivity;
-    if (access.canReadActivity) _loadFailed = false;
-    notifyListeners();
-    if (access.canReadActivity) {
-      await _loadToday();
-    }
-    _syncPolling();
+    // Do a fresh, non-coalesced read after the permission sheet closes. This
+    // prevents a resume check that began before the grant from winning later.
+    await _refreshHealthConnection(force: true);
   }
 
   Future<void> _connectPhoneSteps() async {
@@ -253,6 +263,15 @@ class _HealthDashboardController extends ChangeNotifier
         }
         _loadFailed = !today.ok;
         notifyListeners();
+        if (today.readError && !today.ok) {
+          // Some devices throw while checking an unsupported activity type.
+          // Recheck grants only when no data type could be read. Optional
+          // calorie types can be unsupported even while steps still work, and
+          // must not force a permissions round trip on every five-second poll.
+          // The monitor requires repeated ambiguous denials before clearing
+          // the previous grant.
+          unawaited(_refreshHealthConnection(force: true, loadToday: false));
+        }
       } catch (error, stack) {
         logError('HealthDashboardController.loadToday', error, stack);
         if (_disposed || !_hasReadPermission || day != _dayStamp()) {
@@ -260,6 +279,7 @@ class _HealthDashboardController extends ChangeNotifier
         }
         _loadFailed = true;
         notifyListeners();
+        unawaited(_refreshHealthConnection(force: true, loadToday: false));
       }
     }
     // The streak advances the moment the target is crossed, not at the next

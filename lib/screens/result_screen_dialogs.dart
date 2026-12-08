@@ -240,9 +240,10 @@ extension _ResultDialogs on _ResultScreenState {
                             ),
                             selected: portion == factor,
                             showCheckmark: false,
-                            selectedColor: Theme.of(
-                              ctx,
-                            ).colorScheme.primaryContainer,
+                            selectedColor:
+                                Theme.of(ctx).brightness == Brightness.dark
+                                ? MacroSnapTheme.neonOrange
+                                : Theme.of(ctx).colorScheme.primaryContainer,
                             backgroundColor: Theme.of(
                               ctx,
                             ).colorScheme.surfaceContainerLow,

@@ -4,7 +4,9 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/habit.dart';
+import '../models/water_history.dart';
 import 'account_partition.dart';
+import 'account_backup_queue.dart';
 import 'meal_sync_service.dart';
 import 'subscription_service.dart';
 import 'crash_reporting.dart';
@@ -43,6 +45,7 @@ class HabitStore extends ChangeNotifier {
   /// The in-flight restore, so [reload] can await it before re-fetching
   /// for a newly active account.
   Future<void>? _restoreFuture;
+  int _backupRevision = 0;
 
   Future<void> load() async {
     if (_loaded) return;
@@ -93,6 +96,18 @@ class HabitStore extends ChangeNotifier {
     } catch (e, st) {
       _waterLog.clear();
       logError('HabitStore.load(water)', e, st);
+    }
+    if (_pruneWaterLog()) {
+      try {
+        await p.setString(
+          AccountPartition.key('water_log', suffix),
+          jsonEncode(_waterLog),
+        );
+      } catch (e, st) {
+        // Pruning in memory still keeps the next cloud sync within the rule
+        // cap if local storage is temporarily unavailable.
+        logError('HabitStore.load(prune water)', e, st);
+      }
     }
     waterGoal = p.getInt(AccountPartition.key('water_goal', suffix)) ?? 8;
 
@@ -168,7 +183,25 @@ class HabitStore extends ChangeNotifier {
 
   Future<void> _doRestoreFromCloud() async {
     try {
-      final cloud = await MealSyncService.fetchHabits();
+      final prefs = await SharedPreferences.getInstance();
+      final account = AccountPartition.activeFromPrefs(prefs);
+      final suffix = AccountPartition.suffix(account);
+      final revision = _backupRevision;
+      if (suffix.isEmpty ||
+          await MealSyncService.hasPendingBackup(
+            account,
+            BackupSection.habits,
+          )) {
+        return;
+      }
+      final result = await MealSyncService.fetchHabitsBackup(account: account);
+      if (!result.available ||
+          AccountPartition.activeFromPrefs(prefs) != account ||
+          revision != _backupRevision) {
+        return;
+      }
+      _cloudRestored = true;
+      final cloud = result.data;
       if (cloud != null) {
         bool changed = false;
 
@@ -198,39 +231,65 @@ class HabitStore extends ChangeNotifier {
           }
         }
 
-        if (changed) {
-          await save(notify: true);
+        final goal = cloud['waterGoal'];
+        if (goal is int &&
+            !prefs.containsKey(AccountPartition.key('water_goal', suffix))) {
+          waterGoal = goal;
+          changed = true;
         }
+        if (changed) await save(backup: false);
+      } else if (habits.isNotEmpty ||
+          _waterLog.isNotEmpty ||
+          prefs.containsKey(AccountPartition.key('water_goal', suffix))) {
+        // The server confirmed this account has no copy. Seed existing data
+        // from installs that predate the durable backup queue.
+        await save();
       }
 
       remindersChangedNotifier.value++;
     } catch (e, st) {
       logError('HabitStore._doRestoreFromCloud', e, st);
+    } finally {
+      _restoring = false;
+      _restoreFuture = null;
     }
-    _restoring = false;
-    _cloudRestored = true;
-    _restoreFuture = null;
   }
 
-  Future<void> save({bool notify = true}) async {
+  Future<void> retryBackup() => _loaded ? _restoreFromCloud() : Future.value();
+
+  Future<void> save({bool notify = true, bool backup = true}) async {
+    if (backup) _backupRevision++;
+    final revision = _backupRevision;
+    _pruneWaterLog();
+    final snapshot = habits.map((habit) => habit.toJson()).toList();
+    final water = Map<String, int>.from(_waterLog);
+    final goal = waterGoal;
     final p = await SharedPreferences.getInstance();
-    final suffix = AccountPartition.suffix(AccountPartition.activeFromPrefs(p));
+    final account = AccountPartition.activeFromPrefs(p);
+    final suffix = AccountPartition.suffix(account);
     await p.setString(
       AccountPartition.key('habits', suffix),
-      jsonEncode(habits.map((h) => h.toJson()).toList()),
+      jsonEncode(snapshot),
     );
     await p.setString(
       AccountPartition.key('water_log', suffix),
-      jsonEncode(_waterLog),
+      jsonEncode(water),
     );
-    await p.setInt(AccountPartition.key('water_goal', suffix), waterGoal);
+    await p.setInt(AccountPartition.key('water_goal', suffix), goal);
+    if (backup && revision == _backupRevision) {
+      await MealSyncService.syncHabits(
+        account: account,
+        habitsJson: snapshot,
+        waterLog: water,
+        waterGoal: goal,
+      );
+    }
     if (notify) notifyListeners();
   }
 
   Future<void> add(Habit h) async {
     habits.add(h);
     await save();
-    _syncToCloud();
     // Notify the reminder layer to reconcile the plan (arms the new habit,
     // cancels any disabled one) — the single funnel for every plan change.
     remindersChangedNotifier.value++;
@@ -245,7 +304,6 @@ class HabitStore extends ChangeNotifier {
     final index = habits.indexWhere((x) => x.id == h.id);
     if (index >= 0 && !identical(habits[index], h)) habits[index] = h;
     await save();
-    _syncToCloud();
     // Re-sync the reminder plan when the habit's schedule or toggle changes.
     // Completion toggles (swipe/tap on a mission card) pass syncReminder:
     // false so we don't cancel+recreate the daily zonedSchedule on every
@@ -258,7 +316,6 @@ class HabitStore extends ChangeNotifier {
   Future<void> remove(Habit h) async {
     habits.removeWhere((x) => x.id == h.id);
     await save();
-    _syncToCloud();
     // Notify the reminder layer: the orphan sweep cancels this habit's
     // alarm now that it has left the list.
     remindersChangedNotifier.value++;
@@ -276,7 +333,6 @@ class HabitStore extends ChangeNotifier {
       h.skippedDates.remove(key);
     }
     await save();
-    _syncToCloud();
   }
 
   /// Water tracking
@@ -285,7 +341,6 @@ class HabitStore extends ChangeNotifier {
     _waterLog[key] = (_waterLog[key] ?? 0) + 1;
     notifyListeners();
     save(notify: false);
-    _syncToCloud();
   }
 
   void removeWater() {
@@ -294,25 +349,23 @@ class HabitStore extends ChangeNotifier {
       _waterLog[key] = (_waterLog[key] ?? 1) - 1;
       notifyListeners();
       save(notify: false);
-      _syncToCloud();
     }
   }
 
   void setWaterGoal(int goal) {
     waterGoal = goal;
     save();
-    _syncToCloud();
   }
 
-  /// Fire-and-forget: sync habits + water log to cloud.
-  /// Skips if a cloud restore is still in progress to avoid overwriting.
-  void _syncToCloud() {
-    if (_restoring) return;
-    MealSyncService.syncHabits(
-      habitsJson: habits.map((h) => h.toJson()).toList(),
-      waterLog: Map.from(_waterLog),
-      waterGoal: waterGoal,
-    );
+  /// Drops malformed and implausibly future-dated keys. Historical water days
+  /// stay in local storage and are archived by year during cloud sync.
+  bool _pruneWaterLog({DateTime? now}) {
+    final sanitized = WaterHistory.sanitize(_waterLog, now: now);
+    if (sanitized.length == _waterLog.length) return false;
+    _waterLog
+      ..clear()
+      ..addAll(sanitized);
+    return true;
   }
 
   /// Free tier habit limit

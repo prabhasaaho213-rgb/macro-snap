@@ -7,6 +7,7 @@ import 'auth_http.dart';
 import 'gemini_service.dart';
 import 'habit_store.dart';
 import 'meal_store.dart';
+import 'meal_sync_service.dart';
 
 /// Thrown by [GuruService.send] when the backend answers 403 `pro_required`.
 ///
@@ -170,11 +171,9 @@ class GuruService {
   /// blank every time. Capped to the newest [maxHistoryMessages] turns.
   static const int maxHistoryMessages = 24;
   static const String _chatPrefsKey = 'guru_chat';
-
-  static Future<String> _chatSuffix() async {
-    final prefs = await SharedPreferences.getInstance();
-    return AccountPartition.suffix(AccountPartition.activeFromPrefs(prefs));
-  }
+  static const String chatUpdatedKey = 'guru_chat_updated';
+  static const String _cloudChatKey = 'guruHistory';
+  static const String _cloudUpdatedKey = 'guruHistoryUpdatedAt';
 
   /// Loads the saved transcript ({'role': 'user'|'model', 'text': ...}).
   /// Best-effort: any failure means "nothing saved" and Guru just starts
@@ -182,9 +181,22 @@ class GuruService {
   static Future<List<Map<String, String>>> loadChatHistory() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(
-        AccountPartition.key(_chatPrefsKey, await _chatSuffix()),
+      final account = AccountPartition.activeFromPrefs(prefs);
+      final key = AccountPartition.key(
+        _chatPrefsKey,
+        AccountPartition.suffix(account),
       );
+      if (!prefs.containsKey(key) &&
+          AccountPartition.suffix(account).isNotEmpty) {
+        final backup = await MealSyncService.fetchPreferencesBackup(
+          account: account,
+        );
+        if (backup.available) {
+          await restoreChatBackup(prefs, account, backup.data);
+        }
+      }
+      if (AccountPartition.activeFromPrefs(prefs) != account) return const [];
+      final raw = prefs.getString(key);
       if (raw == null || raw.isEmpty) return const [];
       final decoded = jsonDecode(raw);
       if (decoded is! List) return const [];
@@ -209,14 +221,60 @@ class GuruService {
   ) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final key = AccountPartition.key(_chatPrefsKey, await _chatSuffix());
+      final account = AccountPartition.activeFromPrefs(prefs);
+      final suffix = AccountPartition.suffix(account);
+      final key = AccountPartition.key(_chatPrefsKey, suffix);
       final keep = messages.length > maxHistoryMessages
           ? messages.sublist(messages.length - maxHistoryMessages)
           : messages;
-      await prefs.setString(key, jsonEncode(keep));
+      final encoded = jsonEncode(keep);
+      final changedAt = DateTime.now().millisecondsSinceEpoch;
+      await prefs.setString(key, encoded);
+      await prefs.setInt(
+        AccountPartition.key(chatUpdatedKey, suffix),
+        changedAt,
+      );
+      await MealSyncService.syncPreferences({
+        _cloudChatKey: encoded,
+        _cloudUpdatedKey: changedAt,
+      }, account: account);
     } catch (_) {
       // Saving is best-effort — a failed write only means an older
       // transcript shows up next time.
+    }
+  }
+
+  /// Restores a newer transcript, or seeds a local conversation from an
+  /// earlier app version when the server has no saved transcript.
+  static Future<void> restoreChatBackup(
+    SharedPreferences prefs,
+    String account,
+    Map<String, dynamic>? cloud,
+  ) async {
+    final suffix = AccountPartition.suffix(account);
+    if (suffix.isEmpty || AccountPartition.activeFromPrefs(prefs) != account) {
+      return;
+    }
+    final key = AccountPartition.key(_chatPrefsKey, suffix);
+    final updatedKey = AccountPartition.key(chatUpdatedKey, suffix);
+    final localTime = prefs.getInt(updatedKey) ?? 0;
+    final local = prefs.getString(key);
+    final cloudTime = cloud?[_cloudUpdatedKey];
+    final cloudChat = cloud?[_cloudChatKey];
+    if (cloudTime is int && cloudChat is String) {
+      if (local == null || cloudTime > localTime) {
+        await prefs.setString(key, cloudChat);
+        await prefs.setInt(updatedKey, cloudTime);
+      }
+    } else if (local != null) {
+      final changedAt = localTime == 0
+          ? DateTime.now().millisecondsSinceEpoch
+          : localTime;
+      await prefs.setInt(updatedKey, changedAt);
+      await MealSyncService.syncPreferences({
+        _cloudChatKey: local,
+        _cloudUpdatedKey: changedAt,
+      }, account: account);
     }
   }
 

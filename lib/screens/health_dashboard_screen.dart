@@ -30,7 +30,10 @@ part 'health_dashboard_cards.dart';
 /// Phone steps arrive as sensor events. Health Connect is polled while this
 /// tab is visible and can also be refreshed by pulling down.
 class HealthDashboardScreen extends StatefulWidget {
-  const HealthDashboardScreen({super.key});
+  const HealthDashboardScreen({super.key, this.reviewOpenGoal = false});
+
+  /// Opens only the goal component in the local Stitch review build.
+  final bool reviewOpenGoal;
 
   @override
   State<HealthDashboardScreen> createState() => _HealthDashboardScreenState();
@@ -49,7 +52,13 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
   @override
   void initState() {
     super.initState();
-    _health.start();
+    if (widget.reviewOpenGoal) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _pickGoal();
+      });
+    } else {
+      _health.start();
+    }
   }
 
   @override
@@ -62,47 +71,87 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
   Future<void> _pickGoal() async {
     unawaited(Haptics.light());
     final goal = _stepGoal;
+    var showMore = false;
     final chosen = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        top: false,
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          children: [
-            Text(
-              'Daily step target',
-              style: Theme.of(ctx).textTheme.headlineSmall,
+      backgroundColor: StitchTokens.surfaceContainerLowest,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: StitchTokens.surfaceContainer,
+                borderRadius: StitchTokens.borderXl,
+                border: Border.all(color: StitchTokens.outlineVariant),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.directions_walk_rounded,
+                        color: StitchTokens.secondary,
+                        size: 24,
+                      ),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'Daily step target',
+                          style: StitchTokens.headlineMd,
+                        ),
+                      ),
+                      Text(
+                        'Health',
+                        style: StitchTokens.labelSm.copyWith(
+                          color: StitchTokens.secondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  for (final option in [
+                    if (StepLimit.isFree) StepLimit.freeDaily,
+                    ...StepGoalService.goalOptions.take(
+                      showMore ? StepGoalService.goalOptions.length : 4,
+                    ),
+                  ]) ...[
+                    _stepGoalChoice(
+                      option,
+                      selected: option == goal,
+                      locked: StepLimit.isFree && option > StepLimit.freeDaily,
+                      onTap: () {
+                        unawaited(Haptics.tap());
+                        Navigator.pop(ctx, option);
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  if (!showMore)
+                    TextButton(
+                      onPressed: () {
+                        unawaited(Haptics.tap());
+                        setSheetState(() => showMore = true);
+                      },
+                      child: const Text('More targets'),
+                    ),
+                  if (StepLimit.isFree)
+                    Text(
+                      'Free records up to ${_thousands(StepLimit.freeDaily)} steps a day.',
+                      style: StitchTokens.bodyMd.copyWith(
+                        color: StitchTokens.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
             ),
-            const SizedBox(height: 12),
-            for (final option in StepGoalService.goalOptions)
-              ListTile(
-                title: Text('${_thousands(option)} steps'),
-                subtitle: Text(switch (option) {
-                  6000 => 'Light',
-                  8000 => 'Moderate',
-                  10000 => 'Daily goal',
-                  12000 => 'Active',
-                  _ => 'Daily activity',
-                }),
-                selected: option == goal,
-                trailing: StepLimit.isFree && option > StepLimit.freeDaily
-                    ? const Icon(Icons.lock_outline_rounded)
-                    : option == goal
-                    ? const Icon(Icons.check_circle_outline_rounded)
-                    : null,
-                enabled: !StepLimit.isFree || option <= StepLimit.freeDaily,
-                onTap: () => Navigator.pop(ctx, option),
-              ),
-            if (StepLimit.isFree)
-              Text(
-                'Free records up to ${_thousands(StepLimit.freeDaily)} steps a day.',
-                style: Theme.of(ctx).textTheme.bodySmall,
-              ),
-          ],
+          ),
         ),
       ),
     );
@@ -115,10 +164,83 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
     // never connected Health and would leave a met goal uncounted.
     final steps = _health._stepsNow;
     if (steps != null) await StepGoalService.instance.recordToday(steps);
+    unawaited(Haptics.medium());
+  }
+
+  Widget _stepGoalChoice(
+    int option, {
+    required bool selected,
+    required bool locked,
+    required VoidCallback onTap,
+  }) {
+    final subtitle = switch (option) {
+      5000 => 'Free',
+      6000 => 'Light',
+      8000 => 'Moderate',
+      10000 => 'Daily goal',
+      12000 => 'Active',
+      _ => 'Custom target',
+    };
+    return Material(
+      color: selected
+          ? StitchTokens.surfaceContainerHigh
+          : StitchTokens.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: StitchTokens.borderLg,
+        side: selected
+            ? const BorderSide(color: StitchTokens.secondary, width: 2)
+            : BorderSide.none,
+      ),
+      child: InkWell(
+        onTap: locked ? null : onTap,
+        borderRadius: StitchTokens.borderLg,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${_thousands(option)} steps',
+                  style: StitchTokens.monoLg.copyWith(
+                    color: selected
+                        ? StitchTokens.secondary
+                        : StitchTokens.onSurface,
+                  ),
+                ),
+              ),
+              if (locked)
+                const Icon(
+                  Icons.lock_outline_rounded,
+                  size: 17,
+                  color: StitchTokens.onSurfaceVariant,
+                )
+              else if (selected)
+                const Icon(
+                  Icons.check_circle_rounded,
+                  size: 20,
+                  color: StitchTokens.secondary,
+                )
+              else
+                Text(
+                  subtitle,
+                  style: StitchTokens.labelSm.copyWith(
+                    color: StitchTokens.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    if (widget.reviewOpenGoal) {
+      return const Scaffold(
+        backgroundColor: StitchTokens.surfaceContainerLowest,
+      );
+    }
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       backgroundColor: StitchTokens.surface,
@@ -133,7 +255,14 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
   /// The Activity & energy header from the design export: an eyebrow, the
   /// screen title, the Health Connect state and Settings — no centered AppBar.
   PreferredSizeWidget _stitchHeader(BuildContext context) {
-    final connected = _health._hasReadPermission;
+    final healthConnected = _health._hasReadPermission;
+    final phoneStepsActive = _health._sensorActive;
+    final status = healthConnected
+        ? 'Health Connect'
+        : phoneStepsActive
+        ? 'Phone steps'
+        : 'Not connected';
+    final connected = healthConnected || phoneStepsActive;
     return AppBar(
       backgroundColor: StitchTokens.surface,
       elevation: 0,
@@ -177,10 +306,7 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
                 ),
               ),
               const SizedBox(width: StitchTokens.gutterXs),
-              Text(
-                connected ? 'Connected' : 'Not connected',
-                style: StitchTokens.labelSm,
-              ),
+              Text(status, style: StitchTokens.labelSm),
             ],
           ),
         ),

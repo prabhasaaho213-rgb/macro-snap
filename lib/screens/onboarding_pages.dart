@@ -63,7 +63,15 @@ extension _OnboardingPages on _OnboardingScreenState {
                 textInputAction: TextInputAction.next,
                 onSubmitted: (_) => _next(),
                 onTapOutside: (_) => _dismissKeyboard(),
-                decoration: const InputDecoration(hintText: 'Enter your name'),
+                decoration: const InputDecoration(
+                  hintText: 'Enter your name',
+                  counterText: '',
+                  isDense: true,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: StitchTokens.gutterLg,
+                    vertical: StitchTokens.gutterMd,
+                  ),
+                ),
               ),
             ],
           ),
@@ -303,141 +311,332 @@ extension _OnboardingPages on _OnboardingScreenState {
       activity: _activity,
       diet: _diet,
     );
-    return _stepList('Activity & diet', [
-      Text(
-        'Final step to tailor your daily calorie and macro targets.',
-        style: StitchTokens.bodyMd.copyWith(
-          color: StitchTokens.onSurfaceVariant,
+    final calories = preview.targetCalories.toString().replaceAllMapped(
+      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+      (_) => ',',
+    );
+    return ListView(
+      padding: const EdgeInsets.all(StitchTokens.pageMargin),
+      children: [
+        const Text('Activity & diet', style: StitchTokens.headlineLg),
+        const SizedBox(height: StitchTokens.gutterXs),
+        Text(
+          'Final step to tailor your daily calorie and macro targets.',
+          style: StitchTokens.bodyMd.copyWith(
+            color: StitchTokens.onSurfaceVariant,
+          ),
         ),
-      ),
-      _choices<ActivityLevel>(
-        'Activity level',
-        ActivityLevel.values,
-        _activity,
-        DietPlanService.activityLabel,
-        (value) => _editDraft(() => _activity = value),
-        description: (value) => switch (value) {
-          ActivityLevel.sedentary => 'Mostly seated with little exercise',
-          ActivityLevel.light => 'Desk job with 1–2 light workouts a week',
-          ActivityLevel.moderate => 'Training 3–5 days a week or 8k+ steps',
-          ActivityLevel.active => 'Regular training or an active job',
-          ActivityLevel.veryActive => 'Daily intense training or physical work',
-        },
-      ),
-      _choices<DietPreference>(
-        'Diet preference',
-        DietPreference.values,
-        _diet,
-        (value) => switch (value) {
-          DietPreference.vegetarian => 'Vegetarian',
-          DietPreference.nonVegetarian => 'Non-veg',
-          DietPreference.vegan => 'Vegan',
-        },
-        (value) => _editDraft(() => _diet = value),
-      ),
-      DropdownButtonFormField<int>(
-        initialValue: _age,
-        isExpanded: true,
-        decoration: const InputDecoration(labelText: 'Age'),
-        items: [
-          for (var age = 18; age <= 100; age++)
-            DropdownMenuItem(value: age, child: Text('$age years')),
-        ],
-        onChanged: (value) {
-          if (value != null) _editDraft(() => _age = value);
-        },
-      ),
-      _choices<Gender>(
-        'Sex for calorie estimates',
-        Gender.values,
-        _gender,
-        (value) => value == Gender.female ? 'Female' : 'Male',
-        (value) => _editDraft(() => _gender = value),
-      ),
-      StitchSurface.hero(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        const SizedBox(height: StitchTokens.gutterXl),
+        Row(
           children: [
-            const Text('Your daily target', style: StitchTokens.labelLg),
-            Text(
-              '${preview.targetCalories} kcal',
-              style: StitchTokens.displayLgMobile,
+            const Expanded(
+              child: Text('Activity level', style: StitchTokens.titleLg),
             ),
-            Text(
-              '${preview.targetProtein.round()}P · ${preview.targetCarbs.round()}C · ${preview.targetFats.round()}F',
-              style: StitchTokens.numberSm.copyWith(
-                color: StitchTokens.onSurfaceVariant,
+            TextButton(
+              onPressed: _showOnboardingDetails,
+              style: TextButton.styleFrom(
+                foregroundColor: StitchTokens.secondary,
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: EdgeInsets.zero,
               ),
+              child: const Text('More options', style: StitchTokens.labelLg),
             ),
           ],
         ),
-      ),
-    ]);
+        const SizedBox(height: StitchTokens.gutterSm),
+        _activityCard(
+          ActivityLevel.light,
+          'Lightly active',
+          'Desk job with 1–2 light workouts a week',
+        ),
+        const SizedBox(height: StitchTokens.gutterSm),
+        _activityCard(
+          ActivityLevel.moderate,
+          'Moderately active',
+          'Training 3–5 days a week or 8k+ steps',
+        ),
+        const SizedBox(height: StitchTokens.gutterSm),
+        _activityCard(
+          ActivityLevel.veryActive,
+          'Very active',
+          'Daily intense training or physical work',
+        ),
+        if (_activity == ActivityLevel.sedentary ||
+            _activity == ActivityLevel.active) ...[
+          const SizedBox(height: StitchTokens.gutterSm),
+          _activityCard(
+            _activity,
+            _activity == ActivityLevel.sedentary
+                ? 'Mostly seated'
+                : 'Active job or training',
+            _activity == ActivityLevel.sedentary
+                ? 'Mostly seated with little exercise'
+                : 'Regular training or an active job',
+          ),
+        ],
+        const SizedBox(height: StitchTokens.gutterXl),
+        const Text('Diet preference', style: StitchTokens.titleLg),
+        const SizedBox(height: StitchTokens.gutterSm),
+        Row(
+          children: [
+            for (final diet in DietPreference.values) ...[
+              if (diet != DietPreference.vegetarian)
+                const SizedBox(width: StitchTokens.gutterSm),
+              Expanded(child: _dietSegment(diet)),
+            ],
+          ],
+        ),
+        const SizedBox(height: StitchTokens.gutterXl),
+        Semantics(
+          button: true,
+          label: 'Edit age and sex for calorie estimates',
+          child: StitchSurface(
+            color: StitchTokens.surfaceContainer,
+            radius: StitchTokens.radiusXl,
+            onTap: _showOnboardingDetails,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'YOUR DAILY TARGET',
+                        style: StitchTokens.labelSm.copyWith(
+                          color: StitchTokens.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: StitchTokens.gutterXs),
+                      Text(
+                        '$calories kcal',
+                        style: StitchTokens.numberLg.copyWith(
+                          color: StitchTokens.emberOrange,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  '${preview.targetProtein.round()}P · ${preview.targetCarbs.round()}C · ${preview.targetFats.round()}F',
+                  style: StitchTokens.numberSm.copyWith(
+                    color: StitchTokens.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
-  Widget _stepList(String title, List<Widget> children) => ListView(
-    padding: const EdgeInsets.all(StitchTokens.pageMargin),
-    children: [
-      Text(title, style: StitchTokens.headlineLg),
-      for (final child in children) ...[
-        const SizedBox(height: StitchTokens.gutterLg),
-        child,
-      ],
-    ],
-  );
-
-  Widget _choices<T>(
+  Widget _activityCard(
+    ActivityLevel level,
     String title,
-    List<T> values,
-    T selected,
-    String Function(T) label,
-    ValueChanged<T> onSelect, {
-    String Function(T)? description,
-  }) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(title, style: StitchTokens.titleLg),
-      const SizedBox(height: StitchTokens.gutterSm),
-      for (final value in values)
-        Padding(
-          padding: const EdgeInsets.only(bottom: StitchTokens.gutterXs),
-          child: Semantics(
-            selected: value == selected,
-            child: StitchSurface.interactive(
-              onTap: () => onSelect(value),
-              padding: const EdgeInsets.all(StitchTokens.gutterMd),
-              child: Row(
+    String description, {
+    VoidCallback? onTap,
+  }) {
+    final selected = _activity == level;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: StitchSurface(
+        color: selected
+            ? StitchTokens.surfaceContainer
+            : StitchTokens.surfaceContainerLow,
+        borderColor: selected ? StitchTokens.emberOrange : Colors.transparent,
+        onTap: onTap ?? () => _editDraft(() => _activity = level),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    value == selected
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_off,
-                    color: value == selected
-                        ? StitchTokens.primary
-                        : StitchTokens.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: StitchTokens.gutterSm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(label(value), style: StitchTokens.titleMd),
-                        if (description != null)
-                          Text(
-                            description(value),
-                            style: StitchTokens.bodyMd.copyWith(
-                              color: StitchTokens.onSurfaceVariant,
-                            ),
-                          ),
-                      ],
+                  Text(title, style: StitchTokens.titleMd),
+                  const SizedBox(height: StitchTokens.gutterXs),
+                  Text(
+                    description,
+                    style: StitchTokens.bodyMd.copyWith(
+                      color: StitchTokens.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
             ),
+            const SizedBox(width: StitchTokens.gutterMd),
+            Icon(
+              selected
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_off_rounded,
+              size: 20,
+              color: selected
+                  ? StitchTokens.emberOrange
+                  : StitchTokens.onSurfaceVariant,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _dietSegment(DietPreference diet) {
+    final selected = _diet == diet;
+    final label = switch (diet) {
+      DietPreference.vegetarian => 'Vegetarian',
+      DietPreference.nonVegetarian => 'Non-veg',
+      DietPreference.vegan => 'Vegan',
+    };
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: StitchSurface(
+        color: selected
+            ? StitchTokens.surfaceContainer
+            : StitchTokens.surfaceContainerLow,
+        borderColor: selected ? StitchTokens.emberOrange : Colors.transparent,
+        radius: StitchTokens.radiusLg,
+        padding: const EdgeInsets.symmetric(
+          horizontal: StitchTokens.gutterSm,
+          vertical: StitchTokens.gutterMd,
+        ),
+        onTap: () => _editDraft(() => _diet = diet),
+        child: Center(
+          child: Text(
+            label,
+            maxLines: 1,
+            style: StitchTokens.labelLg.copyWith(
+              color: selected
+                  ? StitchTokens.onSurface
+                  : StitchTokens.onSurfaceVariant,
+            ),
           ),
         ),
-    ],
+      ),
+    );
+  }
+
+  Future<void> _showOnboardingDetails() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: StitchTokens.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(StitchTokens.radiusXl),
+      ),
+    ),
+    builder: (sheetContext) => StatefulBuilder(
+      builder: (sheetContext, updateSheet) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            StitchTokens.pageMargin,
+            StitchTokens.gutterXl,
+            StitchTokens.pageMargin,
+            MediaQuery.viewInsetsOf(sheetContext).bottom +
+                StitchTokens.gutterXl,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('More details', style: StitchTokens.headlineLg),
+                const SizedBox(height: StitchTokens.gutterXl),
+                const Text('Activity level', style: StitchTokens.titleLg),
+                const SizedBox(height: StitchTokens.gutterSm),
+                for (final level in ActivityLevel.values) ...[
+                  _activityCard(
+                    level,
+                    switch (level) {
+                      ActivityLevel.sedentary => 'Mostly seated',
+                      ActivityLevel.light => 'Lightly active',
+                      ActivityLevel.moderate => 'Moderately active',
+                      ActivityLevel.active => 'Active job or training',
+                      ActivityLevel.veryActive => 'Very active',
+                    },
+                    switch (level) {
+                      ActivityLevel.sedentary =>
+                        'Mostly seated with little exercise',
+                      ActivityLevel.light =>
+                        'Desk job with 1–2 light workouts a week',
+                      ActivityLevel.moderate =>
+                        'Training 3–5 days a week or 8k+ steps',
+                      ActivityLevel.active =>
+                        'Regular training or an active job',
+                      ActivityLevel.veryActive =>
+                        'Daily intense training or physical work',
+                    },
+                    onTap: () {
+                      _editDraft(() => _activity = level);
+                      updateSheet(() {});
+                    },
+                  ),
+                  const SizedBox(height: StitchTokens.gutterSm),
+                ],
+                const SizedBox(height: StitchTokens.gutterLg),
+                DropdownButtonFormField<int>(
+                  initialValue: _age,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Age'),
+                  items: [
+                    for (var age = 18; age <= 100; age++)
+                      DropdownMenuItem(value: age, child: Text('$age years')),
+                  ],
+                  onChanged: (value) {
+                    if (value == null) return;
+                    _editDraft(() => _age = value);
+                    updateSheet(() {});
+                  },
+                ),
+                const SizedBox(height: StitchTokens.gutterLg),
+                const Text(
+                  'Sex for calorie estimates',
+                  style: StitchTokens.titleLg,
+                ),
+                const SizedBox(height: StitchTokens.gutterSm),
+                Row(
+                  children: [
+                    for (final gender in Gender.values) ...[
+                      if (gender != Gender.values.first)
+                        const SizedBox(width: StitchTokens.gutterSm),
+                      Expanded(
+                        child: StitchSurface(
+                          color: _gender == gender
+                              ? StitchTokens.surfaceContainer
+                              : StitchTokens.surfaceContainerLow,
+                          borderColor: _gender == gender
+                              ? StitchTokens.emberOrange
+                              : Colors.transparent,
+                          onTap: () {
+                            _editDraft(() => _gender = gender);
+                            updateSheet(() {});
+                          },
+                          child: Center(
+                            child: Text(
+                              gender == Gender.male ? 'Male' : 'Female',
+                              style: StitchTokens.labelLg,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: StitchTokens.gutterXl),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => Navigator.pop(sheetContext),
+                    child: const Text('Done'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
   );
 
   Widget _metricDial({

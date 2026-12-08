@@ -4,6 +4,7 @@ import 'dart:collection';
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
 import '../models/app_badge.dart';
 import '../services/badge_service.dart';
 
@@ -40,7 +41,6 @@ class _BadgeBoardState extends State<BadgeBoard> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final earned = BadgeService.instance.earnedCount;
     final total = AppBadge.all.length;
     final progress = total == 0 ? 0.0 : earned / total;
@@ -48,7 +48,10 @@ class _BadgeBoardState extends State<BadgeBoard> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: MacroSnapTheme.habitlyCard(context),
+      decoration: const BoxDecoration(
+        color: StitchTokens.surfaceContainerLow,
+        borderRadius: StitchTokens.borderLg,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -57,7 +60,7 @@ class _BadgeBoardState extends State<BadgeBoard> {
               Icon(
                 Icons.military_tech_rounded,
                 size: 18,
-                color: MacroSnapTheme.neonOrange,
+                color: StitchTokens.emberOrange,
               ),
               const SizedBox(width: 8),
               Text(
@@ -66,7 +69,7 @@ class _BadgeBoardState extends State<BadgeBoard> {
                   fontSize: 13,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 0.2,
-                  color: isDark ? Colors.white70 : const Color(0xFF4A4A4A),
+                  color: StitchTokens.onSurfaceVariant,
                 ),
               ),
               const Spacer(),
@@ -83,10 +86,7 @@ class _BadgeBoardState extends State<BadgeBoard> {
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w800,
-                      color: MacroSnapTheme.accentText(
-                        context,
-                        MacroSnapTheme.neonOrange,
-                      ),
+                      color: StitchTokens.primary,
                     ),
                   );
                 },
@@ -102,15 +102,18 @@ class _BadgeBoardState extends State<BadgeBoard> {
               borderRadius: BorderRadius.circular(999),
               child: Container(
                 height: 5,
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.06)
-                    : const Color(0xFFEEEEEE),
+                color: StitchTokens.surfaceContainerHigh,
                 alignment: Alignment.centerLeft,
                 child: FractionallySizedBox(
                   widthFactor: value.clamp(0, 1),
                   child: Container(
                     decoration: BoxDecoration(
-                      gradient: MacroSnapTheme.accentGradient,
+                      gradient: const LinearGradient(
+                        colors: [
+                          StitchTokens.emberOrange,
+                          StitchTokens.primary,
+                        ],
+                      ),
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),
@@ -181,8 +184,7 @@ class _BadgeRowState extends State<_BadgeRow>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    const accent = MacroSnapTheme.neonOrange;
+    const accent = StitchTokens.emberOrange;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
@@ -212,8 +214,8 @@ class _BadgeRowState extends State<_BadgeRow>
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
                       color: widget.earned
-                          ? (isDark ? Colors.white : const Color(0xFF1A1A1A))
-                          : (isDark ? Colors.white60 : const Color(0xFF505D71)),
+                          ? StitchTokens.onSurface
+                          : StitchTokens.onSurfaceVariant,
                     ),
                   ),
                   Text(
@@ -309,7 +311,7 @@ class _BadgeMedallionState extends State<_BadgeMedallion>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const accent = MacroSnapTheme.neonOrange;
+    const accent = StitchTokens.emberOrange;
 
     final circle = Container(
       width: 38,
@@ -318,7 +320,9 @@ class _BadgeMedallionState extends State<_BadgeMedallion>
       decoration: widget.earned
           ? BoxDecoration(
               shape: BoxShape.circle,
-              gradient: MacroSnapTheme.accentGradient,
+              gradient: const LinearGradient(
+                colors: [StitchTokens.emberOrange, StitchTokens.primary],
+              ),
               boxShadow: [
                 BoxShadow(
                   color: accent.withValues(alpha: 0.35),
@@ -330,15 +334,13 @@ class _BadgeMedallionState extends State<_BadgeMedallion>
           : BoxDecoration(
               shape: BoxShape.circle,
               color: isDark
-                  ? Colors.white.withValues(alpha: 0.05)
-                  : const Color(0xFFF0F0F0),
+                  ? StitchTokens.surfaceContainerHigh
+                  : StitchTokens.surfaceContainerLow,
             ),
       child: Icon(
         widget.earned ? widget.badge.icon : Icons.lock_rounded,
         size: 19,
-        color: widget.earned
-            ? Colors.black
-            : (isDark ? Colors.white30 : const Color(0xFFB0B0B0)),
+        color: widget.earned ? Colors.black : StitchTokens.onSurfaceVariant,
       ),
     );
 
@@ -570,11 +572,11 @@ class _BadgeToast extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = MacroSnapTheme.neonOrange;
+    const accent = StitchTokens.emberOrange;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF17171D),
+        color: StitchTokens.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: accent.withValues(alpha: 0.5)),
         boxShadow: [
@@ -599,7 +601,9 @@ class _BadgeToast extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: MacroSnapTheme.accentGradient,
+              gradient: const LinearGradient(
+                colors: [StitchTokens.emberOrange, StitchTokens.primary],
+              ),
               boxShadow: [
                 BoxShadow(
                   color: accent.withValues(alpha: 0.45),
@@ -620,14 +624,14 @@ class _BadgeToast extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
-                    color: Colors.white,
+                    color: StitchTokens.onSurface,
                   ),
                 ),
                 Text(
                   badge.description,
                   style: TextStyle(
                     fontSize: 11.5,
-                    color: Colors.white.withValues(alpha: 0.65),
+                    color: StitchTokens.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -637,7 +641,7 @@ class _BadgeToast extends StatelessWidget {
           const Icon(
             Icons.emoji_events_rounded,
             size: 20,
-            color: MacroSnapTheme.neonOrange,
+            color: StitchTokens.emberOrange,
           ),
         ],
       ),

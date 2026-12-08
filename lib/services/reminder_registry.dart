@@ -156,7 +156,7 @@ class ReminderRegistry {
       next: (sub) => ReminderCopy.daysAfter(sub, 27),
       copy: (_) async => (
         title: 'Pro expires in 3 days',
-        body: 'Renew to keep unlimited access to AI meal analysis & tracking.',
+        body: 'Renew to keep Pro access, including up to 10 daily AI scans.',
       ),
     ),
     // Pro expired (id 3) — subscribers only; skip if past.
@@ -172,11 +172,6 @@ class ReminderRegistry {
       next: (sub) => ReminderCopy.daysAfter(sub, 30),
       copy: (_) async => (
         title: 'Your Pro subscription has expired',
-        // No ₹1 promise here: every expiring subscriber has already used
-        // the intro month (it is once per account), and a notification
-        // cannot check this account's eligibility — the paywall states the
-        // real price on open. The amount itself is the buyer's own currency,
-        // resolved when this reminder is scheduled.
         body:
             'Renew now for ${CurrencyService.instance.monthlyLabel}/month to '
             'get full access again.',

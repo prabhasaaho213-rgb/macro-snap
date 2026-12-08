@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/app_version.dart';
-import '../core/theme.dart';
-import '../ui/stitch/stitch_widgets.dart';
+import '../core/haptics.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../services/rate_us_service.dart';
 
@@ -55,6 +54,11 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       date: '2026-11-30',
       isLatest: true,
       notes: [
+        'Pro now has monthly and yearly plans; in India, they are ₹99/month and ₹999/year, with up to 10 AI meal and barcode scans per day.',
+        'Free accounts cannot start meal or barcode scans; the scan screen explains how to choose a Pro plan.',
+        'Correct an AI-detected meal name and recheck the original photo so the nutrition is recalculated.',
+        'Habit streak cards have clearer daily progress, and the Home BMI trend no longer replays its line animation on every rebuild.',
+        'Diet plan meal names wrap in full, and guest login has been removed.',
         'The Admin dashboard shows active Pro users and active subscribers across all installs.',
         'A new subscription alert can wait for the owner’s phone to register for notifications.',
       ],
@@ -298,12 +302,12 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       date: '2026-11-09',
       notes: [
         'Habit reminders fire at the exact minute you chose; if Android refuses exact alarms, the reminder still arrives a little late instead of never',
-        'Pro now shows the date it ends when the grant has one - a referral month or the days left after a cancel read as a date, not a plain Subscribed tick',
+        'Pro now shows its end date when one is available instead of only showing a Subscribed tick',
         'Logging in from the paywall or answering the notification prompt no longer crashes if you leave the screen while it works',
-        'Running out of free scans no longer offers TRY AGAIN, which could never succeed - manual entry carries you until tomorrow',
+        'Scan errors now explain what to try next instead of offering a retry that cannot succeed',
         'Connection errors say the server could not be reached instead of telling you to check your WiFi and start the backend',
         'Barcode calories with a decimal are rounded instead of logged as zero, and editing one macro now scales every dish on the plate',
-        'A corrupt saved meal no longer hides the rest of your history, the heatmap stops at your first month, and Refer a Friend applies a code once',
+        'A corrupt saved meal no longer hides the rest of your history, and the heatmap stops at your first month',
       ],
     ),
     _UpdateEntry(
@@ -324,7 +328,6 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       notes: [
         'Home and Habits finally sit on one grid: the same 24dp side margin, the same 20dp card padding, 16sp card titles and 12dp between cards',
         'The streak flame appears on the calorie card only once you have hit your calorie goal — before that the card tells you what is left',
-        'Refer a Friend shows your code the instant you open it instead of spinning while it asks the server',
       ],
     ),
     _UpdateEntry(
@@ -386,8 +389,6 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       date: 'Earlier',
       notes: [
         'Every shared card now carries a scannable QR code — scan it straight to the Play Store',
-        'Refer a Friend is back in Settings: share your code and you both get 30 days of Pro free',
-        'After redeeming a code, the exact date Pro runs until is shown instead of a vague "activated"',
       ],
     ),
     _UpdateEntry(
@@ -409,8 +410,8 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       version: '1.5.3',
       date: 'Earlier',
       notes: [
-        'Pricing is simpler: Pro is ₹49/month, and the first month is ₹0 — approve the small monthly autopay at checkout and your first charge is 30 days away',
-        'The old 30-day free trial is gone for everyone — existing markers are cleared automatically and an old countdown no longer shows Pro',
+        'Pro billing is subscription-based; current monthly and yearly prices are shown on the plan screen before checkout',
+        'The old 30-day free trial is gone for everyone, and an old countdown no longer shows Pro',
         'Subscribed accounts cannot start a second subscription by mistake — the paywall says "already subscribed" instead of double-billing',
       ],
     ),
@@ -437,10 +438,10 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
         'The health score understands simple food: water is no longer 1/5, milk is not junk, and lean chicken is not punished for having no fibre',
         'A scan that could not be identified shows no score at all, instead of claiming 5/5 Excellent for a dish with no data',
         'Opening the BMI calculator no longer earns First Weigh-In - the badge is for recording a weight, not for tapping a card, on this launch or the next',
-        'The owner account picks up free Pro on the next launch instead of needing a sign-out',
+        'The owner account picks up its admin access on the next launch instead of needing a sign-out',
         'Achievements you already earned by logging show up on a new phone, and they are cleared with the account when you delete it',
         'Two badges earned together are both celebrated instead of only the last one',
-        'A failed scan can no longer cost you one of your free scans',
+        'A failed scan no longer consumes the daily scan allowance',
         'Payments: a subscription cannot be started twice, and Pro only confirms once it is actually saved',
       ],
     ),
@@ -493,7 +494,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       version: '1.4.93',
       date: 'Earlier',
       notes: [
-        'Pro now turns off when the server says it is over - cancelled subscriptions and expired referral rewards no longer show the Pro look',
+        'Pro now turns off when the server says access has ended, including after a cancelled subscription',
         'Settings shows when your Pro window ends',
       ],
     ),
@@ -509,7 +510,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
         'Guru (Ask Guru) is now part of Pro \u2014 the chat button opens with your plan',
         'The AI meal plan is now part of Pro too \u2014 free users see the plans screen',
         'The Pro list now matches what Pro actually unlocks',
-        'Photos the AI can\u2019t identify no longer use one of your free scans',
+        'Photos the AI can\u2019t identify no longer consume the daily scan allowance',
         'Fixed the scan counter showing the wrong number of scans left',
         'Sign-in email must now be verified before it unlocks Pro',
       ],
@@ -594,95 +595,106 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: isDark
-          ? MacroSnapTheme.surfaceDark
-          : MacroSnapTheme.surfaceLight,
+      backgroundColor: StitchTokens.surface,
       appBar: AppBar(
         backgroundColor: StitchTokens.surface,
-        title: Text(
-          "What's new",
-          style: StitchTokens.headlineMd,
+        centerTitle: true,
+        leadingWidth: 60,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 20),
+          child: IconButton(
+            tooltip: 'Back',
+            onPressed: () => Navigator.maybePop(context),
+            icon: const Icon(Icons.arrow_back_rounded),
+            style: IconButton.styleFrom(
+              backgroundColor: StitchTokens.surfaceContainer,
+              foregroundColor: StitchTokens.onSurfaceVariant,
+              minimumSize: const Size(40, 40),
+              maximumSize: const Size(40, 40),
+              padding: EdgeInsets.zero,
+              shape: RoundedRectangleBorder(
+                borderRadius: StitchTokens.borderMd,
+              ),
+            ),
+          ),
         ),
+        title: Text("What's new", style: StitchTokens.headlineMd),
+        actions: const [SizedBox(width: 56)],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         children: [
-          StitchSurface.hero(
+          Container(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+            decoration: const BoxDecoration(
+              color: StitchTokens.surfaceContainerLow,
+              borderRadius: StitchTokens.borderXl,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('INSTALLED VERSION', style: StitchTokens.labelSm),
-                const SizedBox(height: StitchTokens.gutterXs),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Text(
-                      'v$_installedVersion',
-                      style: StitchTokens.displayLgMobile,
+                      'v${_installedVersion.isEmpty ? UpdatesScreen.latestVersion : _installedVersion}',
+                      style: StitchTokens.monoLg,
                     ),
-                    const SizedBox(width: StitchTokens.gutterSm),
-                    // The "Latest" marker is a primary-container step, the only
-                    // filled accent the design system allows inside a card.
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: StitchTokens.gutterSm,
-                        vertical: StitchTokens.gutterXs,
+                        horizontal: 8,
+                        vertical: 4,
                       ),
                       decoration: const BoxDecoration(
-                        color: StitchTokens.primaryContainer,
-                        borderRadius: StitchTokens.borderSm,
+                        color: StitchTokens.surfaceContainerHigh,
+                        borderRadius: BorderRadius.all(Radius.circular(999)),
                       ),
                       child: Text(
                         'Latest',
                         style: StitchTokens.labelSm.copyWith(
-                          color: StitchTokens.onPrimaryContainer,
+                          color: StitchTokens.success,
                         ),
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton.icon(
+                      onPressed: () async {
+                        await Haptics.light();
+                        await RateUsService.openPlayStore();
+                      },
+                      style: TextButton.styleFrom(
+                        backgroundColor: StitchTokens.surfaceContainerHigh,
+                        foregroundColor: StitchTokens.onSurface,
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        minimumSize: const Size(0, 31),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      icon: const Icon(
+                        Icons.shop_rounded,
+                        size: 15,
+                        color: StitchTokens.emberOrange,
+                      ),
+                      label: const Text(
+                        'Play Store',
+                        style: StitchTokens.labelSm,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: StitchTokens.gutterMd),
+                const SizedBox(height: 4),
                 Text(
                   'MacroSnap is up to date',
                   style: StitchTokens.bodyMd.copyWith(
                     color: StitchTokens.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: StitchTokens.gutterMd),
-                const SizedBox(height: StitchTokens.gutterMd),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: RateUsService.openPlayStore,
-                        icon: const Icon(Icons.shop_outlined, size: 18),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: StitchTokens.onSurface,
-                          side: const BorderSide(
-                            color: StitchTokens.outlineVariant,
-                          ),
-                          shape: const RoundedRectangleBorder(
-                            borderRadius: StitchTokens.borderMd,
-                          ),
-                        ),
-                        label: const Text('Play Store'),
-                      ),
-                    ),
-                    const SizedBox(width: StitchTokens.gutterMd),
-                    Text(
-                      'v$_installedVersion \u00b7 ${_changelog.first.date}',
-                      style: StitchTokens.monoSm.copyWith(
-                        color: StitchTokens.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
 
           // Only the few newest releases are shown — the full history is
           // noise that no one scrolls to the bottom of.
@@ -693,12 +705,11 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   }
 
   Widget _entryCard(BuildContext context, _UpdateEntry entry) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: const BoxDecoration(
-        color: StitchTokens.surfaceContainerHigh,
+        color: StitchTokens.surfaceContainerLow,
         borderRadius: StitchTokens.borderLg,
       ),
       child: Column(
@@ -706,39 +717,19 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: entry.isLatest
-                    ? MacroSnapTheme.neonPill(MacroSnapTheme.neonGreen)
-                    : BoxDecoration(
-                        color: isDark
-                            ? Colors.white10
-                            : Colors.black.withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                child: Text(
-                  'v${entry.version}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
-                    // Must match the pill's accent: neonPill is a tinted
-                    // background, so black text here would vanish on a dark
-                    // theme.
-                    color: entry.isLatest
-                        ? MacroSnapTheme.greenText(context)
-                        : MacroSnapTheme.textSecondary(context),
-                  ),
+              Text(
+                'v${entry.version}',
+                style: StitchTokens.monoLg.copyWith(
+                  color: entry.isLatest
+                      ? StitchTokens.emberOrange
+                      : StitchTokens.onSurface,
                 ),
               ),
               const Spacer(),
               Text(
-                entry.date,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: MacroSnapTheme.textTertiary(context),
+                _displayDate(entry.date),
+                style: StitchTokens.monoSm.copyWith(
+                  color: StitchTokens.onSurfaceVariant,
                 ),
               ),
             ],
@@ -746,28 +737,22 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
           const SizedBox(height: 10),
           for (final note in entry.notes)
             Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.only(bottom: 4),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    Icons.check_circle_rounded,
-                    size: 15,
-                    color: MacroSnapTheme.accentText(
-                      context,
-                      MacroSnapTheme.macroFiber,
+                  Text(
+                    '•',
+                    style: StitchTokens.bodyMd.copyWith(
+                      color: StitchTokens.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       note,
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.35,
-                        color: isDark
-                            ? MacroSnapTheme.darkMutedText
-                            : const Color(0xFF334155),
+                      style: StitchTokens.bodyMd.copyWith(
+                        color: StitchTokens.onSurface,
                       ),
                     ),
                   ),
@@ -777,5 +762,25 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
         ],
       ),
     );
+  }
+
+  String _displayDate(String value) {
+    final parsed = DateTime.tryParse(value);
+    if (parsed == null) return value;
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${parsed.day} ${months[parsed.month - 1]} ${parsed.year}';
   }
 }

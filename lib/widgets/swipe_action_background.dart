@@ -1,24 +1,33 @@
 import 'package:flutter/material.dart';
-import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
 
 /// The coloured background revealed while a habit tile is swiped:
 /// green check for complete, red undo for the other direction.
 class SwipeActionBackground extends StatelessWidget {
-  const SwipeActionBackground({super.key, required this.rightSwipe});
+  const SwipeActionBackground({
+    super.key,
+    required this.rightSwipe,
+    this.leftLabel,
+  });
 
   /// True for the complete gesture, false for undo.
   final bool rightSwipe;
+  final String? leftLabel;
 
   @override
   Widget build(BuildContext context) {
-    // Distinct states: complete is green, undo is red. Both sides used to
-    // resolve to the same orange (neonGreen is the brand accent), so the two
-    // actions read identically.
     final color = rightSwipe
-        ? MacroSnapTheme.successGreen
-        : MacroSnapTheme.neonRed;
-    final icon = rightSwipe ? Icons.check_circle_rounded : Icons.undo_rounded;
-    final label = rightSwipe ? 'Complete' : 'Undo';
+        ? StitchTokens.success
+        : StitchTokens.errorContainer;
+    final foreground = rightSwipe
+        ? StitchTokens.surfaceContainerLowest
+        : StitchTokens.onErrorContainer;
+    final label = rightSwipe ? 'Complete' : (leftLabel ?? 'Skip');
+    final icon = rightSwipe
+        ? Icons.check_circle_rounded
+        : label == 'Undo'
+        ? Icons.undo_rounded
+        : Icons.do_not_disturb_on_rounded;
     return Container(
       decoration: BoxDecoration(
         color: color,
@@ -36,12 +45,12 @@ class SwipeActionBackground extends StatelessWidget {
             : MainAxisAlignment.start,
         children: [
           if (!rightSwipe) ...[
-            Icon(icon, color: Colors.white, size: 28),
+            Icon(icon, color: foreground, size: 28),
             const SizedBox(width: 10),
             Text(
               label,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: foreground,
                 fontWeight: FontWeight.w900,
                 fontSize: 17,
               ),
@@ -49,14 +58,14 @@ class SwipeActionBackground extends StatelessWidget {
           ] else ...[
             Text(
               label,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: foreground,
                 fontWeight: FontWeight.w900,
                 fontSize: 17,
               ),
             ),
             const SizedBox(width: 10),
-            Icon(icon, color: Colors.white, size: 28),
+            Icon(icon, color: foreground, size: 28),
           ],
         ],
       ),

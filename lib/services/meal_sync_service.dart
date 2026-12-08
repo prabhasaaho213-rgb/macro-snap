@@ -2,26 +2,29 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/meal_record.dart';
+import '../models/water_history.dart';
+import 'account_backup_queue.dart';
+import 'account_partition.dart';
 import 'crash_reporting.dart';
 import 'firebase_identity.dart';
 import 'sync_status_service.dart';
 
-/// Cloud backup/sync of ALL user data to **Cloud Firestore (Firebase)**.
+/// Cloud Firestore storage for meals and structured account data.
 ///
 /// Firestore is the storage layer: every meal, habit and water write lands
 /// directly in Firestore, keyed by the Firebase Auth UID, so a reinstall or a
-/// new device restores everything without any request to our own backend.
-/// The HTTP backend is only used for things Firebase cannot decide alone
-/// (payments, scan limits via the Admin SDK).
+/// new device can restore these records directly. The app server owns the
+/// separate image backups, payments, and scan limits.
 ///
 /// Collection layout (matches docs/firestore-migration.md):
 ///   meals/{mealId}      — one doc per meal, uid field for security rules
 ///   habitData/{uid}     — one doc per user: habits[], waterLog{}, waterGoal
 ///
 /// Guests (no Firebase Auth account) have no cloud storage and are skipped
-/// silently — exactly like the old flow skipped `guest_*` identifiers. A
-/// guest skip is NOT a failure, so it never raises the sync banner.
+/// silently — exactly like the old flow skipped `guest_*` identifiers.
+///
 /// The outcome of one restore read: the meals it brought back, and whether the
 /// answer can be trusted as the account's COMPLETE cloud history.
 ///
@@ -52,6 +55,50 @@ class CloudMeals {
 
 class MealSyncService {
   static FirebaseFirestore get _db => FirebaseFirestore.instance;
+
+  static final WaterHistoryArchiveWriteCache _waterArchiveWriteCache =
+      WaterHistoryArchiveWriteCache();
+  static final _backupQueue = AccountBackupQueue(_writeAccountBackup);
+
+  static Future<String> _activeAccount() async {
+    try {
+      return AccountPartition.activeFromPrefs(
+        await SharedPreferences.getInstance(),
+      );
+    } catch (_) {
+      return '';
+    }
+  }
+
+  static Future<void> retryAccountBackups() async =>
+      _backupQueue.drain(await _activeAccount());
+
+  static Future<bool> hasPendingBackup(String account, BackupSection section) =>
+      _backupQueue.contains(account, section);
+
+  static Future<bool> _writeAccountBackup(
+    String account,
+    BackupSection section,
+    Map<String, dynamic> data,
+  ) async {
+    final uid = await FirebaseIdentity.currentUid(account: account);
+    if (uid == null || uid.isEmpty || await _activeAccount() != account) {
+      return false;
+    }
+    return switch (section) {
+      BackupSection.habits => _writeHabits(
+        uid,
+        data['habits'] as List<dynamic>,
+        _readWaterLog(data['waterLog']),
+        (data['waterGoal'] as num).toInt(),
+      ),
+      BackupSection.recentFoods => _writeRecentFoods(
+        uid,
+        data['foods'] as List,
+      ),
+      BackupSection.preferences => _writePreferences(uid, data),
+    };
+  }
 
   /// Resolves the current Firebase Auth UID (see [FirebaseIdentity.currentUid]).
   static Future<String?> _uid() => FirebaseIdentity.currentUid();
@@ -129,6 +176,12 @@ class MealSyncService {
       'fiber': _clampMacro(meal.fiber),
       'uid': uid,
     };
+    // Meal writes use merge:true. An omitted nullable property therefore
+    // leaves its old Firestore value untouched. Send delete transforms when a
+    // record no longer has these optional values, so a restore cannot revive
+    // stale serving-size or tastiness data from an earlier version of it.
+    doc['tastiness'] = meal.tastiness ?? FieldValue.delete();
+    doc['servingGrams'] = meal.servingGrams ?? FieldValue.delete();
     // `date` is an ISO-8601 string, well under the rule's 40-byte cap; trim it
     // defensively in case a malformed record ever reaches a write.
     doc['date'] = clampText(meal.date.toIso8601String(), 40, fallback: '');
@@ -143,15 +196,16 @@ class MealSyncService {
   // ═══════════════════════════════════════════════════════════════
 
   /// Sync a single meal to Firestore (upsert by meal id).
-  static Future<bool> syncMeal(MealRecord meal) async {
-    final uid = await _uid();
+  static Future<bool> syncMeal(MealRecord meal, {String? account}) async {
+    final uid = await FirebaseIdentity.currentUid(account: account);
     if (_isGuestUid(uid)) return false;
     final owner = uid!; // promoted: _isGuestUid only rejects null/empty
     try {
       await _db
           .collection('meals')
           .doc(meal.id)
-          .set(mealDoc(meal, owner), SetOptions(merge: true));
+          .set(mealDoc(meal, owner), SetOptions(merge: true))
+          .timeout(const Duration(seconds: 12));
       SyncStatusService.instance.reportSuccess();
       return true;
     } catch (e, st) {
@@ -162,11 +216,15 @@ class MealSyncService {
   }
 
   /// Remove a meal from Firestore.
-  static Future<bool> removeMeal(String mealId) async {
-    final uid = await _uid();
+  static Future<bool> removeMeal(String mealId, {String? account}) async {
+    final uid = await FirebaseIdentity.currentUid(account: account);
     if (_isGuestUid(uid)) return false;
     try {
-      await _db.collection('meals').doc(mealId).delete();
+      await _db
+          .collection('meals')
+          .doc(mealId)
+          .delete()
+          .timeout(const Duration(seconds: 12));
       SyncStatusService.instance.reportSuccess();
       return true;
     } catch (e, st) {
@@ -288,21 +346,70 @@ class MealSyncService {
   // HABITS & WATER
   // ═══════════════════════════════════════════════════════════════
 
-  /// Sync all habits + water log to Firestore (one habitData doc per user).
+  /// Sync habits and the current water window to the user document. Older
+  /// water days are stored in year-sized subcollection docs, so the complete
+  /// history remains restorable without growing `waterLog` past its rule cap.
   static Future<bool> syncHabits({
     required List<Map<String, dynamic>> habitsJson,
     required Map<String, int> waterLog,
     required int waterGoal,
-  }) async {
-    final uid = await _uid();
-    if (_isGuestUid(uid)) return false;
+    String? account,
+  }) async => _backupQueue.save(
+    account ?? await _activeAccount(),
+    BackupSection.habits,
+    {'habits': habitsJson, 'waterLog': waterLog, 'waterGoal': waterGoal},
+  );
+
+  static Future<bool> _writeHabits(
+    String userId,
+    List<dynamic> habitsJson,
+    Map<String, int> waterLog,
+    int waterGoal,
+  ) async {
     try {
-      await _db.collection('habitData').doc(uid).set({
+      final ref = _db.collection('habitData').doc(userId);
+      final water = WaterHistory.partition(waterLog);
+      final parentData = {
         'habits': habitsJson,
-        'waterLog': waterLog,
+        'waterLog': water.current,
         'waterGoal': waterGoal,
         'updatedAt': DateTime.now(),
-      });
+      };
+      final pendingArchives = _waterArchiveWriteCache
+          .archivesNeedingWrite(userId, water.archivesByYear)
+          .entries
+          .toList();
+
+      // Firestore permits up to 500 writes per batch. Reserve one operation
+      // for the primary habit document in the first batch.
+      const archiveWritesPerBatch = 499;
+      if (pendingArchives.isEmpty) {
+        final batch = _db.batch()..set(ref, parentData);
+        await batch.commit().timeout(const Duration(seconds: 12));
+      } else {
+        for (
+          var start = 0;
+          start < pendingArchives.length;
+          start += archiveWritesPerBatch
+        ) {
+          final batch = _db.batch();
+          if (start == 0) batch.set(ref, parentData);
+          final end = start + archiveWritesPerBatch < pendingArchives.length
+              ? start + archiveWritesPerBatch
+              : pendingArchives.length;
+          final written = Map<String, Map<String, int>>.fromEntries(
+            pendingArchives.sublist(start, end),
+          );
+          for (final archive in written.entries) {
+            batch.set(ref.collection('waterHistory').doc(archive.key), {
+              'days': archive.value,
+              'updatedAt': FieldValue.serverTimestamp(),
+            });
+          }
+          await batch.commit().timeout(const Duration(seconds: 12));
+          _waterArchiveWriteCache.markWritten(userId, written);
+        }
+      }
       SyncStatusService.instance.reportSuccess();
       return true;
     } catch (e, st) {
@@ -315,31 +422,57 @@ class MealSyncService {
     }
   }
 
-  /// Fetch habits + water log from Firestore.
+  /// Fetch habits + the complete water history from Firestore.
   /// Returns a map with 'habits', 'waterLog', 'waterGoal' keys, or null when
   /// the user has never backed up (or on failure).
-  static Future<Map<String, dynamic>?> fetchHabits() async {
-    final uid = await _uid();
-    if (_isGuestUid(uid)) return null;
+  static Future<Map<String, dynamic>?> fetchHabits({String? account}) async =>
+      (await fetchHabitsBackup(account: account)).data;
+
+  static Future<({bool available, Map<String, dynamic>? data})>
+  fetchHabitsBackup({String? account}) async {
+    final uid = await FirebaseIdentity.currentUid(account: account);
+    if (_isGuestUid(uid)) return (available: false, data: null);
     try {
-      final doc = await _db
-          .collection('habitData')
-          .doc(uid)
-          .get()
+      final ref = _db.collection('habitData').doc(uid);
+      final doc = await ref
+          .get(const GetOptions(source: Source.server))
           .timeout(const Duration(seconds: 15));
-      if (!doc.exists) return null;
+      final archive = await ref
+          .collection('waterHistory')
+          .get(const GetOptions(source: Source.server))
+          .timeout(const Duration(seconds: 15));
+      if (!doc.exists && archive.docs.isEmpty) {
+        return (available: true, data: null);
+      }
       final data = doc.data() ?? const <String, dynamic>{};
+      final waterLog = WaterHistory.mergeArchives(
+        _readWaterLog(data['waterLog']),
+        archive.docs.map((yearDoc) => _readWaterLog(yearDoc.data()['days'])),
+      );
       SyncStatusService.instance.reportSuccess();
-      return {
-        'habits': (data['habits'] as List?)?.cast<Map<String, dynamic>>() ?? [],
-        'waterLog': Map<String, int>.from(data['waterLog'] as Map? ?? {}),
-        'waterGoal': (data['waterGoal'] as num?)?.toInt() ?? 8,
-      };
+      return (
+        available: true,
+        data: {
+          'habits':
+              (data['habits'] as List?)?.cast<Map<String, dynamic>>() ?? [],
+          'waterLog': waterLog,
+          'waterGoal': (data['waterGoal'] as num?)?.toInt() ?? 8,
+        },
+      );
     } catch (e, st) {
       logError('MealSyncService.fetchHabits', e, st);
       SyncStatusService.instance.reportFailure('Habit restore failed');
-      return null;
+      return (available: false, data: null);
     }
+  }
+
+  static Map<String, int> _readWaterLog(Object? value) {
+    if (value is! Map) return <String, int>{};
+    final result = <String, int>{};
+    value.forEach((key, amount) {
+      if (key is String && amount is num) result[key] = amount.toInt();
+    });
+    return result;
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -458,15 +591,21 @@ class MealSyncService {
 
   /// Sync recent foods list to Firestore.
   static Future<bool> syncRecentFoods(
-    List<Map<String, dynamic>> foodsJson,
-  ) async {
-    final uid = await _uid();
-    if (_isGuestUid(uid)) return false;
+    List<Map<String, dynamic>> foodsJson, {
+    String? account,
+  }) async => _backupQueue.save(
+    account ?? await _activeAccount(),
+    BackupSection.recentFoods,
+    {'foods': foodsJson},
+  );
+
+  static Future<bool> _writeRecentFoods(String uid, List<dynamic> foods) async {
     try {
-      await _db.collection('recentFoods').doc(uid).set({
-        'foods': foodsJson,
-        'updatedAt': DateTime.now(),
-      });
+      await _db
+          .collection('recentFoods')
+          .doc(uid)
+          .set({'foods': foods, 'updatedAt': DateTime.now()})
+          .timeout(const Duration(seconds: 12));
       SyncStatusService.instance.reportSuccess();
       return true;
     } catch (e, st) {
@@ -477,23 +616,31 @@ class MealSyncService {
   }
 
   /// Fetch recent foods from Firestore.
-  static Future<List<Map<String, dynamic>>?> fetchRecentFoods() async {
-    final uid = await _uid();
-    if (_isGuestUid(uid)) return null;
+  static Future<List<Map<String, dynamic>>?> fetchRecentFoods({
+    String? account,
+  }) async => (await fetchRecentFoodsBackup(account: account)).data;
+
+  static Future<({bool available, List<Map<String, dynamic>>? data})>
+  fetchRecentFoodsBackup({String? account}) async {
+    final uid = await FirebaseIdentity.currentUid(account: account);
+    if (_isGuestUid(uid)) return (available: false, data: null);
     try {
       final doc = await _db
           .collection('recentFoods')
           .doc(uid)
-          .get()
+          .get(const GetOptions(source: Source.server))
           .timeout(const Duration(seconds: 15));
-      if (!doc.exists) return null;
+      if (!doc.exists) return (available: true, data: null);
       final data = doc.data();
       SyncStatusService.instance.reportSuccess();
-      return (data?['foods'] as List?)?.cast<Map<String, dynamic>>();
+      return (
+        available: true,
+        data: (data?['foods'] as List?)?.cast<Map<String, dynamic>>(),
+      );
     } catch (e, st) {
       logError('MealSyncService.fetchRecentFoods', e, st);
       SyncStatusService.instance.reportFailure('Recent foods restore failed');
-      return null;
+      return (available: false, data: null);
     }
   }
 
@@ -501,18 +648,32 @@ class MealSyncService {
   // ═══════════════════════════════════════════════════════════════
 
   /// Sync user preferences (theme, name, etc.) to Firestore.
-  static Future<bool> syncPreferences(Map<String, dynamic> prefs) async {
-    final uid = await _uid();
-    if (_isGuestUid(uid)) return false;
+  static Future<bool> syncPreferences(
+    Map<String, dynamic> prefs, {
+    String? account,
+  }) async => _backupQueue.save(
+    account ?? await _activeAccount(),
+    BackupSection.preferences,
+    prefs,
+  );
+
+  static Future<bool> _writePreferences(
+    String uid,
+    Map<String, dynamic> prefs,
+  ) async {
     try {
       // MERGE, not replace: a plain set() writes exactly these keys and drops
       // every other preference on the document. Adding `streakDates` to this
       // call would otherwise have deleted the user's saved name.
-      await _db.collection('userPreferences').doc(uid).set({
-        ...prefs,
-        'uid': uid,
-        'updatedAt': DateTime.now(),
-      }, SetOptions(merge: true));
+      await _db
+          .collection('userPreferences')
+          .doc(uid)
+          .set({
+            ...prefs,
+            'uid': uid,
+            'updatedAt': DateTime.now(),
+          }, SetOptions(merge: true))
+          .timeout(const Duration(seconds: 12));
       SyncStatusService.instance.reportSuccess();
       return true;
     } catch (e, st) {
@@ -523,22 +684,27 @@ class MealSyncService {
   }
 
   /// Fetch user preferences from Firestore.
-  static Future<Map<String, dynamic>?> fetchPreferences() async {
-    final uid = await _uid();
-    if (_isGuestUid(uid)) return null;
+  static Future<Map<String, dynamic>?> fetchPreferences({
+    String? account,
+  }) async => (await fetchPreferencesBackup(account: account)).data;
+
+  static Future<({bool available, Map<String, dynamic>? data})>
+  fetchPreferencesBackup({String? account}) async {
+    final uid = await FirebaseIdentity.currentUid(account: account);
+    if (_isGuestUid(uid)) return (available: false, data: null);
     try {
       final doc = await _db
           .collection('userPreferences')
           .doc(uid)
-          .get()
+          .get(const GetOptions(source: Source.server))
           .timeout(const Duration(seconds: 15));
-      if (!doc.exists) return null;
+      if (!doc.exists) return (available: true, data: null);
       SyncStatusService.instance.reportSuccess();
-      return doc.data();
+      return (available: true, data: doc.data());
     } catch (e, st) {
       logError('MealSyncService.fetchPreferences', e, st);
       SyncStatusService.instance.reportFailure('Preferences restore failed');
-      return null;
+      return (available: false, data: null);
     }
   }
 }

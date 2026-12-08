@@ -1,9 +1,10 @@
 import 'dart:async';
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
+import '../ui/stitch/stitch_widgets.dart';
 import '../core/app_nav.dart';
 import '../navigation/route_observer.dart';
 import '../services/meal_store.dart';
@@ -17,10 +18,7 @@ import '../models/bmi.dart';
 import '../services/weight_store.dart';
 
 import '../widgets/animations.dart';
-import '../widgets/bmi_gauge.dart';
-import '../widgets/meal_photo.dart';
 import '../widgets/pro_badge.dart';
-import '../widgets/streak_flame.dart';
 import '../widgets/weight_trend_chart.dart';
 import '../widgets/confetti_celebration.dart';
 import 'diet_plan_screen.dart';
@@ -32,7 +30,6 @@ import 'activity_analysis_screen.dart';
 import 'leaderboard_screen.dart';
 import 'result_screen.dart';
 import '../services/leaderboard_service.dart';
-import '../widgets/macro_bar.dart';
 import '../widgets/edit_meal_sheet.dart';
 import '../services/crash_reporting.dart';
 
@@ -160,7 +157,7 @@ class _HomeScreenState extends State<HomeScreen>
     setState(() {
       _guruUnlocked = SubscriptionService.instance.isSubscribed;
     });
-    // A grant or its expiry changes "Unlimited" right away; the badge renders
+    // A grant or its expiry changes scan access right away; the badge renders
     // the value ScanGate publishes, so re-read it rather than leave a copy.
     _loadScansOnly();
     // Pro fell OFF between reads (a windowed grant expiring) while the admin
@@ -271,7 +268,7 @@ class _HomeScreenState extends State<HomeScreen>
     // real numbers are on screen.
     _animController.forward(from: 0.97);
 
-    // Best-effort: the server is the authority on the free-scan allowance, so
+    // Best-effort: the server is the authority on the Pro scan allowance, so
     // reconcile the badge once the screen is already up.
     unawaited(_refreshScansFromServer());
   }
@@ -332,35 +329,34 @@ class _HomeScreenState extends State<HomeScreen>
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            FloatingActionButton(
-              onPressed: () async {
-                // Re-check the admin claim on tap: a cold-start owner who taps
-                // before the lifetime grant lands still gets the assistant,
-                // never the paywall. (Cached claim read — effectively free.)
-                final unlocked =
-                    _guruUnlocked ||
-                    await SubscriptionService.instance.unlocksPro();
-                if (!context.mounted) return;
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => unlocked
-                        // Pro (paid or in the free plan): Guru answers.
-                        ? const ChatScreen()
-                        // Free user: the backend would refuse every turn, so
-                        // open the plans instead of a chat that cannot reply.
-                        : const SubscriptionScreen(),
-                  ),
-                );
-              },
-              tooltip: _guruUnlocked ? 'Ask Guru' : 'Ask Guru \u2014 Pro',
-              backgroundColor: MacroSnapTheme.neonPink,
-              child: Icon(
-                _guruUnlocked
-                    ? Icons.chat_bubble_rounded
-                    : Icons.lock_outline_rounded,
-                color: Colors.white,
-                size: 24,
+            SizedBox(
+              width: 48,
+              height: 48,
+              child: FloatingActionButton(
+                onPressed: () async {
+                  // Re-check the admin claim on tap: a cold-start owner who taps
+                  // before the lifetime grant lands still gets the assistant,
+                  // never the paywall. (Cached claim read — effectively free.)
+                  final unlocked =
+                      _guruUnlocked ||
+                      await SubscriptionService.instance.unlocksPro();
+                  if (!context.mounted) return;
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => unlocked
+                          // Pro (paid or in the free plan): Guru answers.
+                          ? const ChatScreen()
+                          // Free user: the backend would refuse every turn, so
+                          // open the plans instead of a chat that cannot reply.
+                          : const SubscriptionScreen(),
+                    ),
+                  );
+                },
+                tooltip: _guruUnlocked ? 'Ask Guru' : 'Ask Guru \u2014 Pro',
+                backgroundColor: StitchTokens.primaryContainer,
+                foregroundColor: StitchTokens.onPrimaryContainer,
+                child: const Icon(Icons.smart_toy_rounded, size: 24),
               ),
             ),
             // Guru is a Pro feature; the chip says so on the button itself,
@@ -395,25 +391,19 @@ class _HomeScreenState extends State<HomeScreen>
                 SliverToBoxAdapter(
                   child: AnimatedEntrance(
                     delayMs: 100,
-                    child: _buildMacroBars(context, isDark),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: AnimatedEntrance(
-                    delayMs: 150,
-                    child: _buildBmiCard(context, isDark),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: AnimatedEntrance(
-                    delayMs: 200,
                     child: _buildQuickActions(context, isDark),
                   ),
                 ),
                 SliverToBoxAdapter(
                   child: AnimatedEntrance(
-                    delayMs: 250,
-                    child: _buildRecentMeals(context, isDark),
+                    delayMs: 150,
+                    child: _buildRecentMeals(context),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: AnimatedEntrance(
+                    delayMs: 200,
+                    child: _buildBmiCard(context, isDark),
                   ),
                 ),
                 const SliverToBoxAdapter(child: SizedBox(height: 100)),

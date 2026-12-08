@@ -6,39 +6,130 @@ extension _ResultResults on _ResultScreenState {
   Widget _buildResults(bool isDark) {
     final r = _result!;
     final hasMultiDish = r.dishes.length > 1;
+    final health = _cardHealth;
+    final scoreColor = health.score >= 4
+        ? StitchTokens.success
+        : health.score >= 3
+        ? StitchTokens.macroCarbs
+        : StitchTokens.emberOrange;
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
       child: Column(
         children: [
           FadeTransition(
             opacity: _fadeAnim,
-            child: widget.existingMeal == null
-                ? Hero(
-                    tag: 'food_image_${widget.imagePath}',
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(24),
-                      child: Image.file(
-                        File(widget.imagePath),
-                        height: 220,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                        // The photo lives in the OS temp dir; if Android has
-                        // cleared it, show a neutral block instead of throwing
-                        // a FileImage error into the widget tree.
-                        errorBuilder: (_, _, _) => Container(
-                          height: 220,
-                          width: double.infinity,
-                          color: MacroSnapTheme.borderSubtle(context),
-                          child: Icon(
-                            Icons.image_not_supported_outlined,
-                            color: MacroSnapTheme.textTertiary(context),
+            child: Stack(
+              children: [
+                widget.existingMeal == null
+                    ? Hero(
+                        tag: 'food_image_${widget.imagePath}',
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(24),
+                          child: Image.file(
+                            File(widget.imagePath),
+                            height: 208,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            // The photo lives in the OS temp dir; if Android has
+                            // cleared it, show a neutral block instead of throwing
+                            // a FileImage error into the widget tree.
+                            errorBuilder: (_, _, _) => Container(
+                              height: 208,
+                              width: double.infinity,
+                              color: StitchTokens.surfaceContainerLow,
+                              child: Icon(
+                                Icons.image_not_supported_outlined,
+                                color: MacroSnapTheme.textTertiary(context),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                      )
+                    : _buildMealPlaceholder(),
+                if (health.scored || widget.existingMeal == null)
+                  Positioned(
+                    top: 12,
+                    left: 12,
+                    right: 12,
+                    child: Row(
+                      children: [
+                        if (widget.existingMeal == null)
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 7,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: StitchTokens.surfaceContainerLowest,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.auto_awesome_rounded,
+                                      size: 14,
+                                      color: StitchTokens.emberOrange,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        'AI confidence ${(r.confidence * 100).round()}%',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: StitchTokens.labelSm.copyWith(
+                                          color: StitchTokens.onSurface,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (widget.existingMeal == null && health.scored)
+                          const SizedBox(width: 8),
+                        if (health.scored)
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: InkWell(
+                                onTap: _cardReadOnly
+                                    ? null
+                                    : () {
+                                        unawaited(Haptics.tap());
+                                        _editHealthScore();
+                                      },
+                                borderRadius: BorderRadius.circular(999),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: StitchTokens.surfaceContainerLowest,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    '✦ Score ${health.score}/${HealthScore.max}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: StitchTokens.labelSm.copyWith(
+                                      color: scoreColor,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
-                  )
-                : _buildMealPlaceholder(),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
 
@@ -46,35 +137,6 @@ extension _ResultResults on _ResultScreenState {
           if (_showLowConfidenceWarning && widget.existingMeal == null)
             _buildLowConfidenceBanner(isDark),
 
-          if (hasMultiDish) ...[
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                const Spacer(),
-                TextButton.icon(
-                  onPressed: () => _rebuild(() => _showPerDish = !_showPerDish),
-                  icon: Icon(
-                    _showPerDish
-                        ? Icons.view_agenda_rounded
-                        : Icons.dashboard_rounded,
-                    size: 16,
-                    color: MacroSnapTheme.accentText(
-                      context,
-                      MacroSnapTheme.neonGreen,
-                    ),
-                  ),
-                  label: Text(
-                    _showPerDish ? 'Show Totals' : 'Show per Dish',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: MacroSnapTheme.greenText(context),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-          const SizedBox(height: 12),
           SlideTransition(
             position: _slideAnim,
             child: Column(
@@ -82,6 +144,30 @@ extension _ResultResults on _ResultScreenState {
                 if (_showPerDish && hasMultiDish)
                   ...r.dishes.map((d) => _buildDishCard(isDark, d, r.grams)),
                 _buildNutritionCard(isDark, r),
+                if (widget.existingMeal == null && r.dishes.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _buildDetectedItems(r.dishes),
+                ],
+                const SizedBox(height: 16),
+                _buildTastiness(isDark),
+                const SizedBox(height: 16),
+                _buildIngredients(isDark),
+                const SizedBox(height: 12),
+                if (hasMultiDish) ...[
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    onPressed: () {
+                      unawaited(Haptics.tap());
+                      _rebuild(() => _showPerDish = !_showPerDish);
+                    },
+                    icon: Icon(
+                      _showPerDish
+                          ? Icons.view_agenda_rounded
+                          : Icons.dashboard_rounded,
+                    ),
+                    label: Text(_showPerDish ? 'Show totals' : 'Show per dish'),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 SlideTransition(
                   position:
@@ -220,6 +306,97 @@ extension _ResultResults on _ResultScreenState {
     );
   }
 
+  Widget _buildDetectedItems(List<DishItem> dishes) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: StitchTokens.surfaceContainerLow,
+        borderRadius: StitchTokens.borderLg,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text('Detected items', style: StitchTokens.titleLg),
+                ),
+                Text(
+                  'Tap edit to fix',
+                  style: StitchTokens.labelSm.copyWith(
+                    color: StitchTokens.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          for (var index = 0; index < dishes.length; index++) ...[
+            if (index > 0)
+              const Divider(
+                height: 1,
+                thickness: 1,
+                color: StitchTokens.outlineVariant,
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          dishes[index].name,
+                          softWrap: true,
+                          style: StitchTokens.bodyMd.copyWith(
+                            color: StitchTokens.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '${(dishes[index].grams > 0 ? dishes[index].grams : _result!.grams).round()} g · ${(dishes[index].caloriesPer100g * (dishes[index].grams > 0 ? dishes[index].grams : _result!.grams) / 100).round()} kcal',
+                          style: StitchTokens.monoSm.copyWith(
+                            color: StitchTokens.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: IconButton.filledTonal(
+                      tooltip: 'Edit ${dishes[index].name} and recheck photo',
+                      visualDensity: VisualDensity.compact,
+                      style: IconButton.styleFrom(
+                        backgroundColor: StitchTokens.surfaceContainerHigh,
+                        foregroundColor: StitchTokens.onSurfaceVariant,
+                        minimumSize: const Size(40, 40),
+                        maximumSize: const Size(40, 40),
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: StitchTokens.borderSm,
+                        ),
+                      ),
+                      onPressed: () {
+                        unawaited(Haptics.tap());
+                        _editItemName(index, dishes[index]);
+                      },
+                      icon: const Icon(Icons.edit_outlined, size: 16),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildLogBar(NutritionResult result) {
     return SafeArea(
       minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
@@ -236,7 +413,7 @@ extension _ResultResults on _ResultScreenState {
     if (_loggingMeal) return;
     _rebuild(() => _loggingMeal = true);
     try {
-      unawaited(HapticFeedback.heavyImpact());
+      unawaited(Haptics.medium());
       final id = const Uuid().v4();
       final loggedAt = DateTime.now();
       // Keep the photo for the next 24 hours so the
@@ -452,128 +629,73 @@ extension _ResultResults on _ResultScreenState {
   /// Every macro then recomputes from the new total, the same way the +/- and
   /// the Edit sheet do.
   Widget _buildGramAdjuster(bool isDark) {
-    return SemanticTapTarget(
-      onTap: () => _editTotalGrams(isDark),
-      child: StitchSurface(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            children: [
-              Icon(
-                Icons.scale_rounded,
-                size: 18,
-                color: MacroSnapTheme.textTertiary(context),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: const BoxDecoration(
+        color: StitchTokens.surfaceContainerHigh,
+        borderRadius: StitchTokens.borderLg,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Serving weight',
+              style: StitchTokens.labelLg.copyWith(
+                color: StitchTokens.onSurfaceVariant,
               ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  // The label wraps to a second line when the controls crowd it
-                  // instead of shrinking into "Total Serv…".
-                  'Total Serving',
-                  maxLines: 2,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: MacroSnapTheme.textSecondary(context),
-                  ),
-                ),
-              ),
-              const Spacer(),
-              Semantics(
-                button: true,
-                label: 'Decrease serving size',
-                child: GestureDetector(
-                  // 5 g per tap, and never below 5 g — the same step the
-                  // keypad and the store use. 25 g jumps were too coarse to
-                  // correct a portion you actually ate.
-                  onTap: () => _setGrams(_grams > 5 ? _grams - 5 : 5),
-                  child: Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(
-                      Icons.remove_rounded,
-                      size: 18,
-                      color: MacroSnapTheme.accentText(
-                        context,
-                        MacroSnapTheme.neonGreen,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Semantics(
-                button: true,
-                label: 'Serving size in grams: $_grams',
-                child: GestureDetector(
-                  onTap: () => _editTotalGrams(isDark),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: MacroSnapTheme.neonGreen.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: MacroSnapTheme.neonGreen.withValues(alpha: 0.25),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '$_grams',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: isDark
-                                ? Colors.white
-                                : const Color(0xFF1A1A1A),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'g',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: MacroSnapTheme.textTertiary(context),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4),
-              Semantics(
-                button: true,
-                label: 'Increase serving size',
-                child: GestureDetector(
-                  onTap: () => _setGrams(_grams < 1000 ? _grams + 5 : 1000),
-                  child: Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(
-                      Icons.add_rounded,
-                      size: 18,
-                      color: MacroSnapTheme.accentText(
-                        context,
-                        MacroSnapTheme.neonGreen,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
+          _gramStepButton(
+            label: 'Decrease serving size',
+            icon: Icons.remove_rounded,
+            onTap: () => _setGrams(_grams > 5 ? _grams - 5 : 5),
+          ),
+          const SizedBox(width: 8),
+          Semantics(
+            button: true,
+            label: 'Serving size in grams: $_grams',
+            child: InkWell(
+              onTap: () => _editTotalGrams(isDark),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text('$_grams g', style: StitchTokens.monoLg),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _gramStepButton(
+            label: 'Increase serving size',
+            icon: Icons.add_rounded,
+            onTap: () => _setGrams(_grams < 1000 ? _grams + 5 : 1000),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _gramStepButton({
+    required String label,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: InkWell(
+        onTap: () {
+          unawaited(Haptics.medium());
+          onTap();
+        },
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          width: 32,
+          height: 32,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            color: StitchTokens.surfaceContainerLow,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, size: 18, color: StitchTokens.onSurface),
         ),
       ),
     );

@@ -63,6 +63,7 @@ class LeaderboardService extends ChangeNotifier {
   /// every complete 5,000 steps is 10 points. 30,000 steps (the cap) is 60.
   static const int stepsPerAward = 5000;
   static const int stepAward = 10;
+
   /// 60 points = 30,000 steps, which is the most a day can score on the server
   /// (`MAX_SCORED_DAY_STEPS`). The local number is what the app shows before a
   /// sync, so it must never promise more than the board pays.
@@ -148,6 +149,8 @@ class LeaderboardService extends ChangeNotifier {
       (_stateKey?.isNotEmpty ?? false) && (_district?.isNotEmpty ?? false);
 
   bool get loaded => _loaded;
+  bool isLoadedFor(String account) =>
+      _loaded && _suffix == AccountPartition.suffix(account);
 
   /// Points banked today.
   int get todayPoints => _visible(_dayKey(DateTime.now())).total;

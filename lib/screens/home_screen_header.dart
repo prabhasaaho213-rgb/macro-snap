@@ -3,22 +3,16 @@ part of 'home_screen.dart';
 // Split out of home_screen.dart. Same library, so these builders keep access to
 // the screen's private state without threading parameters through.
 extension _HomeHeader on _HomeScreenState {
-  // The free-trial countdown banner was removed with the trials themselves:
-  // Pro now starts at a ₹1 first month (charged up front) followed by the
-  // ₹49/month Razorpay autopay the customer approves at checkout, so nothing
-  // here keeps a live countdown slot on the home screen.
-
   // ─── HEADER ────────────────────────────────────────────────
   Widget _buildHeader(BuildContext context, bool isDark) {
     final now = DateTime.now();
     final greeting = now.hour < 12
-        ? 'Good Morning'
+        ? 'Good morning'
         : now.hour < 18
-        ? 'Good Afternoon'
-        : 'Good Evening';
+        ? 'Good afternoon'
+        : 'Good evening';
     return Padding(
-      // Tighter top so the greeting doesn't wander far from the content below.
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
       child: Row(
         children: [
           Expanded(
@@ -27,10 +21,8 @@ extension _HomeHeader on _HomeScreenState {
               children: [
                 Text(
                   greeting,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: MacroSnapTheme.textSecondary(context),
+                  style: StitchTokens.labelLg.copyWith(
+                    color: StitchTokens.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -38,10 +30,8 @@ extension _HomeHeader on _HomeScreenState {
                   _name.isNotEmpty ? _name : 'MacroSnap',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                  style: StitchTokens.headlineLg.copyWith(
+                    color: StitchTokens.onSurface,
                   ),
                 ),
               ],
@@ -51,6 +41,38 @@ extension _HomeHeader on _HomeScreenState {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              Semantics(
+                label: '$_calorieStreak day meal streak',
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: StitchTokens.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.local_fire_department_rounded,
+                        size: 16,
+                        color: StitchTokens.emberOrange,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${_calorieStreak}d',
+                        style: StitchTokens.monoSm.copyWith(
+                          color: StitchTokens.onSurface,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
               // Scans remaining badge (Habitly neon pill style). It renders the
               // one value ScanGate publishes, so it cannot flicker between a
               // stale free count and the server's "Unlimited".
@@ -59,42 +81,18 @@ extension _HomeHeader on _HomeScreenState {
                 builder: (context, scans, _) {
                   final count = scans;
                   final unknown = count == null;
-                  final exhausted = count != null && count <= 0;
-                  final accent = unknown
-                      ? MacroSnapTheme.textTertiary(context)
-                      : exhausted
-                      ? MacroSnapTheme.neonPink
-                      : MacroSnapTheme.neonGreen;
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: MacroSnapTheme.neonPill(accent),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.bolt_rounded, size: 14, color: accent),
-                        const SizedBox(width: 4),
-                        Text(
-                          unknown
-                              ? '—'
-                              : count >= 99
-                              ? 'Unlimited'
-                              : '$count',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: MacroSnapTheme.accentText(
-                              context,
-                              exhausted
-                                  ? MacroSnapTheme.neonPink
-                                  : MacroSnapTheme.greenText(context),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                  final pro = SubscriptionService.instance.isPro;
+                  return StitchBadge(
+                    value: !pro
+                        ? 'Pro only'
+                        : unknown
+                        ? '—'
+                        : '$count',
+                    label: !pro
+                        ? 'MacroSnap Pro required to scan'
+                        : unknown
+                        ? 'Scans remaining loading'
+                        : '$count of ${ScanGate.dailyLimit} scans left today',
                   );
                 },
               ),
@@ -108,15 +106,13 @@ extension _HomeHeader on _HomeScreenState {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? MacroSnapTheme.cardDark
-                        : const Color(0xFFF5F3FF),
+                    color: StitchTokens.surfaceContainer,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
                     Icons.settings_rounded,
                     size: 20,
-                    color: MacroSnapTheme.textSecondary(context),
+                    color: StitchTokens.onSurfaceVariant,
                   ),
                 ),
               ),

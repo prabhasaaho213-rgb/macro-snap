@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/save_feedback.dart';
 import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
 import '../models/bmi.dart';
 import '../models/diet_profile.dart';
 import '../widgets/gradient_button.dart';
@@ -227,13 +228,15 @@ class _BmiScreenState extends State<BmiScreen> {
     ];
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: isDark ? MacroSnapTheme.cardDark : Colors.white,
-        borderRadius: BorderRadius.circular(20),
+      decoration: const BoxDecoration(
+        color: StitchTokens.surfaceContainer,
+        borderRadius: StitchTokens.borderLg,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text('BMI calculator', style: StitchTokens.titleLg),
+          const SizedBox(height: 4),
           Text('Body mass index', style: theme.textTheme.titleSmall),
           const SizedBox(height: 8),
           Wrap(
@@ -259,6 +262,15 @@ class _BmiScreenState extends State<BmiScreen> {
             ],
           ),
           Text('Healthy range: ${BmiCategory.normal.rangeLabel}'),
+          if (category != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              category.label,
+              style: StitchTokens.labelSm.copyWith(
+                color: StitchTokens.secondary,
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           Row(
             children: [
@@ -303,10 +315,14 @@ class _BmiScreenState extends State<BmiScreen> {
     final value = weight ? _weightKg : _heightCm;
     final min = weight ? 20.0 : 80.0;
     final max = weight ? 300.0 : 250.0;
-    return Card(
-      margin: EdgeInsets.zero,
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: const BoxDecoration(
+        color: StitchTokens.surfaceContainerLow,
+        borderRadius: StitchTokens.borderLg,
+      ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Column(
           children: [
             Text(label, style: theme.textTheme.labelMedium),
@@ -346,10 +362,9 @@ class _BmiScreenState extends State<BmiScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-      decoration: BoxDecoration(
-        color: isDark ? MacroSnapTheme.cardDark : Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: MacroSnapTheme.borderSubtle(context)),
+      decoration: const BoxDecoration(
+        color: StitchTokens.surfaceContainerLow,
+        borderRadius: StitchTokens.borderLg,
       ),
       child: Column(
         children: [
@@ -457,10 +472,9 @@ class _BmiScreenState extends State<BmiScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
-      decoration: BoxDecoration(
-        color: isDark ? MacroSnapTheme.cardDark : Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: MacroSnapTheme.borderSubtle(context)),
+      decoration: const BoxDecoration(
+        color: StitchTokens.surfaceContainerLow,
+        borderRadius: StitchTokens.borderLg,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -570,10 +584,9 @@ class _BmiScreenState extends State<BmiScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
-      decoration: BoxDecoration(
-        color: isDark ? MacroSnapTheme.cardDark : Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: MacroSnapTheme.borderSubtle(context)),
+      decoration: const BoxDecoration(
+        color: StitchTokens.surfaceContainerLow,
+        borderRadius: StitchTokens.borderLg,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -686,47 +699,27 @@ class _MetricDialog extends StatefulWidget {
 }
 
 class _MetricDialogState extends State<_MetricDialog> {
-  late final TextEditingController _controller = TextEditingController(
-    text: widget.isWeight
-        ? widget.initial.toStringAsFixed(1)
-        : widget.initial.toStringAsFixed(0),
-  );
-  String? _error;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  late double _value = widget.initial;
 
   void _submit() {
-    final parsed = double.tryParse(_controller.text.trim());
-    final min = widget.isWeight ? 20.0 : 80.0;
-    final max = widget.isWeight ? 300.0 : 250.0;
-    if (parsed == null || parsed < min || parsed > max) {
-      setState(() {
-        _error = widget.isWeight
-            ? 'Enter a weight between 20 and 300 kg'
-            : 'Enter a height between 80 and 250 cm';
-      });
-      return;
-    }
-    Navigator.of(context).pop(parsed);
+    Navigator.of(context).pop(_value);
   }
 
   @override
   Widget build(BuildContext context) {
     final isWeight = widget.isWeight;
-    final colors = Theme.of(context).colorScheme;
+    final increment = isWeight ? 0.1 : 1.0;
+    final min = isWeight ? 20.0 : 80.0;
+    final max = isWeight ? 300.0 : 250.0;
     return SafeArea(
       top: false,
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            16,
-            20,
-            20 + MediaQuery.viewInsetsOf(context).bottom,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: const BoxDecoration(
+            color: StitchTokens.surfaceContainerLow,
+            borderRadius: StitchTokens.borderXl,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -747,48 +740,44 @@ class _MetricDialogState extends State<_MetricDialog> {
                 ],
               ),
               if (isWeight) const Text('Today'),
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
               Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  for (final delta in [-1, 1]) ...[
-                    if (delta > 0) const SizedBox(width: 12),
-                    IconButton.filledTonal(
-                      tooltip:
-                          '${delta < 0 ? 'Decrease' : 'Increase'} ${isWeight ? 'weight' : 'height'}',
-                      onPressed: () {
-                        final value = double.tryParse(_controller.text.trim());
-                        if (value == null) return;
-                        final adjusted = (value + delta * (isWeight ? 0.1 : 1))
-                            .clamp(
-                              isWeight ? 20.0 : 80.0,
-                              isWeight ? 300.0 : 250.0,
-                            );
-                        setState(() {
-                          _controller.text = adjusted.toStringAsFixed(
-                            isWeight ? 1 : 0,
-                          );
-                          _error = null;
-                        });
-                      },
-                      icon: Icon(delta < 0 ? Icons.remove : Icons.add),
+                  IconButton.filledTonal(
+                    style: IconButton.styleFrom(
+                      backgroundColor: StitchTokens.surfaceContainerHigh,
+                      foregroundColor: StitchTokens.emberOrange,
                     ),
-                    if (delta < 0) const SizedBox(width: 12),
-                    if (delta < 0)
-                      Expanded(
-                        child: TextField(
-                          controller: _controller,
-                          textAlign: TextAlign.center,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
+                    tooltip: 'Decrease ${isWeight ? 'weight' : 'height'}',
+                    onPressed: _value <= min
+                        ? null
+                        : () => setState(
+                            () => _value = (_value - increment).clamp(min, max),
                           ),
-                          decoration: InputDecoration(
-                            suffixText: isWeight ? 'kg' : 'cm',
-                            errorText: _error,
+                    icon: const Icon(Icons.remove),
+                  ),
+                  const SizedBox(width: 18),
+                  Text(
+                    '${_value.toStringAsFixed(isWeight ? 1 : 0)} ${isWeight ? 'kg' : 'cm'}',
+                    style: StitchTokens.displayLgMobile.copyWith(
+                      color: StitchTokens.emberOrange,
+                    ),
+                  ),
+                  const SizedBox(width: 18),
+                  IconButton.filledTonal(
+                    style: IconButton.styleFrom(
+                      backgroundColor: StitchTokens.surfaceContainerHigh,
+                      foregroundColor: StitchTokens.emberOrange,
+                    ),
+                    tooltip: 'Increase ${isWeight ? 'weight' : 'height'}',
+                    onPressed: _value >= max
+                        ? null
+                        : () => setState(
+                            () => _value = (_value + increment).clamp(min, max),
                           ),
-                          onSubmitted: (_) => _submit(),
-                        ),
-                      ),
-                  ],
+                    icon: const Icon(Icons.add),
+                  ),
                 ],
               ),
               const SizedBox(height: 16),
@@ -796,8 +785,8 @@ class _MetricDialogState extends State<_MetricDialog> {
                 width: double.infinity,
                 child: FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: colors.primaryContainer,
-                    foregroundColor: colors.onPrimaryContainer,
+                    backgroundColor: StitchTokens.emberOrange,
+                    foregroundColor: StitchTokens.onPrimaryContainer,
                   ),
                   onPressed: _submit,
                   child: Text(isWeight ? 'Save weigh-in' : 'Save height'),

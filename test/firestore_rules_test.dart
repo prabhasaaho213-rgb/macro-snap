@@ -177,7 +177,8 @@ void main() {
       expect(
         board,
         contains('allow write: if false;'),
-        reason: 'points are scored and written by the backend only, so a '
+        reason:
+            'points are scored and written by the backend only, so a '
             'modified client cannot claim a score',
       );
       expect(
@@ -197,5 +198,16 @@ void main() {
     ]) {
       expect(blockBody(path), contains('signedIn() && isOwner(uid)'));
     }
+  });
+
+  test('habit water-history archive stays owner-only and size-bounded', () {
+    final habits = blockBody('habitData/{uid}');
+    final archive = blockBody('waterHistory/{year}');
+
+    expect(habits, contains('match /waterHistory/{year}'));
+    expect(archive, contains('allow read: if signedIn() && isOwner(uid);'));
+    expect(archive, contains('waterHistoryShapeOk()'));
+    expect(archive, contains('allow delete: if signedIn() && isOwner(uid);'));
+    expect(rules, contains('d.days.size() <= 366'));
   });
 }

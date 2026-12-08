@@ -8,27 +8,25 @@ import 'gemini_service.dart';
 import '../core/app_limits.dart';
 import 'subscription_service.dart';
 
-/// The free AI-scan allowance.
+/// Pro-only daily scan access shared by AI photo and barcode scans.
 ///
-/// THE SERVER IS THE AUTHORITY. `/analyze` enforces [freeLimitPerDay] free
-/// scans per IST day for the signed-in user and returns the real
+/// THE SERVER IS THE AUTHORITY. The backend enforces [dailyLimit] scans per
+/// IST day for an active Pro user and returns the real
 /// `scans_used` / `scans_limit` / `reset_at`; `GET /me/entitlements` reports
-/// the same numbers. Everything in this class is a *display estimate* that
-/// decides what the UI shows — [canScan] never blocks a scan on its own, it
-/// only declines to offer one when a count the server sent **today** says the
-/// allowance is spent. Without such a count the request goes out and the
-/// server has the final word.
+/// the same numbers. The local state is a display estimate only. The server
+/// checks Pro access and atomically reserves every scan.
 ///
 /// The day boundary is IST midnight (Asia/Kolkata), exactly like the server's,
 /// so a stale number from yesterday is never presented as today's.
 class ScanGate {
   ScanGate._();
 
-  /// Free AI scans per day. The ONE place the plan is defined — the server
-  /// mirrors it in SCAN_LIMIT_FREE (macro-snap-backend/server.js).
-  /// Single client-side copy of the allowance (see [AppLimits]); the server
-  /// still sends the authoritative per-account limit.
-  static const int freeLimitPerDay = AppLimits.freeScansPerDay;
+  /// Pro scans per IST day. The backend mirrors this limit.
+  static const int dailyLimit = AppLimits.proScansPerDay;
+
+  /// Compatibility name for existing call sites and saved test fixtures.
+  @Deprecated('Use dailyLimit. Scans require Pro.')
+  static const int freeLimitPerDay = dailyLimit;
 
   /// Local estimate of today's usage (display only).
   static const String _usedKey = 'scan_count';
@@ -53,32 +51,31 @@ class ScanGate {
         '${d.day.toString().padLeft(2, '0')}';
   }
 
-  /// Whether the UI should still offer a free scan.
+  /// Whether the current account can start another scan.
   ///
-  /// True unless the server told us (today) that the allowance is gone. There
-  /// is deliberately NO local limit check: a stale local counter may never
-  /// block a request, because the server decides and it may well disagree.
+  /// Non-Pro accounts never get a scan allowance. For Pro, a fresh server
+  /// count can gray out the action; the backend rechecks it atomically.
   static Future<bool> canScan() async {
-    if (_isSubscribed()) return true;
+    if (!_isSubscribed()) return false;
     final server = await _serverState();
     if (!server.isFresh) return true;
-    if (server.limit == null) return true; // unlimited (Pro/admin)
-    return server.used < server.limit!;
+    return server.used < (server.limit ?? dailyLimit);
   }
 
-  /// The badge's single source of truth: scans left today, [unlimited] for
-  /// Pro/admin, or null until the first answer.
+  /// The badge's single source of truth: scans left today, or null until the
+  /// first answer. Non-Pro accounts show zero.
   ///
   /// Every screen renders THIS instead of keeping its own copy. Before, Home,
   /// Cam and the result screen each held an `int` that different async paths
   /// wrote at different times, so the header could flicker between a stale
-  /// free count and "Unlimited" while a subscription or scan answer landed.
+  /// stale remaining count while a subscription or scan answer landed.
   static final ValueNotifier<int?> remaining = ValueNotifier<int?>(null);
 
-  /// The sentinel the UI reads as "no limit" (the server sends a null limit).
+  /// Retained for reading old local state; current plans are always capped.
+  @Deprecated('Daily Pro scans are capped; use dailyLimit')
   static const int unlimited = 999;
 
-  /// Scans left to show in the UI ([unlimited] = no limit).
+  /// Scans left to show in the UI.
   static Future<int> getScansRemaining() async {
     final value = await _computeRemaining();
     _publish(value);
@@ -86,19 +83,16 @@ class ScanGate {
   }
 
   static Future<int> _computeRemaining() async {
-    if (_isSubscribed()) return unlimited;
+    if (!_isSubscribed()) return 0;
     final server = await _serverState();
     if (server.isFresh) {
-      // A fresh report with no limit is the server saying "unlimited". Falling
-      // through to the local estimate here is what let a Pro account show a
-      // free count right after the server had said otherwise.
-      if (server.limit == null) return unlimited;
-      return (server.limit! - server.used).clamp(0, server.limit!);
+      final limit = server.limit ?? dailyLimit;
+      return (limit - server.used).clamp(0, limit);
     }
     // Nothing trustworthy from the server yet — show the local estimate.
     final prefs = await SharedPreferences.getInstance();
     final used = await _localUsed(prefs);
-    return (freeLimitPerDay - used).clamp(0, freeLimitPerDay);
+    return (dailyLimit - used).clamp(0, dailyLimit);
   }
 
   /// Publishes a new value only when it actually changed, so listeners are not
@@ -109,7 +103,6 @@ class ScanGate {
 
   /// Today's usage as far as the UI knows.
   static Future<int> getScansUsed() async {
-    if (_isSubscribed()) return 0;
     final server = await _serverState();
     if (server.isFresh) return server.used;
     final prefs = await SharedPreferences.getInstance();
@@ -134,11 +127,8 @@ class ScanGate {
   }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_serverUsedKey, used);
-    if (limit == null) {
-      await prefs.remove(_serverLimitKey);
-    } else {
-      await prefs.setInt(_serverLimitKey, limit);
-    }
+    final effectiveLimit = limit ?? dailyLimit;
+    await prefs.setInt(_serverLimitKey, effectiveLimit);
     await prefs.setString(_serverDayKey, istDayKey());
     if (resetAt != null) {
       await prefs.setString(_serverResetKey, resetAt.toIso8601String());
@@ -148,21 +138,58 @@ class ScanGate {
     await prefs.setString(_dayKey, istDayKey());
     // Publish immediately: every badge reflects the number the server just
     // reported instead of waiting for the next screen to ask for it.
-    _publish(
-      _isSubscribed() || limit == null
-          ? unlimited
-          : (limit - used).clamp(0, limit),
+    _publish((effectiveLimit - used).clamp(0, effectiveLimit));
+  }
+
+  /// The server answered 403 `scan_limit_reached`: today's Pro allowance is
+  /// gone. Records the authoritative count so the UI immediately shows zero.
+  static Future<void> markLimitReached({int? used, DateTime? resetAt}) =>
+      recordServerCounts(
+        used: used ?? dailyLimit,
+        limit: dailyLimit,
+        resetAt: resetAt,
+      );
+
+  /// Reserves a barcode scan from the shared server-side daily allowance.
+  /// A successful lookup must not count separately in the local counter.
+  static Future<void> consumeBarcodeScan() async {
+    final response = await AuthHttp.post(
+      Uri.parse('${GeminiService.serverUrl}/scan/consume'),
+      headers: const {'Content-Type': 'application/json'},
+      body: jsonEncode(const <String, dynamic>{'kind': 'barcode'}),
+    ).timeout(const Duration(seconds: 10));
+    final data = _decodeResponse(response.body);
+    if (response.statusCode == 403) {
+      if (data?['error'] == 'scan_limit_reached') {
+        final used = (data?['scans_used'] as num?)?.toInt();
+        await markLimitReached(
+          used: used,
+          resetAt: DateTime.tryParse(data?['reset_at'] as String? ?? ''),
+        );
+        throw StateError('Daily Pro scan limit reached');
+      }
+      if (data?['error'] == 'pro_required') {
+        throw StateError('MacroSnap Pro is required to scan');
+      }
+    }
+    if (response.statusCode != 200 || data == null) {
+      throw StateError('Could not verify scan access. Please try again.');
+    }
+    await recordServerCounts(
+      used: (data['scans_used'] as num?)?.toInt() ?? 0,
+      limit: (data['scans_limit'] as num?)?.toInt() ?? dailyLimit,
+      resetAt: DateTime.tryParse(data['reset_at'] as String? ?? ''),
     );
   }
 
-  /// The server answered 403 `scan_limit_reached`: today's allowance is gone.
-  /// Records the limit as used so the UI immediately shows 0 scans left.
-  static Future<void> markLimitReached({DateTime? resetAt}) =>
-      recordServerCounts(
-        used: freeLimitPerDay,
-        limit: freeLimitPerDay,
-        resetAt: resetAt,
-      );
+  static Map<String, dynamic>? _decodeResponse(String body) {
+    try {
+      final decoded = jsonDecode(body);
+      return decoded is Map<String, dynamic> ? decoded : null;
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Bumps the LOCAL estimate by one. Display only — the server counts the
   /// scans that actually happened.
@@ -207,16 +234,13 @@ class ScanGate {
       ).timeout(const Duration(seconds: 8));
       if (res.statusCode != 200) return false;
       final data = jsonDecode(res.body) as Map<String, dynamic>;
-      if (data['subscribed'] == true) {
-        // Pro/admin: no limit to track.
-        await recordServerCounts(used: 0, limit: null);
-        return true;
-      }
       final used = (data['scans_used'] as num?)?.toInt();
       if (used == null) return false;
       await recordServerCounts(
         used: used,
-        limit: (data['scans_limit'] as num?)?.toInt() ?? freeLimitPerDay,
+        limit:
+            (data['scans_limit'] as num?)?.toInt() ??
+            (data['subscribed'] == true ? dailyLimit : 0),
         resetAt: DateTime.tryParse(data['reset_at'] as String? ?? ''),
       );
       return true;
@@ -231,7 +255,7 @@ class ScanGate {
   /// re-read prefs and could fire notifications — i.e. checking the scan
   /// allowance had the side effect of flipping Pro state mid-scan. Startup and
   /// the purchase flow own loading; this is a plain read.
-  static bool _isSubscribed() => SubscriptionService.instance.isSubscribed;
+  static bool _isSubscribed() => SubscriptionService.instance.isPro;
 
   /// Today's local estimate, resetting when the IST day changes.
   static Future<int> _localUsed(SharedPreferences prefs) async {

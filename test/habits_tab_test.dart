@@ -29,18 +29,18 @@ void main() {
 
     expect(find.text('No daily habits yet'), findsOneWidget);
     expect(
-      find.text('Add hydration or protein goals to start your streak.'),
+      find.text('Add hydration or protein goals'),
       findsOneWidget,
     );
-    expect(find.text('CREATE HABIT'), findsOneWidget);
+    expect(find.text('Create'), findsOneWidget);
     expect(find.byType(ReorderableListView), findsNothing);
   });
 
-  testWidgets('closing a focused create-mission sheet keeps the tree valid', (
+  testWidgets('closing a focused create-mission screen keeps the tree valid', (
     tester,
   ) async {
     await pumpHabitsTab(tester);
-    await tester.tap(find.text('CREATE HABIT'));
+    await tester.tap(find.text('New habit'));
     await tester.pumpAndSettle();
     expect(find.text('Create a mission'), findsOneWidget);
     expect(find.byType(TextFormField), findsOneWidget);
@@ -78,8 +78,8 @@ void main() {
       const sections = [
         'New habit',
         'TODAY’S PROGRESS',
-        'Water Intake',
-        'Consistency',
+        'Water intake',
+        'Consistency map',
         'Missions',
       ];
       var previousTop = 0.0;

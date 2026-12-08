@@ -24,9 +24,13 @@ class FirebaseIdentity {
       user ??= await FirebaseAuth.instance.authStateChanges().first.timeout(
         timeout,
       );
-      if (account != null &&
-          user?.email?.trim().toLowerCase() != account.trim().toLowerCase()) {
-        return null;
+      if (account != null) {
+        final expected = account.trim().toLowerCase();
+        if (expected.isEmpty ||
+            (user?.email?.trim().toLowerCase() != expected &&
+                user?.phoneNumber?.trim() != expected)) {
+          return null;
+        }
       }
       return user?.uid;
     } catch (_) {

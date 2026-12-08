@@ -17,15 +17,15 @@ MacroSnap collects only the data needed to run the app:
 
 ## Camera & Photos
 
-The app uses your camera and your photo gallery only to analyse the food you are logging. A photo you take or pick is sent through our backend to Google Gemini AI for analysis; the analysis result is what we keep, not the photo.
+The app uses your camera and photo gallery to analyse the food you are logging. A photo you take or pick is sent through our backend to Google Gemini AI for analysis. The analysis saves the nutrition result. Logged meal photos follow the storage settings below.
 
-A copy of a logged meal's photo is then kept **on your device only**, so the meal card can show what you ate. For how long depends on your setting in Settings → Meal Photos:
+A local copy lets the meal card show what you ate. Its retention period depends on your meal photo settings:
 
 - **24 hours** (default) — the photo is deleted automatically
 - **7 days** or **30 days**
 - **Forever** — available on Pro
 
-**Optional cloud backup (Pro, off by default).** If you turn on Settings → Sync Meal Photos, photos of meals you log are also uploaded to our servers and stored in Cloud Firestore, so they can reappear on a new phone or after a reinstall. You can turn this off at any time; turning it off stops new uploads. Deleting a meal deletes its cloud photo, and deleting your account deletes all of them.
+**Automatic meal photo backup.** For signed-in accounts, MacroSnap backs up logged meal photos in Cloud Firestore by default, including photos still available on the device. The server resizes the photos and removes embedded metadata before storage. You can stop future uploads in Settings under **Back up meal photos**. Deleting a meal queues deletion of its cloud photo. Deleting the account removes its cloud photos.
 
 We never read your photos for any purpose other than the analysis you asked for, we never use them for advertising or to train models, and we never share them with anyone except the analysis provider named above.
 
@@ -38,8 +38,8 @@ MacroSnap uses:
 ## How long we keep things
 
 - Meals, habits, weight and diet data: until you delete them, or delete your account.
-- Guru conversations: kept on your device, and used only to build the context for your next question.
-- Meal photos: the local window you choose (24 hours by default); cloud copies only while you keep the backup setting on.
+- Guru conversations: the newest 24 saved messages are kept on your device and backed up to your signed-in account. They can be restored after a reinstall and are used to build context for your next question.
+- Meal photos: the local window you choose (24 hours by default). A pending upload can keep its photo on the device until the app finishes backing it up. Cloud copies are retained until the associated meal or account is deleted.
 - Crash reports: retained by Firebase Crashlytics for 90 days.
 - Invite events (invite code, step, time): kept while the invite campaign is in use; they carry no account identifier.
 - **Deletion record: a one-way fingerprint, kept at most 24 months.** When you delete your account we keep one record: a keyed hash (HMAC) of the email address you signed up with, plus the date of deletion. It is not your email address — it cannot be turned back into one without a secret key that exists only in our server environment — and it holds no meals, habits, name, phone, photos, history, trial data or subscription state. No user and no other part of the app can read it. Its only purpose is to answer "has this identity already had the ₹1 offer?". After 24 months it stops counting for that purpose, and the record itself is deleted at the next account deletion. You can also ask us to erase it sooner (see Your Rights); the only consequence is that the ₹1 offer could then be claimed again with that address.

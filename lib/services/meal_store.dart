@@ -54,6 +54,8 @@ class MealStore {
       _mealsToday.toList()..sort((a, b) => b.date.compareTo(a.date));
 
   List<MealRecord> get allMeals => List.unmodifiable(_meals);
+  List<MealRecord>? mealsForBackup(String account) =>
+      _loaded && _activeAccount == account ? allMeals : null;
 
   int get todayCalories => _mealsToday.fold(0, (sum, m) => sum + m.calories);
   double get todayProtein => _mealsToday.fold(0.0, (sum, m) => sum + m.protein);
@@ -103,10 +105,13 @@ class MealStore {
       _meals = await _recoverFromBackup();
     }
     _loaded = true;
+    final account = _activeAccount ?? '';
+    final queue = PendingSyncQueue.instance;
+    await queue.enqueueExistingPhotos(account, allMeals);
     // Meal photos only live a day. Sweeping them here — once per launch —
     // frees the disk and clears the stale path from any record whose file has
     // just aged out, so nothing ever points at a picture that is gone.
-    await _pruneMealImages();
+    await _pruneMealImages(await queue.retainedPhotoIds());
     // Announce completion: anything that started listening before the load
     // finished (Home builds as soon as the startup gate opens) must repaint
     // with the real history. Without this a load that finished late — e.g.
@@ -166,10 +171,12 @@ class MealStore {
       if (AccountPartition.activeFromPrefs(prefs) != _activeAccount) return;
 
       final localIds = _meals.map((m) => m.id).toSet();
+      final account = _activeAccount ?? '';
+      final deleted = await PendingSyncQueue.instance.pendingDeletes(account);
       bool added = false;
       final mergedIds = <String>[];
       for (final meal in cloud.meals) {
-        if (!localIds.contains(meal.id)) {
+        if (!localIds.contains(meal.id) && !deleted.contains(meal.id)) {
           _meals.add(meal);
           mergedIds.add(meal.id);
           added = true;
@@ -183,7 +190,16 @@ class MealStore {
       if (cloud.complete) {
         await _applyRemoteDeletions(cloud.meals, beforeFetch);
       }
-      if (added) await _restoreCloudPhotos(mergedIds);
+      final photoCandidates = {
+        ...mergedIds,
+        for (final meal in _meals)
+          if (meal.imagePath == null &&
+              DateTime.now().difference(meal.date) < MealImageStore.retention)
+            meal.id,
+      };
+      if (photoCandidates.isNotEmpty) {
+        unawaited(_restoreCloudPhotos(photoCandidates, account));
+      }
     } catch (e, st) {
       logError('MealStore._doSyncFromCloud', e, st);
     } // Silently fail — local data is primary
@@ -229,26 +245,47 @@ class MealStore {
   /// Runs after the meal merge, only for meals that were just restored and
   /// still lack a local photo: a fresh device shows the meal immediately,
   /// and the picture arrives moments later without blocking the load.
-  /// Pro + toggle are checked inside [MealPhotoSyncService.enabled].
-  Future<void> _restoreCloudPhotos(List<String> mealIds) async {
-    var changed = false;
+  Future<void> _restoreCloudPhotos(
+    Iterable<String> mealIds,
+    String account,
+  ) async {
     for (final id in mealIds) {
-      final index = _meals.indexWhere((m) => m.id == id);
-      if (index < 0) continue;
-      final meal = _meals[index];
-      if (meal.imagePath != null && meal.imagePath!.isNotEmpty) continue;
-      final path = await MealPhotoSyncService.downloadForMeal(meal);
-      if (path == null) continue;
-      _meals[index] = _meals[index].withImagePath(path);
-      changed = true;
-    }
-    if (changed) {
-      await _save();
-      changeNotifier.value++;
+      if (_activeAccount != account) return;
+      await restorePhoto(id, recentOnly: true);
     }
   }
 
+  /// Fetches a backed-up photo on demand when it is no longer in the cache.
+  Future<MealRecord?> restorePhoto(String id, {bool recentOnly = false}) async {
+    final account = _activeAccount ?? '';
+    final index = _meals.indexWhere((meal) => meal.id == id);
+    if (index < 0) return null;
+    final meal = _meals[index];
+    final local = meal.imagePath;
+    if (local != null && local.isNotEmpty && await File(local).exists()) {
+      return meal;
+    }
+    final path = await MealPhotoSyncService.downloadForMeal(
+      meal,
+      account: account,
+      recentOnly: recentOnly,
+    );
+    if (path == null) return null;
+    final current = _meals.indexWhere((entry) => entry.id == id);
+    if (_activeAccount != account || current < 0) {
+      await MealImageStore.instance.remove(path);
+      return null;
+    }
+    final restored = _meals[current].withImagePath(path);
+    _meals[current] = restored;
+    await PendingSyncQueue.instance.markPhotoSynced(id, account: account);
+    await _save();
+    changeNotifier.value++;
+    return restored;
+  }
+
   Future<void> add(MealRecord meal) async {
+    final account = _activeAccount ?? '';
     _meals.add(meal);
     // Announce before persisting: the list is the source of truth for the UI,
     // and a slow (or wedged) disk write must not delay the calorie ring, the
@@ -259,12 +296,8 @@ class MealStore {
     // Achievements are a side effect of logging, never a gate on it: the meal
     // is already stored and on screen by the time this runs.
     unawaited(BadgeService.instance.noteMealLogged(_meals.length));
-    // Async sync to cloud, with a durable retry on failure (see _push).
-    unawaited(_push(meal));
-    // Photo backup rides on the log (fire-and-forget, Pro + toggle gated):
-    // uploading here is what makes "Keep forever (Pro)" survive a phone
-    // change, not only longer local retention.
-    unawaited(MealPhotoSyncService.uploadForMeal(meal));
+    await PendingSyncQueue.instance.enqueueUpsert(meal.id, account: account);
+    unawaited(PendingSyncQueue.instance.drain());
     // The rating ask rides on the log too, and is not awaited: the meal is
     // already saved and on screen, so a review sheet that fails (or is
     // dismissed by Play's own rules) can never delay or undo the save.
@@ -272,6 +305,7 @@ class MealStore {
   }
 
   Future<void> remove(String id) async {
+    final account = _activeAccount ?? '';
     final index = _meals.indexWhere((m) => m.id == id);
     final imagePath = index >= 0 ? _meals[index].imagePath : null;
     _meals.removeWhere((m) => m.id == id);
@@ -281,11 +315,8 @@ class MealStore {
     // The photo goes with the meal: with no record left, a kept picture is
     // just a photo of someone's food sitting on their phone for a day.
     unawaited(MealImageStore.instance.remove(imagePath));
-    // Remove from the cloud, queued durably if that fails right now.
-    unawaited(_pushDelete(id));
-    // The cloud copy goes with the meal too — the same "a kept picture is
-    // just someone's food on a server" rule as the local one.
-    unawaited(MealPhotoSyncService.removeForMeal(id));
+    await PendingSyncQueue.instance.enqueueDelete(id, account: account);
+    unawaited(PendingSyncQueue.instance.drain());
   }
 
   /// Replaces the stored record with the same id (an edited meal) and pushes
@@ -298,42 +329,22 @@ class MealStore {
   Future<void> update(MealRecord meal) async {
     final index = _meals.indexWhere((m) => m.id == meal.id);
     if (index < 0) return;
+    final account = _activeAccount ?? '';
     _meals[index] = meal;
     changeNotifier.value++;
     await _save();
-    unawaited(_push(meal));
-  }
-
-  /// Uploads one meal, remembering the outcome: a confirmed write makes the id
-  /// eligible for remote-deletion reconciliation, a failed one goes back into
-  /// the retry queue instead of vanishing.
-  Future<void> _push(MealRecord meal) async {
-    final ok = await MealSyncService.syncMeal(meal);
-    final queue = PendingSyncQueue.instance;
-    if (ok) {
-      await queue.markSynced(meal.id);
-    } else {
-      await queue.enqueueUpsert(meal.id);
-    }
-  }
-
-  /// Deletes one meal in the cloud, queued when the request fails.
-  Future<void> _pushDelete(String id) async {
-    final ok = await MealSyncService.removeMeal(id);
-    final queue = PendingSyncQueue.instance;
-    if (ok) {
-      await queue.forget(id);
-    } else {
-      await queue.enqueueDelete(id);
-    }
+    await PendingSyncQueue.instance.enqueueUpsert(meal.id, account: account);
+    unawaited(PendingSyncQueue.instance.drain());
   }
 
   /// Deletes every meal photo past its 24-hour life and strips the dead path
   /// from the records that pointed at it. Best-effort: a failure here must
   /// never stop the meal history from loading.
-  Future<void> _pruneMealImages() async {
+  Future<void> _pruneMealImages(Set<String> pendingBackups) async {
     try {
-      final live = await MealImageStore.instance.prune();
+      final live = await MealImageStore.instance.prune(
+        keepMealIds: pendingBackups,
+      );
       var changed = false;
       for (var i = 0; i < _meals.length; i++) {
         final path = _meals[i].imagePath;

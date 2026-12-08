@@ -6,8 +6,10 @@ extension _HabitsMission on _HabitsTabState {
   // ─── MISSION CARD ──────────────────────────────────────────
   Widget _missionCard(Habit h, bool isDark, {required int index}) {
     final done = h.isCompleted(DateTime.now());
+    final skipped = h.isSkipped(DateTime.now());
+    final missionIcon = _missionIcon(h.emoji);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: StitchTokens.gutterSm),
       // Clip the whole swipe tile to the card's rounded shape: the reveal
       // background is drawn edge-to-edge behind the card, so without a clip
       // its square corners show past the card's rounded corners while
@@ -28,27 +30,16 @@ extension _HabitsMission on _HabitsTabState {
         child: Stack(
           children: [
             Positioned.fill(
-              child: Container(
-                color: isDark ? const Color(0xFF050508) : Colors.white,
-              ),
-            ),
-            Positioned.fill(
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isDark
-                        ? const Color(0xFF353550)
-                        : const Color(0xFFC8BEFF),
-                  ),
-                ),
-              ),
+              child: Container(color: StitchTokens.surfaceContainerLow),
             ),
             Dismissible(
               key: ValueKey('dismiss_${h.id}'),
               direction: DismissDirection.horizontal,
               background: SwipeActionBackground(rightSwipe: true),
-              secondaryBackground: SwipeActionBackground(rightSwipe: false),
+              secondaryBackground: SwipeActionBackground(
+                rightSwipe: false,
+                leftLabel: done || skipped ? 'Undo' : 'Skip',
+              ),
               confirmDismiss: (direction) async {
                 unawaited(HapticFeedback.mediumImpact());
                 if (direction == DismissDirection.startToEnd) {
@@ -63,19 +54,30 @@ extension _HabitsMission on _HabitsTabState {
                   if (!h.completedDates.contains(key)) {
                     h.completedDates.add(key);
                   }
-                  h.skippedDates.remove(key);
+                  h.skippedDates.removeWhere((k) => k == key);
                 } else {
-                  // Swipe left → UN-COMPLETE today's task. This is NOT a streak
-                  // reset: previous days' history and skipped marks stay intact.
-                  // Remove EVERY occurrence of today (also flushes duplicate entries
-                  // stacked by older builds) so ONE swipe always fully undoes,
-                  // no matter how many times it was completed.
-                  final key = dateKey(DateTime.now());
-                  h.completedDates.removeWhere((k) => k == key);
+                  // Swipe left follows the Stitch gesture: skip a pending task,
+                  // or undo today's completion/skip when one already exists.
+                  final now = DateTime.now();
+                  final key = dateKey(now);
+                  final feedback = h.isCompleted(now)
+                      ? '${h.name} completion undone'
+                      : h.isSkipped(now)
+                      ? '${h.name} skip removed'
+                      : '${h.name} skipped for today';
+                  if (h.isCompleted(now)) {
+                    h.completedDates.removeWhere((k) => k == key);
+                    h.skippedDates.removeWhere((k) => k == key);
+                  } else if (h.isSkipped(now)) {
+                    h.skippedDates.removeWhere((k) => k == key);
+                  } else {
+                    h.completedDates.removeWhere((k) => k == key);
+                    h.skippedDates.add(key);
+                  }
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('${h.name} marked as not completed'),
+                        content: Text(feedback),
                         behavior: SnackBarBehavior.floating,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -105,44 +107,35 @@ extension _HabitsMission on _HabitsTabState {
                   _showHabitActions(context, h, isDark);
                 },
                 child: Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(StitchTokens.gutterLg),
                   // The MOVING card keeps its rounded corners so the swiping card
                   // has soft edges (a flat rectangle reads as a glitch mid-swipe).
                   // No border though — a card-painted border rode the moving edge
                   // as a lavender seam line. The square reveal sits flush behind,
                   // the base layer catches sub-pixel gaps, and the static outline
                   // (in the Stack above) owns the at-rest border.
-                  decoration: MacroSnapTheme.habitlyCard(
-                    context,
-                    showBorder: false,
+                  decoration: const BoxDecoration(
+                    color: StitchTokens.surfaceContainerLow,
+                    borderRadius: StitchTokens.borderLg,
                   ),
                   child: Row(
                     children: [
-                      // Emoji container. Its glow/blur shadow is the ONLY thing
-                      // that smears during a swipe, so it gets its own
-                      // RepaintBoundary right here — isolating this tile rather
-                      // than the whole card (a whole-card raster layer rendered a
-                      // black rectangle on some GPUs).
-                      //
-                      // NOTE: NOT wrapped in a ReorderableDragStartListener — that
-                      // long-press recognizer competed with the Dismissible's
-                      // horizontal drag on the same surface, so slow swipes got
-                      // hijacked into reorder drags (the swipe glitch). Reordering
-                      // is grip-only (see the drag-grip icon below).
-                      RepaintBoundary(
-                        child: Container(
-                          width: 36,
-                          height: 36,
-                          decoration: MacroSnapTheme.emojiContainer(h.color),
-                          child: Center(
-                            child: Text(
-                              h.emoji,
-                              style: MacroSnapTheme.emojiStyle(),
-                            ),
-                          ),
+                      Container(
+                        width: 40,
+                        height: 40,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: StitchTokens.surfaceContainerHigh,
+                          borderRadius: StitchTokens.borderMd,
                         ),
+                        child: missionIcon == null
+                            ? Text(
+                                h.emoji,
+                                style: const TextStyle(fontSize: 20),
+                              )
+                            : Icon(missionIcon, size: 22, color: h.color),
                       ),
-                      const SizedBox(width: 13),
+                      const SizedBox(width: StitchTokens.gutterMd),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -152,64 +145,70 @@ extension _HabitsMission on _HabitsTabState {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                decoration: done
-                                    ? TextDecoration.lineThrough
-                                    : null,
-                                color: done
-                                    ? (MacroSnapTheme.textTertiary(context))
-                                    : (isDark
-                                          ? Colors.white
-                                          : const Color(0xFF1A1A1A)),
+                                fontFamily: StitchTokens.fontBody,
+                                fontSize: 15,
+                                height: 20 / 15,
+                                fontWeight: FontWeight.w600,
+                                color: StitchTokens.onSurface,
                               ),
                             ),
-                            const SizedBox(height: 5),
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.local_fire_department_rounded,
-                                  color: MacroSnapTheme.accentText(
-                                    context,
-                                    MacroSnapTheme.neonPink,
+                            const SizedBox(height: StitchTokens.gutterXs),
+                            Semantics(
+                              label: '${h.currentStreak()} day streak',
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.local_fire_department_rounded,
+                                    size: 15,
+                                    color: h.currentStreak() > 0
+                                        ? StitchTokens.emberOrange
+                                        : StitchTokens.onSurfaceVariant,
                                   ),
-                                  size: 16,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '${h.currentStreak()} · ${h.frequency}',
-                                  style: TextStyle(
-                                    color: MacroSnapTheme.textSecondary(
-                                      context,
+                                  const SizedBox(width: 2),
+                                  Text(
+                                    '${h.currentStreak()}d',
+                                    style: StitchTokens.numberSm.copyWith(
+                                      color: h.currentStreak() > 0
+                                          ? StitchTokens.emberOrange
+                                          : StitchTokens.onSurfaceVariant,
                                     ),
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 4),
-                      // Check/Bolt status indicator
+                      const SizedBox(width: StitchTokens.gutterSm),
                       Text(
-                        done ? 'Done' : 'Pending',
+                        done
+                            ? 'Done'
+                            : skipped
+                            ? 'Skipped'
+                            : 'Pending',
                         style: StitchTokens.labelSm.copyWith(
                           color: done
                               ? StitchTokens.success
+                              : skipped
+                              ? StitchTokens.onSurfaceVariant
                               : StitchTokens.emberOrange,
                         ),
                       ),
-                      // Drag grip icon
-                      ReorderableDragStartListener(
+                      ReorderableDelayedDragStartListener(
                         index: index,
                         child: Padding(
-                          padding: const EdgeInsets.only(left: 6),
+                          padding: const EdgeInsets.only(left: 4),
                           child: Icon(
-                            Icons.drag_handle_rounded,
-                            color: MacroSnapTheme.textQuaternary(context),
-                            size: 28,
+                            done
+                                ? Icons.check_circle_rounded
+                                : skipped
+                                ? Icons.do_not_disturb_on_outlined
+                                : Icons.radio_button_unchecked_rounded,
+                            color: done
+                                ? StitchTokens.success
+                                : StitchTokens.onSurfaceVariant,
+                            size: 22,
                           ),
                         ),
                       ),
@@ -223,6 +222,21 @@ extension _HabitsMission on _HabitsTabState {
       ),
     );
   }
+
+  IconData? _missionIcon(String emoji) => switch (emoji) {
+    '💧' => Icons.water_drop_rounded,
+    '🏃' => Icons.directions_run_rounded,
+    '🍎' || '🍽️' => Icons.restaurant_rounded,
+    '😴' => Icons.bedtime_rounded,
+    '🧘' => Icons.self_improvement_rounded,
+    '🥚' || '🎸' => Icons.fitness_center_rounded,
+    '📚' => Icons.menu_book_rounded,
+    '🎯' => Icons.track_changes_rounded,
+    '⚡' || '🌙' => Icons.bolt_rounded,
+    '❤️' => Icons.favorite_rounded,
+    '☕' => Icons.local_cafe_rounded,
+    _ => null,
+  };
 
   Widget _actionTile({
     required IconData icon,
@@ -258,7 +272,7 @@ extension _HabitsMission on _HabitsTabState {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                      color: StitchTokens.onSurface,
                     ),
                   ),
                   const SizedBox(height: 2),

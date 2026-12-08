@@ -334,38 +334,51 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     return Scaffold(
       backgroundColor: StitchTokens.surface,
       appBar: AppBar(
+        centerTitle: true,
+        leadingWidth: 60,
         leading: IconButton(
           tooltip: 'Back',
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            size: 20,
-            color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+          style: IconButton.styleFrom(
+            minimumSize: const Size(40, 40),
+            maximumSize: const Size(40, 40),
+            padding: EdgeInsets.zero,
+            backgroundColor: StitchTokens.surfaceContainer,
+            foregroundColor: StitchTokens.onSurfaceVariant,
+            shape: const RoundedRectangleBorder(
+              borderRadius: StitchTokens.borderMd,
+            ),
           ),
+          icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Leaderboard',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
         actions: [
-          IconButton(
-            tooltip: 'Refresh',
-            icon: const Icon(Icons.refresh_rounded, size: 22),
-            onPressed: () {
-              unawaited(Haptics.light());
-              unawaited(_refresh());
-            },
+          Padding(
+            padding: const EdgeInsets.only(right: StitchTokens.pageMargin),
+            child: TextButton.icon(
+              onPressed: _openFriendsLeague,
+              icon: const Icon(Icons.groups_rounded, size: 16),
+              label: const Text('League'),
+              style: TextButton.styleFrom(
+                foregroundColor: StitchTokens.primary,
+                backgroundColor: StitchTokens.surfaceContainer,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: StitchTokens.gutterMd,
+                  vertical: StitchTokens.gutterSm,
+                ),
+                textStyle: StitchTokens.labelSm,
+                shape: const StadiumBorder(),
+              ),
+            ),
           ),
         ],
+        title: const Text('Leaderboard', style: StitchTokens.headlineMd),
+        backgroundColor: StitchTokens.surface,
+        elevation: 0,
       ),
       body: RefreshIndicator(
         onRefresh: _refresh,
-        color: MacroSnapTheme.neonGreen,
-        backgroundColor: isDark
-            ? MacroSnapTheme.cardDark
-            : MacroSnapTheme.surfaceLight,
+        color: StitchTokens.emberOrange,
+        backgroundColor: StitchTokens.surfaceContainerHigh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
@@ -374,15 +387,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             const SizedBox(height: 14),
             AnimatedEntrance(delayMs: 45, child: _buildRankings(context)),
             const SizedBox(height: 14),
-            AnimatedEntrance(
-              delayMs: 70,
-              child: _buildFriendsCard(context, isDark),
-            ),
-            const SizedBox(height: 14),
-            AnimatedEntrance(
-              delayMs: 120,
-              child: _buildWeekStrip(context, isDark),
-            ),
+            AnimatedEntrance(delayMs: 120, child: _buildWeekStrip(context)),
             const SizedBox(height: 14),
             AnimatedEntrance(
               delayMs: 170,
@@ -390,6 +395,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             ),
             const SizedBox(height: 14),
             AnimatedEntrance(delayMs: 210, child: _buildRules(context, isDark)),
+            const SizedBox(height: 14),
+            AnimatedEntrance(
+              delayMs: 240,
+              child: _buildFriendsCard(context, isDark),
+            ),
           ],
         ),
       ),

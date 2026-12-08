@@ -5,20 +5,25 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/haptics.dart';
 import '../core/save_feedback.dart';
-import '../core/theme.dart';
+import '../core/theme.dart' show userNameNotifier;
 import '../ui/stitch/stitch_widgets.dart';
 import '../ui/stitch/stitch_tokens.dart';
+import '../ui/stitch/stitch_typography.dart';
+import '../models/app_badge.dart';
 import '../models/bmi.dart';
 import '../models/diet_profile.dart';
+import '../services/badge_service.dart';
 import '../services/crash_reporting.dart';
+import '../services/currency_service.dart';
 import '../services/friends_league_service.dart';
 import '../services/leaderboard_remote.dart';
 import '../services/leaderboard_service.dart';
+import '../services/meal_store.dart';
 import '../services/meal_sync_service.dart';
 import '../services/subscription_service.dart';
+import '../services/weight_store.dart';
 import '../widgets/animations.dart';
 import '../widgets/badge_board.dart';
-import '../widgets/pro_badge.dart';
 import '../widgets/snap_avatar.dart';
 import 'bmi_screen.dart';
 import 'diet_plan_screen.dart';
@@ -52,7 +57,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _subscribed = SubscriptionService.instance.isSubscribed;
   bool _isAdmin = SubscriptionService.instance.adminKnown == true;
 
-  DietProfile? get _profile => DietPlanService.instance.profile;
+  final _trophyChanges = Listenable.merge([
+    BadgeService.instance,
+    LeaderboardService.instance,
+    MealStore.instance.changeNotifier,
+  ]);
+
+  static final _thousandsSeparator = RegExp(r'\B(?=(?:\d{3})+$)');
 
   @override
   void initState() {
@@ -66,8 +77,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     // this page: it is built once and kept alive, so without this it went on
     // showing the weight it opened with and the save looked lost.
     DietPlanService.instance.addListener(_onProfileChanged);
+    WeightStore.instance.addListener(_onProfileChanged);
+    unawaited(BadgeService.instance.load());
     unawaited(_loadIdentity());
-    if (_profile == null) unawaited(DietPlanService.instance.load());
+    if (DietPlanService.instance.profile == null) {
+      unawaited(DietPlanService.instance.load());
+    }
     if (SubscriptionService.instance.adminKnown == null) {
       unawaited(_refreshAdmin());
     }
@@ -77,6 +92,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void dispose() {
     SubscriptionService.instance.removeListener(_onSubscriptionChanged);
     DietPlanService.instance.removeListener(_onProfileChanged);
+    WeightStore.instance.removeListener(_onProfileChanged);
     super.dispose();
   }
 
@@ -163,14 +179,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   bool get _isGuest => _phone.isEmpty || _phone.startsWith('guest_');
 
-  String get _planLabel =>
-      _isAdmin ? 'Lifetime Pro' : (_subscribed ? 'Pro Member' : 'Free User');
-
-  /// Where the plan badge and the subtitle get their tone from.
-  Color get _planColour => _isAdmin || _subscribed
-      ? MacroSnapTheme.neonGreen
-      : MacroSnapTheme.neonCyan;
-
   Future<void> _editName() async {
     final ctrl = TextEditingController(text: _name);
     ModalRoute<dynamic>? dialogRoute;
@@ -179,9 +187,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (ctx) {
         dialogRoute = ModalRoute.of(ctx);
         return AlertDialog(
-          backgroundColor: Theme.of(context).brightness == Brightness.dark
-              ? MacroSnapTheme.cardDark
-              : Colors.white,
+          backgroundColor: StitchTokens.surfaceContainerHigh,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
@@ -244,8 +250,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   /// Opens the diet profile editor and repaints with whatever came back — a
   /// new weight here must move the BMI on this screen too.
-  Future<void> _editDetails() async {
-    await Navigator.push(context, habitFlowRoute(const DietPlanScreen()));
+  Future<void> _openDietPlan({bool editDetails = false}) async {
+    await Navigator.push(
+      context,
+      habitFlowRoute(DietPlanScreen(editDetailsOnly: editDetails)),
+    );
     await DietPlanService.instance.load();
     if (mounted) setState(() {});
   }
@@ -261,206 +270,200 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
   }
 
+  Future<void> _openBmi() async {
+    final allowed = await SubscriptionService.instance.unlocksPro();
+    if (!mounted) return;
+    if (!allowed) {
+      await _openSubscription();
+      return;
+    }
+    await Navigator.push(context, habitFlowRoute(const BmiScreen()));
+    await DietPlanService.instance.load();
+  }
+
+  Future<void> _openTrophyCase() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: StitchTokens.surface,
+    showDragHandle: true,
+    builder: (context) => const SafeArea(
+      child: FractionallySizedBox(
+        heightFactor: 0.72,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            StitchTokens.pageMargin,
+            0,
+            StitchTokens.pageMargin,
+            StitchTokens.gutterXl,
+          ),
+          child: BadgeBoard(),
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final background = isDark
-        ? MacroSnapTheme.surfaceDark
-        : MacroSnapTheme.surfaceLight;
-
+    final plan = DietPlanService.instance;
     return Scaffold(
-      backgroundColor: background,
-      appBar: AppBar(
-        title: const Text('Profile'),
-        actions: [
-          StitchIconButton(
-            icon: Icons.edit_outlined,
-            label: 'Edit name',
-            onTap: _editName,
-          ),
-          const SizedBox(width: 16),
-        ],
-      ),
+      backgroundColor: StitchTokens.surface,
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-                children: [
-                  AnimatedEntrance(
-                    delayMs: 0,
-                    child: _buildIdentityCard(context, isDark),
-                  ),
-                  const SizedBox(height: 16),
-                  _buildMetricSummary(context),
-                  const SizedBox(height: 16),
-                  AnimatedEntrance(
-                    delayMs: 90,
-                    child: _buildDetailsCard(context, isDark),
-                  ),
-                  const SizedBox(height: 16),
-                  AnimatedEntrance(
-                    delayMs: 150,
-                    child: _buildBmiCard(context, isDark),
-                  ),
-                  const SizedBox(height: 16),
-                  AnimatedEntrance(delayMs: 130, child: const BadgeBoard()),
-                  const SizedBox(height: 16),
-                  AnimatedEntrance(
-                    delayMs: 210,
-                    child: _buildAccountCard(context, isDark),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    'Your details stay on this phone unless you sign in.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      height: 1.4,
-                      color: MacroSnapTheme.textTertiary(context),
-                    ),
-                  ),
-                ],
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 448),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                StitchTokens.pageMargin,
+                StitchTokens.gutterLg,
+                StitchTokens.pageMargin,
+                StitchTokens.gutterXl,
               ),
+              children: [
+                _buildHeader(),
+                const SizedBox(height: StitchTokens.gutterMd),
+                _buildIdentity(),
+                const SizedBox(height: StitchTokens.gutterLg),
+                _buildMetrics(plan),
+                const SizedBox(height: StitchTokens.gutterLg),
+                ListenableBuilder(
+                  listenable: _trophyChanges,
+                  builder: (_, _) => _buildTrophies(),
+                ),
+                const SizedBox(height: StitchTokens.gutterLg),
+                _buildPlanShortcuts(plan.profile),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _card(BuildContext context, {required Widget child}) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: MacroSnapTheme.habitlyCard(context),
-      child: child,
-    );
-  }
-
-  Widget _buildMetricSummary(BuildContext context) {
-    final plan = DietPlanService.instance;
-    final weight = plan.weightKg;
-    final height = plan.heightCm;
-    final bmi = plan.bmi;
-    final values = [
-      (
-        label: 'Weight',
-        value: weight == null
-            ? '—'
-            : '${weight.toStringAsFixed(weight % 1 == 0 ? 0 : 1)} kg',
-      ),
-      (
-        label: 'Height',
-        value: height == null
-            ? '—'
-            : '${height.toStringAsFixed(height % 1 == 0 ? 0 : 1)} cm',
-      ),
-      (
-        label: 'BMI',
-        value: bmi == null
-            ? '—'
-            : BmiCalculator.displayValue(bmi).toStringAsFixed(1),
-      ),
-    ];
-    return Row(
+  Widget _buildHeader() => IconTheme.merge(
+    data: const IconThemeData(weight: 700, opticalSize: 20),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        for (var index = 0; index < values.length; index++) ...[
-          if (index > 0) const SizedBox(width: StitchTokens.gutterSm),
-          Expanded(
-            child: StitchSurface.interactive(
-              padding: const EdgeInsets.all(StitchTokens.gutterMd),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(values[index].label, style: StitchTokens.labelSm),
-                  const SizedBox(height: StitchTokens.gutterXs),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      values[index].value,
-                      style: StitchTokens.titleLg,
-                    ),
-                  ),
-                ],
-              ),
+        Tooltip(
+          message: 'Go back',
+          excludeFromSemantics: true,
+          child: StitchIconButton(
+            icon: _ProfileSymbols.back,
+            label: 'Go back',
+            onTap: () => unawaited(Navigator.maybePop(context)),
+          ),
+        ),
+        const SizedBox(width: StitchTokens.gutterMd),
+        Flexible(
+          child: Text(
+            'Profile',
+            textAlign: TextAlign.center,
+            style: StitchTypography.headlineMd.copyWith(
+              color: StitchTokens.onSurface,
             ),
           ),
-        ],
+        ),
+        const SizedBox(width: StitchTokens.gutterMd),
+        Tooltip(
+          message: 'Edit profile',
+          excludeFromSemantics: true,
+          child: StitchIconButton(
+            icon: _ProfileSymbols.edit,
+            label: 'Edit profile',
+            onTap: () => unawaited(_openDietPlan(editDetails: true)),
+          ),
+        ),
       ],
-    );
-  }
+    ),
+  );
 
-  Widget _buildIdentityCard(BuildContext context, bool isDark) {
-    return _card(
-      context,
-      child: Column(
-        children: [
-          Row(
-            children: [
-              GestureDetector(
+  Widget _buildIdentity() {
+    final name = _name.trim().isEmpty ? 'User' : _name.trim();
+    final words = name.split(RegExp(r'\s+'));
+    final initials = words.length == 1
+        ? words.first.characters.first.toUpperCase()
+        : '${words.first.characters.first}${words.last.characters.first}'
+              .toUpperCase();
+    final avatar = DietPlanService.instance.avatar;
+    final hasAvatar = avatar != null && avatar.isNotEmpty && avatar != '😎';
+
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: StitchTokens.surfaceContainer,
+        borderRadius: StitchTokens.borderXl,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(StitchTokens.gutterXl),
+        child: Row(
+          children: [
+            Semantics(
+              button: true,
+              label: 'Change avatar',
+              child: GestureDetector(
                 onTap: () {
-                  Haptics.tap();
-                  _changeAvatar();
+                  unawaited(Haptics.tap());
+                  unawaited(_changeAvatar());
                 },
-                child: Semantics(
-                  button: true,
-                  label: 'Change avatar',
-                  child: SnapAvatar(
-                    avatar: DietPlanService.instance.avatar,
-                    size: 64,
-                    fallbackInitial: _name,
-                    showEditBadge: true,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Stack(
+                  clipBehavior: Clip.none,
                   children: [
-                    Text(
-                      _name.isNotEmpty ? _name : 'User',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w900,
-                        color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                    SizedBox.square(
+                      dimension: 64,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: StitchTokens.surfaceContainerHigh,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            width: 2,
+                            color: StitchTokens.emberOrange,
+                          ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(2),
+                          child: hasAvatar
+                              ? ClipOval(
+                                  child: SnapAvatar(
+                                    avatar: avatar,
+                                    size: 60,
+                                    fallbackInitial: name,
+                                  ),
+                                )
+                              : Center(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: StitchTokens.gutterXs,
+                                      ),
+                                      child: Text(
+                                        initials,
+                                        style: StitchTypography.avatarInitials
+                                            .copyWith(
+                                              color: StitchTokens.emberOrange,
+                                            ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      _email.isNotEmpty
-                          ? _email
-                          : (_isGuest ? 'Guest account' : _phone),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: MacroSnapTheme.textSecondary(context),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _planColour.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        _planLabel,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: MacroSnapTheme.accentText(
-                            context,
-                            _planColour,
+                    const Positioned(
+                      right: -4,
+                      bottom: -4,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: StitchTokens.primaryContainer,
+                          shape: BoxShape.circle,
+                        ),
+                        child: SizedBox.square(
+                          dimension: 24,
+                          child: Icon(
+                            _ProfileSymbols.camera,
+                            size: 11,
+                            weight: 600,
+                            opticalSize: 20,
+                            color: StitchTokens.onPrimaryContainer,
                           ),
                         ),
                       ),
@@ -468,241 +471,59 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ],
                 ),
               ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _sectionTitle(BuildContext context, String title, bool isDark) {
-    return Text(
-      title,
-      style: TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w900,
-        letterSpacing: 0.2,
-        color: isDark ? Colors.white70 : const Color(0xFF4A4A4A),
-      ),
-    );
-  }
-
-  Widget _buildDetailsCard(BuildContext context, bool isDark) {
-    final profile = _profile;
-    final plan = DietPlanService.instance;
-    final height = plan.heightCm;
-    final weight = plan.weightKg;
-    return _card(
-      context,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _sectionTitle(context, 'YOUR DETAILS', isDark),
-          const SizedBox(height: 6),
-          if (height == null && weight == null && profile == null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Text(
-                'No height, weight or goal saved yet. Add them once and calorie '
-                'targets, BMI and the meal plan all use them.',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  height: 1.45,
-                  color: MacroSnapTheme.textSecondary(context),
-                ),
-              ),
             ),
-          if (height != null)
-            _detailRow(context, 'Height', BmiCalculator.formatHeight(height)),
-          if (weight != null)
-            _detailRow(
-              context,
-              'Weight',
-              '${weight.toStringAsFixed(weight % 1 == 0 ? 0 : 1)} kg',
-            ),
-          if (profile != null) ...[
-            _detailRow(context, 'Age', '${profile.age}'),
-            _detailRow(
-              context,
-              'Gender',
-              profile.gender == Gender.male ? 'Male' : 'Female',
-            ),
-            _detailRow(
-              context,
-              'Activity',
-              DietPlanService.activityLabel(profile.activity),
-            ),
-            _detailRow(
-              context,
-              'Goal',
-              DietPlanService.goalLabel(profile.goal),
-            ),
-            _detailRow(
-              context,
-              'Diet',
-              DietPlanService.dietLabel(profile.diet),
-            ),
-          ],
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () {
-                Haptics.tap();
-                _editDetails();
-              },
-              icon: const Icon(Icons.tune_rounded, size: 18),
-              label: Text(
-                profile == null ? 'Add your details' : 'Edit details',
-              ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: isDark
-                    ? Colors.white
-                    : const Color(0xFF1A1A1A),
-                side: BorderSide(color: MacroSnapTheme.borderSubtle(context)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _detailRow(BuildContext context, String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 78,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.5,
-                color: MacroSnapTheme.textSecondary(context),
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? Colors.white
-                    : const Color(0xFF1A1A1A),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBmiCard(BuildContext context, bool isDark) {
-    final bmi = DietPlanService.instance.bmi;
-    final shownBmi = bmi == null ? null : BmiCalculator.displayValue(bmi);
-    final category = shownBmi == null
-        ? null
-        : BmiCalculator.categoryFor(shownBmi);
-    final accent = category?.color ?? MacroSnapTheme.neonCyan;
-
-    return InkWell(
-      borderRadius: BorderRadius.circular(18),
-      onTap: () async {
-        unawaited(Haptics.tap());
-        // BMI is Pro: free users land on the paywall instead of the
-        // calculator — same rule as the AI meal plan. unlocksPro() also
-        // admits the admin's lifetime grant, so the owner never sees the
-        // paywall here.
-        if (!await SubscriptionService.instance.unlocksPro()) {
-          if (!context.mounted) return;
-          await Navigator.push(
-            context,
-            habitFlowRoute(const SubscriptionScreen()),
-          );
-          return;
-        }
-        if (!context.mounted) return;
-        await Navigator.push(context, habitFlowRoute(const BmiScreen()));
-        await DietPlanService.instance.load();
-        if (mounted) setState(() {});
-      },
-      child: _card(
-        context,
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: Icon(Icons.speed_rounded, size: 21, color: accent),
-            ),
-            const SizedBox(width: 12),
+            const SizedBox(width: StitchTokens.gutterLg),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Text(
-                        'BMI',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w900,
-                          color: isDark
-                              ? Colors.white
-                              : const Color(0xFF1A1A1A),
+                      Flexible(
+                        child: GestureDetector(
+                          onTap: () => unawaited(_editName()),
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _sectionStyle,
+                          ),
                         ),
                       ),
-                      // ProBadge audit: Pro marks must all be ONE shared chip,
-                      // not a screen-invented orange variant.
-                      if (!_subscribed)
-                        Container(
-                          margin: const EdgeInsets.only(left: 8),
-                          child: const ProBadge(),
+                      if (_subscribed || _isAdmin) ...[
+                        const SizedBox(width: StitchTokens.gutterSm),
+                        DecoratedBox(
+                          decoration: const ShapeDecoration(
+                            color: StitchTokens.surfaceContainerHigh,
+                            shape: StadiumBorder(),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: StitchTokens.gutterXs,
+                              horizontal: StitchTokens.gutterSm,
+                            ),
+                            child: Text(
+                              'PRO',
+                              style: StitchTypography.labelSm.copyWith(
+                                color: StitchTokens.success,
+                              ),
+                            ),
+                          ),
                         ),
+                      ],
                     ],
                   ),
+                  const SizedBox(height: StitchTokens.gutterXs),
                   Text(
-                    category?.label ?? 'Add height & weight',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: category == null
-                          ? MacroSnapTheme.textSecondary(context)
-                          : accent,
-                    ),
+                    _email.isNotEmpty
+                        ? _email
+                        : (_isGuest ? 'Guest account' : _phone),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _secondaryText,
                   ),
                 ],
               ),
-            ),
-            Text(
-              shownBmi == null ? '—' : shownBmi.toStringAsFixed(1),
-              style: TextStyle(
-                fontSize: 24,
-                height: 1,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.6,
-                color: MacroSnapTheme.accentText(context, accent),
-              ),
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 20,
-              color: MacroSnapTheme.textTertiary(context),
             ),
           ],
         ),
@@ -710,64 +531,401 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildAccountCard(BuildContext context, bool isDark) {
-    return _card(
-      context,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _sectionTitle(context, 'ACCOUNT', isDark),
-          const SizedBox(height: 6),
-          _detailRow(
-            context,
-            'Phone',
-            _phone.isEmpty ? '—' : (_isGuest ? 'Guest (not linked)' : _phone),
-          ),
-          _detailRow(
-            context,
-            'Sign-in',
-            _email.isNotEmpty ? 'Google' : (_isGuest ? 'Guest' : 'Phone'),
-          ),
-          const SizedBox(height: 10),
-          InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () {
-              Haptics.tap();
-              _openSubscription();
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.workspace_premium_rounded,
-                    size: 18,
-                    color: _planColour,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      _isAdmin || _subscribed
-                          ? 'Manage subscription'
-                          : 'Upgrade to Pro',
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: 20,
-                    color: MacroSnapTheme.textTertiary(context),
-                  ),
-                ],
+  Widget _buildMetrics(DietPlanService plan) {
+    String measure(double? value, String unit) => value == null
+        ? '—'
+        : '${value.toStringAsFixed(value % 1 == 0 ? 0 : 1)} $unit';
+
+    final bmi = plan.bmi;
+    final metrics = [
+      ('Weight', measure(plan.weightKg, 'kg'), StitchTokens.onSurface),
+      ('Height', measure(plan.heightCm, 'cm'), StitchTokens.onSurface),
+      (
+        'Age',
+        plan.profile == null ? '—' : '${plan.profile!.age} yrs',
+        StitchTokens.onSurface,
+      ),
+      (
+        'BMI',
+        bmi == null ? '—' : BmiCalculator.displayValue(bmi).toStringAsFixed(1),
+        StitchTokens.secondary,
+      ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text('Body metrics', style: _sectionStyle)),
+            TextButton.icon(
+              onPressed: () => unawaited(_openDietPlan(editDetails: true)),
+              icon: const Icon(_ProfileSymbols.edit, size: 16),
+              label: const Text('Edit'),
+              style: TextButton.styleFrom(
+                foregroundColor: StitchTokens.primary,
+                padding: EdgeInsets.zero,
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                textStyle: StitchTypography.labelSm,
               ),
             ),
+          ],
+        ),
+        const SizedBox(height: StitchTokens.gutterSm),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final tileWidth =
+                (constraints.maxWidth - StitchTokens.gutterSm) / 2;
+            return Wrap(
+              spacing: StitchTokens.gutterSm,
+              runSpacing: StitchTokens.gutterSm,
+              children: [
+                for (final (label, value, color) in metrics)
+                  SizedBox(
+                    width: tileWidth,
+                    child: _metricTile(label, value, valueColor: color),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _metricTile(
+    String label,
+    String value, {
+    Color valueColor = StitchTokens.onSurface,
+  }) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: StitchTokens.surfaceContainerLow,
+      borderRadius: StitchTokens.borderLg,
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(StitchTokens.gutterMd),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: _secondaryLabel),
+          const SizedBox(height: StitchTokens.gutterXs),
+          Text(
+            value,
+            style: StitchTypography.numberLg.copyWith(color: valueColor),
           ),
         ],
       ),
+    ),
+  );
+
+  Widget _tileRow(List<Widget> tiles) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < tiles.length; i++) ...[
+          if (i > 0) const SizedBox(width: StitchTokens.gutterSm),
+          Expanded(child: tiles[i]),
+        ],
+      ],
+    ),
+  );
+
+  Widget _buildTrophies() {
+    final meals = MealStore.instance.allMeals;
+    final trophies = [
+      (
+        label: '7d Streak',
+        icon: _ProfileSymbols.fire,
+        color: StitchTokens.emberOrange,
+        unlocked: BadgeService.instance.isEarned(AppBadge.weekWarrior.id),
+        requirement: 'Hit your calorie goal for 7 consecutive days',
+      ),
+      (
+        label: 'Macros',
+        icon: _ProfileSymbols.verified,
+        color: StitchTokens.success,
+        unlocked: meals.any(
+          (meal) => meal.protein + meal.carbs + meal.fats > 0,
+        ),
+        requirement: 'Log a meal with nutrition macros',
+      ),
+      (
+        label: '10k Steps',
+        icon: _ProfileSymbols.walk,
+        color: StitchTokens.secondary,
+        unlocked: LeaderboardService.instance.stepDays.values.any(
+          (steps) => steps >= 10000,
+        ),
+        requirement: 'Record 10,000 steps in one day',
+      ),
+      (
+        label: '30d Club',
+        icon: _ProfileSymbols.premium,
+        color: StitchTokens.primary,
+        unlocked:
+            meals
+                .map((meal) => DateUtils.dateOnly(meal.date.toLocal()))
+                .toSet()
+                .length >=
+            30,
+        requirement: 'Log meals on 30 different days',
+      ),
+    ];
+    final count = trophies.where((trophy) => trophy.unlocked).length;
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text('Trophies', style: _sectionStyle)),
+            TextButton(
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.standard,
+                foregroundColor: StitchTokens.primary,
+                textStyle: StitchTypography.numberSm,
+              ),
+              onPressed: () => unawaited(_openTrophyCase()),
+              child: Text('$count unlocked'),
+            ),
+          ],
+        ),
+        const SizedBox(height: StitchTokens.gutterSm),
+        _tileRow([
+          for (final trophy in trophies)
+            Tooltip(
+              message: trophy.requirement,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: trophy.unlocked
+                      ? StitchTokens.surfaceContainerLow
+                      : StitchTokens.surfaceContainerLowest,
+                  borderRadius: StitchTokens.borderLg,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(StitchTokens.gutterMd),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        trophy.unlocked ? trophy.icon : _ProfileSymbols.lock,
+                        size: 20,
+                        weight: 700,
+                        opticalSize: 20,
+                        fill: trophy.unlocked ? 1 : 0,
+                        color: trophy.unlocked
+                            ? trophy.color
+                            : StitchTokens.onSurfaceVariant,
+                      ),
+                      const SizedBox(height: StitchTokens.gutterXs),
+                      Text(
+                        trophy.label,
+                        textAlign: TextAlign.center,
+                        style: StitchTypography.labelSm.copyWith(
+                          color: trophy.unlocked
+                              ? StitchTokens.onSurface
+                              : StitchTokens.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ]),
+      ],
     );
   }
+
+  Widget _buildPlanShortcuts(DietProfile? profile) {
+    final goal = switch (profile?.goal) {
+      Goal.loseWeight => 'Lose weight',
+      Goal.maintain => 'Maintain',
+      Goal.gainMuscle => 'Gain muscle',
+      null => '',
+    };
+    final target = profile?.targetCalories.toString().replaceAll(
+      _thousandsSeparator,
+      ',',
+    );
+    final calories = profile == null
+        ? 'Set your calorie and macro targets'
+        : '$target kcal · '
+              '${profile.goal == Goal.loseWeight ? 'Lean Cut' : goal}';
+    final delta = WeightStore.instance.summary(days: 30).deltaKg;
+    final weightLog = delta == null
+        ? 'View BMI and weigh-ins'
+        : '${delta > 0 ? '+' : ''}${delta.toStringAsFixed(1)} kg in last 30 days';
+    final subscription = _isAdmin
+        ? 'Lifetime Pro'
+        : _subscribed
+        ? 'Active · ${CurrencyService.instance.monthlyLabel}/month'
+        : 'View plans';
+    final activity = switch (profile?.activity) {
+      ActivityLevel.sedentary => 'Sedentary',
+      ActivityLevel.light => 'Lightly active',
+      ActivityLevel.moderate => 'Moderately active',
+      ActivityLevel.active => 'Active',
+      ActivityLevel.veryActive => 'Very active',
+      null => '',
+    };
+    final diet = switch (profile?.diet) {
+      DietPreference.vegetarian => 'Vegetarian',
+      DietPreference.nonVegetarian => 'Non-vegetarian',
+      DietPreference.vegan => 'Vegan',
+      null => '',
+    };
+    final personalDetails = profile == null
+        ? 'Set your goals and preferences'
+        : '$goal · $activity · $diet';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Plan & metrics', style: _sectionStyle),
+        const SizedBox(height: StitchTokens.gutterSm),
+        Material(
+          color: StitchTokens.surfaceContainerLow,
+          shape: const RoundedRectangleBorder(
+            borderRadius: StitchTokens.borderLg,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              _shortcut(
+                title: 'Personal details & goals',
+                subtitle: personalDetails,
+                icon: Icons.tune_rounded,
+                color: StitchTokens.primary,
+                onTap: () => unawaited(_openDietPlan(editDetails: true)),
+              ),
+              _shortcutDivider,
+              _shortcut(
+                title: 'Daily calorie & macro target',
+                subtitle: calories,
+                icon: _ProfileSymbols.menu,
+                color: StitchTokens.emberOrange,
+                onTap: () => unawaited(_openDietPlan()),
+                tabular: true,
+              ),
+              _shortcutDivider,
+              _shortcut(
+                title: 'BMI & weight log',
+                subtitle: weightLog,
+                icon: _ProfileSymbols.weight,
+                color: StitchTokens.secondary,
+                onTap: () => unawaited(_openBmi()),
+                tabular: true,
+              ),
+              _shortcutDivider,
+              _shortcut(
+                title: 'MacroSnap Pro',
+                subtitle: subscription,
+                icon: _ProfileSymbols.premium,
+                color: StitchTokens.success,
+                onTap: () => unawaited(_openSubscription()),
+                filled: true,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  static const _shortcutDivider = Divider(
+    height: 1,
+    thickness: 1,
+    color: StitchTokens.outlineVariant,
+  );
+
+  Widget _shortcut({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+    bool filled = false,
+    bool tabular = false,
+  }) => InkWell(
+    onTap: () {
+      unawaited(Haptics.tap());
+      onTap();
+    },
+    child: Padding(
+      padding: const EdgeInsets.all(StitchTokens.gutterLg),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 20,
+            weight: 700,
+            opticalSize: 20,
+            fill: filled ? 1 : 0,
+            color: color,
+          ),
+          const SizedBox(width: StitchTokens.gutterMd),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: StitchTypography.titleMd.copyWith(
+                    color: StitchTokens.onSurface,
+                  ),
+                ),
+                const SizedBox(height: StitchTokens.gutterXs),
+                Text(
+                  subtitle,
+                  style: tabular
+                      ? _secondaryText.copyWith(
+                          fontFeatures: StitchTokens.tabular,
+                        )
+                      : _secondaryText,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: StitchTokens.gutterMd),
+          const Icon(
+            _ProfileSymbols.chevronRight,
+            size: 20,
+            weight: 700,
+            opticalSize: 20,
+            color: StitchTokens.onSurfaceVariant,
+          ),
+        ],
+      ),
+    ),
+  );
+
+  static final _sectionStyle = StitchTypography.titleLg.copyWith(
+    color: StitchTokens.onSurface,
+  );
+  static final _secondaryText = StitchTypography.bodyMd.copyWith(
+    color: StitchTokens.onSurfaceVariant,
+  );
+  static final _secondaryLabel = StitchTypography.labelSm.copyWith(
+    color: StitchTokens.onSurfaceVariant,
+  );
+}
+
+abstract final class _ProfileSymbols {
+  static const _family = 'ProfileMaterialSymbols';
+
+  static const back = IconData(0xe5c4, fontFamily: _family);
+  static const chevronRight = IconData(0xe5cc, fontFamily: _family);
+  static const walk = IconData(0xe536, fontFamily: _family);
+  static const edit = IconData(0xf097, fontFamily: _family);
+  static const fire = IconData(0xef55, fontFamily: _family);
+  static const lock = IconData(0xe899, fontFamily: _family);
+  static const weight = IconData(0xf039, fontFamily: _family);
+  static const camera = IconData(0xe412, fontFamily: _family);
+  static const menu = IconData(0xe561, fontFamily: _family);
+  static const verified = IconData(0xef76, fontFamily: _family);
+  static const premium = IconData(0xe7af, fontFamily: _family);
 }

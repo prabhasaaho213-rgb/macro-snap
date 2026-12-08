@@ -34,11 +34,10 @@ class Currency {
 
 /// Shows the Pro price in the currency of the user's own country.
 ///
-/// **What this changes — and what it does not.** The amount charged never
-/// moves: Razorpay bills this merchant in INR, so Pro costs ₹49 a month (₹1
-/// for the intro month) for every buyer and the bank converts it. What changes
-/// here is the *label*. A buyer in the US reads "$0.56 / month" instead of
-/// "₹49 / month", which is what their card statement will show — the paywall
+/// Razorpay bills this merchant in INR: Pro costs ₹99 monthly or ₹999 yearly,
+/// and the bank converts the charge. What changes
+/// here is the *label*. A buyer outside India reads a localized estimate
+/// instead of "₹99 / month", which is what their card statement will show — the paywall
 /// then states the INR amount alongside it, so nobody is surprised by the
 /// charge that lands.
 ///
@@ -55,10 +54,10 @@ class CurrencyService {
   static final CurrencyService instance = CurrencyService._();
 
   /// Pro's monthly price in INR — the ONE amount Razorpay charges.
-  static const double proMonthlyInr = 49;
+  static const double proMonthlyInr = 99;
 
-  /// The intro month in INR (once per account).
-  static const double introMonthInr = 1;
+  /// Pro's yearly recurring price in INR.
+  static const double proYearlyInr = 999;
 
   /// Test seam: force a country code instead of reading the device locale.
   /// Set to null again to go back to real detection.
@@ -459,7 +458,7 @@ class CurrencyService {
     return text;
   }
 
-  /// [inrAmount] in the local currency. `₹49` → `₹49`, `$0.56`, `86 ¥`,
+  /// [inrAmount] in the local currency. `₹99` → `₹99` or a local estimate,
   /// `Rp 8,909`.
   String format(double inrAmount) {
     final c = currency;
@@ -467,17 +466,19 @@ class CurrencyService {
     return c.spaceAfterSymbol ? '$text ${c.symbol}' : '${c.symbol}$text';
   }
 
-  /// The monthly Pro price, e.g. `₹49` or `$0.56`.
+  /// The monthly Pro price, e.g. `₹99` or a local-currency estimate.
   String get monthlyLabel => format(proMonthlyInr);
 
-  /// The ₹1 intro month in local currency.
-  String get introLabel => format(introMonthInr);
+  /// The yearly Pro price, e.g. `₹999` or a local-currency estimate.
+  String get yearlyLabel => format(proYearlyInr);
 
   /// The line the paywall shows when the price has been converted, so the
   /// user knows which currency their bank will actually settle in.
   /// Null when the price is already in rupees.
-  String? get chargeNote => isLocalised
-      ? 'Billed as \u20B9${proMonthlyInr.round()} INR \u2014 shown above in '
+  String? chargeNoteFor(double inrAmount) => isLocalised
+      ? 'Billed as \u20B9${inrAmount.round()} INR \u2014 shown above in '
             'your local currency at an approximate rate.'
       : null;
+
+  String? get chargeNote => chargeNoteFor(proMonthlyInr);
 }

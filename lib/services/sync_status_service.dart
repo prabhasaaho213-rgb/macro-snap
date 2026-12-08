@@ -6,10 +6,8 @@ import 'gemini_service.dart';
 
 /// Reactive tracker for backend (cloud backup) reachability.
 ///
-/// Every [MealSyncService] sync/fetch reports success or failure here; the
-/// shell shows a dismissible banner while [backendUnreachable] is true, so a
-/// dead backend is never a silent failure again. A successful round-trip
-/// (or a manual Retry probe) clears the banner automatically.
+/// Cloud sync and restore operations report their results here. A successful
+/// round-trip clears the recorded failure.
 class SyncStatusService extends ChangeNotifier {
   SyncStatusService._();
   static final SyncStatusService instance = SyncStatusService._();
@@ -18,8 +16,7 @@ class SyncStatusService extends ChangeNotifier {
   bool _dismissed = false;
   String _lastDetail = '';
 
-  /// True when the last sync attempt failed and the banner hasn't been
-  /// dismissed for that failure.
+  /// True when the last sync attempt recorded an undismissed failure.
   bool get backendUnreachable => _backendUnreachable && !_dismissed;
 
   /// Human-readable detail of the last failure (endpoint name, HTTP code).
@@ -27,13 +24,11 @@ class SyncStatusService extends ChangeNotifier {
 
   /// Called by [MealSyncService] whenever a cloud request fails.
   ///
-  /// Short-circuits when the banner is already up with the same detail — a
-  /// bulk sync against a dead backend (e.g. 20 meals) would otherwise fire
-  /// one full shell rebuild per failed item.
+  /// Coalesces repeated reports of the same failure during bulk sync.
   void reportFailure([String detail = '']) {
     if (_backendUnreachable && !_dismissed && _lastDetail == detail) return;
     _backendUnreachable = true;
-    _dismissed = false; // a NEW failure re-shows the banner
+    _dismissed = false;
     _lastDetail = detail;
     notifyListeners();
   }
@@ -46,14 +41,14 @@ class SyncStatusService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// User dismissed the banner — hide it until the next failure.
+  /// Acknowledges the current failure until a new one is reported.
   void dismiss() {
     if (_dismissed) return;
     _dismissed = true;
     notifyListeners();
   }
 
-  /// Re-probe the cloud (Retry button).
+  /// Re-probe the cloud on demand.
   ///
   /// The data plane is now Firestore, so for a signed-in user we probe it
   /// directly: reading the user's own `users/{uid}` doc verifies both

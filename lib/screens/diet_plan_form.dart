@@ -11,7 +11,7 @@ extension _DietPlanForm on _DietPlanScreenState {
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+              color: StitchTokens.onSurface,
             ),
           ),
           const SizedBox(height: 16),
@@ -51,16 +51,14 @@ extension _DietPlanForm on _DietPlanScreenState {
             decoration: InputDecoration(
               labelText: 'Gender',
               filled: true,
-              fillColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
+              fillColor: StitchTokens.surfaceContainer,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
                 borderSide: BorderSide.none,
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(
-                  color: MacroSnapTheme.borderSubtle(context),
-                ),
+                borderSide: BorderSide(color: StitchTokens.outlineVariant),
               ),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 20,
@@ -82,16 +80,14 @@ extension _DietPlanForm on _DietPlanScreenState {
             decoration: InputDecoration(
               labelText: 'Goal',
               filled: true,
-              fillColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
+              fillColor: StitchTokens.surfaceContainer,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
                 borderSide: BorderSide.none,
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(
-                  color: MacroSnapTheme.borderSubtle(context),
-                ),
+                borderSide: BorderSide(color: StitchTokens.outlineVariant),
               ),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 20,
@@ -117,16 +113,14 @@ extension _DietPlanForm on _DietPlanScreenState {
             decoration: InputDecoration(
               labelText: 'Activity Level',
               filled: true,
-              fillColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
+              fillColor: StitchTokens.surfaceContainer,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
                 borderSide: BorderSide.none,
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(
-                  color: MacroSnapTheme.borderSubtle(context),
-                ),
+                borderSide: BorderSide(color: StitchTokens.outlineVariant),
               ),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 20,
@@ -155,18 +149,16 @@ extension _DietPlanForm on _DietPlanScreenState {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: MacroSnapTheme.textSecondary(context),
+                  color: StitchTokens.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: isDark ? MacroSnapTheme.cardDark : Colors.white,
+                  color: StitchTokens.surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: MacroSnapTheme.borderSubtle(context),
-                  ),
+                  border: Border.all(color: StitchTokens.outlineVariant),
                 ),
                 child: Row(
                   children: [
@@ -178,10 +170,19 @@ extension _DietPlanForm on _DietPlanScreenState {
             ],
           ),
           const SizedBox(height: 20),
-          GradientButton(
-            label: 'Calculate & Save',
-            onPressed: _calculate,
+          SizedBox(
+            width: double.infinity,
             height: 52,
+            child: FilledButton(
+              onPressed: _calculate,
+              style: FilledButton.styleFrom(
+                backgroundColor: StitchTokens.emberOrange,
+                foregroundColor: StitchTokens.onPrimaryContainer,
+                shape: const StadiumBorder(),
+                textStyle: StitchTokens.labelLg,
+              ),
+              child: const Text('Calculate & Save'),
+            ),
           ),
         ],
       ),
@@ -190,119 +191,162 @@ extension _DietPlanForm on _DietPlanScreenState {
 
   Widget _buildTargetsCard(bool isDark) {
     final p = _profile!;
-    final bmi = p.weightKg / ((p.heightCm / 100) * (p.heightCm / 100));
-    return StitchSurface(
+    return StitchSurface.hero(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: MacroSnapTheme.neonGreen.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  DietPlanService.goalLabel(p.goal),
-                  style: TextStyle(
-                    color: MacroSnapTheme.greenText(context),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              Text(
-                '${p.targetCalories} kcal',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
-                  color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
           Text(
-            'BMI ${bmi.toStringAsFixed(1)} | BMR ${p.bmr.round()} kcal | TDEE ${p.tdee.round()} kcal',
-            overflow: TextOverflow.ellipsis,
-            maxLines: 1,
-            style: TextStyle(
-              fontSize: 12,
-              color: MacroSnapTheme.textTertiary(context),
+            'DAILY TARGET',
+            style: StitchTokens.labelSm.copyWith(
+              letterSpacing: 1.1,
+              color: StitchTokens.onSurfaceVariant,
             ),
           ),
-          const Divider(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _targetItem(
-                'Protein',
-                p.targetProtein.toInt(),
-                'g',
-                MacroSnapTheme.macroProtein,
-                isDark,
+          const SizedBox(height: StitchTokens.gutterXs),
+          Text(
+            '${DietPlanService.goalLabel(p.goal)} · '
+            '${DietPlanService.dietLabel(p.diet)}',
+            softWrap: true,
+            style: StitchTokens.labelSm.copyWith(color: StitchTokens.primary),
+          ),
+          const SizedBox(height: StitchTokens.gutterMd),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: RichText(
+              text: TextSpan(
+                style: StitchTokens.displayLgMobile.copyWith(
+                  color: StitchTokens.onSurface,
+                ),
+                children: [
+                  TextSpan(
+                    text: p.targetCalories.toString().replaceAllMapped(
+                      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+                      (_) => ',',
+                    ),
+                  ),
+                  TextSpan(
+                    text: ' kcal / day',
+                    style: StitchTokens.titleMd.copyWith(
+                      color: StitchTokens.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
-              _targetItem(
-                'Carbs',
-                p.targetCarbs.toInt(),
-                'g',
-                MacroSnapTheme.macroCalories,
-                isDark,
-              ),
-              _targetItem(
-                'Fats',
-                p.targetFats.toInt(),
-                'g',
-                MacroSnapTheme.macroFats,
-                isDark,
-              ),
-            ],
+            ),
+          ),
+          const SizedBox(height: StitchTokens.gutterMd + StitchTokens.gutterXs),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final gap = StitchTokens.gutterSm;
+              final width = (constraints.maxWidth - gap * 2) / 3;
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _macroTargetTile(
+                    'Protein',
+                    p.targetProtein.toInt(),
+                    StitchTokens.macroProtein,
+                    width,
+                  ),
+                  const SizedBox(width: StitchTokens.gutterSm),
+                  _macroTargetTile(
+                    'Carbs',
+                    p.targetCarbs.toInt(),
+                    StitchTokens.macroCarbs,
+                    width,
+                  ),
+                  const SizedBox(width: StitchTokens.gutterSm),
+                  _macroTargetTile(
+                    'Fats',
+                    p.targetFats.toInt(),
+                    StitchTokens.macroFats,
+                    width,
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),
     );
   }
 
-  Widget _targetItem(
-    String label,
-    int value,
-    String unit,
-    Color color,
-    bool isDark,
-  ) {
-    return Column(
+  Widget _macroTargetTile(String label, int value, Color color, double width) {
+    return SizedBox(
+      width: width,
+      child: Container(
+        padding: const EdgeInsets.all(StitchTokens.gutterMd),
+        decoration: const BoxDecoration(
+          color: StitchTokens.surfaceContainerLow,
+          borderRadius: StitchTokens.borderMd,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(label, style: StitchTokens.labelSm.copyWith(color: color)),
+            const SizedBox(height: StitchTokens.gutterXs),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '${value}g',
+                style: StitchTokens.monoLg.copyWith(
+                  color: StitchTokens.onSurface,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProfileSummary() {
+    final p = _profile!;
+    final fields = <(String, String)>[
+      ('Weight', '${p.weightKg.toStringAsFixed(1)} kg'),
+      ('Height', '${p.heightCm.toStringAsFixed(0)} cm'),
+      ('Age', '${p.age} yrs'),
+    ];
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: color.withValues(alpha: 0.1),
-          ),
-          child: Center(
-            child: Text(
-              '$value',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                color: MacroSnapTheme.accentText(context, color),
+        for (var i = 0; i < fields.length; i++) ...[
+          if (i > 0) const SizedBox(width: StitchTokens.gutterSm),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.all(StitchTokens.gutterMd),
+              decoration: const BoxDecoration(
+                color: StitchTokens.surfaceContainerLow,
+                borderRadius: StitchTokens.borderMd,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    fields[i].$1,
+                    style: StitchTokens.labelSm.copyWith(
+                      color: StitchTokens.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: StitchTokens.gutterXs),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      fields[i].$2,
+                      style: StitchTokens.monoSm.copyWith(
+                        color: StitchTokens.onSurface,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          '$label ($unit)',
-          style: TextStyle(
-            fontSize: 12,
-            color: MacroSnapTheme.textTertiary(context),
-          ),
-        ),
+        ],
       ],
     );
   }

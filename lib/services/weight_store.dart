@@ -274,6 +274,13 @@ class WeightStore extends ChangeNotifier {
   /// is always what ends up on disk.
   Future<void> _writeChain = Future<void>.value();
   Future<void> _cloudChain = Future<void>.value();
+  bool _retryCloud = false;
+
+  Future<void> retryBackup() async {
+    if (!_retryCloud) return;
+    _retryCloud = false;
+    await _syncHistory();
+  }
 
   Future<void> _syncHistory({WeightEntry? reading}) async {
     final prefs = _prefs;
@@ -291,8 +298,12 @@ class WeightStore extends ChangeNotifier {
       );
       if (merged == null ||
           AccountPartition.activeFromPrefs(prefs) != account) {
+        if (AccountPartition.activeFromPrefs(prefs) == account) {
+          _retryCloud = true;
+        }
         return;
       }
+      _retryCloud = false;
       // Keep readings made while the cloud request was in flight.
       final updated = _entries
           .where((entry) => !local.contains(entry))

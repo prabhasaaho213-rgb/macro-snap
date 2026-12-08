@@ -20,6 +20,7 @@ import 'services/weight_store.dart';
 import 'services/subscription_service.dart';
 import 'services/recent_food_service.dart';
 import 'services/meal_sync_service.dart';
+import 'services/account_preferences_backup.dart';
 import 'services/crash_reporting.dart';
 import 'services/badge_service.dart';
 import 'services/meal_streak_service.dart';
@@ -30,7 +31,6 @@ import 'services/league_invite.dart';
 import 'services/friends_league_service.dart';
 import 'services/leaderboard_service.dart';
 import 'services/step_counter_service.dart';
-import 'services/in_app_review_service.dart';
 import 'services/account_partition.dart';
 import 'core/app_nav.dart';
 import 'core/theme.dart';
@@ -222,7 +222,17 @@ Future<void> _bootstrap() async {
   // Cloud writes that failed in an earlier session are replayed from here on:
   // the queue needs the loaded history to do it, and it re-arms itself on
   // every resume so a phone that comes back onto WiFi catches up on its own.
-  PendingSyncQueue.instance.mealSource = () => MealStore.instance.allMeals;
+  PendingSyncQueue.instance.mealSource = MealStore.instance.mealsForBackup;
+  PendingSyncQueue.instance.retryAdditionalBackups = () => _guard(() async {
+    await Future.wait<void>([
+      HabitStore.instance.retryBackup(),
+      RecentFoodService.instance.retryBackup(),
+      WeightStore.instance.retryBackup(),
+      LeaderboardRemote.instance.syncSteps().then((_) {}),
+      _restoreUserPreferences(),
+      _retryDietProfileBackup(),
+    ]);
+  }, 'Account backup retry');
   PendingSyncQueue.instance.start();
 
   // The phone's own step counter — NOT Health Connect. It is started on every
@@ -263,19 +273,6 @@ Future<void> _bootstrap() async {
   LeaderboardService.instance.addListener(_scheduleLeaderboardPush);
 
   unawaited(_guard(PendingSyncQueue.instance.drain, 'PendingSyncQueue.drain'));
-
-  // The review ask otherwise only rides on a meal save, so an account that
-  // already logged the meals it waits for before this shipped would never see
-  // it. Deferred until the first real screen is up: Play's card needs a resumed
-  // activity, and asking behind the splash burns the one ask for nothing.
-  unawaited(
-    _guard(() async {
-      await Future<void>.delayed(const Duration(seconds: 2));
-      await InAppReviewService.maybeAfterMealSave(
-        MealStore.instance.allMeals.length,
-      );
-    }, 'InAppReviewService launch check'),
-  );
 
   // Achievements shipped after these users had already been logging, so their
   // history holds milestones the badge store has no record of. Re-apply them
@@ -323,35 +320,7 @@ Future<void> _bootstrap() async {
     }, 'Remove obsolete recipe/theme prefs'),
   );
 
-  // Restore user preferences from cloud (name) if local is missing.
-  unawaited(
-    _guard(() async {
-      final prefs = await SharedPreferences.getInstance();
-      final cloudPrefs = await MealSyncService.fetchPreferences();
-      if (cloudPrefs != null) {
-        // Only restore if local doesn't have a value set by the user.
-        // Type-check instead of a blind cast: a non-string from the cloud
-        // used to throw and abort the whole preference restore.
-        final cloudName = cloudPrefs['name'];
-        if (!prefs.containsKey('name') && cloudName is String) {
-          await prefs.setString('name', cloudName);
-        }
-        // The calorie-goal streak is part of the account, not the device: a
-        // reinstall used to start it at zero (and the streak badge backfill
-        // then "found" it months later with today's date).
-        final cloudStreak = cloudPrefs['streakDates'];
-        if (cloudStreak is String && cloudStreak.isNotEmpty) {
-          await MealStreakService.mergeCloudDates(
-            MealStreakService.jsonList(cloudStreak),
-          );
-        }
-        // Achievements belong to the account too. They used to live only in
-        // this phone's prefs, so a reinstall silently emptied the trophy case.
-        await BadgeService.instance.load();
-        await BadgeService.instance.mergeFromCloud(cloudPrefs['badges']);
-      }
-    }, 'Preferences cloud restore'),
-  );
+  unawaited(_restoreUserPreferences());
 
   // Restore ALL reminders every launch — the OS drops scheduled alarms
   // on reinstall/update/force-stop, and without this, reminders
@@ -509,3 +478,55 @@ Future<void> _guardStartup(
     logError('main._guardStartup($label)', e, st);
   }
 }
+
+final _restoredPreferenceAccounts = <String>{};
+final _restoringPreferenceAccounts = <String>{};
+
+Future<void> _retryDietProfileBackup() async {
+  if (!await DietPlanService.instance.syncToCloud()) {
+    await DietPlanService.instance.load();
+  }
+}
+
+Future<void> _restoreUserPreferences() => _guard(() async {
+  final prefs = await SharedPreferences.getInstance();
+  final account = AccountPartition.activeFromPrefs(prefs);
+  if (AccountPartition.suffix(account).isEmpty ||
+      _restoredPreferenceAccounts.contains(account) ||
+      !_restoringPreferenceAccounts.add(account)) {
+    return;
+  }
+  try {
+    final backup = await MealSyncService.fetchPreferencesBackup(
+      account: account,
+    );
+    if (!backup.available ||
+        AccountPartition.activeFromPrefs(prefs) != account) {
+      return;
+    }
+    final cloud = backup.data;
+    await restoreAccountPreferences(prefs, account, cloud);
+    if (AccountPartition.activeFromPrefs(prefs) != account) return;
+    final cloudName = cloud?['name'];
+    final localName = prefs.getString('name');
+    if (localName == null && cloudName is String) {
+      await prefs.setString('name', cloudName);
+      userNameNotifier.value = cloudName;
+    } else if (cloudName == null && localName != null) {
+      await MealSyncService.syncPreferences({
+        'name': localName,
+      }, account: account);
+    }
+    final cloudStreak = cloud?['streakDates'];
+    if (cloudStreak is String && cloudStreak.isNotEmpty) {
+      await MealStreakService.mergeCloudDates(
+        MealStreakService.jsonList(cloudStreak),
+      );
+    }
+    await BadgeService.instance.load();
+    await BadgeService.instance.mergeFromCloud(cloud?['badges']);
+    _restoredPreferenceAccounts.add(account);
+  } finally {
+    _restoringPreferenceAccounts.remove(account);
+  }
+}, 'Preferences cloud restore');

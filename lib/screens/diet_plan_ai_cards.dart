@@ -14,19 +14,14 @@ extension _DietPlanAiCards on _DietPlanScreenState {
                   horizontal: 10,
                   vertical: 4,
                 ),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [
-                      MacroSnapTheme.neonGreen,
-                      MacroSnapTheme.neonGreen,
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
+                decoration: const BoxDecoration(
+                  color: StitchTokens.primaryContainer,
+                  borderRadius: StitchTokens.borderSm,
                 ),
                 child: const Text(
                   'AI',
                   style: TextStyle(
-                    color: Colors.black,
+                    color: StitchTokens.onPrimaryContainer,
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                   ),
@@ -41,7 +36,7 @@ extension _DietPlanAiCards on _DietPlanScreenState {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                    color: StitchTokens.onSurface,
                   ),
                 ),
               ),
@@ -103,7 +98,7 @@ extension _DietPlanAiCards on _DietPlanScreenState {
                       size: 16,
                       color: MacroSnapTheme.accentText(
                         context,
-                        MacroSnapTheme.macroFats,
+                        StitchTokens.macroFats,
                       ),
                     ),
                   ),
@@ -126,9 +121,7 @@ extension _DietPlanAiCards on _DietPlanScreenState {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? MacroSnapTheme.macroProtein.withValues(alpha: 0.15)
-                      : const Color(0xFFFEF2F2),
+                  color: StitchTokens.errorContainer.withValues(alpha: 0.35),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -136,9 +129,7 @@ extension _DietPlanAiCards on _DietPlanScreenState {
                   style: TextStyle(
                     color: MacroSnapTheme.accentText(
                       context,
-                      isDark
-                          ? MacroSnapTheme.macroProtein
-                          : const Color(0xFFDC2626),
+                      StitchTokens.error,
                     ),
                     fontSize: 12,
                   ),
@@ -162,8 +153,8 @@ extension _DietPlanAiCards on _DietPlanScreenState {
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1A1A1A) : const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(12),
+              color: StitchTokens.surfaceContainerHigh,
+              borderRadius: StitchTokens.borderMd,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,7 +169,7 @@ extension _DietPlanAiCards on _DietPlanScreenState {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: MacroSnapTheme.greenText(context),
+                          color: StitchTokens.primary,
                         ),
                       ),
                     ),
@@ -188,7 +179,7 @@ extension _DietPlanAiCards on _DietPlanScreenState {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                        color: StitchTokens.onSurface,
                       ),
                     ),
                   ],
@@ -196,12 +187,10 @@ extension _DietPlanAiCards on _DietPlanScreenState {
                 const SizedBox(height: 4),
                 Text(
                   meal['name'] ?? '',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                    color: StitchTokens.onSurface,
                   ),
                 ),
                 const SizedBox(height: 4),

@@ -177,12 +177,9 @@ class _JoinSheetState extends State<_JoinSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final sheetColour = isDark
-        ? MacroSnapTheme.surfaceDark
-        : MacroSnapTheme.surfaceLight;
-    final titleColour = isDark ? Colors.white : const Color(0xFF1A1A1A);
-    final subtle = MacroSnapTheme.textTertiary(context);
+    const sheetColour = StitchTokens.surface;
+    const titleColour = StitchTokens.onSurface;
+    const subtle = StitchTokens.onSurfaceVariant;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final maxHeight = (MediaQuery.sizeOf(context).height * 0.88 - keyboard)
         .clamp(320.0, MediaQuery.sizeOf(context).height);
@@ -281,8 +278,8 @@ class _JoinSheetState extends State<_JoinSheet> {
                     child: FilledButton(
                       onPressed: _canSave ? _submit : null,
                       style: FilledButton.styleFrom(
-                        backgroundColor: MacroSnapTheme.neonOrange,
-                        foregroundColor: Colors.black,
+                        backgroundColor: StitchTokens.emberOrange,
+                        foregroundColor: StitchTokens.onPrimaryContainer,
                         disabledBackgroundColor: MacroSnapTheme.borderSubtle(
                           context,
                         ).withValues(alpha: 0.4),
@@ -333,9 +330,8 @@ class _LocationField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final titleColour = isDark ? Colors.white : const Color(0xFF1A1A1A);
-    final subtle = MacroSnapTheme.textTertiary(context);
+    const titleColour = StitchTokens.onSurface;
+    const subtle = StitchTokens.onSurfaceVariant;
     final filled = (value ?? '').isNotEmpty;
     final enabled = onTap != null;
     // Drawn by hand instead of with [InputDecorator]. A read-only field with a
@@ -471,12 +467,9 @@ class _SearchPickerSheetState<T> extends State<_SearchPickerSheet<T>> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface = isDark
-        ? MacroSnapTheme.surfaceDark
-        : MacroSnapTheme.surfaceLight;
-    final titleColour = isDark ? Colors.white : const Color(0xFF1A1A1A);
-    final subtle = MacroSnapTheme.textTertiary(context);
+    const surface = StitchTokens.surface;
+    const titleColour = StitchTokens.onSurface;
+    const subtle = StitchTokens.onSurfaceVariant;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final maxHeight = (MediaQuery.sizeOf(context).height * 0.75 - keyboard)
         .clamp(260.0, MediaQuery.sizeOf(context).height);
@@ -586,7 +579,7 @@ class _SearchPickerSheetState<T> extends State<_SearchPickerSheet<T>> {
                                   color: MacroSnapTheme.accentText(
                                     context,
                                     isSelected
-                                        ? MacroSnapTheme.neonGreen
+                                        ? StitchTokens.success
                                         : titleColour,
                                   ),
                                 ),
@@ -597,7 +590,7 @@ class _SearchPickerSheetState<T> extends State<_SearchPickerSheet<T>> {
                                       size: 20,
                                       color: MacroSnapTheme.accentText(
                                         context,
-                                        MacroSnapTheme.neonGreen,
+                                        StitchTokens.success,
                                       ),
                                     )
                                   : null,

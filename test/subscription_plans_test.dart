@@ -5,14 +5,9 @@ import 'package:macro_snap/services/currency_service.dart';
 import 'package:macro_snap/services/subscription_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// MacroSnap sells exactly two plans: Free and Pro (₹49/month, first month
-/// ₹1). "Lifetime Pro" is an admin marker, never a plan a normal user can see
-/// or pick.
-///
-/// The amounts are quoted in the buyer's own currency, so the assertions build
-/// their expected strings from [CurrencyService] instead of spelling "₹0" —
-/// the test host's locale decides whether that is rupees or dollars, and the
-/// point under test is that the Free plan states a price at all.
+/// The Stitch paywall presents the current Pro offer instead of a Free/Pro
+/// comparison card. The amounts are quoted in the buyer's own currency, so
+/// assert against [CurrencyService] rather than a fixed rupee symbol.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -23,7 +18,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
   }
 
-  testWidgets('a normal user sees Free and Pro, and no Lifetime anywhere', (
+  testWidgets('a normal user sees the Stitch Pro offer and benefits', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({
@@ -34,14 +29,16 @@ void main() {
     await pumpPaywall(tester);
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Free'), findsOneWidget);
-    expect(find.text('Pro'), findsOneWidget);
-    expect(find.text('CURRENT PLAN'), findsOneWidget);
-    expect(
-      find.text('${CurrencyService.instance.currency.symbol}0'),
-      findsOneWidget,
-      reason: 'the Free plan states its price',
-    );
+    expect(find.text('MacroSnap Pro'), findsOneWidget);
+    expect(find.text('Everything in Pro'), findsOneWidget);
+    expect(find.text('MONTHLY'), findsOneWidget);
+    expect(find.text('YEARLY'), findsOneWidget);
+    expect(find.text(CurrencyService.instance.monthlyLabel), findsOneWidget);
+    expect(find.text(CurrencyService.instance.yearlyLabel), findsOneWidget);
+    expect(find.text('10 meal and barcode scans daily'), findsOneWidget);
+    expect(find.text('Unlimited habits & private leagues'), findsOneWidget);
+    expect(find.text('CURRENT PLAN'), findsNothing);
+    expect(find.text('Free'), findsNothing);
     expect(
       find.textContaining('Lifetime'),
       findsNothing,
@@ -60,6 +57,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.textContaining('Lifetime'), findsWidgets);
-    expect(find.text('Free'), findsOneWidget);
+    expect(find.text('Everything in Pro'), findsOneWidget);
+    expect(find.text('Free'), findsNothing);
   });
 }

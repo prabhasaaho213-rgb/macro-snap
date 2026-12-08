@@ -506,21 +506,7 @@ class _AvatarChoice extends StatelessWidget {
             children: [
               SnapAvatar(
                 avatar: SnapAvatars.encode(style.id),
-                size: (size - _chrome) * 0.55,
-              ),
-              const SizedBox(height: StitchTokens.gutterXs),
-              Flexible(
-                child: Text(
-                  style.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: StitchTokens.labelSm.copyWith(
-                    color: selected
-                        ? StitchTokens.onPrimaryContainer
-                        : MacroSnapTheme.textSecondary(context),
-                  ),
-                ),
+                size: (size - _chrome) * 0.86,
               ),
             ],
           ),

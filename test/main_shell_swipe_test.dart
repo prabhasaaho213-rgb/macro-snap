@@ -79,45 +79,68 @@ void main() {
     expect(find.bySemanticsLabel('Admin'), findsNothing);
   });
 
-  testWidgets(
-    'every navigation label stays whole and tappable at 2x text',
-    (tester) async {
-      tester.view.physicalSize = const Size(320, 800);
-      tester.view.devicePixelRatio = 1;
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
-      addTearDown(tester.view.reset);
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await pumpShell(tester);
+  testWidgets('the launch permission stays dismissed when Home reopens', (
+    tester,
+  ) async {
+    var requests = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(permissionChannel, (call) async {
+          if (call.method == 'checkPermissionStatus') return 0;
+          if (call.method == 'requestPermissions') {
+            requests++;
+            final args = (call.arguments as List).cast<int>();
+            return <int, int>{for (final permission in args) permission: 0};
+          }
+          return null;
+        });
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
 
-      final nav = find.byType(StitchBottomNav);
-      expect(nav, findsOneWidget);
-      for (final name in ['Home', 'Scan', 'Habits', 'Health']) {
-        expect(
-          find.descendant(of: nav, matching: find.text(name)),
-          findsOneWidget,
-          reason: 'every destination keeps its label at 2x text',
-        );
-      }
+    await pumpShell(tester);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(requests, 1);
 
-      await tester.tap(
-        find.descendant(of: nav, matching: find.text('Scan')),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 450));
-      expect(find.byType(ScanScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pumpShell(tester);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(requests, 1);
+  });
+
+  testWidgets('every navigation label stays whole and tappable at 2x text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpShell(tester);
+
+    final nav = find.byType(StitchBottomNav);
+    expect(nav, findsOneWidget);
+    for (final name in ['Home', 'Scan', 'Habits', 'Health']) {
       expect(
-        find.descendant(
-          of: find.byType(StitchBottomNav),
-          matching: find.text('Home'),
-        ),
+        find.descendant(of: nav, matching: find.text(name)),
         findsOneWidget,
-        reason: 'a label that wrapped away would read as a missing tab',
+        reason: 'every destination keeps its label at 2x text',
       );
+    }
 
-      await flushEntranceTimers(tester);
-      expect(tester.takeException(), isNull);
-    },
-  );
+    await tester.tap(find.descendant(of: nav, matching: find.text('Scan')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.byType(ScanScreen), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(StitchBottomNav),
+        matching: find.text('Home'),
+      ),
+      findsOneWidget,
+      reason: 'a label that wrapped away would read as a missing tab',
+    );
+
+    await flushEntranceTimers(tester);
+    expect(tester.takeException(), isNull);
+  });
 
   // ─── SWIPE-TO-SWITCH-TABS GESTURE ──────────────────────────
   //

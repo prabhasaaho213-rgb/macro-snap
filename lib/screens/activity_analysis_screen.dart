@@ -1,11 +1,9 @@
 import '../ui/stitch/stitch_tokens.dart';
 import 'package:flutter/material.dart';
 
-import '../core/theme.dart';
 import '../models/diet_profile.dart';
 import '../services/calorie_estimate.dart';
 import '../services/crash_reporting.dart';
-import '../models/habit.dart';
 import '../services/habit_store.dart';
 import '../services/health_service.dart';
 import '../services/meal_store.dart';
@@ -115,46 +113,21 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
   /// same orange and Water and Movement the same violet — five sections, three
   /// colours. These are the tokens that actually differ.
   Color _sectionColor(AnalysisSection section) => switch (section) {
-    AnalysisSection.nutrition => MacroSnapTheme.neonOrange,
-    AnalysisSection.habits => MacroSnapTheme.successGreen,
-    AnalysisSection.water => MacroSnapTheme.neonPurple,
-    AnalysisSection.movement => MacroSnapTheme.activityCyan,
-    AnalysisSection.weight => MacroSnapTheme.neonYellow,
+    AnalysisSection.nutrition => StitchTokens.emberOrange,
+    AnalysisSection.habits => StitchTokens.success,
+    AnalysisSection.water => StitchTokens.secondary,
+    AnalysisSection.movement => StitchTokens.macroCarbs,
+    AnalysisSection.weight => StitchTokens.macroFats,
   };
 
   // ─── Date helpers ────────────────────────────────────────────────────────
 
   static DateTime _dayOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
-  /// Primary text colour. `MacroSnapTheme` exposes the muted variant only, so
-  /// this mirrors the `isDark ? white : near-black` choice used on Home.
-  Color _primary(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark
-      ? Colors.white
-      : const Color(0xFF1A1A1A);
-
-  static List<DateTime> get _weekDays {
-    final today = _dayOnly(DateTime.now());
-    return List<DateTime>.generate(
-      7,
-      (i) => today.subtract(Duration(days: 6 - i)),
-    );
-  }
-
-  // ─── Derived numbers ─────────────────────────────────────────────────────
-
-  int _caloriesOn(DateTime day) => MealStore.instance.allMeals
-      .where((m) => _dayOnly(m.date) == day)
-      .fold(0, (sum, m) => sum + m.calories);
-
-  /// Habit completions across all habits for one day.
-  int _habitsDoneOn(DateTime day) =>
-      HabitStore.instance.habits.where((h) => h.isCompleted(day)).length;
-
   double? get _weightDeltaKg {
     final entries = WeightStore.instance.entries;
     if (entries.length < 2) return null;
-    final cutoff = _dayOnly(DateTime.now()).subtract(const Duration(days: 7));
+    final cutoff = _dayOnly(DateTime.now()).subtract(const Duration(days: 30));
     final recent = entries.where((e) => !e.date.isBefore(cutoff)).toList();
     if (recent.length < 2) return null;
     return recent.last.kg - recent.first.kg;
@@ -180,66 +153,118 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Activity analysis'),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+      backgroundColor: StitchTokens.surface,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+              child: Row(
                 children: [
-                  _nutritionCard(isDark),
-                  const SizedBox(height: 12),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final habits = _habitsCard(isDark);
-                      final water = _waterCard(isDark);
-                      if (constraints.maxWidth < 350 ||
-                          MediaQuery.textScalerOf(context).scale(14) > 18) {
-                        return Column(
-                          children: [habits, const SizedBox(height: 12), water],
-                        );
-                      }
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(child: habits),
-                          const SizedBox(width: 12),
-                          Expanded(child: water),
-                        ],
-                      );
-                    },
+                  _headerButton(
+                    icon: Icons.arrow_back_rounded,
+                    label: 'Back',
+                    onPressed: () => Navigator.of(context).maybePop(),
                   ),
-                  const SizedBox(height: 12),
-                  _movementCard(isDark),
-                  const SizedBox(height: 12),
-                  _weightCard(isDark),
-                  const SizedBox(height: 16),
-                  _weekCard(isDark),
+                  Expanded(
+                    child: Text(
+                      'Activity analysis',
+                      textAlign: TextAlign.center,
+                      style: StitchTokens.headlineMd.copyWith(
+                        color: StitchTokens.onSurface,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 40, height: 40),
                 ],
               ),
             ),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                        children: [
+                          _nutritionCard(),
+                          const SizedBox(height: 12),
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final habits = _habitsCard();
+                              final water = _waterCard();
+                              if (constraints.maxWidth < 350 ||
+                                  MediaQuery.textScalerOf(context).scale(14) >
+                                      18) {
+                                return Column(
+                                  children: [
+                                    habits,
+                                    const SizedBox(height: 12),
+                                    water,
+                                  ],
+                                );
+                              }
+                              return Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(child: habits),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: water),
+                                ],
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          _movementCard(),
+                          const SizedBox(height: 12),
+                          _weightCard(),
+                        ],
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _headerButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+  }) {
+    return SizedBox(
+      width: 40,
+      height: 40,
+      child: Material(
+        color: StitchTokens.surfaceContainer,
+        borderRadius: StitchTokens.borderMd,
+        child: IconButton(
+          tooltip: label,
+          onPressed: onPressed,
+          icon: Icon(icon, size: 20, color: StitchTokens.onSurface),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+        ),
+      ),
     );
   }
 
   Widget _card({
-    required bool isDark,
     required List<Widget> children,
     GlobalKey? key,
     AnalysisSection? section,
+    Color color = StitchTokens.surfaceContainer,
+    BorderRadius borderRadius = StitchTokens.borderXl,
+    EdgeInsets padding = const EdgeInsets.all(24),
   }) {
     final focused = section != null && widget.focus == section;
-    final decoration = const BoxDecoration(color: StitchTokens.surfaceContainer, borderRadius: StitchTokens.borderLg);
+    final decoration = BoxDecoration(color: color, borderRadius: borderRadius);
     return Container(
       key: key,
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: padding,
       // A focused card is outlined in its activity colour: arriving mid-list,
       // it has to be obvious which card the button was about.
       decoration: focused
@@ -257,516 +282,342 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
     );
   }
 
-  Widget _sectionTitle(String text, IconData icon, Color color) {
-    return Row(
-      children: [
-        Icon(icon, size: 18, color: color),
-        const SizedBox(width: 8),
-        Text(
-          text,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w900,
-            color: _primary(context),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _bar(double progress, Color color) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(6),
-      child: LinearProgressIndicator(
-        value: progress.isFinite ? progress.clamp(0.0, 1.0) : 0,
-        minHeight: 6,
-        backgroundColor: color.withValues(alpha: 0.12),
-        valueColor: AlwaysStoppedAnimation<Color>(color),
-      ),
-    );
-  }
-
-  Widget _nutritionCard(bool isDark) {
+  Widget _nutritionCard() {
     final profile = DietPlanService.instance.profile;
     final target = profile?.targetCalories;
     final eaten = MealStore.instance.todayCalories;
     final protein = MealStore.instance.todayProtein;
     final carbs = MealStore.instance.todayCarbs;
     final fats = MealStore.instance.todayFats;
+    final progress = target == null || target <= 0
+        ? null
+        : (eaten / target).clamp(0.0, 1.0);
     return _card(
       key: _keyFor(AnalysisSection.nutrition),
       section: AnalysisSection.nutrition,
-      isDark: isDark,
       children: [
-        _sectionTitle(
-          'Nutrition',
-          Icons.restaurant_rounded,
-          _sectionColor(AnalysisSection.nutrition),
-        ),
-        const SizedBox(height: 12),
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              '$eaten kcal',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: _primary(context),
+            const Icon(
+              Icons.local_fire_department_rounded,
+              size: 24,
+              color: StitchTokens.emberOrange,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Nutrition',
+                style: StitchTokens.titleLg.copyWith(
+                  color: StitchTokens.onSurface,
+                ),
               ),
             ),
             Text(
-              target == null ? 'no goal set' : 'of $target kcal',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: MacroSnapTheme.textPrimaryMuted(context),
+              progress == null
+                  ? 'No goal'
+                  : '${(progress * 100).round()}% of goal',
+              style: StitchTokens.monoSm.copyWith(
+                color: StitchTokens.emberOrange,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        _bar(
-          target == null || target <= 0 ? 0 : eaten / target,
-          MacroSnapTheme.neonOrange,
-        ),
-        const SizedBox(height: 14),
-        _macroRow(
-          'Protein',
-          protein,
-          profile?.targetProtein,
-          MacroSnapTheme.macroProtein,
-        ),
-        const SizedBox(height: 8),
-        // `DietProfile.targetCarbs` already derives the target from whatever
-        // the protein and fat targets leave (4 kcal/g); passing null here made
-        // the carbs bar permanently empty and printed grams with no goal.
-        _macroRow(
-          'Carbs',
-          carbs,
-          profile?.targetCarbs,
-          MacroSnapTheme.macroCarbs,
-        ),
-        const SizedBox(height: 8),
-        _macroRow('Fat', fats, profile?.targetFats, MacroSnapTheme.macroFats),
         const SizedBox(height: 12),
-        Text(
-          '${MealStore.instance.todayMeals.length} meal'
-          '${MealStore.instance.todayMeals.length == 1 ? '' : 's'} logged today',
-          style: TextStyle(
-            fontSize: 11,
-            color: MacroSnapTheme.textPrimaryMuted(context),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _macroRow(String label, double value, double? target, Color color) {
-    return Row(
-      children: [
-        SizedBox(
-          width: 58,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: MacroSnapTheme.textPrimaryMuted(context),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(
+              child: RichText(
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                text: TextSpan(
+                  style: StitchTokens.displayLgMobile.copyWith(
+                    color: StitchTokens.onSurface,
+                  ),
+                  children: [
+                    TextSpan(text: '$eaten '),
+                    TextSpan(
+                      text: 'kcal',
+                      style: StitchTokens.titleMd.copyWith(
+                        color: StitchTokens.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
+            Text(
+              target == null
+                  ? 'Set a goal'
+                  : '${(target - eaten).clamp(0, target)} kcal left',
+              style: StitchTokens.monoSm.copyWith(
+                color: StitchTokens.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
-        Expanded(
-          child: _bar(
-            target == null || target <= 0 ? 0 : value / target,
-            color,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Text(
-          target == null
-              ? '${value.round()} g'
-              : '${value.round()}/${target.round()} g',
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: _primary(context),
-          ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final spacing = 8.0;
+            final tileWidth = (constraints.maxWidth - spacing * 2) / 3;
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _macroTile(
+                  'Protein',
+                  protein,
+                  profile?.targetProtein,
+                  StitchTokens.macroProtein,
+                  tileWidth,
+                ),
+                const SizedBox(width: 8),
+                _macroTile(
+                  'Carbs',
+                  carbs,
+                  profile?.targetCarbs,
+                  StitchTokens.macroCarbs,
+                  tileWidth,
+                ),
+                const SizedBox(width: 8),
+                _macroTile(
+                  'Fats',
+                  fats,
+                  profile?.targetFats,
+                  StitchTokens.macroFats,
+                  tileWidth,
+                ),
+              ],
+            );
+          },
         ),
       ],
     );
   }
 
-  Widget _habitsCard(bool isDark) {
+  Widget _macroTile(
+    String label,
+    double value,
+    double? target,
+    Color color,
+    double width,
+  ) {
+    return SizedBox(
+      width: width,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: const BoxDecoration(
+          color: StitchTokens.surfaceContainerLow,
+          borderRadius: StitchTokens.borderMd,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(label, style: StitchTokens.labelSm.copyWith(color: color)),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                target == null
+                    ? '${value.round()} g'
+                    : '${value.round()} / ${target.round()} g',
+                maxLines: 1,
+                style: StitchTokens.monoSm.copyWith(
+                  color: StitchTokens.onSurface,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _habitsCard() {
     final store = HabitStore.instance;
     final total = store.todayHabits.length;
     final done = store.todayCompleted;
     final streak = store.totalStreakPower;
-    return _card(
+    return _summaryTile(
       key: _keyFor(AnalysisSection.habits),
       section: AnalysisSection.habits,
-      isDark: isDark,
-      children: [
-        _sectionTitle(
-          'Habits',
-          Icons.check_circle_rounded,
-          _sectionColor(AnalysisSection.habits),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              total == 0 ? 'No habits yet' : '$done of $total done',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: _primary(context),
-              ),
-            ),
-            Text(
-              total == 0 ? '' : '${(done / total * 100).round()}%',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: MacroSnapTheme.textPrimaryMuted(context),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        _bar(
-          total == 0 ? 0 : done / total,
-          _sectionColor(AnalysisSection.habits),
-        ),
-        if (streak > 0) ...[
-          const SizedBox(height: 12),
-          Text(
-            '$streak-day best streak',
-            style: TextStyle(
-              fontSize: 11,
-              color: MacroSnapTheme.textPrimaryMuted(context),
-            ),
-          ),
-        ],
-      ],
+      label: 'Habits',
+      icon: Icons.favorite_border_rounded,
+      iconColor: StitchTokens.success,
+      value: '$done / $total',
+      detail: streak == 0 ? 'Start a streak today' : '${streak}d streak',
+      detailColor: StitchTokens.success,
     );
   }
 
-  Widget _waterCard(bool isDark) {
+  Widget _waterCard() {
     final store = HabitStore.instance;
     final goal = store.waterGoal;
     final today = store.waterToday;
-    return _card(
+    return _summaryTile(
       key: _keyFor(AnalysisSection.water),
       section: AnalysisSection.water,
-      isDark: isDark,
+      label: 'Hydration',
+      icon: Icons.water_drop_outlined,
+      iconColor: StitchTokens.secondary,
+      value: '$today / $goal',
+      detail: 'glasses today',
+      detailColor: StitchTokens.onSurfaceVariant,
+    );
+  }
+
+  Widget _summaryTile({
+    required GlobalKey key,
+    required AnalysisSection section,
+    required String label,
+    required IconData icon,
+    required Color iconColor,
+    required String value,
+    required String detail,
+    required Color detailColor,
+  }) {
+    return _card(
+      key: key,
+      section: section,
+      color: StitchTokens.surfaceContainerLow,
+      borderRadius: StitchTokens.borderMd,
+      padding: const EdgeInsets.all(16),
       children: [
-        _sectionTitle(
-          'Water',
-          Icons.water_drop_rounded,
-          _sectionColor(AnalysisSection.water),
-        ),
-        const SizedBox(height: 12),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              '$today of $goal glasses',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: _primary(context),
+              label,
+              style: StitchTokens.labelSm.copyWith(
+                color: StitchTokens.onSurfaceVariant,
               ),
             ),
-            Text(
-              goal <= 0 ? '' : '${(today / goal * 100).round()}%',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: MacroSnapTheme.textPrimaryMuted(context),
-              ),
-            ),
+            Icon(icon, size: 20, color: iconColor),
           ],
         ),
         const SizedBox(height: 8),
-        _bar(
-          goal <= 0 ? 0 : today / goal,
-          _sectionColor(AnalysisSection.water),
+        Text(
+          value,
+          style: StitchTokens.monoLg.copyWith(color: StitchTokens.onSurface),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          detail,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: StitchTokens.bodyMd.copyWith(color: detailColor),
         ),
       ],
     );
   }
 
-  Widget _movementCard(bool isDark) {
+  Widget _movementCard() {
     final steps = _stepsNow;
-    // The target the ring and the streak work toward, not the chosen number:
-    // a free account's 10,000 goal is measured against the 5,000 ceiling, so
-    // this bar can actually fill.
     final goal = StepGoalService.instance.effectiveGoal;
-    // Health Connect's own figure when it supplies one; otherwise the same
-    // in-app estimate the Health tab shows, so the two pages agree.
     final burned =
         _health?.caloriesBurned ??
         CalorieEstimate.activeKcal(
           steps: steps,
           weightKg: DietPlanService.instance.profile?.weightKg,
         )?.toDouble();
-    return _card(
+    return _detailRow(
       key: _keyFor(AnalysisSection.movement),
       section: AnalysisSection.movement,
-      isDark: isDark,
-      children: [
-        _sectionTitle(
-          'Movement',
-          Icons.directions_walk_rounded,
-          _sectionColor(AnalysisSection.movement),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              steps == null ? 'No steps yet' : '$steps steps',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: _primary(context),
-              ),
-            ),
-            Text(
-              steps == null ? '' : 'goal $goal',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: MacroSnapTheme.textPrimaryMuted(context),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        _bar(
-          steps == null || goal <= 0 ? 0 : steps / goal,
-          _sectionColor(AnalysisSection.movement),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          steps == null
-              ? 'Open the Health tab to start counting steps.'
-              : burned == null
-              ? 'Steps from your phone · connect Health for burn'
-              : '${burned.round()} kcal burned today',
-          style: TextStyle(
-            fontSize: 11,
-            color: MacroSnapTheme.textPrimaryMuted(context),
-          ),
-        ),
-      ],
+      icon: Icons.directions_walk_rounded,
+      iconColor: StitchTokens.secondary,
+      title: 'Movement',
+      subtitle: steps == null ? 'No steps yet' : '$steps of $goal steps',
+      trailing: burned == null ? '— kcal' : '${burned.round()} kcal',
     );
   }
 
-  Widget _weightCard(bool isDark) {
+  Widget _weightCard() {
     final latest = WeightStore.instance.latestKg;
     final delta = _weightDeltaKg;
-    return _card(
+    return _detailRow(
       key: _keyFor(AnalysisSection.weight),
       section: AnalysisSection.weight,
-      isDark: isDark,
-      children: [
-        _sectionTitle(
-          'Weight',
-          Icons.monitor_weight_rounded,
-          _sectionColor(AnalysisSection.weight),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          latest == null
-              ? 'No weigh-in yet'
-              : '${latest.toStringAsFixed(1)} kg',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
-            color: _primary(context),
-          ),
-        ),
-        if (delta != null) ...[
-          const SizedBox(height: 6),
-          Text(
-            '${delta > 0 ? '+' : ''}${delta.toStringAsFixed(1)} kg in the last 7 days',
-            style: TextStyle(
-              fontSize: 11,
-              color: MacroSnapTheme.textPrimaryMuted(context),
-            ),
-          ),
-        ],
-      ],
+      icon: Icons.monitor_weight_rounded,
+      iconColor: StitchTokens.success,
+      title: 'Weight trend',
+      subtitle: latest == null
+          ? 'No weigh-in yet'
+          : 'Current: ${latest.toStringAsFixed(1)} kg',
+      trailing: delta == null
+          ? '— · 30d'
+          : '${delta > 0 ? '+' : ''}${delta.toStringAsFixed(1)} kg · 30d',
     );
   }
 
-  Widget _weekCard(bool isDark) {
-    final days = _weekDays;
-    // Each day is read ONCE and the weekly totals are folded from the series.
-    // The summaries used to re-run `_caloriesOn`/`_habitsDoneOn` for all seven
-    // days on top of the series, so a build scanned the whole meal history
-    // fourteen times instead of seven.
-    final calorieSeries = days.map(_caloriesOn).toList();
-    final habitSeries = days.map(_habitsDoneOn).toList();
-    final waterSeries = days
-        .map((day) => HabitStore.instance.waterLog[dateKey(day)] ?? 0)
-        .toList();
-    final weekCalories = calorieSeries.fold(0, (sum, v) => sum + v);
-    final weekHabitCompletions = habitSeries.fold(0, (sum, v) => sum + v);
-    final weekWater = waterSeries.fold(0, (sum, v) => sum + v);
-    final avgCalories = (weekCalories / 7).round();
-
-    return _card(
-      isDark: isDark,
-      children: [
-        Text(
-          'Last 7 days',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w900,
-            color: _primary(context),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'One bar per day, oldest on the left, today on the right.',
-          style: TextStyle(
-            fontSize: 11,
-            color: MacroSnapTheme.textPrimaryMuted(context),
-          ),
-        ),
-        const SizedBox(height: 16),
-        _trendBlock(
-          label: 'Calories',
-          value: '$avgCalories kcal/day avg',
-          series: calorieSeries,
-          color: MacroSnapTheme.neonOrange,
-        ),
-        const SizedBox(height: 16),
-        _trendBlock(
-          label: 'Habits done',
-          value: '$weekHabitCompletions this week',
-          series: habitSeries,
-          color: MacroSnapTheme.neonGreen,
-        ),
-        const SizedBox(height: 16),
-        _trendBlock(
-          label: 'Water',
-          value: '$weekWater glasses',
-          series: waterSeries,
-          color: MacroSnapTheme.neonPurple,
-        ),
-        const SizedBox(height: 10),
-        _weekdayAxis(days),
-      ],
-    );
-  }
-
-  /// A label, its weekly summary and the seven daily bars under it.
-  Widget _trendBlock({
-    required String label,
-    required String value,
-    required List<int> series,
-    required Color color,
+  Widget _detailRow({
+    required GlobalKey key,
+    required AnalysisSection section,
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+    required String trailing,
   }) {
-    return Semantics(
-      label: '$label, last seven days: ${series.join(', ')}',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: _primary(context),
-                  ),
-                ),
+    return _card(
+      key: key,
+      section: section,
+      color: StitchTokens.surfaceContainerLow,
+      borderRadius: StitchTokens.borderMd,
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: const BoxDecoration(
+                color: StitchTokens.surfaceContainerHigh,
+                borderRadius: StitchTokens.borderMd,
               ),
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: MacroSnapTheme.textPrimaryMuted(context),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          _bars(series, color),
-        ],
-      ),
-    );
-  }
-
-  /// Seven bars scaled to the busiest day in the window. A zero day keeps a
-  /// 4px stub so "nothing logged" reads as a low bar rather than a gap, and
-  /// today is drawn solid while the rest are tinted.
-  Widget _bars(List<int> series, Color color) {
-    final peak = series.fold<int>(0, (m, v) => v > m ? v : m);
-    final scale = peak <= 0 ? 1 : peak;
-    return SizedBox(
-      height: 38,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (var i = 0; i < series.length; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
+              alignment: Alignment.center,
+              child: Icon(icon, size: 22, color: iconColor),
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    // Explicit width: a childless Container shrink-wraps to
-                    // zero and the bars would be invisible.
-                    width: double.infinity,
-                    height: 4 + (series[i] / scale) * 32,
-                    decoration: BoxDecoration(
-                      color: color.withValues(
-                        alpha: i == series.length - 1 ? 1.0 : 0.4,
-                      ),
-                      borderRadius: BorderRadius.circular(4),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: StitchTokens.titleMd.copyWith(
+                      color: StitchTokens.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: StitchTokens.bodyMd.copyWith(
+                      color: StitchTokens.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
             ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  /// One shared weekday axis, so the three charts below read as days rather
-  /// than as anonymous bars.
-  Widget _weekdayAxis(List<DateTime> days) {
-    const initials = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-    final muted = MacroSnapTheme.textPrimaryMuted(context);
-    return Row(
-      children: [
-        for (var i = 0; i < days.length; i++) ...[
-          if (i > 0) const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              initials[days[i].weekday - 1],
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: i == days.length - 1
-                    ? FontWeight.w900
-                    : FontWeight.w600,
-                color: i == days.length - 1 ? _primary(context) : muted,
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                trailing,
+                maxLines: 1,
+                textAlign: TextAlign.end,
+                overflow: TextOverflow.ellipsis,
+                style: StitchTokens.monoSm.copyWith(color: iconColor),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ],
     );
   }

@@ -31,6 +31,16 @@ extension _HomeCalories on _HomeScreenState {
     final targetCal = profile?.targetCalories ?? 2000;
     final consumed = MealStore.instance.todayCalories;
     final progress = (consumed / targetCal).clamp(0.0, 1.0);
+    final protein = MealStore.instance.todayProtein;
+    final carbs = MealStore.instance.todayCarbs;
+    final fats = MealStore.instance.todayFats;
+    final proteinTarget = profile?.targetProtein ?? 150;
+    final carbsTarget = profile?.targetCarbs ?? 250;
+    final fatsTarget = profile?.targetFats ?? 67;
+    String formatCount(int value) => value.toString().replaceAllMapped(
+      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+      (_) => ',',
+    );
 
     // 🎉 Detect: calorie goal just met → confetti celebration!
     //
@@ -56,10 +66,13 @@ extension _HomeCalories on _HomeScreenState {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 6),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       child: Container(
-        padding: const EdgeInsets.all(22),
-        decoration: MacroSnapTheme.habitlyHeroCard(context),
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: StitchTokens.surfaceContainer,
+          borderRadius: StitchTokens.borderXl,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -72,24 +85,35 @@ extension _HomeCalories on _HomeScreenState {
                     children: [
                       Text(
                         'TODAY',
-                        style: TextStyle(
-                          color: isDark
-                              ? MacroSnapTheme.darkMutedText
-                              : MacroSnapTheme.heroMutedText(context),
-                          fontSize: 12,
-                          letterSpacing: 1.4,
-                          fontWeight: FontWeight.w800,
+                        style: StitchTokens.labelSm.copyWith(
+                          color: StitchTokens.onSurfaceVariant,
+                          letterSpacing: 1,
                         ),
                       ),
-                      const SizedBox(height: 5),
+                      const SizedBox(height: StitchTokens.gutterXs),
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: formatCount(consumed.toInt()),
+                              style: StitchTokens.displayLgMobile.copyWith(
+                                color: StitchTokens.onSurface,
+                                fontFeatures: StitchTokens.tabular,
+                              ),
+                            ),
+                            TextSpan(
+                              text: ' kcal',
+                              style: StitchTokens.titleMd.copyWith(
+                                color: StitchTokens.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                       Text(
-                        'Calorie goal',
-                        style: TextStyle(
-                          fontSize: 25,
-                          fontWeight: FontWeight.w900,
-                          color: isDark
-                              ? Colors.white
-                              : const Color(0xFF1A1A1A),
+                        '${formatCount((targetCal - consumed).round())} left of ${formatCount(targetCal.toInt())} kcal goal',
+                        style: StitchTokens.bodyMd.copyWith(
+                          color: StitchTokens.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -107,81 +131,48 @@ extension _HomeCalories on _HomeScreenState {
                 // track readable so the ring always reads as a ring.
                 AnimatedProgressRing(
                   value: progress,
-                  color: MacroSnapTheme.accentText(
-                    context,
-                    MacroSnapTheme.neonGreen,
-                    onHero: true,
-                  ),
-                  backgroundColor: isDark
-                      ? Colors.white24
-                      : const Color(0xFFE8DEFF),
-                  labelStyle: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                    fontSize: 16,
+                  color: StitchTokens.emberOrange,
+                  backgroundColor: StitchTokens.surfaceContainerHighest,
+                  labelStyle: StitchTokens.numberSm.copyWith(
+                    color: StitchTokens.onSurface,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 22),
-            // Animated fill — glides up as meals are logged instead of
-            // snapping to the value.
-            AnimatedProgressBar(
-              value: progress,
-              color: MacroSnapTheme.accentText(
-                context,
-                MacroSnapTheme.neonGreen,
-                onHero: true,
-              ),
-              height: 10,
-              backgroundColor: isDark
-                  ? Colors.white10
-                  : const Color(0xFFE8DEFF),
-            ),
-            const SizedBox(height: 12),
+            const SizedBox(height: StitchTokens.gutterLg),
+            Container(height: 1, color: StitchTokens.outlineVariant),
+            const SizedBox(height: StitchTokens.gutterLg),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Both sides are flexible: at 2x system text on a 320dp phone
-                // the pair is wider than the card, and a fixed-width trailing
-                // label overflowed the row by 18 px.
                 Expanded(
-                  child: Text(
-                    '${consumed.toInt()} of ${targetCal.toInt()} kcal',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: isDark
-                          ? MacroSnapTheme.darkMutedText
-                          : MacroSnapTheme.heroMutedText(context),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  child: _homeMacro(
+                    context,
+                    'Protein',
+                    protein,
+                    proteinTarget,
+                    StitchTokens.macroProtein,
                   ),
                 ),
-                const SizedBox(width: 8),
-                // The flame is an achievement, not decoration: it appears
-                // only once today's calorie goal is met, and it counts the
-                // CALORIE-GOAL streak — consecutive banked days the goal was
-                // met, computed like a habit's daily streak — not the habit
-                // streak, which sits next to a different goal. Until then
-                // the card states what is still to go.
-                Flexible(
-                  child: goalMet
-                      ? StreakFlame(streak: _calorieStreak, fontSize: 15)
-                      : Text(
-                          '${(targetCal - consumed).round()} left',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.end,
-                          style: TextStyle(
-                            color: isDark
-                                ? MacroSnapTheme.darkMutedText
-                                : MacroSnapTheme.heroMutedText(context),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _homeMacro(
+                    context,
+                    'Carbs',
+                    carbs,
+                    carbsTarget,
+                    StitchTokens.macroCarbs,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _homeMacro(
+                    context,
+                    'Fats',
+                    fats,
+                    fatsTarget,
+                    StitchTokens.macroFats,
+                  ),
                 ),
               ],
             ),
@@ -191,88 +182,55 @@ extension _HomeCalories on _HomeScreenState {
     );
   }
 
-  // ─── MACRO BARS (Habitly style) ─────────────────────────────
-  Widget _buildMacroBars(BuildContext context, bool isDark) {
-    final p = MealStore.instance.todayProtein;
-    final c = MealStore.instance.todayCarbs;
-    final f = MealStore.instance.todayFats;
-    final profile = DietPlanService.instance.profile;
-    final targetP = profile?.targetProtein ?? 150;
-    final targetC = profile?.targetCarbs ?? 300;
-    final targetF = profile?.targetFats ?? 67;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 6, 24, 6),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: MacroSnapTheme.habitlyCard(context),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _homeMacro(
+    BuildContext context,
+    String label,
+    double value,
+    double target,
+    Color color,
+  ) {
+    final fraction = target <= 0 ? 0.0 : (value / target).clamp(0.0, 1.0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           children: [
-            // A Row with a fixed-width title could not fit at 2x text: the
-            // 14-character title alone is wider than the card, so this row
-            // overflowed by 112 px. A Wrap keeps the right-aligned summary
-            // beside the title when there is room and drops it to its own
-            // line when there is not — no clipping, no lost percentage.
-            // A Row with a fixed-width title could not fit at 2x text: the
-            // 14-character title alone is wider than the card, so this row
-            // overflowed by 112 px. A Wrap keeps the right-aligned summary
-            // beside the title when there is room and drops it to its own
-            // line when there is not — no clipping, no lost percentage.
-            SizedBox(
-              width: double.infinity,
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 12,
-                runSpacing: 2,
-                children: [
-                  Text(
-                    'Macronutrients',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
-                      color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                    ),
-                  ),
-                  if (p + c + f > 0)
-                    Text(
-                      '${(p / max(p + c + f, 1) * 100).round()}% P · ${(c / max(p + c + f, 1) * 100).round()}% C · ${(f / max(p + c + f, 1) * 100).round()}% F',
-                      maxLines: 2,
-                      textAlign: TextAlign.end,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: MacroSnapTheme.textTertiary(context),
-                      ),
-                    ),
-                ],
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: StitchTokens.labelSm.copyWith(
+                  color: StitchTokens.onSurfaceVariant,
+                ),
               ),
             ),
-            const SizedBox(height: 20),
-            MacroBar(
-              'Protein',
-              p,
-              targetP,
-              MacroSnapTheme.neonPink,
-              isDark,
-              'g',
+            Text(
+              '${value.round()}g',
+              style: StitchTokens.monoSm.copyWith(
+                color: StitchTokens.onSurface,
+              ),
             ),
-            const SizedBox(height: 14),
-            MacroBar(
-              'Carbs',
-              c,
-              targetC,
-              MacroSnapTheme.neonOrange,
-              isDark,
-              'g',
-            ),
-            const SizedBox(height: 14),
-            MacroBar('Fats', f, targetF, MacroSnapTheme.neonCyan, isDark, 'g'),
           ],
         ),
-      ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: fraction,
+            minHeight: 6,
+            backgroundColor: StitchTokens.surfaceContainerHighest,
+            color: color,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          '/ ${target.round()}g',
+          style: StitchTokens.labelSm.copyWith(
+            color: StitchTokens.onSurfaceVariant,
+          ),
+        ),
+      ],
     );
   }
 }

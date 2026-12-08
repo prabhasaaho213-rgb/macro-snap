@@ -1,7 +1,7 @@
 name: macro_snap
 description: "Snap a photo, get your macros instantly."
 publish_to: 'none'
-version: 1.5.52+10560
+version: 1.5.53+10562
 
 environment:
   sdk: ^3.12.2
@@ -10,6 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
+  google_fonts: ^6.3.3
   http: ^1.2.0
   image_picker: ^1.1.2
   fl_chart: ^0.70.2
@@ -64,10 +65,11 @@ flutter:
     - assets/animations/logo_intro.json
     # The real launcher mark, shown on the welcome/login screen.
     - assets/branding/app_icon_512.png
-  # Inter is bundled so text renders with the real font from the very first
-  # frame. Without it, google_fonts fetches Inter over the network at runtime
-  # and every text on screen visibly swaps from the fallback font (flicker),
-  # most noticeable on the first screen shown — the onboarding tabs.
+    - assets/fonts/ProfileMaterialSymbols-LICENSE.txt
+    - assets/fonts/OFL-InstrumentSans.txt
+    - assets/fonts/OFL-SplineSansMono.txt
+    - assets/fonts/OFL-WixMadeforDisplay.txt
+    - assets/fonts/google_fonts/
   fonts:
     - family: Inter
       fonts:
@@ -85,3 +87,6 @@ flutter:
     - family: SplineSansMono
       fonts:
         - asset: assets/fonts/SplineSansMono.ttf
+    - family: ProfileMaterialSymbols
+      fonts:
+        - asset: assets/fonts/ProfileMaterialSymbols.ttf

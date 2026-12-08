@@ -48,20 +48,21 @@ void main() {
     await MealStore.instance.reload();
   });
 
-  testWidgets('an empty Home still shows the logged-yet state without a scan CTA', (
-    tester,
-  ) async {
-    await pumpHome(tester);
-    await scrollTo(tester, find.text('Nothing logged yet today'));
+  testWidgets(
+    'an empty Home still shows the logged-yet state without a scan CTA',
+    (tester) async {
+      await pumpHome(tester);
+      await scrollTo(tester, find.text('Nothing logged yet today'));
 
-    expect(tester.takeException(), isNull);
-    expect(find.text('Nothing logged yet today'), findsOneWidget);
-    expect(
-      find.text('Scan your first meal'),
-      findsNothing,
-      reason: 'the scan CTA was removed from Home in 1.5.10',
-    );
-  });
+      expect(tester.takeException(), isNull);
+      expect(find.text('Nothing logged yet today'), findsOneWidget);
+      expect(
+        find.text('Scan your first meal'),
+        findsNothing,
+        reason: 'the scan CTA was removed from Home in 1.5.10',
+      );
+    },
+  );
 
   testWidgets('the first meal of the day is celebrated once', (tester) async {
     await pumpHome(tester);
@@ -97,11 +98,17 @@ void main() {
 
     expect(find.text('Paneer Bowl'), findsWidgets);
 
-    // The bolt button on the meal card asks for confirmation.
-    await tester.tap(find.byIcon(Icons.bolt_rounded).first);
+    // Long-press opens the row actions without adding a visible control to the
+    // Stitch design.
+    await tester.longPress(find.text('Paneer Bowl').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('Delete'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog).last,
+        matching: find.text('Delete'),
+      ),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 

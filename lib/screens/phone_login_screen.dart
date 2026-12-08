@@ -11,11 +11,14 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
 import '../models/diet_profile.dart';
 import '../services/gemini_service.dart';
 import '../services/badge_service.dart';
 import '../services/meal_store.dart';
 import '../services/meal_sync_service.dart';
+import '../services/account_preferences_backup.dart';
+import '../services/step_goal_service.dart';
 import '../services/habit_store.dart';
 import '../services/leaderboard_remote.dart';
 import '../services/leaderboard_service.dart';
@@ -47,6 +50,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
   bool _loading = false;
   String _error = '';
   late AnimationController _shakeController;
+  late final TapGestureRecognizer _privacyRecognizer;
 
   @override
   void initState() {
@@ -55,6 +59,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
       vsync: this,
       duration: const Duration(milliseconds: 400),
     );
+    _privacyRecognizer = TapGestureRecognizer()..onTap = _openPrivacyPolicy;
     // Load the saved character profile
     // their own look (gender, skin tone, build).
     _loadProfile();
@@ -68,7 +73,17 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
   @override
   void dispose() {
     _shakeController.dispose();
+    _privacyRecognizer.dispose();
     super.dispose();
+  }
+
+  Future<void> _openPrivacyPolicy() async {
+    final uri = Uri.parse(
+      'https://raw.githubusercontent.com/prabhasaaho213-rgb/macro-snap/master/PRIVACY_POLICY.md',
+    );
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
   }
 
   Future<void> _signInWithGoogle() async {
@@ -134,7 +149,9 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
       // before anything reloads from it.
       await AccountPartition.ensureCurrent(prefs);
       final restoreProfile = DietPlanService.instance.load(preferCloud: true);
-      final restorePreferences = MealSyncService.fetchPreferences();
+      final restorePreferences = MealSyncService.fetchPreferencesBackup(
+        account: email,
+      );
       final restoreNickname = NicknameStore.restoreFromServer(email);
 
       // EVERY per-account store has to be re-read here, not just the ones that
@@ -157,7 +174,12 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
         MealStore.instance.reload(),
         HabitStore.instance.reload(),
       ]);
-      final cloudPrefs = await restorePreferences;
+      final backup = await restorePreferences;
+      final cloudPrefs = backup.data;
+      if (backup.available) {
+        await restoreAccountPreferences(prefs, email, cloudPrefs);
+      }
+      await StepGoalService.instance.reload();
       final serverNickname = await restoreNickname;
       final cloudName = cloudPrefs?['name'];
       var nickname = prefs.getString('nickname');
@@ -226,9 +248,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
       }
       // Pull in cloud backup for the newly active account in the background
       // (non-blocking so sign-in isn't stalled by the cloud fetch).
-      // Pull this account's subscription state from the server, which is also
-      // where the one-time ₹1 first month is granted — this call is what
-      // existing users get right after updating + logging in.
+      // Pull this account's verified subscription state from the server.
       unawaited(SubscriptionService.instance.verifyServerSubscription());
       // Bring back THIS account's step history and name immediately: a fresh
       // install has neither locally, and waiting for the next launch showed an
@@ -265,271 +285,232 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Scaffold(
+      backgroundColor: StitchTokens.surface,
       body: SafeArea(
-        // Center the whole page vertically on every screen size: content
-        // sits at the screen center when it fits, and scrolls instead of
-        // overflowing when it doesn't (small phones / large system fonts).
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 24,
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    // The real app icon, not a stand-in glyph: the first screen
-                    // of a fresh install should show the mark the person just
-                    // tapped in the launcher, not a fork-and-knife placeholder.
-                    Container(
-                      width: 96,
-                      height: 96,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(22),
-                        boxShadow: [
-                          BoxShadow(
-                            color: MacroSnapTheme.neonOrange.withValues(
-                              alpha: 0.28,
-                            ),
-                            blurRadius: 24,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(22),
-                        child: Image.asset(
-                          'assets/branding/app_icon_512.png',
-                          width: 96,
-                          height: 96,
-                          fit: BoxFit.cover,
-                          // A missing asset must not break sign-in: fall back
-                          // to the old glyph rather than an error box.
-                          errorBuilder: (_, _, _) => Container(
-                            color: MacroSnapTheme.neonGreen.withValues(
-                              alpha: 0.15,
-                            ),
-                            child: Icon(
-                              Icons.restaurant_rounded,
-                              size: 48,
-                              color: MacroSnapTheme.accentText(
-                                context,
-                                MacroSnapTheme.neonGreen,
-                              ),
-                            ),
-                          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: StitchTokens.pageMargin,
+            vertical: StitchTokens.gutterXl,
+          ),
+          child: Column(
+            children: [
+              Expanded(
+                child: Center(
+                  child: SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 400),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: StitchTokens.gutterXl,
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Welcome to MacroSnap',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.displayMedium
-                          ?.copyWith(
-                            color: isDark
-                                ? Colors.white
-                                : const Color(0xFF1A1A1A),
-                          ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Snap a photo, get your macros',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: MacroSnapTheme.textTertiary(context),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Google Sign-In
-                    SizedBox(
-                      width: double.infinity,
-                      height: 56,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? MacroSnapTheme.cardDark
-                              : Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(
-                                alpha: isDark ? 0.3 : 0.06,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            // Stitch's camera brand mark, inset in a dark tile.
+                            Container(
+                              width: 96,
+                              height: 96,
+                              decoration: const BoxDecoration(
+                                color: StitchTokens.surfaceContainer,
+                                borderRadius: StitchTokens.borderXl,
                               ),
-                              blurRadius: 12,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(16),
-                            onTap: _loading ? null : _signInWithGoogle,
-                            child: Center(
-                              child: _loading
-                                  ? const SizedBox(
-                                      width: 22,
-                                      height: 22,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.5,
-                                      ),
-                                    )
-                                  : Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Image.network(
-                                          'https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg',
-                                          width: 22,
-                                          height: 22,
-                                          errorBuilder: (_, _, _) => const Icon(
-                                            Icons.g_mobiledata,
-                                            size: 26,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Flexible(
-                                          child: Text(
-                                            'Log in with Google',
-                                            maxLines: 1,
-                                            softWrap: false,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.w600,
-                                              color: isDark
-                                                  ? Colors.white
-                                                  : const Color(0xFF1A1A1A),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    // Error banner
-                    if (_error.isNotEmpty) ...[
-                      const SizedBox(height: 20),
-                      AnimatedBuilder(
-                        animation: _shakeController,
-                        builder: (context, child) {
-                          return Transform.translate(
-                            offset: Offset(
-                              sin(_shakeController.value * 4 * 3.14) * 6,
-                              0,
-                            ),
-                            child: child,
-                          );
-                        },
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 12,
-                            horizontal: 16,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? MacroSnapTheme.neonPink.withValues(
-                                    alpha: 0.15,
-                                  )
-                                : const Color(0xFFFEF2F2),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.error_outline,
-                                size: 18,
-                                color: MacroSnapTheme.accentText(
-                                  context,
-                                  isDark
-                                      ? MacroSnapTheme.neonPink
-                                      : const Color(0xFFDC2626),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  _error,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: MacroSnapTheme.accentText(
-                                      context,
-                                      isDark
-                                          ? MacroSnapTheme.neonPink
-                                          : const Color(0xFFDC2626),
-                                    ),
+                              child: Center(
+                                child: Container(
+                                  width: 64,
+                                  height: 64,
+                                  decoration: const BoxDecoration(
+                                    color: StitchTokens.primaryContainer,
+                                    borderRadius: StitchTokens.borderMd,
+                                  ),
+                                  child: const Icon(
+                                    Icons.photo_camera_rounded,
+                                    size: 34,
+                                    color: StitchTokens.onPrimaryContainer,
                                   ),
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-
-                    const SizedBox(height: 28),
-                    Text(
-                      'Your meals, habits and progress are securely backed up to your Google account.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.4,
-                        color: MacroSnapTheme.textTertiary(context),
-                      ),
-                    ),
-
-                    const SizedBox(height: 32),
-                    RichText(
-                      textAlign: TextAlign.center,
-                      text: TextSpan(
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: MacroSnapTheme.textQuaternary(context),
-                        ),
-                        children: [
-                          const TextSpan(
-                            text: 'By continuing, you agree to our ',
-                          ),
-                          TextSpan(
-                            text: 'Privacy Policy',
-                            style: TextStyle(
-                              color: MacroSnapTheme.greenText(context),
-                              decoration: TextDecoration.underline,
                             ),
-                            recognizer: TapGestureRecognizer()
-                              ..onTap = () async {
-                                final uri = Uri.parse(
-                                  'https://raw.githubusercontent.com/prabhasaaho213-rgb/macro-snap/master/PRIVACY_POLICY.md',
-                                );
-                                if (await canLaunchUrl(uri)) {
-                                  await launchUrl(
-                                    uri,
-                                    mode: LaunchMode.externalApplication,
-                                  );
-                                }
-                              },
-                          ),
-                        ],
+                            const SizedBox(height: StitchTokens.gutterXl),
+                            Text(
+                              'Welcome to MacroSnap',
+                              textAlign: TextAlign.center,
+                              style: StitchTokens.displayLgMobile.copyWith(
+                                color: StitchTokens.onSurface,
+                              ),
+                            ),
+                            const SizedBox(height: StitchTokens.gutterSm),
+                            Text(
+                              'Snap a photo, get your macros. Sync meals, streaks, and weight trends across your devices.',
+                              textAlign: TextAlign.center,
+                              style: StitchTokens.bodyMd.copyWith(
+                                color: StitchTokens.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: StitchTokens.gutterXl),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(
+                                StitchTokens.gutterXl,
+                              ),
+                              decoration: const BoxDecoration(
+                                color: StitchTokens.surfaceContainer,
+                                borderRadius: StitchTokens.borderXl,
+                              ),
+                              child: Column(
+                                children: [
+                                  SizedBox(
+                                    width: double.infinity,
+                                    height: 52,
+                                    child: FilledButton.icon(
+                                      onPressed: _loading
+                                          ? null
+                                          : _signInWithGoogle,
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: StitchTokens.onSurface,
+                                        foregroundColor: StitchTokens.surface,
+                                        disabledBackgroundColor:
+                                            StitchTokens.surfaceContainerHigh,
+                                        disabledForegroundColor:
+                                            StitchTokens.onSurfaceVariant,
+                                        textStyle: StitchTokens.labelLg,
+                                        shape: const StadiumBorder(),
+                                      ),
+                                      icon: _loading
+                                          ? const SizedBox(
+                                              width: 18,
+                                              height: 18,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: StitchTokens.surface,
+                                              ),
+                                            )
+                                          : const Icon(
+                                              Icons.account_circle_rounded,
+                                            ),
+                                      label: Text(
+                                        _loading
+                                            ? 'Signing in…'
+                                            : 'Log in with Google',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ),
+                                  if (_error.isNotEmpty) ...[
+                                    const SizedBox(
+                                      height: StitchTokens.gutterMd,
+                                    ),
+                                    AnimatedBuilder(
+                                      animation: _shakeController,
+                                      builder: (context, child) =>
+                                          Transform.translate(
+                                            offset: Offset(
+                                              sin(
+                                                    _shakeController.value *
+                                                        4 *
+                                                        3.14,
+                                                  ) *
+                                                  6,
+                                              0,
+                                            ),
+                                            child: child,
+                                          ),
+                                      child: Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.all(
+                                          StitchTokens.gutterMd,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: StitchTokens.errorContainer
+                                              .withValues(alpha: .28),
+                                          borderRadius: StitchTokens.borderMd,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.error_outline_rounded,
+                                              size: 18,
+                                              color: StitchTokens.error,
+                                            ),
+                                            const SizedBox(
+                                              width: StitchTokens.gutterSm,
+                                            ),
+                                            Expanded(
+                                              child: Text(
+                                                _error,
+                                                style: StitchTokens.bodyMd
+                                                    .copyWith(
+                                                      color: StitchTokens.error,
+                                                    ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                  const SizedBox(height: StitchTokens.gutterMd),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const Icon(
+                                        Icons.cloud_done_rounded,
+                                        size: 18,
+                                        color: StitchTokens.success,
+                                      ),
+                                      const SizedBox(
+                                        width: StitchTokens.gutterSm,
+                                      ),
+                                      Flexible(
+                                        child: Text(
+                                          'Automatic cloud backup & Pro restore',
+                                          textAlign: TextAlign.center,
+                                          style: StitchTokens.bodyMd.copyWith(
+                                            color:
+                                                StitchTokens.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                  ],
+                  ),
                 ),
               ),
-            ),
+              Padding(
+                padding: const EdgeInsets.only(top: StitchTokens.gutterSm),
+                child: RichText(
+                  textAlign: TextAlign.center,
+                  text: TextSpan(
+                    style: StitchTokens.labelSm.copyWith(
+                      color: StitchTokens.onSurfaceVariant,
+                    ),
+                    children: [
+                      const TextSpan(
+                        text: 'By continuing you agree to MacroSnap Terms & ',
+                      ),
+                      TextSpan(
+                        text: 'Privacy Policy',
+                        style: StitchTokens.labelSm.copyWith(
+                          color: StitchTokens.onSurfaceVariant,
+                          decoration: TextDecoration.underline,
+                        ),
+                        recognizer: _privacyRecognizer,
+                      ),
+                      const TextSpan(text: '.'),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

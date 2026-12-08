@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../ui/stitch/stitch_tokens.dart';
+import '../ui/stitch/stitch_typography.dart';
+
 /// Global name notifier — Settings writes to it, Home reads from it.
 /// Eliminates the race between SharedPreferences reads and routeObserver
 /// didPopNext callbacks.
@@ -106,16 +109,16 @@ class MacroSnapTheme {
   }
 
   // Orange accents, violet heroes, and near-black base surfaces.
-  static const Color neonGreen = Color(0xFFFF6B2B);
+  static const Color neonGreen = StitchTokens.emberOrange;
   static const Color neonPink = Color(0xFFB0281F);
-  static const Color neonPurple = Color(0xFF7BD0FF);
-  static const Color neonOrange = neonGreen;
-  static const Color neonCyan = Color(0xFF38BDF8);
+  static const Color neonPurple = StitchTokens.secondary;
+  static const Color neonOrange = StitchTokens.emberOrange;
+  static const Color neonCyan = StitchTokens.macroFats;
   static const Color activityCyan = Color(0xFF38BDF8);
   static const Color neonYellow = Color(0xFFF4A340);
   static const Color neonRed = Color(0xFFE8481C);
-  static const Color successGreen = Color(0xFF34D399);
-  static const Color darkMutedText = Color(0xFFA8ABB0);
+  static const Color successGreen = StitchTokens.success;
+  static const Color darkMutedText = StitchTokens.onSurfaceVariant;
 
   static const LinearGradient accentGradient = LinearGradient(
     begin: Alignment.topLeft,
@@ -128,13 +131,13 @@ class MacroSnapTheme {
   static const Color macroCalories = neonOrange;
 
   /// Protein → warm rose/red
-  static const Color macroProtein = Color(0xFFFB7185);
+  static const Color macroProtein = StitchTokens.macroProtein;
 
   /// Carbs → amber
-  static const Color macroCarbs = Color(0xFFFBBF24);
+  static const Color macroCarbs = StitchTokens.macroCarbs;
 
   /// Fats → violet
-  static const Color macroFats = Color(0xFF38BDF8);
+  static const Color macroFats = StitchTokens.macroFats;
 
   /// Fiber → green (kept distinct from the violet/orange brand pair so
   /// nutrient rings stay readable against each other)
@@ -144,25 +147,25 @@ class MacroSnapTheme {
   /// Primary text color, slightly muted (body text, descriptions)
   static Color textPrimaryMuted(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
-      ? Colors.white70
+      ? StitchTokens.onSurfaceVariant
       : const Color(0xFF475569);
 
   /// Secondary text color (subtle, for metadata/descriptions)
   static Color textSecondary(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
-      ? const Color(0xFFA8ABB0)
+      ? StitchTokens.onSurfaceVariant
       : const Color(0xFF4A5669);
 
   /// Tertiary text color (very subtle, for hints/placeholders)
   static Color textTertiary(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
-      ? const Color(0xFF8E9196)
+      ? StitchTokens.outline
       : const Color(0xFF505D71);
 
   /// Quaternary text color for placeholders and other low-emphasis copy.
   static Color textQuaternary(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
-      ? contrastText(Colors.white38, cardDarkLight)
+      ? StitchTokens.outline
       : const Color(0xFF505D71);
 
   static Color heroMutedText(BuildContext context) =>
@@ -183,19 +186,19 @@ class MacroSnapTheme {
   /// Subtle border color
   static Color borderSubtle(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
-      ? Colors.white10
+      ? StitchTokens.outlineVariant
       : cardLightBorder;
 
   // ─── Background & Surface Colors ───────────────────────────
-  static const Color heroDarkHighlight = Color(0xFF1E2022);
-  static const Color surfaceDark = Color(0xFF121416);
+  static const Color heroDarkHighlight = StitchTokens.surfaceContainer;
+  static const Color surfaceDark = StitchTokens.surface;
   static const Color surfaceLight = Color(0xFFE1E6F0);
   static const Color cardLight = Colors.white;
   static const Color heroLight = Color(0xFFF2F5FC);
   static const Color cardLightBorder = Color(0xFFA8B4C6);
-  static const Color cardDark = Color(0xFF1A1C1E);
-  static const Color cardDarkBorder = Color(0xFF2E3136);
-  static const Color cardDarkLight = Color(0xFF1E2022);
+  static const Color cardDark = StitchTokens.surfaceContainerLow;
+  static const Color cardDarkBorder = StitchTokens.outlineVariant;
+  static const Color cardDarkLight = StitchTokens.surfaceContainer;
 
   // ─── Card Decorations ──────────────────────────────────────
   /// Hero gradient card with neon border (Pop UPI hero card style).
@@ -296,11 +299,7 @@ class MacroSnapTheme {
   /// installed is skipped, so this is safe on every platform: "Noto Color
   /// Emoji" on Android, "Apple Color Emoji" on iOS, "Segoe UI Emoji" on
   /// Windows.
-  static const List<String> emojiFallback = [
-    'Noto Color Emoji',
-    'Apple Color Emoji',
-    'Segoe UI Emoji',
-  ];
+  static const List<String> emojiFallback = StitchTypography.emojiFallback;
 
   /// Style for emoji glyphs — FLAT, with no text shadows.
   ///
@@ -366,314 +365,220 @@ class MacroSnapTheme {
         borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide(color: neonPink, width: 2),
       ),
-      labelStyle: TextStyle(
-        fontSize: 14,
-        color: dark
-            ? Colors.white.withValues(alpha: 0.64)
-            : const Color(0xFF505D71),
+      labelStyle: StitchTypography.bodyMd.copyWith(
+        color: dark ? StitchTokens.onSurfaceVariant : const Color(0xFF505D71),
       ),
-      hintStyle: TextStyle(
-        fontSize: 14,
-        color: dark ? Colors.white70 : const Color(0xFF505D71),
+      hintStyle: StitchTypography.bodyMd.copyWith(
+        color: dark ? StitchTokens.onSurfaceVariant : const Color(0xFF505D71),
       ),
     );
   }
 
-  // ─── Light Theme ───────────────────────────────────────────
+  static TextTheme _textTheme(Color foreground, Color secondary) =>
+      TextTheme(
+            displayLarge: StitchTypography.displayLg,
+            displayMedium: StitchTypography.displayLgMobile,
+            displaySmall: StitchTypography.displayLgMobile,
+            headlineLarge: StitchTypography.headlineLg,
+            headlineMedium: StitchTypography.headlineMd,
+            headlineSmall: StitchTypography.headlineMd,
+            titleLarge: StitchTypography.titleLg,
+            titleMedium: StitchTypography.titleMd,
+            titleSmall: StitchTypography.titleMd,
+            bodyLarge: StitchTypography.bodyMd,
+            bodyMedium: StitchTypography.bodyMd,
+            bodySmall: StitchTypography.labelSm,
+            labelLarge: StitchTypography.labelLg,
+            labelMedium: StitchTypography.labelSm,
+            labelSmall: StitchTypography.labelSm,
+          )
+          .apply(bodyColor: foreground, displayColor: foreground)
+          .copyWith(
+            bodySmall: StitchTypography.labelSm.copyWith(color: secondary),
+          );
+
+  static ButtonStyle get _primaryButton => FilledButton.styleFrom(
+    backgroundColor: StitchTokens.emberOrange,
+    foregroundColor: StitchTokens.onPrimaryContainer,
+    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+    elevation: 0,
+    shape: const StadiumBorder(),
+    textStyle: StitchTypography.labelLg,
+  );
+
+  static const _cardShape = RoundedRectangleBorder(
+    borderRadius: StitchTokens.borderLg,
+  );
+  static const _dialogShape = RoundedRectangleBorder(
+    borderRadius: StitchTokens.borderXl,
+  );
+  static const _sheetShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(
+      top: Radius.circular(StitchTokens.radiusXl),
+    ),
+  );
+
   static ThemeData get light {
+    const foreground = Color(0xFF181D26);
+    const secondary = Color(0xFF465368);
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
-      colorScheme: ColorScheme.light(
-        primary: const Color(0xFF303036),
-        secondary: const Color(0xFF882641),
-        tertiary: const Color(0xFF235E66),
+      colorScheme: const ColorScheme.light(
+        primary: Color(0xFF303036),
+        secondary: Color(0xFF882641),
+        tertiary: Color(0xFF235E66),
         surface: cardLight,
         surfaceContainer: heroLight,
-        onSurface: const Color(0xFF181D26),
-        onSurfaceVariant: const Color(0xFF465368),
-        error: const Color(0xFF942D45),
+        surfaceTint: Colors.transparent,
+        onSurface: foreground,
+        onSurfaceVariant: secondary,
+        error: Color(0xFF942D45),
       ),
       scaffoldBackgroundColor: surfaceLight,
       pageTransitionsTheme: _opaquePageTransitions,
       inputDecorationTheme: _inputTheme(false),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: neonGreen,
-          foregroundColor: Colors.black,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          textStyle: const TextStyle(
-            fontFamily: 'InstrumentSans',
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ),
+      filledButtonTheme: FilledButtonThemeData(style: _primaryButton),
+      elevatedButtonTheme: ElevatedButtonThemeData(style: _primaryButton),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: const Color(0xFF303036),
-          textStyle: const TextStyle(
-            fontFamily: 'InstrumentSans',
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-          ),
+          textStyle: StitchTypography.labelLg,
         ),
       ),
-      // Inter is bundled as an asset (assets/fonts/Inter.ttf) — referenced
-      // directly so there is no runtime font fetch. The variable font covers
-      // every weight the theme uses.
-      textTheme: ThemeData.light().textTheme
-          .apply(
-            fontFamily: 'InstrumentSans',
-            fontFamilyFallback: emojiFallback,
-          )
-          .copyWith(
-            displayLarge: const TextStyle(
-              fontSize: 32,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -1,
-              fontFamily: 'WixMadeforDisplay',
-            ),
-            displayMedium: const TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.5,
-              fontFamily: 'WixMadeforDisplay',
-            ),
-            headlineLarge: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-              fontFamily: 'WixMadeforDisplay',
-            ),
-            headlineMedium: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-              fontFamily: 'InstrumentSans',
-            ),
-            titleLarge: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              fontFamily: 'InstrumentSans',
-            ),
-            titleMedium: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              fontFamily: 'InstrumentSans',
-            ),
-            bodyLarge: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-              fontFamily: 'InstrumentSans',
-            ),
-            bodyMedium: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              fontFamily: 'InstrumentSans',
-            ),
-            labelLarge: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              fontFamily: 'InstrumentSans',
-            ),
-          ),
-      appBarTheme: const AppBarTheme(
+      textTheme: _textTheme(foreground, secondary),
+      appBarTheme: AppBarTheme(
         elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
         centerTitle: true,
-        backgroundColor: Colors.transparent,
-        foregroundColor: Color(0xFF1A1A1A),
-        titleTextStyle: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w800,
-          color: Color(0xFF1A1A1A),
-        ),
+        backgroundColor: surfaceLight,
+        foregroundColor: foreground,
+        titleTextStyle: StitchTypography.headlineMd.copyWith(color: foreground),
       ),
-      cardTheme: CardThemeData(
+      cardTheme: const CardThemeData(
         elevation: 0,
-        color: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        shadowColor: neonGreen.withValues(alpha: 0.08),
+        surfaceTintColor: Colors.transparent,
+        color: cardLight,
+        shape: _cardShape,
+      ),
+      dialogTheme: const DialogThemeData(
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        backgroundColor: cardLight,
+        shape: _dialogShape,
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        elevation: 0,
+        modalElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        backgroundColor: cardLight,
+        modalBackgroundColor: cardLight,
+        shape: _sheetShape,
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         elevation: 0,
-        selectedItemColor: Color(0xFF181D26),
+        selectedItemColor: foreground,
         unselectedItemColor: Color(0xFF505D71),
         type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.white,
+        backgroundColor: cardLight,
       ),
     );
   }
 
-  // ─── Dark Theme (Habitly Noir) ─────────────────────────────
   static ThemeData get dark {
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
-      colorScheme: ColorScheme.dark(
-        primary: const Color(0xFFFFB59A),
-        onPrimary: const Color(0xFF5B1B00),
-        primaryContainer: neonOrange,
-        onPrimaryContainer: const Color(0xFF5C1C00),
-        onSurface: const Color(0xFFE2E2E5),
-        onSurfaceVariant: darkMutedText,
-        surfaceContainer: cardDarkLight,
-        surfaceContainerHigh: const Color(0xFF282A2C),
-        secondary: neonPurple,
-        tertiary: neonCyan,
-        surface: surfaceDark,
-        error: contrastText(neonPink, cardDarkLight),
+      colorScheme: const ColorScheme.dark(
+        primary: StitchTokens.emberOrange,
+        onPrimary: StitchTokens.onPrimary,
+        primaryContainer: StitchTokens.primaryContainer,
+        onPrimaryContainer: StitchTokens.onPrimaryContainer,
+        secondary: StitchTokens.secondary,
+        onSecondary: StitchTokens.onSecondary,
+        secondaryContainer: StitchTokens.secondaryContainer,
+        onSecondaryContainer: StitchTokens.onSecondaryContainer,
+        tertiary: StitchTokens.tertiary,
+        onTertiary: StitchTokens.onTertiary,
+        error: StitchTokens.error,
+        onError: StitchTokens.onError,
+        errorContainer: StitchTokens.errorContainer,
+        onErrorContainer: StitchTokens.onErrorContainer,
+        surface: StitchTokens.surface,
+        surfaceTint: Colors.transparent,
+        surfaceContainerLowest: StitchTokens.surfaceContainerLowest,
+        surfaceContainerLow: StitchTokens.surfaceContainerLow,
+        surfaceContainer: StitchTokens.surfaceContainer,
+        surfaceContainerHigh: StitchTokens.surfaceContainerHigh,
+        surfaceContainerHighest: StitchTokens.surfaceContainerHighest,
+        onSurface: StitchTokens.onSurface,
+        onSurfaceVariant: StitchTokens.onSurfaceVariant,
+        outline: StitchTokens.outline,
+        outlineVariant: StitchTokens.outlineVariant,
       ),
-      scaffoldBackgroundColor: surfaceDark,
+      scaffoldBackgroundColor: StitchTokens.background,
       pageTransitionsTheme: _opaquePageTransitions,
       inputDecorationTheme: _inputTheme(true),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: neonOrange,
-          foregroundColor: Colors.black,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          textStyle: const TextStyle(
-            fontFamily: 'InstrumentSans',
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ),
+      filledButtonTheme: FilledButtonThemeData(style: _primaryButton),
+      elevatedButtonTheme: ElevatedButtonThemeData(style: _primaryButton),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: neonOrange,
-          textStyle: const TextStyle(
-            fontFamily: 'InstrumentSans',
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-          ),
+          foregroundColor: StitchTokens.primary,
+          textStyle: StitchTypography.labelLg,
         ),
       ),
-      textTheme: ThemeData.dark().textTheme
-          .apply(
-            fontFamily: 'InstrumentSans',
-            fontFamilyFallback: emojiFallback,
-          )
-          .copyWith(
-            // Headlines are upright. These used to be Inter italic (a "POP
-            // editorial" experiment), but on the login/splash headlines the
-            // slant read as a rendering glitch — "Welcome to MacroSnap"
-            // looked tilted. Keep the size/weight, drop the slant.
-            displayLarge: const TextStyle(
-              fontSize: 32,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.5,
-              color: Colors.white,
-              fontFamily: 'WixMadeforDisplay',
-            ),
-            displayMedium: const TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.3,
-              color: Colors.white,
-              fontFamily: 'WixMadeforDisplay',
-            ),
-            headlineLarge: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-              color: Colors.white,
-              fontFamily: 'WixMadeforDisplay',
-            ),
-            headlineMedium: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-              color: Colors.white,
-              fontFamily: 'InstrumentSans',
-            ),
-            titleLarge: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
-              fontFamily: 'InstrumentSans',
-            ),
-            titleMedium: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
-              fontFamily: 'InstrumentSans',
-            ),
-            bodyLarge: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-              color: Colors.white70,
-              fontFamily: 'InstrumentSans',
-            ),
-            bodyMedium: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: Colors.white70,
-              fontFamily: 'InstrumentSans',
-            ),
-            labelLarge: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
-              fontFamily: 'InstrumentSans',
-            ),
-          ),
-      appBarTheme: const AppBarTheme(
+      textTheme: _textTheme(
+        StitchTokens.onSurface,
+        StitchTokens.onSurfaceVariant,
+      ),
+      appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
         centerTitle: false,
-        backgroundColor: surfaceDark,
-        foregroundColor: Color(0xFFE2E2E5),
-        titleTextStyle: TextStyle(
-          fontFamily: 'WixMadeforDisplay',
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-          color: Color(0xFFE2E2E5),
+        backgroundColor: StitchTokens.surface,
+        foregroundColor: StitchTokens.onSurface,
+        titleTextStyle: StitchTypography.headlineMd.copyWith(
+          color: StitchTokens.onSurface,
         ),
       ),
       dialogTheme: const DialogThemeData(
-        backgroundColor: cardDarkLight,
+        elevation: 0,
+        backgroundColor: StitchTokens.surfaceContainer,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(24)),
-        ),
+        shape: _dialogShape,
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: cardDarkLight,
-        modalBackgroundColor: cardDarkLight,
-        surfaceTintColor: Colors.transparent,
-        dragHandleColor: Color(0xFF8E9196),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-      ),
-      snackBarTheme: const SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: Color(0xFF333537),
-        contentTextStyle: TextStyle(
-          fontFamily: 'InstrumentSans',
-          color: Color(0xFFE2E2E5),
-        ),
-        actionTextColor: Color(0xFFFFB59A),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-        ),
-      ),
-      cardTheme: CardThemeData(
         elevation: 0,
-        color: cardDark,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        modalElevation: 0,
+        backgroundColor: StitchTokens.surfaceContainer,
+        modalBackgroundColor: StitchTokens.surfaceContainer,
+        surfaceTintColor: Colors.transparent,
+        dragHandleColor: StitchTokens.outline,
+        shape: _sheetShape,
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: StitchTokens.surfaceContainerHighest,
+        contentTextStyle: StitchTypography.bodyMd.copyWith(
+          color: StitchTokens.onSurface,
+        ),
+        actionTextColor: StitchTokens.primary,
+        shape: const RoundedRectangleBorder(
+          borderRadius: StitchTokens.borderMd,
+        ),
+      ),
+      cardTheme: const CardThemeData(
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        color: StitchTokens.surfaceContainerLow,
+        shape: _cardShape,
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         elevation: 0,
-        // POP's active tab is white (not brand-orange) — orange is reserved
-        // for the coin/CTA accent, not nav state.
-        selectedItemColor: Colors.white,
-        unselectedItemColor: Colors.white70,
+        selectedItemColor: StitchTokens.onSurface,
+        unselectedItemColor: StitchTokens.onSurfaceVariant,
         type: BottomNavigationBarType.fixed,
-        backgroundColor: Color(0xFF121212),
+        backgroundColor: StitchTokens.surfaceContainerLowest,
       ),
     );
   }

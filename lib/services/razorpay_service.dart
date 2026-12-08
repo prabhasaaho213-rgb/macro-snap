@@ -84,7 +84,7 @@ class RazorpayService {
     _initialized = false;
   }
 
-  /// Collects the ₹49/month subscription **inside the app**.
+  /// Collects the selected recurring Pro plan **inside the app**.
   ///
   /// The backend creates the Razorpay subscription and hands back its id plus
   /// the public key; [Razorpay.open] then slides Razorpay's native checkout
@@ -101,11 +101,14 @@ class RazorpayService {
   /// If this device hits it, the flow degrades to the hosted page that is
   /// known to work rather than failing the purchase outright; either way the
   /// caller gets one [PaymentResult].
-  static Future<PaymentResult> purchase({required String name}) async {
+  static Future<PaymentResult> purchase({
+    required String name,
+    bool yearly = false,
+  }) async {
     // One purchase at a time. Retrying while a checkout is opening, or while
     // the hosted page is still being polled, must never mint a second
     // subscription — that is exactly how a "try again" tap becomes a second
-    // charge for the same ₹49.
+    // charge for the same ₹99 monthly plan.
     if (_starting || _pending != null) {
       return const PaymentResult.pending(
         'A payment is already in progress. Finish it in the window that is '
@@ -118,7 +121,8 @@ class RazorpayService {
       // after we gave up polling) must not be charged again.
       if (await refreshStatus()) return const PaymentResult.success();
 
-      final created = await _createSubscription(name: name);
+      final planType = yearly ? 'yearly' : 'monthly';
+      final created = await _createSubscription(name: name, planType: planType);
       final subscriptionId = created['subscription_id'];
       if (subscriptionId is! String || subscriptionId.isEmpty) {
         return const PaymentResult.failed('Could not start the payment.');
@@ -141,12 +145,9 @@ class RazorpayService {
           // SDK's recurrence-pattern rejection.
           'subscription_id': subscriptionId,
           'name': 'MacroSnap',
-          // The server says which price THIS checkout carries: the ₹1 intro
-          // is once per account, so a re-subscriber must not be shown a
-          // '₹1 first month' description over a ₹49 charge.
-          'description': created['intro_offer'] == false
-              ? 'MacroSnap Pro · ₹49/month · cancel anytime'
-              : 'MacroSnap Pro · ₹1 first month, then ₹49/month',
+          'description': yearly
+              ? 'MacroSnap Pro · ₹999/year · cancel anytime'
+              : 'MacroSnap Pro · ₹99/month · cancel anytime',
           'theme': {'color': '#FF6B2B'},
           'send_sms_hash': true,
           'retry': {'enabled': true, 'max_count': 2},
@@ -220,13 +221,14 @@ class RazorpayService {
   /// (phone/email) is resolved server-side — only the display name travels.
   static Future<Map<String, dynamic>> _createSubscription({
     required String name,
+    required String planType,
   }) async {
     final override = createSubscriptionForTest;
     if (override != null) return override(name: name);
     final res = await AuthHttp.post(
       Uri.parse('${GeminiService.serverUrl}/payment/create-subscription'),
       headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'name': name}),
+      body: jsonEncode({'name': name, 'plan_type': planType}),
     ).timeout(const Duration(seconds: 20));
     if (res.statusCode == 409) {
       // The account already has an auto-charging subscription. Razorpay will

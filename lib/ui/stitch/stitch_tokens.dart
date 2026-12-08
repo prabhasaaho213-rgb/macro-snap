@@ -85,9 +85,7 @@ class StitchTokens {
   );
 
   static const TextStyle headlineLg = TextStyle(
-    // The design system names Wix Madefor Display for headline-lg; only
-    // headline-md and below are Instrument Sans.
-    fontFamily: fontDisplay,
+    fontFamily: fontBody,
     fontSize: 28,
     height: 34 / 28,
     letterSpacing: -0.5,
@@ -146,6 +144,7 @@ class StitchTokens {
     height: 22 / 18,
     letterSpacing: -0.3,
     fontWeight: FontWeight.w700,
+    fontFeatures: tabular,
   );
 
   static const TextStyle monoSm = TextStyle(
@@ -153,6 +152,7 @@ class StitchTokens {
     fontSize: 12,
     height: 16 / 12,
     fontWeight: FontWeight.w600,
+    fontFeatures: tabular,
   );
 
   /// Tabular figures for every number the export renders in Spline Sans Mono,

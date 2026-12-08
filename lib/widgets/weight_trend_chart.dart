@@ -1,14 +1,13 @@
+import 'dart:math' as math;
+import 'dart:ui' show PathMetric;
+
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
 import '../services/weight_store.dart';
 
-/// A small sparkline of weigh-ins: straight segments between points, a soft
-/// fill under the line and a dot on the latest reading.
-///
-/// Deliberately a painter rather than fl_chart — at 64–120 dp the axis labels
-/// and grids of a charting package are noise, and this has no package cost.
-class WeightTrendChart extends StatelessWidget {
+/// A small sparkline showing the trend and the latest weigh-in.
+class WeightTrendChart extends StatefulWidget {
   const WeightTrendChart({
     super.key,
     required this.points,
@@ -21,123 +20,205 @@ class WeightTrendChart extends StatelessWidget {
   final double height;
   final Color? color;
 
-  /// A short draw-in on first build. Disabled in tests.
+  /// Draws the line in when a trend first becomes available.
   final bool animate;
 
   @override
-  Widget build(BuildContext context) {
-    // Two points is the minimum for a line; one point has no direction yet.
-    if (points.length < 2) return const SizedBox.shrink();
+  State<WeightTrendChart> createState() => _WeightTrendChartState();
+}
 
-    final lineColor = color ?? MacroSnapTheme.neonCyan;
+class _WeightTrendChartState extends State<WeightTrendChart>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _reveal = _controller.drive(
+    CurveTween(curve: Curves.easeOutCubic),
+  );
+  late _SparkPainter _painter = _createPainter();
+  bool _hasTrend = false;
+  bool _reduceMotion = false;
 
-    Widget chart(double reveal) => CustomPaint(
-      size: Size(double.infinity, height),
-      painter: _SparkPainter(points: points, color: lineColor, reveal: reveal),
-    );
-
-    if (!animate) return chart(1);
-
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0, end: 1),
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
       duration: const Duration(milliseconds: 700),
-      curve: Curves.easeOutCubic,
-      builder: (_, reveal, _) => chart(reveal),
     );
+  }
+
+  _SparkPainter _createPainter() => _SparkPainter(
+    points: widget.points,
+    color: widget.color ?? MacroSnapTheme.neonCyan,
+    reveal: _reveal,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    _updateReveal();
+  }
+
+  @override
+  void didUpdateWidget(WeightTrendChart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.color != oldWidget.color ||
+        !_sameVisiblePoints(oldWidget.points, widget.points)) {
+      _painter = _createPainter();
+    }
+    _updateReveal();
+  }
+
+  void _updateReveal() {
+    final hadTrend = _hasTrend;
+    _hasTrend = widget.points.length >= 2;
+    if (!_hasTrend) {
+      if (hadTrend) _controller.reset();
+    } else if (!widget.animate || _reduceMotion) {
+      if (!_controller.isCompleted) _controller.value = 1;
+    } else if (!hadTrend) {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_hasTrend) return const SizedBox.shrink();
+    return RepaintBoundary(
+      child: CustomPaint(
+        size: Size(double.infinity, widget.height),
+        painter: _painter,
+      ),
+    );
+  }
+
+  static bool _sameVisiblePoints(
+    List<WeightEntry> first,
+    List<WeightEntry> second,
+  ) {
+    if (identical(first, second)) return true;
+    if (first.length != second.length) return false;
+    for (var index = 0; index < first.length; index++) {
+      if (first[index].date != second[index].date ||
+          first[index].kg != second[index].kg) {
+        return false;
+      }
+    }
+    return true;
   }
 }
 
 class _SparkPainter extends CustomPainter {
-  const _SparkPainter({
+  _SparkPainter({
     required this.points,
     required this.color,
     required this.reveal,
-  });
+  }) : super(repaint: reveal);
 
   final List<WeightEntry> points;
   final Color color;
-  final double reveal;
+  final Animation<double> reveal;
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (points.length < 2 || size.width <= 0 || size.height <= 0) return;
+  static const double _haloRadius = 6;
+  late final Paint _stroke = Paint()
+    ..color = color
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2.5
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
+  late final Paint _halo = Paint()..color = color.withValues(alpha: 0.25);
+  late final Paint _marker = Paint()..color = color;
+  final Paint _fill = Paint();
 
+  Size? _size;
+  Path? _line;
+  PathMetric? _metric;
+  Offset _first = Offset.zero;
+  Offset _last = Offset.zero;
+
+  // The painter is kept across Home rebuilds and only lays out a new path
+  // when the measurements or chart size change.
+  void _layout(Size size) {
+    _size = size;
+    _line = null;
+    _metric = null;
+    if (size.isEmpty) return;
+
+    final firstMs = points.first.date.millisecondsSinceEpoch;
+    final spanMs = points.last.date.millisecondsSinceEpoch - firstMs;
+    if (spanMs <= 0) return;
+
+    // Give the moving marker room at both ends of the repaint boundary.
+    final padX = math.min(_haloRadius, size.width / 4);
     final padY = size.height * 0.18;
     var minKg = points.first.kg;
     var maxKg = points.first.kg;
-    for (final p in points) {
-      if (p.kg < minKg) minKg = p.kg;
-      if (p.kg > maxKg) maxKg = p.kg;
+    for (final point in points) {
+      minKg = math.min(minKg, point.kg);
+      maxKg = math.max(maxKg, point.kg);
     }
-    // A flat line at exactly min == max would divide by zero — give it half a
-    // kilo of room so the line still sits mid-card.
     if (maxKg - minKg < 0.2) {
       minKg -= 0.5;
       maxKg += 0.5;
     }
 
-    final firstMs = points.first.date.millisecondsSinceEpoch;
-    final lastMs = points.last.date.millisecondsSinceEpoch;
-    final spanMs = (lastMs - firstMs).toDouble();
-    if (spanMs <= 0) return;
-
-    Offset at(WeightEntry e) {
-      final t = (e.date.millisecondsSinceEpoch - firstMs) / spanMs;
-      final y =
-          size.height -
-          padY -
-          ((e.kg - minKg) / (maxKg - minKg)) * (size.height - padY * 2);
-      return Offset(t * size.width, y);
+    Offset at(WeightEntry point) {
+      final time = (point.date.millisecondsSinceEpoch - firstMs) / spanMs;
+      final ratio = (point.kg - minKg) / (maxKg - minKg);
+      return Offset(
+        padX + time * (size.width - 2 * padX),
+        size.height - padY - ratio * (size.height - 2 * padY),
+      );
     }
 
-    final line = Path()..moveTo(at(points.first).dx, at(points.first).dy);
-    for (var i = 1; i < points.length; i++) {
-      line.lineTo(at(points[i]).dx, at(points[i]).dy);
+    _first = at(points.first);
+    final line = Path()..moveTo(_first.dx, _first.dy);
+    for (var index = 1; index < points.length; index++) {
+      _last = at(points[index]);
+      line.lineTo(_last.dx, _last.dy);
     }
-
-    // Clip the draw-in instead of faking it with opacity: the line visibly
-    // travels across the card.
-    canvas.save();
-    canvas.clipRect(Rect.fromLTWH(0, 0, size.width * reveal, size.height));
-
-    final area = Path.from(line)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(
-      area,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [color.withValues(alpha: 0.20), color.withValues(alpha: 0)],
-        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height)),
-    );
-
-    canvas.drawPath(
-      line,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-
-    // Dot on the newest reading — the value the user is reading next to it.
-    final last = at(points.last);
-    canvas.drawCircle(last, 7, Paint()..color = color.withValues(alpha: 0.25));
-    canvas.drawCircle(last, 4, Paint()..color = color);
-
-    canvas.restore();
+    _line = line;
+    _metric = line.computeMetrics().first;
+    _fill.shader = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [color.withValues(alpha: 0.20), color.withValues(alpha: 0)],
+    ).createShader(Offset.zero & size);
   }
 
   @override
-  bool shouldRepaint(_SparkPainter old) =>
-      old.reveal != reveal ||
-      old.color != color ||
-      old.points.length != points.length ||
-      (points.isNotEmpty &&
-          old.points.isNotEmpty &&
-          old.points.last != points.last);
+  void paint(Canvas canvas, Size size) {
+    final progress = reveal.value;
+    if (progress <= 0) return;
+    if (_size != size) _layout(size);
+    final line = _line;
+    final metric = _metric;
+    if (line == null || metric == null) return;
+
+    // Reveal by distance along the line, including unevenly spaced weigh-ins.
+    final distance = metric.length * progress;
+    final finished = progress >= 1;
+    final visibleLine = finished ? line : metric.extractPath(0, distance);
+    final endpoint = finished
+        ? _last
+        : metric.getTangentForOffset(distance)?.position ?? _first;
+    final area = Path.from(visibleLine)
+      ..lineTo(endpoint.dx, size.height)
+      ..lineTo(_first.dx, size.height)
+      ..close();
+
+    canvas.drawPath(area, _fill);
+    canvas.drawPath(visibleLine, _stroke);
+    canvas.drawCircle(endpoint, _haloRadius, _halo);
+    canvas.drawCircle(endpoint, 3.5, _marker);
+  }
+
+  @override
+  bool shouldRepaint(_SparkPainter oldDelegate) => true;
 }

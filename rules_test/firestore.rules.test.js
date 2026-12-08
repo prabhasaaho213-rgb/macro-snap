@@ -262,3 +262,29 @@ test('userIndex answers only the identifier that owns it', async () => {
       .doc('userIndex/a@example.com').get()
   );
 });
+
+// ─── Archived water history ──────────────────────────────────────────────
+test('water-history archives are owner-only and capped at 366 days', async () => {
+  const owner = asUser('uid-a');
+  const ownArchive = owner.doc('habitData/uid-a/waterHistory/2025');
+  const days = Object.fromEntries(
+    Array.from({ length: 366 }, (_, index) => [`day-${index}`, index])
+  );
+
+  await assertSucceeds(ownArchive.set({ days, updatedAt: new Date() }));
+  await assertSucceeds(ownArchive.get());
+  await assertFails(
+    asUser('uid-b').doc('habitData/uid-a/waterHistory/2025').get()
+  );
+  await assertFails(
+    asUser('uid-b')
+      .doc('habitData/uid-a/waterHistory/2025')
+      .set({ days: { '2025-01-01': 1 }, updatedAt: new Date() })
+  );
+  await assertFails(
+    ownArchive.set({
+      days: { ...days, 'day-366': 366 },
+      updatedAt: new Date(),
+    })
+  );
+});

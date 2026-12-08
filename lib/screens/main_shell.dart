@@ -11,7 +11,6 @@ import '../services/admin_dashboard_service.dart';
 import '../services/currency_service.dart';
 import '../services/league_invite.dart';
 import '../services/subscription_service.dart';
-import '../widgets/sync_status_banner.dart';
 import '../widgets/animations.dart';
 import '../widgets/notification_prompt.dart';
 import '../widgets/play_update_banner.dart';
@@ -39,6 +38,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _accessCheck = 0;
   StreamSubscription<User?>? _authSubscription;
   Timer? _accessRetry;
+  Timer? _launchPromptTimer;
 
   int get _tabCount =>
       _dashboardAllowed ? _tabPages.length : _tabPages.length - 1;
@@ -64,11 +64,14 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         unawaited(_updateDashboardAccess(user));
       });
     }
-    // Launch prompts, ordered so dialogs never stack: subscription upsell
-    // first, then the notification-permission ask if still denied.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _maybeShowLaunchPrompts(),
-    );
+    // Let the Home chart finish its reveal before opening any launch dialog.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _launchPromptTimer = Timer(
+        const Duration(milliseconds: 1100),
+        () => unawaited(_maybeShowLaunchPrompts()),
+      );
+    });
   }
 
   /// Single entry point for tab changes (bottom-nav taps, swipes, notification
@@ -152,6 +155,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _accessRetry?.cancel();
+    _launchPromptTimer?.cancel();
     unawaited(_authSubscription?.cancel());
     shellTabIndex.removeListener(_onShellTabChanged);
     scanTabVisible.value = false;
@@ -161,14 +165,26 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   Future<void> _maybeShowLaunchPrompts() async {
     await _maybeShowSubscription();
-    // Notification permission: the phone's own Allow / Deny dialog, asked
-    // once the UI is up. No in-app pre-prompt, and no navigation on a launch.
-    if (mounted) {
-      await maybeShowNotificationPrompt();
+    // Ask only while Home is still foregrounded and the previous dialog's
+    // exit transition has finished.
+    if (_canShowLaunchPrompt()) {
+      await maybeShowNotificationPrompt(canShow: _canShowLaunchPrompt);
     }
     // An invite link that opened the app waits until the shell exists: joining
     // needs the signed-in account, and pushing from the splash would race it.
     await _openPendingLeagueInvite();
+  }
+
+  bool _canShowLaunchPrompt() {
+    if (!mounted ||
+        _currentIndex != 0 ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return false;
+    }
+    final route = ModalRoute.of(context);
+    return route?.isCurrent == true &&
+        route?.animation?.isCompleted != false &&
+        route?.secondaryAnimation?.isDismissed != false;
   }
 
   /// Opens a league invite parked by the deep-link handler in `app.dart`.
@@ -197,33 +213,48 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 
   Future<void> _maybeShowSubscription() async {
-    await SubscriptionService.instance.load();
-    // Give Firebase a moment to restore the session before deciding: the
-    // admin's lifetime grant lands via authStateChanges a beat later, and a
-    // decision made before that is how the owner got asked to subscribe on
-    // every fresh install.
-    try {
-      await FirebaseAuth.instance.authStateChanges().first.timeout(
-        const Duration(seconds: 2),
-        onTimeout: () => null,
-      );
-    } catch (_) {
-      // No Firebase (tests, a build without it) — decide with what we have.
-    }
     final prefs = await SharedPreferences.getInstance();
     final offered = prefs.getBool('subscription_offered') ?? false;
-    final proOrAdmin = await SubscriptionService.instance.unlocksPro();
     final phone = prefs.getString('phone');
-    if (!offered && !proOrAdmin && phone != null && mounted) {
-      await prefs.setBool('subscription_offered', true);
-      if (mounted) {
-        await showDialog(
-          context: context,
-          barrierDismissible: true,
-          builder: (ctx) => _proUpsellMini(ctx),
-        );
+    if (offered || phone == null || !_canShowLaunchPrompt()) return;
+
+    // Subscription state is loaded during bootstrap (and again after login).
+    // Wait briefly for Firebase's initial account restore only if it has not
+    // arrived yet; a slow auth/token request must never surface a modal long
+    // after the user has started using the app.
+    if (Firebase.apps.isNotEmpty && FirebaseAuth.instance.currentUser == null) {
+      try {
+        final user = await FirebaseAuth.instance
+            .authStateChanges()
+            .first
+            .timeout(const Duration(milliseconds: 700));
+        if (user == null) return;
+      } on TimeoutException {
+        return;
+      } catch (_) {
+        return;
       }
     }
+
+    // A slow token refresh must not cause an upsell to appear several seconds
+    // after launch (and must never risk showing it to a paid/admin account).
+    // On timeout, fail closed; the Pro entry point remains available.
+    late final bool proOrAdmin;
+    try {
+      proOrAdmin = await SubscriptionService.instance.unlocksPro().timeout(
+        const Duration(milliseconds: 900),
+        onTimeout: () => true,
+      );
+    } catch (_) {
+      return;
+    }
+    if (proOrAdmin || !mounted || !_canShowLaunchPrompt()) return;
+    final route = DialogRoute<void>(context: context, builder: _proUpsellMini);
+    unawaited(Navigator.of(context, rootNavigator: true).push(route));
+    await prefs.setBool('subscription_offered', true);
+    // Navigator.push resolves as soon as the route pops. The native permission
+    // dialog must wait until the outgoing route is removed from the overlay.
+    await route.completed;
   }
 
   Widget _proUpsellMini(BuildContext dialogCtx) {
@@ -265,7 +296,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             // Feature rows
             _proFeature(
               Icons.photo_camera_rounded,
-              'Unlimited AI food scans',
+              'Up to 10 AI meal and barcode scans per day',
               isDark,
             ),
             const SizedBox(height: 12),
@@ -330,13 +361,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          // Full label — FittedBox shrinks it to fit narrow
-                          // screens instead of cutting it with an ellipsis.
-                          // The ₹1 intro is once per account, so only promise
-                          // it when this account still has it.
-                          SubscriptionService.instance.introEligible
-                              ? 'SUBSCRIBE · ${CurrencyService.instance.monthlyLabel}/mo · ${CurrencyService.instance.introLabel} first month'
-                              : 'SUBSCRIBE · ${CurrencyService.instance.monthlyLabel}/mo',
+                          'SUBSCRIBE · ${CurrencyService.instance.monthlyLabel}/mo · ${CurrencyService.instance.yearlyLabel}/yr',
                           maxLines: 1,
                           softWrap: false,
                           textAlign: TextAlign.center,
@@ -468,11 +493,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           ),
           bottomNavigationBar: Column(
             mainAxisSize: MainAxisSize.min,
-            children: [
-              const SyncStatusBanner(),
-              const PlayUpdateBanner(),
-              _buildBottomNav(context),
-            ],
+            children: [const PlayUpdateBanner(), _buildBottomNav(context)],
           ),
         ),
       ),

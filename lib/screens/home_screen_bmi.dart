@@ -3,7 +3,7 @@ part of 'home_screen.dart';
 // Split out of home_screen.dart. Same library, so these builders keep access to
 // the screen's private state without threading parameters through.
 extension _HomeBmi on _HomeScreenState {
-  // ─── BMI CARD (Habitly style) ────────────────────────────
+  // ─── BMI & WEIGHT TREND CARD ─────────────────────────────
   Widget _buildBmiCard(BuildContext context, bool isDark) {
     final plan = DietPlanService.instance;
     final bmi = plan.bmi;
@@ -15,13 +15,12 @@ extension _HomeBmi on _HomeScreenState {
     final category = shownBmi == null
         ? null
         : BmiCalculator.categoryFor(shownBmi);
-    final accent = category?.color ?? MacroSnapTheme.neonCyan;
     // The trend is the point of keeping a history: a single BMI number tells
     // you where you are, the line tells you which way you're going.
     final trend = WeightStore.instance.summary(days: 30);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 6, 24, 6),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       child: InkWell(
         borderRadius: BorderRadius.circular(22),
         onTap: () async {
@@ -44,23 +43,16 @@ extension _HomeBmi on _HomeScreenState {
           if (mounted) _rebuild(() {});
         },
         child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: MacroSnapTheme.habitlyCard(context),
+          padding: const EdgeInsets.all(16),
+          decoration: const BoxDecoration(
+            color: StitchTokens.surfaceContainerLow,
+            borderRadius: StitchTokens.borderLg,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    child: Icon(Icons.speed_rounded, size: 21, color: accent),
-                  ),
-                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,7 +60,7 @@ extension _HomeBmi on _HomeScreenState {
                         Row(
                           children: [
                             Text(
-                              'BMI',
+                              'BMI & weight trend',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w900,
@@ -77,13 +69,23 @@ extension _HomeBmi on _HomeScreenState {
                                     : const Color(0xFF1A1A1A),
                               ),
                             ),
-                            if (!SubscriptionService.instance.isSubscribed)
-                              // ProBadge audit: Pro marks must all be ONE shared
-                              // chip, not a screen-invented orange variant.
-                              Container(
-                                margin: const EdgeInsets.only(left: 8),
-                                child: const ProBadge(),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
                               ),
+                              decoration: const BoxDecoration(
+                                color: StitchTokens.surfaceContainerHigh,
+                                borderRadius: StitchTokens.borderSm,
+                              ),
+                              child: Text(
+                                'PRO',
+                                style: StitchTokens.labelSm.copyWith(
+                                  color: StitchTokens.success,
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                         Text(
@@ -104,11 +106,11 @@ extension _HomeBmi on _HomeScreenState {
                       Text(
                         shownBmi == null ? '—' : shownBmi.toStringAsFixed(1),
                         style: TextStyle(
-                          fontSize: 26,
+                          fontSize: 22,
                           height: 1,
                           fontWeight: FontWeight.w900,
                           letterSpacing: -0.8,
-                          color: MacroSnapTheme.accentText(context, accent),
+                          color: StitchTokens.secondary,
                         ),
                       ),
                       if (category != null)
@@ -117,26 +119,25 @@ extension _HomeBmi on _HomeScreenState {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: MacroSnapTheme.accentText(context, accent),
+                            color: StitchTokens.secondary,
                           ),
                         ),
                     ],
                   ),
                 ],
               ),
-              if (bmi != null) ...[
-                const SizedBox(height: 14),
-                BmiBandBar(bmi: bmi, height: 7),
-              ],
-              if (trend.points.length >= 2) ...[
+              if (trend.points.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 Row(
                   children: [
                     Expanded(
                       child: WeightTrendChart(
                         points: trend.points,
-                        height: 44,
-                        color: accent,
+                        height: 32,
+                        color: StitchTokens.secondary,
+                        // The Stitch home sparkline is static. Recreating the
+                        // Home tab must not replay a short, jarring line sweep.
+                        animate: false,
                       ),
                     ),
                     const SizedBox(width: 14),

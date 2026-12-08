@@ -31,6 +31,7 @@ class MealPhoto extends StatelessWidget {
   /// Drawn when there is no live photo. A transparent box is the sensible
   /// default for layouts that already put an icon underneath.
   final Widget fallback;
+  final bool showRestoredPhoto;
 
   const MealPhoto({
     super.key,
@@ -39,6 +40,7 @@ class MealPhoto extends StatelessWidget {
     this.width,
     this.radius = 16,
     this.fallback = const SizedBox.shrink(),
+    this.showRestoredPhoto = false,
   });
 
   @override
@@ -46,7 +48,8 @@ class MealPhoto extends StatelessWidget {
     final path = meal.imagePath;
     final stillLive =
         path != null &&
-        DateTime.now().difference(meal.date) < MealImageStore.retention;
+        (showRestoredPhoto ||
+            DateTime.now().difference(meal.date) < MealImageStore.retention);
     if (!stillLive) return fallback;
     // Checked before asking the decoder to open it: a path whose file is gone
     // (an OS cleanup, a restored backup, an old record) would otherwise drop
