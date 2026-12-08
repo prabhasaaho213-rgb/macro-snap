@@ -342,7 +342,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          OverflowBar(
+            alignment: MainAxisAlignment.spaceBetween,
+            overflowSpacing: 6,
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -362,7 +364,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   ),
                 ),
               ),
-              const Spacer(),
               if (!_subscribed)
                 Text(
                   _selectedYearly

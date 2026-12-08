@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:macro_snap/core/theme.dart';
 import 'package:macro_snap/screens/diet_plan_screen.dart';
 import 'package:macro_snap/screens/habits_tab.dart';
@@ -17,6 +18,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// overflow). Uses fixed pumps — screens contain infinitely repeating
 /// animations (streak flame), so pumpAndSettle would hang.
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false;
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
@@ -66,9 +70,11 @@ void main() {
     // how two Home rows (home_screen_bmi.dart and home_screen_calories.dart)
     // stayed broken at 2x. Each overflow now fails the screen by name.
     final overflows = <String>[];
-    for (Object? pending = tester.takeException();
-        pending != null;
-        pending = tester.takeException()) {
+    for (
+      Object? pending = tester.takeException();
+      pending != null;
+      pending = tester.takeException()
+    ) {
       final text = pending.toString();
       if (text.toLowerCase().contains('overflow')) overflows.add(text);
     }

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../core/theme.dart';
 import '../core/haptics.dart';
 import '../ui/stitch/stitch_tokens.dart';
+import '../ui/stitch/stitch_widgets.dart' show StitchHeaderLayout;
 import '../models/habit.dart';
 import '../services/currency_service.dart';
 import '../services/habit_store.dart';
@@ -127,28 +128,25 @@ class _HabitsTabState extends State<HabitsTab> {
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 120),
             children: [
               // Title row
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'DAILY MISSIONS',
-                          style: StitchTokens.labelSm.copyWith(
-                            color: StitchTokens.onSurfaceVariant,
-                          ),
-                        ),
-                        Text(
-                          'Habits',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: StitchTokens.headlineLg,
-                        ),
-                      ],
+              StitchHeaderLayout(
+                title: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'DAILY MISSIONS',
+                      style: StitchTokens.labelSm.copyWith(
+                        color: StitchTokens.onSurfaceVariant,
+                      ),
                     ),
-                  ),
+                    Text(
+                      'Habits',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: StitchTokens.headlineLg,
+                    ),
+                  ],
+                ),
+                actions: [
                   FilledButton.icon(
                     onPressed: () => _onCreateTap(context),
                     icon: const Icon(Icons.add_rounded, size: 16),

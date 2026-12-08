@@ -30,10 +30,9 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Leaderboard'), findsOneWidget);
 
-    // The board leads the page, so it — not the week total — is what is on
-    // screen without scrolling. Guests see the join prompt, not a fabricated
-    // ranking.
-    expect(find.text('Fitness leaderboard'), findsOneWidget);
+    // The hero leads with the points summary. Guests see the join prompt,
+    // not a fabricated ranking.
+    expect(find.text('Public rankings use weekly points.'), findsOneWidget);
     expect(find.text('District'), findsOneWidget);
     expect(
       find.textContaining('Sign in with Google to see the board'),

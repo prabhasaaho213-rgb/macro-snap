@@ -258,10 +258,12 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                             onTap: _prev,
                           )
                         else
-                          Text(
-                            'Step ${page + 1} of $_totalSteps',
-                            style: StitchTokens.numberSm.copyWith(
-                              color: StitchTokens.onSurfaceVariant,
+                          Expanded(
+                            child: Text(
+                              'Step ${page + 1} of $_totalSteps',
+                              style: StitchTokens.numberSm.copyWith(
+                                color: StitchTokens.onSurfaceVariant,
+                              ),
                             ),
                           ),
                         if (page > 0)
@@ -275,9 +277,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                 ),
                               ),
                             ),
-                          )
-                        else
-                          const Spacer(),
+                          ),
                         TextButton(
                           onPressed: _skip,
                           style: TextButton.styleFrom(

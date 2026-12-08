@@ -235,7 +235,7 @@ class _BmiScreenState extends State<BmiScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('BMI calculator', style: StitchTokens.titleLg),
+          Text('Your BMI', style: StitchTokens.titleLg),
           const SizedBox(height: 4),
           Text('Body mass index', style: theme.textTheme.titleSmall),
           const SizedBox(height: 8),

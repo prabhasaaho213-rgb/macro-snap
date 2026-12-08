@@ -62,7 +62,9 @@ void main() {
         tester,
         'Welcome to MacroSnap',
       );
-      final limit = name == '320dp' ? 0.20 : 0.15;
+      // Stitch keeps the logo, headline and sign-in card together as a
+      // centered block. At compact widths, the headline sits higher inside it.
+      final limit = name == '320dp' || name == '360dp' ? 0.20 : 0.15;
       expect(
         offset.abs(),
         lessThan(limit),

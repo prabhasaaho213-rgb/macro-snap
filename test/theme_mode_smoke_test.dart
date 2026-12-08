@@ -10,6 +10,7 @@ import 'package:macro_snap/screens/result_screen.dart';
 import 'package:macro_snap/services/habit_store.dart';
 import 'package:macro_snap/services/meal_store.dart';
 import 'package:macro_snap/widgets/animations.dart';
+import 'package:macro_snap/ui/stitch/stitch_tokens.dart';
 
 /// Pumps [child] under a light or dark MaterialApp and advances the one-shot
 /// entrance + progress animations. Never pumpAndSettle: StreakFlame's
@@ -41,10 +42,8 @@ void expectNoRenderErrors(WidgetTester tester, String where) {
 /// Both dark tracks are white24, not white10: at white10 a ring at 0% progress
 /// had nothing to show and read as an unrendered circle — the "calorie ring
 /// glitch". Light track is unchanged.
-Color ringLabelColor(bool dark) =>
-    dark ? Colors.white : const Color(0xFF1A1A1A);
-Color ringTrackColor(bool dark) =>
-    dark ? Colors.white24 : const Color(0xFFE8DEFF);
+Color ringLabelColor(bool dark) => StitchTokens.onSurface;
+Color ringTrackColor(bool dark) => StitchTokens.surfaceContainerHighest;
 
 void main() {
   setUp(() async {
@@ -146,16 +145,16 @@ void main() {
     );
   }
 
-  // ─── HOME — smooth progress ring/bar ───────────────────────
+  // ─── HOME — smooth calorie arc and macro meters ────────────
   for (final dark in [false, true]) {
     testWidgets(
-      'Home renders the calorie ring/bar in ${dark ? 'dark' : 'light'} mode',
+      'Home renders the calorie arc and macro meters in ${dark ? 'dark' : 'light'} mode',
       (tester) async {
         await pumpInMode(tester, const HomeScreen(), dark: dark);
 
         expectNoRenderErrors(tester, 'Home (${dark ? 'dark' : 'light'})');
         expect(find.byType(AnimatedProgressRing), findsOneWidget);
-        expect(find.byType(AnimatedProgressBar), findsWidgets);
+        expect(find.byType(LinearProgressIndicator), findsNWidgets(3));
 
         // Ring track + % label must use the mode-appropriate colors.
         final ring = tester.widget<AnimatedProgressRing>(
@@ -257,9 +256,9 @@ void main() {
       expect(find.text('Edit'), findsNothing);
       expect(find.text('Log This Meal'), findsNothing);
 
-      // Big calorie number uses the mode-appropriate text color.
+      // Big calorie number uses the Stitch ember accent in both app modes.
       final cal = tester.widget<Text>(find.text('371'));
-      expect(cal.style?.color, dark ? Colors.white : const Color(0xFF1A1A1A));
+      expect(cal.style?.color, StitchTokens.emberOrange);
     });
   }
 }

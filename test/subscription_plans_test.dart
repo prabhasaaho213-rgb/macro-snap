@@ -33,8 +33,20 @@ void main() {
     expect(find.text('Everything in Pro'), findsOneWidget);
     expect(find.text('MONTHLY'), findsOneWidget);
     expect(find.text('YEARLY'), findsOneWidget);
-    expect(find.text(CurrencyService.instance.monthlyLabel), findsOneWidget);
-    expect(find.text(CurrencyService.instance.yearlyLabel), findsOneWidget);
+    expect(
+      find.textContaining(
+        '${CurrencyService.instance.monthlyLabel} /month',
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(
+        '${CurrencyService.instance.yearlyLabel} /year',
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
     expect(find.text('10 meal and barcode scans daily'), findsOneWidget);
     expect(find.text('Unlimited habits & private leagues'), findsOneWidget);
     expect(find.text('CURRENT PLAN'), findsNothing);

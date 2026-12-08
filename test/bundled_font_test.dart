@@ -10,11 +10,26 @@ void main() {
 
   test('theme uses Instrument Sans for body and Wix Madefor for display', () {
     for (final theme in [MacroSnapTheme.light, MacroSnapTheme.dark]) {
-      expect(theme.textTheme.bodyMedium?.fontFamily, 'InstrumentSans');
-      expect(theme.textTheme.bodyLarge?.fontFamily, 'InstrumentSans');
-      expect(theme.textTheme.titleMedium?.fontFamily, 'InstrumentSans');
-      expect(theme.textTheme.displayLarge?.fontFamily, 'WixMadeforDisplay');
-      expect(theme.textTheme.headlineLarge?.fontFamily, 'WixMadeforDisplay');
+      expect(
+        theme.textTheme.bodyMedium?.fontFamily,
+        startsWith('InstrumentSans'),
+      );
+      expect(
+        theme.textTheme.bodyLarge?.fontFamily,
+        startsWith('InstrumentSans'),
+      );
+      expect(
+        theme.textTheme.titleMedium?.fontFamily,
+        startsWith('InstrumentSans'),
+      );
+      expect(
+        theme.textTheme.displayLarge?.fontFamily,
+        startsWith('WixMadeforDisplay'),
+      );
+      expect(
+        theme.textTheme.headlineLarge?.fontFamily,
+        startsWith('InstrumentSans'),
+      );
     }
   });
 

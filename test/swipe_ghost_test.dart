@@ -6,6 +6,7 @@ import 'package:macro_snap/screens/habits_tab.dart';
 import 'package:macro_snap/models/habit.dart';
 import 'package:macro_snap/services/habit_store.dart';
 import 'package:macro_snap/widgets/swipe_action_background.dart';
+import 'package:macro_snap/ui/stitch/stitch_tokens.dart';
 
 /// Pumps HabitsTab and waits for AnimatedEntrance+_checkSub to settle.
 Future<void> pumpHabitsTab(WidgetTester tester) async {
@@ -46,8 +47,8 @@ void main() {
       ]);
       await pumpHabitsTab(tester);
 
-      final emoji = find.text('🏃');
-      expect(emoji, findsOneWidget);
+      final missionIcon = find.byIcon(Icons.directions_run_rounded);
+      expect(missionIcon, findsOneWidget);
 
       // Ghost-fix structure: the emoji tile's glow/blur shadow is the only
       // thing that smears during a swipe, so it must be isolated in its own
@@ -71,7 +72,7 @@ void main() {
       );
 
       final boundary = find.ancestor(
-        of: emoji,
+        of: missionIcon,
         matching: find.byType(RepaintBoundary),
       );
       expect(
@@ -266,7 +267,7 @@ void main() {
     ]);
     await pumpHabitsTab(tester);
 
-    final emoji = find.text('🏃');
+    final emoji = find.byIcon(Icons.directions_run_rounded);
     expect(emoji, findsOneWidget);
 
     // A ReorderableDragStartListener on the emoji tile used a long-press
@@ -519,7 +520,7 @@ void main() {
       );
       expect(
         deco.color,
-        rightSwipe ? MacroSnapTheme.successGreen : MacroSnapTheme.neonRed,
+        rightSwipe ? StitchTokens.success : StitchTokens.errorContainer,
         reason: 'complete is green, undo is red — they used to look identical',
       );
       expect(

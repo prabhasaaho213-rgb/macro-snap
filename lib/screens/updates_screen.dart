@@ -51,8 +51,17 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   static const List<_UpdateEntry> _changelog = [
     _UpdateEntry(
       version: UpdatesScreen.latestVersion,
-      date: '2026-11-30',
+      date: '2026-12-09',
       isLatest: true,
+      notes: [
+        'Choose a monthly or yearly plan on the updated MacroSnap Pro screen.',
+        'Share the Play Store link from Invite friends in Settings.',
+        'Headers and subscription details wrap on smaller screens with large text.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.52',
+      date: '2026-11-30',
       notes: [
         'Pro now has monthly and yearly plans; in India, they are ₹99/month and ₹999/year, with up to 10 AI meal and barcode scans per day.',
         'Free accounts cannot start meal or barcode scans; the scan screen explains how to choose a Pro plan.',

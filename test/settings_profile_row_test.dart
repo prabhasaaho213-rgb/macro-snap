@@ -37,6 +37,9 @@ void main() {
       'name': 'Ada',
       'email': 'ada@example.com',
     });
+    DietPlanService.testFetchCloudProfile = ({required account}) async =>
+        (available: false, data: null);
+    addTearDown(() => DietPlanService.testFetchCloudProfile = null);
     await MealStore.instance.reload();
   });
 
@@ -97,9 +100,9 @@ void main() {
     expect(find.text('Ada'), findsOneWidget);
     expect(find.text('ada@example.com'), findsOneWidget);
     expect(find.byTooltip('Go back'), findsOneWidget);
-    expect(find.byTooltip('Edit name'), findsOneWidget);
+    expect(find.byTooltip('Edit profile'), findsOneWidget);
     expect(find.text('—'), findsNWidgets(4));
-    expect(find.text('Add your details'), findsOneWidget);
+    expect(find.text('Body metrics'), findsOneWidget);
 
     final weight = tester.getTopLeft(find.text('Weight'));
     final height = tester.getTopLeft(find.text('Height'));
@@ -202,7 +205,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
-    expect(find.text('Pro member'), findsOneWidget);
+    expect(find.text('Manage subscription'), findsOneWidget);
     await finishProfileReads(tester);
   });
 
@@ -236,7 +239,7 @@ void main() {
       'art:panda',
       reason: 'Settings reads the picture the Profile page saved',
     );
-    expect(avatar.size, 52);
+    expect(avatar.size, 48);
     expect(
       find.descendant(of: find.byType(SnapAvatar), matching: find.text('A')),
       findsNothing,

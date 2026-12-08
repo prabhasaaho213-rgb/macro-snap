@@ -155,8 +155,9 @@ extension _HomeMeals on _HomeScreenState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          OverflowBar(
+            alignment: MainAxisAlignment.spaceBetween,
+            overflowSpacing: 4,
             children: [
               Text("Today's meals", style: StitchTokens.titleLg),
               Text(

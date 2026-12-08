@@ -91,6 +91,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('BMI calculator'), findsOneWidget);
+      expect(find.text('Your BMI'), findsOneWidget);
       // 70 kg / 1.70 m with no profile → the sample numbers.
       expect(find.text('24.2'), findsOneWidget);
       expect(find.text('Normal'), findsWidgets);
@@ -119,14 +120,19 @@ void main() {
       await tester.tap(find.text('70 kg'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField), '90');
+      // The Stitch picker uses fine-grained +/- controls rather than a raw
+      // text field. Move from 70 to 70.5 kg in five 0.1 kg steps.
+      for (var i = 0; i < 5; i++) {
+        await tester.tap(find.byTooltip('Increase weight'));
+      }
+      await tester.pump();
       await tester.tap(find.text('Save weigh-in'));
       await tester.pumpAndSettle();
 
-      // 90 kg at 1.70 m → 31.1, Obese Class I.
-      expect(find.text('90 kg'), findsOneWidget);
-      expect(find.text('31.1'), findsOneWidget);
-      expect(find.text('Obese Class I'), findsWidgets);
+      // 70.5 kg at 1.70 m rounds to 24.4.
+      expect(find.text('70.5 kg'), findsOneWidget);
+      expect(find.text('24.4'), findsOneWidget);
+      expect(find.text('Normal'), findsWidgets);
     });
 
     testWidgets('shows the weight trend once there is a history', (

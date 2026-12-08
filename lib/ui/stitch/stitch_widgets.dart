@@ -153,13 +153,52 @@ class StitchIconButton extends StatelessWidget {
             color: StitchTokens.surfaceContainer,
             borderRadius: BorderRadius.circular(StitchTokens.radiusMd),
           ),
-          child: Icon(
-            icon,
-            size: 20,
-            color: StitchTokens.onSurfaceVariant,
-          ),
+          child: Icon(icon, size: 20, color: StitchTokens.onSurfaceVariant),
         ),
       ),
+    );
+  }
+}
+
+/// Keeps the title and actions readable when larger fonts need a second row.
+class StitchHeaderLayout extends StatelessWidget {
+  const StitchHeaderLayout({
+    super.key,
+    required this.title,
+    required this.actions,
+  });
+  final Widget title;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final buttons = Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      runSpacing: StitchTokens.gutterXs,
+      children: actions,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth <
+            230 * MediaQuery.textScalerOf(context).scale(1)) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              title,
+              const SizedBox(height: StitchTokens.gutterSm),
+              buttons,
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: title),
+            if (actions.isNotEmpty)
+              const SizedBox(width: StitchTokens.gutterSm),
+            buttons,
+          ],
+        );
+      },
     );
   }
 }
@@ -189,43 +228,39 @@ class StitchHeader extends StatelessWidget {
         StitchTokens.pageMargin,
         StitchTokens.gutterMd,
       ),
-      child: Row(
-        children: [
-          if (leading != null) ...[leading!, const SizedBox(width: 12)],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (label.isNotEmpty)
+      child: StitchHeaderLayout(
+        title: Row(
+          children: [
+            if (leading != null) ...[leading!, const SizedBox(width: 12)],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (label.isNotEmpty)
+                    Text(
+                      label,
+                      style: StitchTokens.labelLg.copyWith(
+                        color: StitchTokens.onSurfaceVariant,
+                      ),
+                    ),
+                  const SizedBox(height: StitchTokens.gutterXs),
                   Text(
-                    label,
-                    style: StitchTokens.labelLg.copyWith(
-                      color: StitchTokens.onSurfaceVariant,
+                    headline,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: StitchTokens.headlineLg.copyWith(
+                      color: StitchTokens.onSurface,
                     ),
                   ),
-                const SizedBox(height: StitchTokens.gutterXs),
-                Text(
-                  headline,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: StitchTokens.headlineLg.copyWith(
-                    color: StitchTokens.onSurface,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (actions.isNotEmpty) ...[
-            const SizedBox(width: StitchTokens.gutterMd),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < actions.length; i++) ...[
-                  if (i > 0) const SizedBox(width: StitchTokens.gutterSm),
-                  actions[i],
                 ],
-              ],
+              ),
             ),
+          ],
+        ),
+        actions: [
+          for (var i = 0; i < actions.length; i++) ...[
+            if (i > 0) const SizedBox(width: StitchTokens.gutterSm),
+            actions[i],
           ],
         ],
       ),
@@ -235,11 +270,7 @@ class StitchHeader extends StatelessWidget {
 
 /// A section title with its right-aligned counter — "Today's meals · 3 logged".
 class StitchSectionTitle extends StatelessWidget {
-  const StitchSectionTitle({
-    super.key,
-    required this.title,
-    this.trailing,
-  });
+  const StitchSectionTitle({super.key, required this.title, this.trailing});
 
   final String title;
   final String? trailing;
@@ -542,9 +573,7 @@ class StitchMealTile extends StatelessWidget {
           const SizedBox(width: StitchTokens.gutterMd),
           Text(
             trailing,
-            style: StitchTokens.numberSm.copyWith(
-              color: StitchTokens.primary,
-            ),
+            style: StitchTokens.numberSm.copyWith(color: StitchTokens.primary),
           ),
         ],
       ),
@@ -576,10 +605,7 @@ class StitchChip extends StatelessWidget {
         color: background ?? StitchTokens.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(StitchTokens.radiusFull),
       ),
-      child: Text(
-        label,
-        style: StitchTokens.labelSm.copyWith(color: color),
-      ),
+      child: Text(label, style: StitchTokens.labelSm.copyWith(color: color)),
     );
   }
 }
@@ -595,7 +621,9 @@ class StitchGuruButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: locked ? 'Open Guru nutrition chat — Pro' : 'Open Guru nutrition chat',
+      label: locked
+          ? 'Open Guru nutrition chat — Pro'
+          : 'Open Guru nutrition chat',
       child: InkWell(
         onTap: onTap,
         customBorder: const CircleBorder(),
@@ -651,14 +679,21 @@ class StitchBottomNavItem extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: StitchTokens.gutterXs),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Icon(icon, size: 22, color: color),
               const SizedBox(height: StitchTokens.gutterXs),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: StitchTokens.labelSm.copyWith(color: color),
+              // Keep every destination name visible when Android's large-text
+              // setting is enabled. The semantics label above remains the
+              // full, unscaled name for TalkBack.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: StitchTokens.labelSm.copyWith(color: color),
+                ),
               ),
             ],
           ),
@@ -692,8 +727,7 @@ class StitchBottomNav extends StatelessWidget {
           ),
           child: Row(
             children: [
-              for (final item in items)
-                Expanded(child: Center(child: item)),
+              for (final item in items) Expanded(child: Center(child: item)),
             ],
           ),
         ),

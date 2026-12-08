@@ -128,12 +128,14 @@ extension _HabitsMission on _HabitsTabState {
                           color: StitchTokens.surfaceContainerHigh,
                           borderRadius: StitchTokens.borderMd,
                         ),
-                        child: missionIcon == null
-                            ? Text(
-                                h.emoji,
-                                style: const TextStyle(fontSize: 20),
-                              )
-                            : Icon(missionIcon, size: 22, color: h.color),
+                        child: RepaintBoundary(
+                          child: missionIcon == null
+                              ? Text(
+                                  h.emoji,
+                                  style: const TextStyle(fontSize: 20),
+                                )
+                              : Icon(missionIcon, size: 22, color: h.color),
+                        ),
                       ),
                       const SizedBox(width: StitchTokens.gutterMd),
                       Expanded(
@@ -195,19 +197,24 @@ extension _HabitsMission on _HabitsTabState {
                               : StitchTokens.emberOrange,
                         ),
                       ),
-                      ReorderableDelayedDragStartListener(
+                      Icon(
+                        done
+                            ? Icons.check_circle_rounded
+                            : skipped
+                            ? Icons.do_not_disturb_on_outlined
+                            : Icons.radio_button_unchecked_rounded,
+                        color: done
+                            ? StitchTokens.success
+                            : StitchTokens.onSurfaceVariant,
+                        size: 22,
+                      ),
+                      ReorderableDragStartListener(
                         index: index,
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 4),
+                        child: const Padding(
+                          padding: EdgeInsets.only(left: 4),
                           child: Icon(
-                            done
-                                ? Icons.check_circle_rounded
-                                : skipped
-                                ? Icons.do_not_disturb_on_outlined
-                                : Icons.radio_button_unchecked_rounded,
-                            color: done
-                                ? StitchTokens.success
-                                : StitchTokens.onSurfaceVariant,
+                            Icons.drag_handle_rounded,
+                            color: StitchTokens.onSurfaceVariant,
                             size: 22,
                           ),
                         ),

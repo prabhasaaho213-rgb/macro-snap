@@ -138,7 +138,9 @@ class ScanGate {
     await prefs.setString(_dayKey, istDayKey());
     // Publish immediately: every badge reflects the number the server just
     // reported instead of waiting for the next screen to ask for it.
-    _publish((effectiveLimit - used).clamp(0, effectiveLimit));
+    _publish(
+      _isSubscribed() ? (effectiveLimit - used).clamp(0, effectiveLimit) : 0,
+    );
   }
 
   /// The server answered 403 `scan_limit_reached`: today's Pro allowance is
