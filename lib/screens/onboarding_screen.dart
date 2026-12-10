@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/theme.dart';
+import '../core/save_feedback.dart';
 import '../models/bmi.dart';
 import '../models/diet_profile.dart';
+import '../services/crash_reporting.dart';
 import '../services/meal_sync_service.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../ui/stitch/stitch_widgets.dart';
@@ -45,6 +47,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   double _height = 170;
   bool _isKg = true;
   bool _isCm = true;
+  bool _isFinishing = false;
   // Neutral default — see diet_plan_screen: a deficit is never pre-selected.
   Goal _goal = Goal.maintain;
   ActivityLevel _activity = ActivityLevel.moderate;
@@ -151,7 +154,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   /// form is where the numbers get asked for.
   Future<void> _finish({bool saveName = true}) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('onboarding_v2_done', true);
+    final saved = await prefs.setBool('onboarding_v2_done', true);
+    if (!saved) throw StateError('Could not save onboarding completion');
     final name = _nameController.text.trim();
     if (saveName && name.isNotEmpty) {
       await prefs.setString('name', name);
@@ -162,33 +166,74 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   }
 
   Future<void> _complete() async {
+    if (_isFinishing) return;
     _dismissKeyboard();
     unawaited(HapticFeedback.heavyImpact());
-    // The safe-goal check cannot be bypassed by jumping to the last step.
-    if (_goal == Goal.loseWeight && _isUnderweight) {
-      if (!await _confirmHealthyGoal()) return;
-    }
-    await _finish();
+    setState(() => _isFinishing = true);
+    var leave = true;
+    try {
+      // The safe-goal check cannot be bypassed by jumping to the last step.
+      if (_goal == Goal.loseWeight && _isUnderweight) {
+        if (!await _confirmHealthyGoal()) {
+          leave = false;
+          return;
+        }
+      }
 
-    final profile = DietProfile(
-      weightKg: _weight,
-      heightCm: _height,
-      age: _age,
-      gender: _gender,
-      goal: _goal,
-      activity: _activity,
-      diet: _diet,
-    );
-    await DietPlanService.instance.save(profile);
-    _leave();
+      final profile = DietProfile(
+        weightKg: _weight,
+        heightCm: _height,
+        age: _age,
+        gender: _gender,
+        goal: _goal,
+        activity: _activity,
+        diet: _diet,
+      );
+      final profileSaved = await DietPlanService.instance
+          .save(profile)
+          .timeout(const Duration(seconds: 10));
+      if (!profileSaved) {
+        throw StateError('Onboarding profile could not be saved');
+      }
+      await _finish().timeout(const Duration(seconds: 10));
+    } catch (error, stack) {
+      logError('OnboardingScreen.complete', error, stack);
+      if (mounted) {
+        showSaveFailed(
+          context,
+          message: 'Setup could not be fully saved. You can finish it later in Profile.',
+        );
+      }
+    } finally {
+      if (mounted) {
+        if (leave) {
+          _leave();
+        } else {
+          setState(() => _isFinishing = false);
+        }
+      }
+    }
   }
 
   /// Skip: no profile is written, only the fact that onboarding is done.
   Future<void> _skip() async {
+    if (_isFinishing) return;
     _dismissKeyboard();
     unawaited(HapticFeedback.lightImpact());
-    await _finish();
-    _leave();
+    setState(() => _isFinishing = true);
+    try {
+      await _finish().timeout(const Duration(seconds: 10));
+    } catch (error, stack) {
+      logError('OnboardingScreen.skip', error, stack);
+      if (mounted) {
+        showSaveFailed(
+          context,
+          message: 'Setup could not be saved. You can continue and finish it later.',
+        );
+      }
+    } finally {
+      _leave();
+    }
   }
 
   void _leave() {
@@ -215,7 +260,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         curve: Curves.easeOutCubic,
       );
     } else {
-      unawaited(_complete());
+      await _complete();
     }
   }
 
@@ -279,17 +324,23 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                             ),
                           ),
                         TextButton(
-                          onPressed: _skip,
+                          onPressed: _isFinishing ? null : _skip,
                           style: TextButton.styleFrom(
                             foregroundColor: StitchTokens.onSurfaceVariant,
-                            padding: EdgeInsets.zero,
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: const Size(48, 48),
                           ),
-                          child: const Text(
-                            'Skip',
-                            style: StitchTokens.labelLg,
-                          ),
+                          child: _isFinishing
+                              ? const SizedBox.square(
+                                  dimension: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text(
+                                  'Skip',
+                                  style: StitchTokens.labelLg,
+                                ),
                         ),
                       ],
                     ),
@@ -329,7 +380,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 builder: (_, page, _) => SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
-                    onPressed: _next,
+                    onPressed: _isFinishing ? null : _next,
                     iconAlignment: page == 2
                         ? IconAlignment.start
                         : IconAlignment.end,
@@ -349,15 +400,29 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           : Icons.arrow_forward_rounded,
                       size: 18,
                     ),
-                    label: Text(
-                      switch (page) {
-                        1 => 'Build my plan',
-                        2 => 'Start tracking',
-                        _ => 'Continue',
-                      },
-                      style: StitchTokens.labelLg,
-                      textAlign: TextAlign.center,
-                    ),
+                    label: _isFinishing
+                        ? const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox.square(
+                                dimension: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                              SizedBox(width: StitchTokens.gutterSm),
+                              Text('Saving setup', style: StitchTokens.labelLg),
+                            ],
+                          )
+                        : Text(
+                            switch (page) {
+                              1 => 'Build my plan',
+                              2 => 'Start tracking',
+                              _ => 'Continue',
+                            },
+                            style: StitchTokens.labelLg,
+                            textAlign: TextAlign.center,
+                          ),
                   ),
                 ),
               ),

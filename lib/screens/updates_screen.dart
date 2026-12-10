@@ -51,9 +51,10 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   static const List<_UpdateEntry> _changelog = [
     _UpdateEntry(
       version: UpdatesScreen.latestVersion,
-      date: '2026-12-09',
+      date: '2026-12-10',
       isLatest: true,
       notes: [
+        'Onboarding Skip and Start tracking now respond reliably and show progress while setup is saved.',
         'Choose a monthly or yearly plan on the updated MacroSnap Pro screen.',
         'Share the Play Store link from Invite friends in Settings.',
         'Headers and subscription details wrap on smaller screens with large text.',
