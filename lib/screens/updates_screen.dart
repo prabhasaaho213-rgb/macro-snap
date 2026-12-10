@@ -51,9 +51,12 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   static const List<_UpdateEntry> _changelog = [
     _UpdateEntry(
       version: UpdatesScreen.latestVersion,
-      date: '2026-12-10',
+      date: '2026-12-11',
       isLatest: true,
       notes: [
+        '1.5.56: Updated the MacroSnap Pro offer page to the supplied Stitch design, with equal-height monthly and yearly plans and a fixed checkout bar.',
+        '1.5.56: Updated the Habits page water card to a compact inline add/decrease control, while keeping water totals and goal editing connected to your saved data.',
+        '1.5.56: Refined Pro benefit cards, habit progress, and mission details to match the supplied Stitch layout.',
         '1.5.55: Skip and Start tracking now complete onboarding reliably and show progress while setup is saved.',
         '1.5.54: Steps can count from your phone offline; Health Connect is optional.',
         '1.5.54: Add or remove a glass from the water card.',

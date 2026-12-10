@@ -171,9 +171,7 @@ extension _HabitsMission on _HabitsTabState {
                                   Text(
                                     '${h.currentStreak()}d',
                                     style: StitchTokens.numberSm.copyWith(
-                                      color: h.currentStreak() > 0
-                                          ? StitchTokens.emberOrange
-                                          : StitchTokens.onSurfaceVariant,
+                                      color: StitchTokens.onSurfaceVariant,
                                     ),
                                   ),
                                 ],
@@ -194,7 +192,7 @@ extension _HabitsMission on _HabitsTabState {
                               ? StitchTokens.success
                               : skipped
                               ? StitchTokens.onSurfaceVariant
-                              : StitchTokens.emberOrange,
+                              : StitchTokens.onSurfaceVariant,
                         ),
                       ),
                       Icon(

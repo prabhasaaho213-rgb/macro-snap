@@ -568,57 +568,60 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       ),
     ];
 
-    return Container(
-      decoration: BoxDecoration(
-        color: StitchTokens.surfaceContainerLow,
-        borderRadius: StitchTokens.borderLg,
-      ),
-      child: Column(
-        children: [
-          for (var index = 0; index < benefits.length; index++) ...[
-            if (index > 0)
-              Divider(
-                height: 1,
-                thickness: 1,
-                color: StitchTokens.outlineVariant,
-              ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Icon(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var index = 0; index < benefits.length; index++) ...[
+          if (index > 0) const SizedBox(height: StitchTokens.gutterSm),
+          Container(
+            padding: const EdgeInsets.all(StitchTokens.gutterLg),
+            decoration: BoxDecoration(
+              color: StitchTokens.surfaceContainerLow,
+              borderRadius: StitchTokens.borderXl,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: StitchTokens.surfaceContainerHigh,
+                    borderRadius: StitchTokens.borderLg,
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
                     benefits[index].icon,
                     color: benefits[index].color,
-                    size: 24,
+                    size: 20,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          benefits[index].title,
-                          style: StitchTokens.titleMd.copyWith(
-                            color: StitchTokens.onSurface,
-                          ),
+                ),
+                const SizedBox(width: StitchTokens.gutterMd),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        benefits[index].title,
+                        style: StitchTokens.titleMd.copyWith(
+                          color: StitchTokens.onSurface,
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          benefits[index].detail,
-                          style: StitchTokens.bodyMd.copyWith(
-                            color: StitchTokens.onSurfaceVariant,
-                          ),
+                      ),
+                      const SizedBox(height: StitchTokens.gutterXs),
+                      Text(
+                        benefits[index].detail,
+                        style: StitchTokens.bodyMd.copyWith(
+                          color: StitchTokens.onSurfaceVariant,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ],
-      ),
+      ],
     );
   }
 

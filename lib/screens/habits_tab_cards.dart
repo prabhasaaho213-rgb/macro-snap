@@ -120,59 +120,56 @@ extension _HabitsCards on _HabitsTabState {
         color: StitchTokens.surfaceContainerLow,
         borderRadius: StitchTokens.borderLg,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: StitchTokens.surfaceContainerHigh,
-                  borderRadius: StitchTokens.borderMd,
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  Icons.water_drop_rounded,
-                  color: StitchTokens.secondary,
-                  size: 24,
-                ),
-              ),
-              const SizedBox(width: StitchTokens.gutterMd),
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  label:
-                      'Water intake. $glasses of $goal glasses. Change goal.',
-                  child: InkWell(
-                    borderRadius: StitchTokens.borderMd,
-                    onTap: () => _editWaterGoal(context),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Water intake', style: StitchTokens.titleMd),
-                        Text(
-                          '$glasses / $goal glasses',
-                          style: StitchTokens.monoSm.copyWith(
-                            color: StitchTokens.secondary,
-                          ),
-                        ),
-                      ],
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: StitchTokens.surfaceContainerHigh,
+              borderRadius: StitchTokens.borderMd,
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              Icons.water_drop_rounded,
+              color: StitchTokens.secondary,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: StitchTokens.gutterSm),
+          Expanded(
+            child: Semantics(
+              button: true,
+              label: 'Water intake. $glasses of $goal glasses. Change goal.',
+              child: InkWell(
+                borderRadius: StitchTokens.borderMd,
+                onTap: () => _editWaterGoal(context),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(
+                    'Water intake',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: StitchTokens.titleMd.copyWith(
+                      color: StitchTokens.onSurface,
                     ),
                   ),
                 ),
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: StitchTokens.gutterMd),
-          Align(
-            alignment: Alignment.centerRight,
+          const SizedBox(width: StitchTokens.gutterSm),
+          Container(
+            padding: const EdgeInsets.all(StitchTokens.gutterXs),
+            decoration: BoxDecoration(
+              color: StitchTokens.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(StitchTokens.radiusFull),
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                IconButton.filledTonal(
-                  tooltip: 'Remove one glass of water',
+                IconButton(
+                  tooltip: 'Decrease water by 1 glass',
                   onPressed: glasses == 0
                       ? null
                       : () {
@@ -180,34 +177,52 @@ extension _HabitsCards on _HabitsTabState {
                           store.removeWater();
                         },
                   style: IconButton.styleFrom(
-                    backgroundColor: StitchTokens.surfaceContainerHigh,
-                    foregroundColor: StitchTokens.onSurface,
-                    minimumSize: const Size(40, 40),
+                    foregroundColor: StitchTokens.onSurfaceVariant,
+                    disabledForegroundColor: StitchTokens.outline,
+                    minimumSize: const Size(28, 28),
+                    maximumSize: const Size(28, 28),
+                    padding: EdgeInsets.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                    shape: const CircleBorder(),
                   ),
-                  icon: const Icon(Icons.remove_rounded),
+                  icon: const Icon(Icons.remove_rounded, size: 16),
                 ),
-                const SizedBox(width: StitchTokens.gutterSm),
-                FilledButton.icon(
+                Semantics(
+                  button: true,
+                  label: '$glasses of $goal glasses. Change water goal.',
+                  child: InkWell(
+                    borderRadius: StitchTokens.borderSm,
+                    onTap: () => _editWaterGoal(context),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Text(
+                        '$glasses/$goal glasses',
+                        maxLines: 1,
+                        softWrap: false,
+                        style: StitchTokens.monoSm.copyWith(
+                          color: StitchTokens.secondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Add 1 glass of water',
                   onPressed: () {
                     unawaited(Haptics.medium());
                     store.addWater();
                   },
-                  icon: const Icon(
-                    Icons.add_rounded,
-                    size: 16,
-                    color: StitchTokens.secondary,
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: StitchTokens.surfaceContainerHigh,
-                    foregroundColor: StitchTokens.onSurface,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: StitchTokens.gutterMd,
-                      vertical: StitchTokens.gutterSm,
-                    ),
-                    shape: const StadiumBorder(),
+                  style: IconButton.styleFrom(
+                    foregroundColor: StitchTokens.secondary,
+                    minimumSize: const Size(28, 28),
+                    maximumSize: const Size(28, 28),
+                    padding: EdgeInsets.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     visualDensity: VisualDensity.compact,
+                    shape: const CircleBorder(),
                   ),
-                  label: Text('1 glass', style: StitchTokens.labelLg),
+                  icon: const Icon(Icons.add_rounded, size: 16),
                 ),
               ],
             ),
