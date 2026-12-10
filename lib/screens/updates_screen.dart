@@ -54,10 +54,11 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       date: '2026-12-10',
       isLatest: true,
       notes: [
-        'Onboarding Skip and Start tracking now respond reliably and show progress while setup is saved.',
-        'Choose a monthly or yearly plan on the updated MacroSnap Pro screen.',
-        'Share the Play Store link from Invite friends in Settings.',
-        'Headers and subscription details wrap on smaller screens with large text.',
+        '1.5.55: Skip and Start tracking now complete onboarding reliably and show progress while setup is saved.',
+        '1.5.54: Steps can count from your phone offline; Health Connect is optional.',
+        '1.5.54: Add or remove a glass from the water card.',
+        '1.5.54: Invite link sharing opens from the correct screen and prevents repeat taps while it opens.',
+        '1.5.54: Signed-in users can manage meal-photo backup in Settings.',
       ],
     ),
     _UpdateEntry(

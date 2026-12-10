@@ -9,6 +9,7 @@ import '../models/bmi.dart';
 import '../models/diet_profile.dart';
 import '../services/crash_reporting.dart';
 import '../services/meal_sync_service.dart';
+import '../services/measurement_units.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../ui/stitch/stitch_widgets.dart';
 import '../widgets/nickname_prompt.dart' show kNicknameMaxLength;
@@ -58,6 +59,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   @override
   void initState() {
     super.initState();
+    _isKg = MeasurementUnits.instance.weightIsKg;
+    _isCm = MeasurementUnits.instance.heightIsCm;
     _entranceAnim = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 600),

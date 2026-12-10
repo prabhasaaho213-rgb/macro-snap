@@ -17,6 +17,7 @@ import 'services/notification_service.dart';
 import 'services/razorpay_service.dart';
 import 'services/habit_store.dart';
 import 'services/weight_store.dart';
+import 'services/measurement_units.dart';
 import 'services/subscription_service.dart';
 import 'services/recent_food_service.dart';
 import 'services/meal_sync_service.dart';
@@ -191,6 +192,10 @@ Future<void> _bootstrap() async {
   // instead of one after another. Local data is what the first real screen
   // draws; cloud restore stays in the background.
   await Future.wait<void>([
+    _guardStartup(
+      () => MeasurementUnits.instance.load(),
+      'MeasurementUnits.load',
+    ),
     _guardStartup(() => MealStore.instance.load(), 'MealStore.load'),
     _guardStartup(
       () => RecentFoodService.instance.load(),

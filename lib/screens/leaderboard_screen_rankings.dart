@@ -229,8 +229,8 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                 children: [
                   Expanded(
                     child: Text(
-                      'Scores are reported by the app and are not verified by '
-                      'a server yet.',
+                      'Scores are calculated on the server from your logged '
+                      'meals, habits and steps.',
                       style: TextStyle(fontSize: 10.5, color: subtle),
                     ),
                   ),

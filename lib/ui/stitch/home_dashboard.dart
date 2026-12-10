@@ -20,6 +20,7 @@ import '../../services/meal_store.dart';
 import '../../services/scan_gate.dart';
 import '../../services/subscription_service.dart';
 import '../../services/weight_store.dart';
+import '../../services/measurement_units.dart';
 import '../../widgets/animations.dart';
 import '../../widgets/pro_badge.dart';
 import '../../widgets/weight_trend_chart.dart';
@@ -50,6 +51,7 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
     SubscriptionService.instance.addListener(_onSubscriptionChanged);
     WeightStore.instance.addListener(_onChanged);
     DietPlanService.instance.addListener(_onChanged);
+    MeasurementUnits.instance.addListener(_onChanged);
     _guruUnlocked =
         SubscriptionService.instance.isSubscribed ||
         SubscriptionService.instance.adminKnown == true;
@@ -107,6 +109,7 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
     SubscriptionService.instance.removeListener(_onSubscriptionChanged);
     WeightStore.instance.removeListener(_onChanged);
     DietPlanService.instance.removeListener(_onChanged);
+    MeasurementUnits.instance.removeListener(_onChanged);
     super.dispose();
   }
 
@@ -508,8 +511,8 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
                     Text(
                       height == null || weight == null
                           ? 'Add your height & weight'
-                          : '${BmiCalculator.formatHeight(height)} · '
-                                '${weight.toStringAsFixed(weight % 1 == 0 ? 0 : 1)} kg',
+                          : '${MeasurementUnits.instance.formatHeight(height)} · '
+                                '${MeasurementUnits.instance.formatWeight(weight)}',
                       style: StitchTokens.bodyMd.copyWith(
                         color: StitchTokens.onSurfaceVariant,
                       ),
@@ -598,8 +601,7 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
                   ? '+'
                   : delta < 0
                   ? '−'
-                  : ''}'
-              '${delta.abs().toStringAsFixed(1)} kg';
+                  : ''}${MeasurementUnits.instance.formatWeightDelta(delta.abs(), decimals: 1)}';
     final period = trend.spanDays > 0 ? ' · ${trend.spanDays}d' : '';
 
     return Row(

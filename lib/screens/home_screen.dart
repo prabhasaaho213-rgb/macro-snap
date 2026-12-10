@@ -16,6 +16,7 @@ import '../services/subscription_service.dart';
 import '../models/diet_profile.dart';
 import '../models/bmi.dart';
 import '../services/weight_store.dart';
+import '../services/measurement_units.dart';
 
 import '../widgets/animations.dart';
 import '../widgets/pro_badge.dart';
@@ -105,6 +106,7 @@ class _HomeScreenState extends State<HomeScreen>
     // (the calculator, a future screen) repaints it.
     WeightStore.instance.addListener(_onWeightChanged);
     DietPlanService.instance.addListener(_onProfileChanged);
+    MeasurementUnits.instance.addListener(_onProfileChanged);
     // Reflect the subscription state the app already loaded, so the button is
     // correct on the first frame; _loadAll() and the listener keep it current.
     // The admin claim is included when this process has already read it — the
@@ -308,6 +310,7 @@ class _HomeScreenState extends State<HomeScreen>
     SubscriptionService.instance.removeListener(_onSubscriptionChanged);
     WeightStore.instance.removeListener(_onWeightChanged);
     DietPlanService.instance.removeListener(_onProfileChanged);
+    MeasurementUnits.instance.removeListener(_onProfileChanged);
     _animController.stop();
     _animController.dispose();
     super.dispose();

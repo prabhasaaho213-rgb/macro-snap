@@ -559,7 +559,7 @@ extension _ResultResults on _ResultScreenState {
           const SizedBox(height: 10),
           // Tips
           Text(
-            'The AI couldn\'t identify this food with confidence. This scan was NOT counted against your free limit.',
+            'The AI couldn\'t identify this food clearly. It won\'t be added to your food log, but this AI attempt uses one of today\'s Pro scans.',
             style: TextStyle(
               fontSize: 13,
               color: MacroSnapTheme.textSecondary(context),

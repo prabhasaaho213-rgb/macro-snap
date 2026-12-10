@@ -91,7 +91,7 @@ extension _HomeBmi on _HomeScreenState {
                         Text(
                           height == null || weight == null
                               ? 'Add your height & weight'
-                              : '${BmiCalculator.formatHeight(height)} · ${weight.toStringAsFixed(weight % 1 == 0 ? 0 : 1)} kg',
+                              : '${MeasurementUnits.instance.formatHeight(height)} · ${MeasurementUnits.instance.formatWeight(weight)}',
                           style: TextStyle(
                             fontSize: 13,
                             color: MacroSnapTheme.textSecondary(context),
@@ -197,7 +197,7 @@ extension _HomeBmi on _HomeScreenState {
     // up or down — the number is still printed if it exists.
     final deltaLabel = delta == null
         ? ''
-        : '${delta > 0 ? '+' : ''}${delta.toStringAsFixed(1)} kg';
+        : '${delta > 0 ? '+' : ''}${MeasurementUnits.instance.formatWeightDelta(delta)}';
     final period = trend.spanDays > 0 ? '· ${trend.spanDays}d' : '';
 
     return Column(

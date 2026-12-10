@@ -17,6 +17,7 @@ import '../models/diet_profile.dart';
 import '../services/crash_reporting.dart';
 import '../services/gemini_service.dart';
 import '../services/subscription_service.dart';
+import '../services/measurement_units.dart';
 import '../widgets/app_text_field.dart';
 import 'subscription_screen.dart';
 
@@ -59,6 +60,14 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
   ));
   int _aiRequest = 0;
 
+  String _weightInput(double kg) => MeasurementUnits.instance
+      .weightForDisplay(kg)
+      .toStringAsFixed(MeasurementUnits.instance.weightIsKg ? 1 : 2);
+
+  String _heightInput(double cm) => MeasurementUnits.instance
+      .heightForDisplay(cm)
+      .toStringAsFixed(MeasurementUnits.instance.heightIsCm ? 1 : 2);
+
   @override
   void initState() {
     super.initState();
@@ -80,18 +89,24 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
       if (p == null) {
         _avatar = plan.avatar ?? _avatar;
         if (_weightCtrl.text.isEmpty) {
-          _weightCtrl.text = plan.weightKg?.toStringAsFixed(1) ?? '';
+          final kg = plan.weightKg;
+          _weightCtrl.text = kg == null
+              ? ''
+              : _weightInput(kg);
         }
         if (_heightCtrl.text.isEmpty) {
-          _heightCtrl.text = plan.heightCm?.toStringAsFixed(1) ?? '';
+          final cm = plan.heightCm;
+          _heightCtrl.text = cm == null
+              ? ''
+              : _heightInput(cm);
         }
       }
       if (p != null) {
         setState(() {
           _profile = p;
           _avatar = p.avatar;
-          _weightCtrl.text = p.weightKg.toStringAsFixed(1);
-          _heightCtrl.text = p.heightCm.toStringAsFixed(1);
+          _weightCtrl.text = _weightInput(p.weightKg);
+          _heightCtrl.text = _heightInput(p.heightCm);
           _ageCtrl.text = p.age.toString();
           _gender = p.gender;
           _goal = p.goal;
@@ -109,12 +124,20 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
   /// Profile then re-read the old file and the change looked lost. Runs from
   /// [dispose] so the back arrow and the system back gesture both count.
   void _persistIfChanged() {
-    final w = double.tryParse(_weightCtrl.text);
-    final h = double.tryParse(_heightCtrl.text);
+    final shownWeight = double.tryParse(_weightCtrl.text);
+    final shownHeight = double.tryParse(_heightCtrl.text);
     final a = int.tryParse(_ageCtrl.text);
-    if (w == null || h == null || a == null || w <= 0 || h <= 0 || a <= 0) {
+    if (shownWeight == null ||
+        shownHeight == null ||
+        a == null ||
+        shownWeight <= 0 ||
+        shownHeight <= 0 ||
+        a <= 0) {
       return; // a half-typed form is not a profile
     }
+    final units = MeasurementUnits.instance;
+    final w = units.weightToKg(shownWeight);
+    final h = units.heightToCm(shownHeight);
     // The same 18.5 floor _calculate() enforces with a dialog, applied
     // silently here because dispose() cannot wait on one: a deficit is never
     // saved for somebody below the healthy BMI range, whichever button they
@@ -127,8 +150,8 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
     }
     final saved = _profile;
     if (saved != null &&
-        saved.weightKg == w &&
-        saved.heightCm == h &&
+        (saved.weightKg - w).abs() < 0.005 &&
+        (saved.heightCm - h).abs() < 0.01 &&
         saved.age == a &&
         saved.gender == _gender &&
         saved.goal == _goal &&
@@ -148,6 +171,36 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
         avatar: DietPlanService.instance.avatar ?? _avatar,
       ),
     );
+  }
+
+  Future<void> _changeWeightUnit(bool isKg) async {
+    final units = MeasurementUnits.instance;
+    final current = double.tryParse(_weightCtrl.text);
+    final kg = current == null
+        ? null
+        : units.weightToKg(current, metric: units.weightIsKg);
+    await units.setWeightIsKg(isKg);
+    if (!mounted) return;
+    setState(() {
+      if (kg != null) {
+        _weightCtrl.text = _weightInput(kg);
+      }
+    });
+  }
+
+  Future<void> _changeHeightUnit(bool isCm) async {
+    final units = MeasurementUnits.instance;
+    final current = double.tryParse(_heightCtrl.text);
+    final cm = current == null
+        ? null
+        : units.heightToCm(current, metric: units.heightIsCm);
+    await units.setHeightIsCm(isCm);
+    if (!mounted) return;
+    setState(() {
+      if (cm != null) {
+        _heightCtrl.text = _heightInput(cm);
+      }
+    });
   }
 
   @override
@@ -233,10 +286,15 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
   }
 
   Future<void> _calculate() async {
-    final w = double.tryParse(_weightCtrl.text);
-    final h = double.tryParse(_heightCtrl.text);
+    final shownWeight = double.tryParse(_weightCtrl.text);
+    final shownHeight = double.tryParse(_heightCtrl.text);
     final a = int.tryParse(_ageCtrl.text);
-    if (w == null || h == null || a == null || w <= 0 || h <= 0 || a <= 0) {
+    if (shownWeight == null ||
+        shownHeight == null ||
+        a == null ||
+        shownWeight <= 0 ||
+        shownHeight <= 0 ||
+        a <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('Enter valid weight, height & age'),
@@ -245,6 +303,9 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
       );
       return;
     }
+    final units = MeasurementUnits.instance;
+    final w = units.weightToKg(shownWeight);
+    final h = units.heightToCm(shownHeight);
 
     // A deficit is not a safe plan below the healthy BMI range. The BMI screen
     // already tells an underweight user to eat a small surplus; handing them a

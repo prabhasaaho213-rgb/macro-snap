@@ -11,6 +11,7 @@ import '../services/step_counter_service.dart';
 import '../services/step_goal_service.dart';
 import '../services/step_limit.dart';
 import '../services/weight_store.dart';
+import '../services/measurement_units.dart';
 
 /// One card of the analysis page. The same enum is the scroll target of the
 /// page and the argument the per-activity insight buttons pass in, so "open
@@ -49,7 +50,18 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
   @override
   void initState() {
     super.initState();
+    MeasurementUnits.instance.addListener(_onUnitsChanged);
     _load();
+  }
+
+  @override
+  void dispose() {
+    MeasurementUnits.instance.removeListener(_onUnitsChanged);
+    super.dispose();
+  }
+
+  void _onUnitsChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _load() async {
@@ -546,10 +558,10 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
       title: 'Weight trend',
       subtitle: latest == null
           ? 'No weigh-in yet'
-          : 'Current: ${latest.toStringAsFixed(1)} kg',
+          : 'Current: ${MeasurementUnits.instance.formatWeight(latest, decimals: 1)}',
       trailing: delta == null
           ? '— · 30d'
-          : '${delta > 0 ? '+' : ''}${delta.toStringAsFixed(1)} kg · 30d',
+          : '${delta > 0 ? '+' : ''}${MeasurementUnits.instance.formatWeightDelta(delta)} · 30d',
     );
   }
 

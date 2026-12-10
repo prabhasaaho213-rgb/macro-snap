@@ -270,14 +270,9 @@ class _ResultScreenState extends State<ResultScreen>
           result.dishes.any((d) => d.name.toLowerCase() == 'unknown');
 
       if (isUnidentified) {
-        // Low confidence / unidentified — the scan is NOT counted. The server
-        // refunds its reservation for exactly these cases (confidence < 0.5 or
-        // an "Unknown" dish), so mirror the numbers it just returned.
-        //
-        // Skipping this used to leave the local count stale: the badge showed
-        // the scan as free while the server had already spent it, the two
-        // drifted apart, and a later scan 403'd with no warning. Recording the
-        // server's answer in BOTH branches keeps them in step.
+        // Low confidence / unidentified results still use one AI scan attempt,
+        // but do not become meal or leaderboard evidence. Mirror the server's
+        // count so the daily cap stays consistent across photo and barcode.
         if (result.serverScansKnown) {
           await ScanGate.recordServerCounts(
             used: result.scansUsed,

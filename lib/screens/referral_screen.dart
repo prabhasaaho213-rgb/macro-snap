@@ -221,13 +221,18 @@ class _ReferralScreenState extends State<ReferralScreen> {
                 ),
                 const SizedBox(height: StitchTokens.gutterMd),
                 SizedBox(
-                  height: 40,
+                  width: double.infinity,
                   child: FilledButton.icon(
                     key: _shareButtonKey,
                     onPressed: _sharing ? null : _share,
                     style: FilledButton.styleFrom(
                       backgroundColor: StitchTokens.primaryContainer,
                       foregroundColor: StitchTokens.onPrimaryContainer,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 16,
+                      ),
+                      minimumSize: const Size.fromHeight(56),
                       shape: const StadiumBorder(),
                     ),
                     icon: Icon(

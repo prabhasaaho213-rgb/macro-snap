@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:camera/camera.dart';
 import 'package:image_picker/image_picker.dart';
+import '../services/scan_image_preparer.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../core/app_nav.dart';
 import '../core/haptics.dart';
@@ -303,6 +305,23 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     });
   }
 
+  /// Normalize camera and gallery photos through the same path. Gallery
+  /// pickers can return the original file on some Android providers, so their
+  /// maxWidth/quality hints alone are not a reliable upload-size guarantee.
+  Future<String> _prepareScanImage(XFile image) async {
+    final sourceBytes = await image.readAsBytes();
+    final scanBytes = await compute(
+      prepareScanImageBytes,
+      sourceBytes,
+      debugLabel: 'prepare-scan-image',
+    );
+    final tempFile = File(
+      '${Directory.systemTemp.path}/food_${DateTime.now().microsecondsSinceEpoch}.jpg',
+    );
+    await tempFile.writeAsBytes(scanBytes, flush: true);
+    return tempFile.path;
+  }
+
   Future<void> _capture() async {
     unawaited(HapticFeedback.lightImpact());
     if (!await ScanGate.canScan()) {
@@ -313,15 +332,11 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     try {
       unawaited(HapticFeedback.mediumImpact());
       final xfile = await _controller!.takePicture();
-      final tempDir = Directory.systemTemp;
-      final tempFile = File(
-        '${tempDir.path}/food_${DateTime.now().millisecondsSinceEpoch}.jpg',
-      );
-      await xfile.saveTo(tempFile.path);
+      final scanPath = await _prepareScanImage(xfile);
       // Scan is only counted AFTER successful AI analysis (in ResultScreen),
       // so failed analyses don't consume the daily Pro allowance.
       if (mounted) {
-        _showPreview(tempFile.path);
+        _showPreview(scanPath);
       }
     } catch (e, st) {
       // The raw exception used to be shown here, which is the one place in the
@@ -358,16 +373,25 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       imageQuality: 82,
     );
     if (image != null && mounted) {
-      final bytes = await image.readAsBytes();
-      final tempDir = Directory.systemTemp;
-      final tempFile = File(
-        '${tempDir.path}/food_${DateTime.now().millisecondsSinceEpoch}.jpg',
-      );
-      await tempFile.writeAsBytes(bytes);
-      // Scan is only counted AFTER successful AI analysis (in ResultScreen),
-      // so failed analyses don't consume the free limit.
-      if (mounted) {
-        _showPreview(tempFile.path);
+      try {
+        final scanPath = await _prepareScanImage(image);
+        // Scan is only counted AFTER successful AI analysis (in ResultScreen),
+        // so failed analyses don't consume the daily Pro allowance.
+        if (mounted) {
+          _showPreview(scanPath);
+        }
+      } catch (e, st) {
+        logError('ScanScreen._pickFromGallery', e, st);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text(
+                'Could not prepare that photo. Try another image.',
+              ),
+              backgroundColor: MacroSnapTheme.neonPink,
+            ),
+          );
+        }
       }
     }
   }

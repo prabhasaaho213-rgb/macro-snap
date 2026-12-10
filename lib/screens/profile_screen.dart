@@ -22,6 +22,7 @@ import '../services/meal_store.dart';
 import '../services/meal_sync_service.dart';
 import '../services/subscription_service.dart';
 import '../services/weight_store.dart';
+import '../services/measurement_units.dart';
 import '../widgets/animations.dart';
 import '../widgets/badge_board.dart';
 import '../widgets/snap_avatar.dart';
@@ -78,6 +79,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     // showing the weight it opened with and the save looked lost.
     DietPlanService.instance.addListener(_onProfileChanged);
     WeightStore.instance.addListener(_onProfileChanged);
+    MeasurementUnits.instance.addListener(_onProfileChanged);
     unawaited(BadgeService.instance.load());
     unawaited(_loadIdentity());
     if (DietPlanService.instance.profile == null) {
@@ -93,6 +95,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     SubscriptionService.instance.removeListener(_onSubscriptionChanged);
     DietPlanService.instance.removeListener(_onProfileChanged);
     WeightStore.instance.removeListener(_onProfileChanged);
+    MeasurementUnits.instance.removeListener(_onProfileChanged);
     super.dispose();
   }
 
@@ -532,14 +535,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildMetrics(DietPlanService plan) {
-    String measure(double? value, String unit) => value == null
-        ? '—'
-        : '${value.toStringAsFixed(value % 1 == 0 ? 0 : 1)} $unit';
-
     final bmi = plan.bmi;
     final metrics = [
-      ('Weight', measure(plan.weightKg, 'kg'), StitchTokens.onSurface),
-      ('Height', measure(plan.heightCm, 'cm'), StitchTokens.onSurface),
+      (
+        'Weight',
+        MeasurementUnits.instance.formatWeight(plan.weightKg),
+        StitchTokens.onSurface,
+      ),
+      (
+        'Height',
+        MeasurementUnits.instance.formatHeight(plan.heightCm),
+        StitchTokens.onSurface,
+      ),
       (
         'Age',
         plan.profile == null ? '—' : '${plan.profile!.age} yrs',
@@ -758,7 +765,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final delta = WeightStore.instance.summary(days: 30).deltaKg;
     final weightLog = delta == null
         ? 'View BMI and weigh-ins'
-        : '${delta > 0 ? '+' : ''}${delta.toStringAsFixed(1)} kg in last 30 days';
+        : '${delta > 0 ? '+' : ''}${MeasurementUnits.instance.formatWeightDelta(delta)} in last 30 days';
     final subscription = _isAdmin
         ? 'Lifetime Pro'
         : _subscribed

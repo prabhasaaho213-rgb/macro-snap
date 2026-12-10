@@ -15,6 +15,30 @@ extension _DietPlanForm on _DietPlanScreenState {
             ),
           ),
           const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _unitChoices(
+                  label: 'Weight unit',
+                  options: const ['kg', 'lb'],
+                  selected: MeasurementUnits.instance.weightIsKg ? 'kg' : 'lb',
+                  onSelected: (unit) =>
+                      _changeWeightUnit(unit == 'kg'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _unitChoices(
+                  label: 'Height unit',
+                  options: const ['cm', 'in'],
+                  selected: MeasurementUnits.instance.heightIsCm ? 'cm' : 'in',
+                  onSelected: (unit) =>
+                      _changeHeightUnit(unit == 'cm'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           // Row 1: Weight + Height (related metrics, side by side)
           Row(
             children: [
@@ -22,7 +46,7 @@ extension _DietPlanForm on _DietPlanScreenState {
                 child: AppTextField(
                   controller: _weightCtrl,
                   label: 'Weight',
-                  hint: 'kg',
+                  hint: MeasurementUnits.instance.weightUnit,
                   keyboardType: TextInputType.number,
                 ),
               ),
@@ -31,7 +55,7 @@ extension _DietPlanForm on _DietPlanScreenState {
                 child: AppTextField(
                   controller: _heightCtrl,
                   label: 'Height',
-                  hint: 'cm',
+                  hint: MeasurementUnits.instance.heightUnit,
                   keyboardType: TextInputType.number,
                 ),
               ),
@@ -189,6 +213,40 @@ extension _DietPlanForm on _DietPlanScreenState {
     );
   }
 
+  Widget _unitChoices({
+    required String label,
+    required List<String> options,
+    required String selected,
+    required ValueChanged<String> onSelected,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: StitchTokens.labelSm.copyWith(color: StitchTokens.onSurfaceVariant)),
+      const SizedBox(height: 4),
+      Wrap(
+        spacing: 6,
+        children: [
+          for (final option in options)
+            ChoiceChip(
+              label: Text(option),
+              selected: selected == option,
+              onSelected: (_) => onSelected(option),
+              visualDensity: VisualDensity.compact,
+              labelStyle: StitchTokens.labelSm.copyWith(
+                color: selected == option
+                    ? StitchTokens.onPrimaryContainer
+                    : StitchTokens.onSurfaceVariant,
+              ),
+              selectedColor: StitchTokens.primaryContainer,
+              backgroundColor: StitchTokens.surfaceContainer,
+              side: BorderSide.none,
+              showCheckmark: false,
+            ),
+        ],
+      ),
+    ],
+  );
+
   Widget _buildTargetsCard(bool isDark) {
     final p = _profile!;
     return StitchSurface.hero(
@@ -306,8 +364,8 @@ extension _DietPlanForm on _DietPlanScreenState {
   Widget _buildProfileSummary() {
     final p = _profile!;
     final fields = <(String, String)>[
-      ('Weight', '${p.weightKg.toStringAsFixed(1)} kg'),
-      ('Height', '${p.heightCm.toStringAsFixed(0)} cm'),
+      ('Weight', MeasurementUnits.instance.formatWeight(p.weightKg)),
+      ('Height', MeasurementUnits.instance.formatHeight(p.heightCm)),
       ('Age', '${p.age} yrs'),
     ];
     return Row(

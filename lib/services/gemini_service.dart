@@ -297,7 +297,7 @@ class GeminiService {
         fields: itemNameCorrection == null
             ? const {}
             : {'item_name_correction': jsonEncode(itemNameCorrection)},
-      ).timeout(const Duration(seconds: 30));
+      ).timeout(const Duration(seconds: 50));
 
       // Status first, body second. A gateway 502/504 and a Vercel function
       // timeout both answer with HTML, so decoding before looking at the code
@@ -329,6 +329,12 @@ class GeminiService {
         throw Exception('Too many scans at once. Wait a minute and try again.');
       }
 
+      if (response.statusCode == 413) {
+        throw Exception(
+          'This photo is too large to scan. Choose a smaller photo or crop it.',
+        );
+      }
+
       if (response.statusCode >= 500) {
         throw Exception(
           'The scan service is down right now. Try again in a few minutes.',
@@ -345,8 +351,8 @@ class GeminiService {
       final json = jsonDecode(response.body) as Map<String, dynamic>;
       return NutritionResult.fromJson(json);
     } on TimeoutException {
-      // A 30 s timeout used to escape as a raw TimeoutException and surface as
-      // an unexplained error screen. Give the user something actionable.
+      // Leave enough time for a compressed photo to upload over mobile data
+      // and for the backend's 25 s Gemini deadline, including network delay.
       throw Exception(
         'The scan took too long. Check your connection and try again.',
       );

@@ -518,12 +518,18 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       );
     }
 
-    return Row(
-      children: [
-        option(yearly: false),
-        const SizedBox(width: StitchTokens.gutterMd),
-        option(yearly: true),
-      ],
+    // Stitch's two-column grid stretches both options to the height of the
+    // yearly card, which includes the savings caption. A plain Flutter Row
+    // leaves each Expanded child at its own intrinsic height.
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          option(yearly: false),
+          const SizedBox(width: StitchTokens.gutterMd),
+          option(yearly: true),
+        ],
+      ),
     );
   }
 

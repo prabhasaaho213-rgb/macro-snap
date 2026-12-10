@@ -88,7 +88,7 @@ extension _OnboardingPages on _OnboardingScreenState {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (_, update) {
-          final conversion = weight ? 0.453592 : 2.54;
+          final units = MeasurementUnits.instance;
           final min = weight
               ? (metricUnits ? 30 : 66)
               : (metricUnits ? 100 : 48);
@@ -113,12 +113,19 @@ extension _OnboardingPages on _OnboardingScreenState {
                   : (metricUnits ? 'cm' : 'in'),
               min: min,
               max: max,
-              value: (metricUnits ? metric : metric / conversion).round(),
+              value: (metricUnits
+                      ? metric
+                      : weight
+                          ? units.weightForDisplay(metric, metric: false)
+                          : units.heightForDisplay(metric, metric: false))
+                  .round(),
               onToggle: () => update(() => metricUnits = !metricUnits),
               onSelected: (value) => update(
                 () => metric = metricUnits
                     ? value.toDouble()
-                    : value * conversion,
+                    : weight
+                        ? units.weightToKg(value.toDouble(), metric: false)
+                        : units.heightToCm(value.toDouble(), metric: false),
               ),
             ),
             actions: [
@@ -149,6 +156,12 @@ extension _OnboardingPages on _OnboardingScreenState {
       ),
     );
     if (!mounted || selected == null) return;
+    if (weight) {
+      await MeasurementUnits.instance.setWeightIsKg(selected.metricUnits);
+    } else {
+      await MeasurementUnits.instance.setHeightIsCm(selected.metricUnits);
+    }
+    if (!mounted) return;
     _editDraft(() {
       if (weight) {
         _weight = selected.value;
@@ -179,7 +192,13 @@ extension _OnboardingPages on _OnboardingScreenState {
             Expanded(
               child: _measurementCard(
                 label: 'Weight',
-                value: (_isKg ? _weight : _weight / 0.453592).round(),
+                value: (_isKg
+                        ? _weight
+                        : MeasurementUnits.instance.weightForDisplay(
+                            _weight,
+                            metric: false,
+                          ))
+                    .round(),
                 unit: _isKg ? 'kg' : 'lb',
                 accent: StitchTokens.primary,
                 onTap: () => _editMetric(weight: true),
@@ -189,7 +208,13 @@ extension _OnboardingPages on _OnboardingScreenState {
             Expanded(
               child: _measurementCard(
                 label: 'Height',
-                value: (_isCm ? _height : _height / 2.54).round(),
+                value: (_isCm
+                        ? _height
+                        : MeasurementUnits.instance.heightForDisplay(
+                            _height,
+                            metric: false,
+                          ))
+                    .round(),
                 unit: _isCm ? 'cm' : 'in',
                 accent: StitchTokens.secondary,
                 onTap: () => _editMetric(weight: false),

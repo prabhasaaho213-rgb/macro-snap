@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/save_feedback.dart';
@@ -7,6 +9,7 @@ import '../models/bmi.dart';
 import '../models/diet_profile.dart';
 import '../widgets/gradient_button.dart';
 import '../services/weight_store.dart';
+import '../services/measurement_units.dart';
 import '../widgets/weight_trend_chart.dart';
 
 /// BMI calculator.
@@ -41,6 +44,7 @@ class _BmiScreenState extends State<BmiScreen> {
     super.initState();
     // The trend card reads the history, and this screen writes to it.
     WeightStore.instance.addListener(_onWeightChanged);
+    MeasurementUnits.instance.addListener(_onUnitsChanged);
     // Start from the profile the app already loaded during startup instead of
     // from the 70 kg / 170 cm sample numbers. Opening on the sample body and
     // swapping to the real one a frame later made the gauge swing from 24.2 to
@@ -61,12 +65,17 @@ class _BmiScreenState extends State<BmiScreen> {
   @override
   void dispose() {
     WeightStore.instance.removeListener(_onWeightChanged);
+    MeasurementUnits.instance.removeListener(_onUnitsChanged);
     DietPlanService.instance.removeListener(_onProfileChanged);
     super.dispose();
   }
 
   void _onWeightChanged() {
     if (mounted && !_hasEdits) _onProfileChanged();
+  }
+
+  void _onUnitsChanged() {
+    if (mounted) setState(() {});
   }
 
   void _onProfileChanged() {
@@ -312,7 +321,12 @@ class _BmiScreenState extends State<BmiScreen> {
   Widget _measurementCard(BuildContext context, {required bool weight}) {
     final theme = Theme.of(context);
     final label = weight ? 'Weight' : 'Height';
-    final value = weight ? _weightKg : _heightCm;
+    final canonicalValue = weight ? _weightKg : _heightCm;
+    final units = MeasurementUnits.instance;
+    final value = weight
+        ? units.weightForDisplay(canonicalValue)
+        : units.heightForDisplay(canonicalValue);
+    final unit = weight ? units.weightUnit : units.heightUnit;
     final min = weight ? 20.0 : 80.0;
     final max = weight ? 300.0 : 250.0;
     return Container(
@@ -329,7 +343,7 @@ class _BmiScreenState extends State<BmiScreen> {
             TextButton(
               onPressed: _saving ? null : () => _edit(weight: weight),
               child: Text(
-                '${value.toStringAsFixed(value % 1 == 0 ? 0 : 1)} ${weight ? 'kg' : 'cm'}',
+                '${value.toStringAsFixed(value % 1 == 0 ? 0 : 1)} $unit',
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
@@ -341,12 +355,31 @@ class _BmiScreenState extends State<BmiScreen> {
                 for (final delta in [-1, 1])
                   IconButton(
                     tooltip: delta < 0 ? 'Decrease $label' : 'Increase $label',
-                    onPressed:
-                        _saving || (delta < 0 ? value <= min : value >= max)
+                    onPressed: _saving ||
+                            (delta < 0
+                                ? canonicalValue <= min
+                                : canonicalValue >= max)
                         ? null
                         : () => _setMeasurement(
                             weight: weight,
-                            value: (value + delta).clamp(min, max),
+                            value: weight
+                                ? units.weightToKg(
+                                    (value + (delta < 0 ? -1 : 1) *
+                                            (units.weightIsKg ? 0.1 : 0.2))
+                                        .clamp(
+                                          units.weightForDisplay(min),
+                                          units.weightForDisplay(max),
+                                        )
+                                        .toDouble(),
+                                  )
+                                : units.heightToCm(
+                                    (value + (delta < 0 ? -1 : 1))
+                                        .clamp(
+                                          units.heightForDisplay(min),
+                                          units.heightForDisplay(max),
+                                        )
+                                        .toDouble(),
+                                  ),
                           ),
                     icon: Icon(delta < 0 ? Icons.remove : Icons.add),
                   ),
@@ -457,14 +490,15 @@ class _BmiScreenState extends State<BmiScreen> {
       WeightTrend.gaining => Icons.trending_up_rounded,
       WeightTrend.holding => Icons.trending_flat_rounded,
     };
-    final absolute = (delta ?? 0).abs().toStringAsFixed(1);
+    final absolute = MeasurementUnits.instance
+        .formatWeightDelta((delta ?? 0).abs());
     final sentence = delta == null
         ? 'Keep logging — two readings make a line.'
         : switch (direction) {
             WeightTrend.losing =>
-              'Down $absolute kg in ${summary.spanDays} days',
+              'Down $absolute in ${summary.spanDays} days',
             WeightTrend.gaining =>
-              'Up $absolute kg in ${summary.spanDays} days',
+              'Up $absolute in ${summary.spanDays} days',
             WeightTrend.holding =>
               'Holding steady over ${summary.spanDays} days',
           };
@@ -496,7 +530,7 @@ class _BmiScreenState extends State<BmiScreen> {
               Text(
                 delta == null
                     ? ''
-                    : '${delta > 0 ? '+' : ''}${delta.toStringAsFixed(1)} kg',
+                    : '${delta > 0 ? '+' : ''}${MeasurementUnits.instance.formatWeightDelta(delta)}',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w900,
@@ -523,14 +557,25 @@ class _BmiScreenState extends State<BmiScreen> {
           const SizedBox(height: 10),
           Row(
             children: [
-              _trendStat(context, 'Low', '${low.toStringAsFixed(1)} kg'),
+              _trendStat(
+                context,
+                'Low',
+                MeasurementUnits.instance.formatWeight(low, decimals: 1),
+              ),
               const SizedBox(width: 18),
-              _trendStat(context, 'High', '${high.toStringAsFixed(1)} kg'),
+              _trendStat(
+                context,
+                'High',
+                MeasurementUnits.instance.formatWeight(high, decimals: 1),
+              ),
               const SizedBox(width: 18),
               _trendStat(
                 context,
                 'Now',
-                '${points.last.kg.toStringAsFixed(1)} kg',
+                MeasurementUnits.instance.formatWeight(
+                  points.last.kg,
+                  decimals: 1,
+                ),
               ),
             ],
           ),
@@ -700,6 +745,53 @@ class _MetricDialog extends StatefulWidget {
 
 class _MetricDialogState extends State<_MetricDialog> {
   late double _value = widget.initial;
+  late bool _metricUnits = widget.isWeight
+      ? MeasurementUnits.instance.weightIsKg
+      : MeasurementUnits.instance.heightIsCm;
+
+  double get _displayValue => widget.isWeight
+      ? MeasurementUnits.instance.weightForDisplay(_value, metric: _metricUnits)
+      : MeasurementUnits.instance.heightForDisplay(_value, metric: _metricUnits);
+
+  double get _displayMin => widget.isWeight
+      ? MeasurementUnits.instance.weightForDisplay(20, metric: _metricUnits)
+      : MeasurementUnits.instance.heightForDisplay(80, metric: _metricUnits);
+
+  double get _displayMax => widget.isWeight
+      ? MeasurementUnits.instance.weightForDisplay(300, metric: _metricUnits)
+      : MeasurementUnits.instance.heightForDisplay(250, metric: _metricUnits);
+
+  double get _displayStep => widget.isWeight
+      ? (_metricUnits ? 0.1 : 0.2)
+      : 1;
+
+  String get _unit => widget.isWeight
+      ? (_metricUnits ? 'kg' : 'lb')
+      : (_metricUnits ? 'cm' : 'in');
+
+  void _changeUnit(bool metric) {
+    if (_metricUnits == metric) return;
+    setState(() => _metricUnits = metric);
+    final units = MeasurementUnits.instance;
+    if (widget.isWeight) {
+      unawaited(units.setWeightIsKg(metric));
+    } else {
+      unawaited(units.setHeightIsCm(metric));
+    }
+  }
+
+  void _stepValue(double direction) {
+    final shown = (_displayValue + direction * _displayStep).clamp(
+      _displayMin,
+      _displayMax,
+    ).toDouble();
+    final units = MeasurementUnits.instance;
+    setState(() {
+      _value = widget.isWeight
+          ? units.weightToKg(shown, metric: _metricUnits)
+          : units.heightToCm(shown, metric: _metricUnits);
+    });
+  }
 
   void _submit() {
     Navigator.of(context).pop(_value);
@@ -708,9 +800,6 @@ class _MetricDialogState extends State<_MetricDialog> {
   @override
   Widget build(BuildContext context) {
     final isWeight = widget.isWeight;
-    final increment = isWeight ? 0.1 : 1.0;
-    final min = isWeight ? 20.0 : 80.0;
-    final max = isWeight ? 300.0 : 250.0;
     return SafeArea(
       top: false,
       child: Padding(
@@ -739,6 +828,26 @@ class _MetricDialogState extends State<_MetricDialog> {
                   ),
                 ],
               ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final unit in isWeight
+                      ? const ['kg', 'lb']
+                      : const ['cm', 'in'])
+                    ChoiceChip(
+                      label: Text(unit),
+                      selected: _unit == unit,
+                      onSelected: (_) => _changeUnit(
+                        isWeight ? unit == 'kg' : unit == 'cm',
+                      ),
+                      visualDensity: VisualDensity.compact,
+                      selectedColor: StitchTokens.primaryContainer,
+                      backgroundColor: StitchTokens.surfaceContainerHigh,
+                      side: BorderSide.none,
+                      showCheckmark: false,
+                    ),
+                ],
+              ),
               if (isWeight) const Text('Today'),
               const SizedBox(height: 24),
               Row(
@@ -750,16 +859,14 @@ class _MetricDialogState extends State<_MetricDialog> {
                       foregroundColor: StitchTokens.emberOrange,
                     ),
                     tooltip: 'Decrease ${isWeight ? 'weight' : 'height'}',
-                    onPressed: _value <= min
+                    onPressed: _displayValue <= _displayMin
                         ? null
-                        : () => setState(
-                            () => _value = (_value - increment).clamp(min, max),
-                          ),
+                        : () => _stepValue(-1),
                     icon: const Icon(Icons.remove),
                   ),
                   const SizedBox(width: 18),
                   Text(
-                    '${_value.toStringAsFixed(isWeight ? 1 : 0)} ${isWeight ? 'kg' : 'cm'}',
+                    '${_displayValue.toStringAsFixed(isWeight || !_metricUnits ? 1 : 0)} $_unit',
                     style: StitchTokens.displayLgMobile.copyWith(
                       color: StitchTokens.emberOrange,
                     ),
@@ -771,11 +878,9 @@ class _MetricDialogState extends State<_MetricDialog> {
                       foregroundColor: StitchTokens.emberOrange,
                     ),
                     tooltip: 'Increase ${isWeight ? 'weight' : 'height'}',
-                    onPressed: _value >= max
+                    onPressed: _displayValue >= _displayMax
                         ? null
-                        : () => setState(
-                            () => _value = (_value + increment).clamp(min, max),
-                          ),
+                        : () => _stepValue(1),
                     icon: const Icon(Icons.add),
                   ),
                 ],
