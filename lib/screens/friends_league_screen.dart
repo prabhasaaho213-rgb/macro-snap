@@ -65,15 +65,8 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
   /// The score push runs before the read so the rows this screen paints are the
   /// ones the server just wrote, not last visit's.
   Future<void> _load({bool sync = true}) async {
-    var pro = await SubscriptionService.instance.unlocksPro();
+    final pro = await SubscriptionService.instance.unlocksPro();
     if (!mounted) return;
-    if (!pro && widget.initialCode != null && !_inviteHandled) {
-      // Try the join even though this account looks free: the server may grant
-      // an invite trial (INVITE_TRIAL_DAYS). Without one it answers
-      // pro_required and nothing is joined, so the code stays parked.
-      pro = await _tryInviteJoin();
-      if (!mounted) return;
-    }
     if (!pro) {
       setState(() {
         _pro = false;
@@ -118,40 +111,6 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
         _error = 'Could not load your leagues. Check your connection.';
         _loading = false;
       });
-    }
-  }
-
-  /// Attempts the invite join for an account the app believes is free.
-  ///
-  /// Returns true when the server accepted it (an invite trial was granted).
-  /// The parked code is cleared only on success, so a refusal leaves it for
-  /// after an upgrade.
-  Future<bool> _tryInviteJoin() async {
-    final code = widget.initialCode;
-    if (code == null || _inviteHandled) return false;
-    _inviteHandled = true;
-    await InviteAnalytics.log(InviteAnalytics.joinAttempt, code: code);
-    try {
-      final displayName = await LeaderboardRemote.publicName();
-      await FriendsLeagueService.instance.join(
-        code: code,
-        displayName: displayName,
-      );
-      await LeagueInvite.clear();
-      await InviteAnalytics.log(InviteAnalytics.joinOk, code: code);
-      // The join may have come with a Pro window; read it before deciding
-      // whether the paywall still applies.
-      await SubscriptionService.instance.verifyServerSubscription();
-      if (!mounted) return false;
-      _toast('You joined the league');
-      return true;
-    } on FriendsLeagueException catch (e) {
-      await InviteAnalytics.log(InviteAnalytics.joinFail, code: code);
-      if (mounted) _toast(e.message);
-      return false;
-    } catch (_) {
-      await InviteAnalytics.log(InviteAnalytics.joinFail, code: code);
-      return false;
     }
   }
 

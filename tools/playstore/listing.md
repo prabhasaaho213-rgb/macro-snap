@@ -7,19 +7,19 @@ read by the same person deciding whether to install.
 ## Short description (80 characters max)
 
 ```
-Photo → calories, Indian food included. 3 free scans a day, then ₹49/month.
+Photo → calories for Indian food. Pro: 10 daily scans, ₹99/month.
 ```
 
 Alternates, if the above reads too price-led:
 
-- `Snap a plate, get calories, protein and carbs. Built for Indian food.`
-- `Calorie tracking by photo — idli, dal, biryani and packaged snacks too.`
+- `Track Indian meals by hand, then scan with MacroSnap Pro.`
+- `MacroSnap Pro: photo macros for idli, dal, biryani and more.`
 
 ## Full description
 
 ```
-Snap a photo of your plate and MacroSnap estimates the calories and macros —
-protein, carbs and fat — for what is actually in front of you.
+With MacroSnap Pro, snap a photo of your plate and get estimated calories and
+macros — protein, carbs and fat — for what is actually in front of you.
 
 BUILT FOR INDIAN FOOD, NOT JUST WESTERN DISHES
 Most calorie apps know a bagel better than a thali. MacroSnap identifies roti,
@@ -31,26 +31,25 @@ YOU ADJUST THE PORTION, NOT THE APP
 Every scan opens with an editable serving — the weight the app estimated, which
 you can change with the + / − control before saving. Because portions are the
 biggest source of error in any photo estimate, the number that counts is the one
-you confirm. Barcodes for packaged foods are read from the pack, and you can
-type a barcode by hand when the camera cannot read it.
+you confirm. Pro includes photo analysis and barcode lookup for packaged foods,
+with a shared daily scan allowance.
 
 WHAT YOU GET FREE
-• Photo scan → calories, protein, carbs, fat, fibre and sugar (3 a day)
-• Barcode scanning for packaged foods, plus manual entry — no daily limit
+• Log meals manually and track calories and nutrition
 • Habits: water intake, daily streaks, and reminders that survive a reboot
 • A health score per plate, so "is this a good meal" is one glance
 • BMI and weight tracking, with your own history
 
-WHAT PRO ADDS — ₹49/MONTH
-• Unlimited photo scans (free accounts get 3 a day)
+WHAT PRO ADDS — ₹99/MONTH OR ₹999/YEAR
+• Up to 10 combined AI photo and barcode scans per day
 • A one-day Indian meal plan built around your goal, activity level and diet
   preference (fully vegetarian by default)
 • Guru, the in-app assistant that answers questions about your own day
 
 PRICING — NO SURPRISES
-• Pro: ₹49/month. The first month costs ₹1.
-• Cancel any time from the Play Store. If you cancel, Pro stays on until the
-  end of the month you already paid for.
+• Pro: ₹99/month or ₹999/year. There is no introductory ₹1 month.
+• Cancel any time from subscription settings. If you cancel, Pro stays on
+  until the end of the billing period you already paid for.
 
 PRIVACY
 • Your meals, habits, weight and plan are stored on your device and synced to
@@ -61,9 +60,10 @@ PRIVACY
   the billed tier we use, does not use them to improve its products.
 • No ads, and no selling of data.
 • Delete your account from Settings → Delete account. That removes your data.
-  One record survives so the same ₹1 first-month offer cannot be claimed twice:
-  a one-way fingerprint of your email, which stops counting after 24 months,
-  erased on request.
+  A one-way account fingerprint is a legacy deletion record. It stops counting
+  after 24 months, but cleanup runs during a later account deletion, so it may
+  remain stored longer. It contains no meal or health data and can be erased on
+  request.
 • Privacy policy: https://prabhasaaho213-rgb.github.io/macro-snap/
 
 ABOUT ACCURACY
@@ -81,7 +81,7 @@ they are the only three the code actually enforces:
 
 | Pro benefit | Enforced by |
 |---|---|
-| Unlimited photo scans | `lib/services/scan_gate.dart` (`freeLimitPerDay = 3`) |
+| Up to 10 combined AI photo and barcode scans per day | `lib/services/scan_gate.dart` plus server quotas for `/analyze` and `/scan/consume` |
 | AI meal plan | `POST /generate-diet-plan` → `403 pro_required` |
 | Guru assistant | `POST /chat` → `403 pro_required` |
 
@@ -101,9 +101,8 @@ a `403 pro_required` or a `ScanGate` branch, it does not go on the listing.
 
 Notes on the copy:
 
-- The price and the free limit are stated in the first screenful on purpose.
-  "Free scan limit not stated" is the most common reason people back out of a
-  calorie-app listing.
+- The price and scan allowance are stated near the top so store copy matches
+  the in-app subscription and scan gates.
 - The accuracy paragraph is the honest version of "how was it tested": there is
   no lab validation, so the listing says what the numbers are derived from and
   that the user confirms the portion. Do not replace it with a claim like
@@ -169,15 +168,13 @@ on the store page under the price and is subject to the same rule as the
 description.
 
 ```
-Unlimited photo scans, a one-day Indian meal plan, and Guru — your in-app
-assistant. ₹49/month after the first month at ₹1. Cancel anytime.
+Up to 10 combined AI photo and barcode scans per day, a one-day Indian meal
+plan, and Guru — your in-app assistant. ₹99/month or ₹999/year. Cancel anytime.
 ```
 
-**3. Price and offer.** The base plan must be ₹49/month with the ₹1 first-month
-intro offer configured as a *free-trial-style* intro price on the base plan, not
-as a second product. If the console price and `lib/services/currency_service.dart` (`proMonthlyInr = 49`, intro `1`) disagree,
-the app shows one number and Play charges another — the fastest route to a
-refund request.
+**3. Price and plans.** Verify the live Razorpay plans are ₹99 monthly and
+₹999 yearly, matching `lib/services/currency_service.dart` (`proMonthlyInr = 99`,
+`proYearlyInr = 999`). There is no intro price or trial.
 
 ## Reviews
 

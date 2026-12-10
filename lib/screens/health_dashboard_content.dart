@@ -33,8 +33,8 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
                     'step sensor cannot start. Allow it in app permissions.'
               : failed
               ? 'The phone step sensor could not start. Try enabling it again.'
-              : 'Allow "Physical activity" to count steps using your phone. '
-                    'Health Connect is optional.')
+              : 'Allow "Physical activity" to count steps on this phone, '
+                    'even when offline. Health Connect is optional.')
         : 'This device does not provide a step counter or step detector to '
               'MacroSnap. Health Connect can supply steps when available.';
     return SafeArea(
@@ -170,10 +170,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
               ),
             ),
             const SizedBox(height: StitchTokens.gutterMd),
-            AnimatedEntrance(
-              delayMs: 160,
-              child: _buildStepTargetRow(),
-            ),
+            AnimatedEntrance(delayMs: 160, child: _buildStepTargetRow()),
             const SizedBox(height: StitchTokens.gutterMd),
             AnimatedEntrance(
               delayMs: 190,
@@ -217,9 +214,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
             Text(
               _stepSourceLabel(),
               textAlign: TextAlign.center,
-              style: StitchTokens.labelSm.copyWith(
-                color: StitchTokens.outline,
-              ),
+              style: StitchTokens.labelSm.copyWith(color: StitchTokens.outline),
             ),
             const SizedBox(height: StitchTokens.gutterLg),
           ],
@@ -264,10 +259,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
               ],
             ),
           ),
-          const Icon(
-            Icons.chevron_right_rounded,
-            color: StitchTokens.outline,
-          ),
+          const Icon(Icons.chevron_right_rounded, color: StitchTokens.outline),
         ],
       ),
     );
@@ -278,11 +270,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
     return StitchSurface.interactive(
       child: Row(
         children: [
-          const Icon(
-            Icons.sync_rounded,
-            size: 20,
-            color: StitchTokens.success,
-          ),
+          const Icon(Icons.sync_rounded, size: 20, color: StitchTokens.success),
           const SizedBox(width: StitchTokens.gutterMd),
           Expanded(
             child: Column(
@@ -309,9 +297,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
             ),
             child: Text(
               'Active',
-              style: StitchTokens.labelSm.copyWith(
-                color: StitchTokens.success,
-              ),
+              style: StitchTokens.labelSm.copyWith(color: StitchTokens.success),
             ),
           ),
         ],

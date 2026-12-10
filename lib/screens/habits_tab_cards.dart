@@ -163,29 +163,54 @@ extension _HabitsCards on _HabitsTabState {
                   ),
                 ),
               ),
-              FilledButton.icon(
-                onPressed: () {
-                  unawaited(Haptics.light());
-                  store.addWater();
-                },
-                icon: const Icon(
-                  Icons.add_rounded,
-                  size: 16,
-                  color: StitchTokens.secondary,
-                ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: StitchTokens.surfaceContainerHigh,
-                  foregroundColor: StitchTokens.onSurface,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: StitchTokens.gutterMd,
-                    vertical: StitchTokens.gutterSm,
-                  ),
-                  shape: const StadiumBorder(),
-                  visualDensity: VisualDensity.compact,
-                ),
-                label: Text('1 glass', style: StitchTokens.labelLg),
-              ),
             ],
+          ),
+          const SizedBox(height: StitchTokens.gutterMd),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton.filledTonal(
+                  tooltip: 'Remove one glass of water',
+                  onPressed: glasses == 0
+                      ? null
+                      : () {
+                          unawaited(Haptics.medium());
+                          store.removeWater();
+                        },
+                  style: IconButton.styleFrom(
+                    backgroundColor: StitchTokens.surfaceContainerHigh,
+                    foregroundColor: StitchTokens.onSurface,
+                    minimumSize: const Size(40, 40),
+                  ),
+                  icon: const Icon(Icons.remove_rounded),
+                ),
+                const SizedBox(width: StitchTokens.gutterSm),
+                FilledButton.icon(
+                  onPressed: () {
+                    unawaited(Haptics.medium());
+                    store.addWater();
+                  },
+                  icon: const Icon(
+                    Icons.add_rounded,
+                    size: 16,
+                    color: StitchTokens.secondary,
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: StitchTokens.surfaceContainerHigh,
+                    foregroundColor: StitchTokens.onSurface,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: StitchTokens.gutterMd,
+                      vertical: StitchTokens.gutterSm,
+                    ),
+                    shape: const StadiumBorder(),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  label: Text('1 glass', style: StitchTokens.labelLg),
+                ),
+              ],
+            ),
           ),
         ],
       ),

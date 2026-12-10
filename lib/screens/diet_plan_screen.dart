@@ -1,9 +1,12 @@
 import '../ui/stitch/stitch_widgets.dart';
+
 import 'dart:async';
 
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../services/auth_http.dart';
 import '../core/save_feedback.dart';
 import '../core/haptics.dart';
@@ -361,9 +364,7 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
           _ai.value = (
             generating: false,
             plan: null,
-            error:
-                serverMessage ??
-                'The AI meal plan is a Pro feature. Upgrade to build your plan.',
+            error: serverMessage ?? 'The AI meal plan is a Pro feature. Upgrade to build your plan.',
           );
           Navigator.push(
             context,
@@ -373,7 +374,8 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
         }
         if (resp.statusCode == 429) {
           throw Exception(
-            'Too many plan requests. Wait a minute and try again.',
+            serverMessage ??
+                'Too many plan requests. Wait a minute and try again.',
           );
         }
         if (resp.statusCode >= 500) {

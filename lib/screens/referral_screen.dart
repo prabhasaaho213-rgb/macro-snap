@@ -18,7 +18,9 @@ class _ReferralScreenState extends State<ReferralScreen> {
   static const _storeUrl =
       'https://play.google.com/store/apps/details?id=com.macrosnap.macro_snap';
 
+  final GlobalKey _shareButtonKey = GlobalKey();
   bool _copied = false;
+  bool _sharing = false;
 
   Future<void> _copyLink() async {
     await Haptics.light();
@@ -39,17 +41,27 @@ class _ReferralScreenState extends State<ReferralScreen> {
   }
 
   Future<void> _share() async {
-    await Haptics.light();
+    if (_sharing) return;
+    setState(() => _sharing = true);
     try {
+      await Haptics.light();
+      final renderObject = _shareButtonKey.currentContext?.findRenderObject();
+      final box = renderObject is RenderBox ? renderObject : null;
+      final sharePositionOrigin = box == null
+          ? null
+          : box.localToGlobal(Offset.zero) & box.size;
       await Share.share(
         'Share MacroSnap with friends to track meals, habits, and steps together.\n\n'
         '$_storeUrl',
+        sharePositionOrigin: sharePositionOrigin,
       );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not open the share sheet.')),
       );
+    } finally {
+      if (mounted) setState(() => _sharing = false);
     }
   }
 
@@ -211,14 +223,19 @@ class _ReferralScreenState extends State<ReferralScreen> {
                 SizedBox(
                   height: 40,
                   child: FilledButton.icon(
-                    onPressed: _share,
+                    key: _shareButtonKey,
+                    onPressed: _sharing ? null : _share,
                     style: FilledButton.styleFrom(
                       backgroundColor: StitchTokens.primaryContainer,
                       foregroundColor: StitchTokens.onPrimaryContainer,
                       shape: const StadiumBorder(),
                     ),
-                    icon: const Icon(Icons.share_rounded),
-                    label: const Text('Share invite link'),
+                    icon: Icon(
+                      _sharing
+                          ? Icons.hourglass_top_rounded
+                          : Icons.share_rounded,
+                    ),
+                    label: Text(_sharing ? 'Opening…' : 'Share invite link'),
                   ),
                 ),
               ],

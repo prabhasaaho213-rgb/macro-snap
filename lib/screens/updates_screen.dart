@@ -229,7 +229,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
         'Deleting your account now also cancels the Razorpay subscription, removes every meal and cloud photo, and deletes the sign-in itself',
         'If a deletion step fails, the app says so and lets you retry instead of claiming everything was removed',
         'Sync Meal Photos actually uploads and restores photos now — the backup route the app called did not exist on the server',
-        'Photo backup still requires Pro, and the check happens on the server, not just in the app',
+        'Meal-photo backup is available to signed-in accounts by default and can be turned off in Settings',
       ],
     ),
     _UpdateEntry(

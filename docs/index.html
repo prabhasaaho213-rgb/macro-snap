@@ -64,7 +64,7 @@
 <body>
     <div class="container">
         <h1>Privacy Policy</h1>
-        <p class="date">Last updated: November 19, 2026</p>
+        <p class="date">Last updated: December 9, 2026</p>
 
         <p>MacroSnap ("we", "our", or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, and safeguard your information when you use our mobile application.</p>
 
@@ -72,13 +72,13 @@
 
         <div class="card">
             <strong>Photos & Images</strong>
-            <p>A photo you take or pick while logging a meal is sent through our backend to Google Gemini AI for analysis — we keep the analysis result, not the photo. A copy of a logged meal's photo is then kept on your device only, for the window you choose in Settings → Meal Photos: 24 hours (the default), 7 days, 30 days, or Forever (Pro).</p>
-            <p><strong>Optional cloud photo backup (Pro, off by default):</strong> if you turn on Settings → Sync Meal Photos, photos of meals you log are also stored in Cloud Firestore so they can reappear on a new phone. Turn it off at any time; deleting a meal deletes its cloud photo, and deleting your account deletes all of them. We never use your photos for advertising or model training.</p>
+            <p>A photo you take or pick while logging a meal is sent through our backend to Google Gemini AI for analysis — we keep the analysis result, not the photo. A local copy of a logged meal's photo is kept for 24 hours by default; a longer preference saved by an older app version may remain active on an existing install.</p>
+            <p><strong>Cloud photo backup:</strong> for signed-in accounts, logged meal photos are backed up to Cloud Firestore by default. This backup is available to free and Pro accounts; it is not a Pro entitlement. Turn it off at any time in Settings → Back up meal photos. Deleting a meal deletes its cloud photo, and deleting your account deletes all of them. We never use your photos for advertising or model training.</p>
         </div>
 
         <div class="card">
             <strong>Account Information</strong>
-            <p>You sign in with Google, and you can also use the app as a guest without signing in — as a guest nothing is uploaded and your data stays on this device until you sign in, which links it to your account. We collect the email address of the Google account you sign in with and the display name you choose, used only to identify your account via Firebase Authentication. Your account is identified by a Firebase user ID; a verified phone number is also accepted as an account identifier for accounts created that way.</p>
+            <p>You sign in with Google. The app has no guest or phone-number sign-in. We collect the email address of your Google account and the display name you choose to identify your account through Firebase Authentication.</p>
         </div>
 
         <div class="card">
@@ -104,7 +104,7 @@
 
         <div class="card">
             <strong>Subscription Information</strong>
-            <p>Subscriptions are handled by Razorpay. We store only your subscription status and start date — no card, UPI or banking details are ever stored on our servers. Pro costs ₹49/month; a new account's first month is ₹1, charged up front, and you approve the monthly ₹49 autopay mandate at checkout — we record only your subscription status and start date.</p>
+            <p>Subscriptions are handled by Razorpay. Pro is ₹99/month or ₹999/year, with no introductory ₹1 month. Razorpay processes the payment; MacroSnap stores subscription status and billing dates, not card or UPI credentials.</p>
         </div>
 
         <h2>2. How We Use Your Information</h2>
@@ -113,7 +113,7 @@
             <li>To generate personalised diet plans and power Guru, the nutrition assistant</li>
             <li>To maintain your meal history, habit streaks and progress</li>
             <li>To restore your data when you sign in on a new device</li>
-            <li>To manage subscriptions, the one-time ₹1 first month and monthly renewals</li>
+                <li>To manage subscriptions and their monthly or yearly renewals</li>
             <li>To send local meal and habit reminder notifications you enable</li>
         </ul>
 
@@ -123,8 +123,8 @@
             <li><strong>Local Storage:</strong> A copy of your meals, habits, preferences and settings is kept on your device so the app works offline</li>
             <li><strong>Cloud Sync:</strong> When you sign in, your data is saved automatically and continuously to Cloud Firestore (Firebase), keyed to your account, so it restores on any device you sign into</li>
             <li><strong>Firebase:</strong> Authentication is handled by Firebase (Google)</li>
-            <li><strong>Photos &amp; scans:</strong> Food images are sent to Google Gemini AI for analysis. <strong>We</strong> store no copy of the image on our servers — it is decoded in memory, sent, and discarded. Google's own terms govern what happens at its end: images and prompts sent through the Gemini API are logged for a limited period for abuse monitoring (currently up to 55 days), and when the API is used on a billed project — which is how MacroSnap runs it — Google does not use that content to improve its products. If the key were ever moved to the free (unbilled) tier, Google's terms would allow it to use that content to improve its services and to have reviewers read it, which is why production stays on the billed tier. A copy of a logged meal's photo is kept on your device for the window you choose, and optionally in Cloud Firestore if you enable Pro photo backup</li>
-            <li><strong>Deletion record:</strong> when you delete your account, we keep exactly one record: a one-way, keyed fingerprint (an HMAC) of the email address you signed up with, and the deletion date. It cannot be turned back into your email address without our server key, it contains no meals, habits, name, phone, photos, history or trial data, it is not linked to any active account, and the app cannot read it. Its only purpose is to stop the once-per-account ₹1 first-month offer being claimed again by deleting and re-registering. It <strong>stops counting after 24 months</strong>, and the record itself is deleted at the next account deletion (there is no daily cleanup job — the purge runs when an account is deleted). You can ask us to erase it sooner at <strong>macrosnap7@gmail.com</strong> — the only consequence is that the ₹1 offer could then be claimed again with that address</li>
+            <li><strong>Photos &amp; scans:</strong> Food images are sent to Google Gemini AI for analysis. <strong>We</strong> store no copy of the image on our servers — it is decoded in memory, sent, and discarded. Google's terms govern its handling of images and prompts. A local copy of a logged meal's photo is kept for 24 hours by default; older saved preferences may extend this on existing installs. For signed-in accounts, photos are backed up in Cloud Firestore by default. Photo backup is available to free and Pro accounts.</li>
+                <li><strong>Deletion record:</strong> when you delete your account, a one-way keyed fingerprint (HMAC) of the sign-in identifier and the deletion date may be retained. It cannot be turned back into your identifier without our server key, contains no meals, habits, name, photos or history, and cannot be read by the app. This is a legacy record from an earlier subscription offer; there is no current ₹1 offer. It stops counting after 24 months, but physical cleanup runs only during a later account deletion, so it may remain stored longer. You can ask us to erase it sooner at <strong>macrosnap7@gmail.com</strong></li>
         </ul>
 
         <h2>4. Third-Party Services</h2>

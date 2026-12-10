@@ -6,9 +6,10 @@ The current version and build number are in [pubspec.yaml](pubspec.yaml).
 
 - Flutter (Dart 3). Android is the supported release platform.
 - Firebase Auth (Google Sign-In) and Cloud Firestore for data. Razorpay charges
-  ₹1 for the first 30 days for eligible accounts, then ₹49/month. Returning
-  subscribers pay ₹49 from the start.
-- A separate Node backend (own repository) owns payments, Pro entitlements and the authoritative scan allowance.
+  ₹99/month or ₹999/year under the current plans.
+- The Node backend owns payments, Pro entitlements and the authoritative scan
+  allowance. It is a separate deployable service; its source is also included
+  in this workspace archive under `../backend/`.
 
 ## Layout
 
@@ -22,7 +23,7 @@ lib/
                notification + reminder registry
   widgets/     animation primitives, cards, gauge, charts, splash, badge board
 test/          widget + unit tests (run all of them before a release)
-android/       Gradle config, manifest, signing (key.properties + keystore)
+android/       Gradle config and manifest; signing credentials are supplied locally
 firestore.rules  data-access rules; deploy with `firebase deploy --only firestore:rules`
 ```
 
@@ -199,6 +200,7 @@ are per account and are on the account-deletion wipe list.
   that review risk.
 - `firestore.rules` must be deployed; editing the file alone changes nothing.
   The `analytics/{uid}` rule now also bounds the nested `navAb` map.
-- The privacy policy (repo `PRIVACY_POLICY.md` and `docs/index.html`) discloses
-  local photo retention and the Pro cloud photo backup. If either feature
-  changes, update BOTH files and the Play Data Safety form.
+- The privacy policy (`PRIVACY_POLICY.md` and `docs/index.html`) discloses
+  local photo retention and cloud photo backup, which is enabled by default for
+  signed-in free and Pro accounts. If either feature changes, update both
+  policy copies and the Play Data Safety form.

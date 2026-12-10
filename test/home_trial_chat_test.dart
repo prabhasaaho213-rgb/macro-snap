@@ -32,10 +32,10 @@ void main() {
   });
 
   // ── Free trials are REMOVED ───────────────────────────────────────────────
-  // Pro now starts with a Razorpay autopay subscription whose first month is
-  // ₹1 (approve ₹49/mo at checkout, first ₹49 charge in 30 days). No countdown
-  // banner exists anywhere on the home screen, and a stale marker left by an
-  // old installed version must be wiped so it can never resurrect.
+  // Pro now starts with a Razorpay subscription at the selected monthly or
+  // yearly price. No countdown banner exists anywhere on the home screen, and
+  // a stale marker left by an old installed version must be wiped so it can
+  // never resurrect.
 
   testWidgets('the trial banner is gone — a stale trial marker is wiped too', (
     tester,

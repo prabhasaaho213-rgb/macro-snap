@@ -18,9 +18,10 @@ A Google account is required. The login screen offers Google Sign-In only.
   one `habitData/{uid}` document; reminders are re-armed after reboot.
 - **Guru** — an in-app nutrition assistant whose context is built from the
   user's own logged day, sent to Gemini.
-- **Pro** — Razorpay charges eligible accounts ₹1 for their first 30 days, then
-  ₹49/month. Returning subscribers are charged ₹49 from the start. The backend
-  controls eligibility, price, and entitlements.
+- **Pro** — Razorpay offers recurring plans at ₹99/month or ₹999/year. There is
+  no introductory ₹1 month. The backend validates the selected plan and owns
+  payment status and entitlements. Pro accounts can make up to 10 combined AI
+  photo and barcode scans per IST day.
 
 ## Layout
 

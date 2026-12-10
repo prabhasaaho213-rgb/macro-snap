@@ -1,19 +1,23 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 // Keep the explicit relative import for the login screen; onboarding is
 // imported further down (see below the widget imports).
 
 import '../services/auth_http.dart';
+
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../core/haptics.dart';
+import '../core/site_links.dart';
 import '../widgets/animations.dart';
 import '../core/theme.dart';
 import '../models/diet_profile.dart';
@@ -270,8 +274,9 @@ Future<void> deleteAccountFlow(
         'This permanently deletes your account and ALL associated data: '
         'meals, habits, diet plans, subscription and personal info. '
         'This cannot be undone.\n\n'
-        'Note: your email is remembered so this identity cannot claim the '
-        'one-time first-month offer again. Nothing else is kept.',
+        'Note: a one-way fingerprint of your sign-in email and deletion date '
+        'stops counting after 24 months, but may remain stored until a later '
+        'account deletion triggers cleanup. You can request earlier erasure.',
   );
   if (confirmed != true || !context.mounted) return;
 
@@ -548,9 +553,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (_profileOpen) return;
     _profileOpen = true;
     try {
-      await Navigator.of(
-        context,
-      ).push<void>(MaterialPageRoute(builder: (_) => const ProfileScreen()));
+      await Navigator.of(context)
+          .push<void>(MaterialPageRoute(builder: (_) => const ProfileScreen()));
     } finally {
       _profileOpen = false;
     }
@@ -964,9 +968,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           );
         }
       case 'privacy':
-        final uri = Uri.parse(
-          'https://prabhasaaho213-rgb.github.io/macro-snap/',
-        );
+        final uri = Uri.parse(SiteLinks.privacyPolicy);
         if (await canLaunchUrl(uri)) {
           await launchUrl(uri, mode: LaunchMode.externalApplication);
         }

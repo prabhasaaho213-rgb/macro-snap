@@ -36,7 +36,7 @@ class SubscriptionService extends ChangeNotifier {
   // is only ever REMOVED below — never read or written again.
   static const String _trialEndsAtKey = 'trial_ends_at';
 
-  /// ISO end date of a server-granted Pro window (referral reward).
+  /// ISO end date of a previously server-granted, time-limited Pro window.
   /// Display-only: the server decides, this only mirrors the date it reported.
   static const String _proUntilKey = 'pro_until';
 
@@ -52,20 +52,20 @@ class SubscriptionService extends ChangeNotifier {
   String? _proUntil;
 
   /// True while the account has an active paid subscription or a previously
-  /// granted Pro window.
+  /// granted time-limited Pro window.
   bool get isPaid => _paid;
 
   /// True while this account is Pro *right now*.
   ///
   /// This is read on every screen build, so it evaluates the stored dates
-  /// itself instead of trusting the flag computed in [load]. A referral
+  /// itself instead of trusting the flag computed in [load]. A time-limited
   /// window that ends while the app is open used to keep showing Pro until
   /// the next restart.
   bool get isSubscribed => isSubscribedAt(DateTime.now());
 
   /// Synchronous Pro truth for code that cannot await a gate.
   ///
-  /// [isSubscribed] is the persisted paid/referral flag; the admin's lifetime
+  /// [isSubscribed] is the persisted paid/time-limited grant flag; the admin's lifetime
   /// Pro arrives as a Firebase claim ([adminKnown]) and is applied
   /// asynchronously. Anything that must decide *now* — the step ceiling, the
   /// step-goal chips, a Pro badge — has to honour both, or the owner is treated
@@ -86,7 +86,7 @@ class SubscriptionService extends ChangeNotifier {
 
   String? get subscribedAt => _subscribedAt;
 
-  /// ISO end date of the current Pro window (referral reward), as last
+  /// ISO end date of the current time-limited Pro window, as last
   /// reported by the server. Null for plain paid Pro (no end date).
   String? get proUntil => _proUntil;
 
@@ -229,7 +229,7 @@ class SubscriptionService extends ChangeNotifier {
     await _grantLifetimeAdmin();
   }
 
-  /// Pro truth for paywall GATES: Pro right now (paid, a referral window, or
+  /// Pro truth for paywall GATES: Pro right now (paid, a time-limited grant, or
   /// the admin's lifetime grant) OR the `admin` claim.
   ///
   /// Gates await this instead of reading [isSubscribed] bare: a gate decided
@@ -298,7 +298,7 @@ class SubscriptionService extends ChangeNotifier {
       await p.remove(_trialEndsAtKey);
     }
     // A plain Razorpay-paid subscription never expires on its own. A
-    // windowed grant (the referral reward's `pro_until`) is NOT "paid": its
+    // windowed grant (`pro_until`) is NOT "paid": its
     // expiry must apply, otherwise the window's end date would be dead code
     // (isSubscribedAt short-circuits on _paid before checking pro_until).
     final until = p.getString(_proUntilKey);
@@ -347,7 +347,7 @@ class SubscriptionService extends ChangeNotifier {
   /// screen. A network failure never deactivates — but a SUCCESSFUL
   /// `subscribed: false` answer is authoritative and clears the saved Pro
   /// flag (trials no longer count as Pro — they are gone), so a cancelled
-  /// subscription or an expired referral window stops showing the Pro look
+  /// subscription or an expired time-limited grant stops showing the Pro look
   /// right away.
   Future<void> verifyServerSubscription() async {
     // The admin's lifetime Pro is claim-based; don't let the server override it.
@@ -397,7 +397,7 @@ class SubscriptionService extends ChangeNotifier {
       if (res.statusCode != 200) return;
       final data = jsonDecode(res.body) as Map<String, dynamic>;
       if (data['subscribed'] == true) {
-        // Remember the end date of a server-granted window (referral
+      // Remember the end date of a server-granted time-limited window
         // reward) so Settings can show when Pro ends; null clears a
         // stale one.
         final until = data['pro_until'] is String
@@ -417,7 +417,7 @@ class SubscriptionService extends ChangeNotifier {
         }
       } else {
         // The server answered SUCCESSFULLY: this account is free and has
-        // no active Pro at all (cancelled subscription, expired referral
+      // no active Pro at all (cancelled subscription, expired time-limited grant
         // window). Non-200 answers return earlier and network errors land
         // in the catch below, so a bad connection never downgrades anyone.
         await _deactivate();
@@ -458,7 +458,7 @@ class SubscriptionService extends ChangeNotifier {
   }
 
   /// Clears the locally saved Pro flag after the server has AUTHORITATIVELY
-  /// said the account is free (cancelled subscription, expired referral
+  /// said the account is free (cancelled subscription, expired time-limited grant
   /// window). Only reached from a successful 200 /subscription/status
   /// answer — network failures keep the local state untouched.
   Future<void> _deactivate() async {

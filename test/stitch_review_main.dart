@@ -44,11 +44,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Match the exported Pro sample: an Indian account eligible for the ₹1
-  // intro offer. This is review-only state and never enters production data.
+  // Match the exported Pro sample with the Indian price market. This is
+  // review-only state and never enters production data.
   SharedPreferences.setMockInitialValues({
     'phone': '+919999999999',
-    'referral_code_guest': 'MACRO-AARAV9',
     CurrencyService.marketPrefKey: 'IN',
   });
   try {
@@ -59,7 +58,7 @@ Future<void> main() async {
   AuthHttp.client = MockClient((request) async {
     if (request.url.path == '/me/payment/status') {
       return http.Response(
-        jsonEncode({'intro_eligible': true, 'subscribed': false}),
+        jsonEncode({'subscribed': false}),
         200,
       );
     }

@@ -61,7 +61,7 @@ name:          string
 photoUrl:      string
 subscribed:    bool
 subscriptionId string   // Razorpay subscription id (set by webhook)
-scanCount:     int      // free scans used this month
+scanCount:     int      // Pro photo/barcode scans used on scanDay (max 10)
 scanMonth:     int      // YYYY*12+M — monthly reset marker
 referralCode:  string
 referredBy:    string

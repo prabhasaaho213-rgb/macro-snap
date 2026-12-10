@@ -209,7 +209,7 @@ service cloud.firestore {
     // environment — never the email itself, so this collection cannot be turned
     // into a list of addresses. Each document holds { deleted_at } only.
     //
-    // It exists so delete -> re-register cannot re-claim the ₹1 intro month. It
+    // Legacy account-deletion record from the former intro offer. It
     // is not permanent: the offer check ignores records older than 24 months,
     // and the backend deletes expired documents at the next account deletion.
     // Clients must never read or write it.

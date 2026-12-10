@@ -82,7 +82,7 @@
 <body>
     <div class="container">
         <h1>Delete Your Account</h1>
-        <p class="date">Last updated: November 19, 2026</p>
+        <p class="date">Last updated: December 9, 2026</p>
 
         <p>You have the right to delete your MacroSnap account and associated data at any time. Below are the methods available to request account deletion.</p>
 
@@ -100,16 +100,14 @@
             <strong>What is retained (if applicable):</strong>
             <ul>
                 <li><strong>A deletion record holding a one-way fingerprint of your email address, plus
-                    the date of deletion.</strong> It exists so the once-per-account ₹1 first-month offer
-                    cannot be claimed again by deleting and re-registering. The fingerprint is a keyed
+                    the date of deletion.</strong> This is a legacy record from an earlier subscription
+                    offer; there is no current ₹1 first-month offer. The fingerprint is a keyed
                     hash (HMAC): it cannot be turned back into your email address without our server
                     key, and the app cannot read it. It holds no meals, habits, name, phone, photos,
                     history or trial data, and is not linked to any active account. It stops
-                    counting after <strong>24 months</strong>, and the record itself is deleted at the
-                    next account deletion — there is no daily cleanup job. We will erase it sooner
-                    on request — email <strong>macrosnap7@gmail.com</strong> from any address. The only
-                    consequence of erasing it is that the ₹1 offer could then be claimed again with
-                    that email address.</li>
+                    counting after <strong>24 months</strong>, but may remain stored until a later
+                    account deletion triggers cleanup. We will erase it sooner on request — email
+                    <strong>macrosnap7@gmail.com</strong> from any address.</li>
                 <li>Anonymous crash reports (no personal identifiers, 90 days)</li>
                 <li>Transaction records held by Razorpay for tax/accounting purposes (90 days)</li>
             </ul>

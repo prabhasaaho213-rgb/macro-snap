@@ -24,10 +24,6 @@ class ScanGate {
   /// Pro scans per IST day. The backend mirrors this limit.
   static const int dailyLimit = AppLimits.proScansPerDay;
 
-  /// Compatibility name for existing call sites and saved test fixtures.
-  @Deprecated('Use dailyLimit. Scans require Pro.')
-  static const int freeLimitPerDay = dailyLimit;
-
   /// Local estimate of today's usage (display only).
   static const String _usedKey = 'scan_count';
   static const String _dayKey = 'scan_day';

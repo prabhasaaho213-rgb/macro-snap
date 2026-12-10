@@ -25,12 +25,11 @@ import 'meal_sync_service.dart';
 /// reference from any record whose file is gone, so a meal outlives its photo
 /// without ever pointing at a file that is not there.
 ///
-/// The window itself is the user's choice since 1.5.9: Settings → Meal Photos
-/// offers 24 hours / 7 days / 30 days / Forever (the last is Pro-only — keeping
-/// a camera roll of every meal sold for free was the privacy trade-off the
-/// original 24-hour rule deliberately avoided). [loadRetention] reads the
-/// chosen window once at startup; [retention] then returns it everywhere the
-/// widget and the sweep previously hardcoded a day.
+/// The window defaults to one day. A duration saved by an older app version is
+/// still honored on existing installs so an update does not silently change a
+/// user's previously selected retention. [loadRetention] reads it once at
+/// startup; [retention] then returns it everywhere the widget and the sweep
+/// need the same effective duration.
 class MealImageStore {
   MealImageStore._();
   static final MealImageStore instance = MealImageStore._();
