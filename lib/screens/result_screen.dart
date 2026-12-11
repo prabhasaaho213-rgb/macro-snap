@@ -9,6 +9,7 @@ import '../core/haptics.dart';
 import '../core/theme.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../models/health_score.dart';
+import '../models/milk_drink_estimate.dart';
 import '../models/meal_record.dart';
 import '../services/gemini_service.dart';
 import '../services/meal_image_store.dart';
@@ -69,6 +70,10 @@ class _ResultScreenState extends State<ResultScreen>
   /// The +/- adjuster always lets the user override it.
   int _grams = 100;
   bool _showPerDish = false;
+  final Map<int, MilkDrinkChoice> _milkDrinkChoices = {};
+
+  bool get _hasMilkDrinkChoices =>
+      _milkDrinkChoices.isNotEmpty && widget.existingMeal == null;
 
   /// True while the detected dish names are popping onto the photo (phase 2 of
   /// the scan animation). The results UI only appears once the reveal ends.
@@ -123,7 +128,7 @@ class _ResultScreenState extends State<ResultScreen>
     final review = widget.reviewResult;
     final existing = widget.existingMeal;
     if (review != null) {
-      _result = review;
+      _result = _prepareMilkDrinkChoices(review);
       _grams = review.grams;
       _isAnalyzing = false;
       _animController.value = 1;
@@ -154,6 +159,9 @@ class _ResultScreenState extends State<ResultScreen>
                     fatsPer100g: item.fats,
                     fiberPer100g: item.fiber,
                     grams: item.grams,
+                    volumeMl: MilkDrinkEstimate.isSelectedName(item.name)
+                        ? MilkDrinkEstimate.volumeFromDescription(item.serving)
+                        : null,
                     ingredients: [
                       for (final ing in item.ingredients)
                         DishIngredient(name: ing.name, grams: ing.grams),
@@ -259,11 +267,12 @@ class _ResultScreenState extends State<ResultScreen>
       return;
     }
     try {
-      final result = await GeminiService.analyzeFoodImage(
+      final analyzedResult = await GeminiService.analyzeFoodImage(
         _stagedImagePath ?? widget.imagePath,
         itemNameCorrection: itemNameCorrection,
       );
       if (!mounted) return;
+      final result = _prepareMilkDrinkChoices(analyzedResult);
 
       final isUnidentified =
           result.confidence < 0.5 ||
@@ -305,7 +314,7 @@ class _ResultScreenState extends State<ResultScreen>
         if (!mounted) return;
 
         // Save to recent foods for quick re-add
-        if (result.dishes.isNotEmpty) {
+        if (result.dishes.isNotEmpty && _milkDrinkChoices.isEmpty) {
           final dish = result.dishes.first;
           await RecentFoodService.instance.add(
             RecentFood(
@@ -487,6 +496,77 @@ class _ResultScreenState extends State<ResultScreen>
     Navigator.push(context, habitFlowRoute(const SubscriptionScreen()));
   }
 
+  /// Adds an on-device choice for an ambiguous hot milk drink. Nutrition is
+  /// estimated locally and recalculated from the selected volume; this never
+  /// sends another image or consumes another scan.
+  NutritionResult _prepareMilkDrinkChoices(NutritionResult result) {
+    _milkDrinkChoices.clear();
+    for (var index = 0; index < result.dishes.length; index++) {
+      final dish = result.dishes[index];
+      if (!MilkDrinkEstimate.isAmbiguousCandidate(dish.name)) continue;
+      final amount = (dish.grams > 0 ? dish.grams.round() : result.grams).clamp(
+        10,
+        2000,
+      );
+      _milkDrinkChoices[index] = MilkDrinkChoice(volumeMl: amount);
+    }
+    return _applyMilkDrinkChoices(result);
+  }
+
+  NutritionResult _applyMilkDrinkChoices(NutritionResult result) {
+    final dishes = <DishItem>[];
+    for (var index = 0; index < result.dishes.length; index++) {
+      final dish = result.dishes[index];
+      final choice = _milkDrinkChoices[index];
+      if (choice == null) {
+        dishes.add(dish);
+        continue;
+      }
+      final nutrition = MilkDrinkEstimate.per100Ml(
+        choice.kind,
+        withSugar: choice.withSugar,
+      );
+      dishes.add(
+        dish.copyWith(
+          name: MilkDrinkEstimate.resultName(choice.kind),
+          portionDescription:
+              '${choice.volumeMl} ml · ${choice.withSugar ? 'with sugar' : 'without added sugar'}',
+          caloriesPer100g: nutrition.calories,
+          proteinPer100g: nutrition.protein,
+          carbsPer100g: nutrition.carbs,
+          fatsPer100g: nutrition.fats,
+          fiberPer100g: nutrition.fiber,
+          sugarPer100g: nutrition.sugar,
+          grams: choice.volumeMl.toDouble(),
+          volumeMl: choice.volumeMl,
+          // The AI's components may describe a different drink. Do not show
+          // them after the user has replaced its identity and nutrition.
+          ingredients: const [],
+        ),
+      );
+    }
+    return NutritionResult(
+      dishes: dishes,
+      description: result.description,
+      confidence: result.confidence,
+      scansUsed: result.scansUsed,
+      scansLimit: result.scansLimit,
+      grams: result.grams,
+      serverScansKnown: result.serverScansKnown,
+      serverResetAt: result.serverResetAt,
+    );
+  }
+
+  void _setMilkDrinkChoice(int index, MilkDrinkChoice choice) {
+    if (!_milkDrinkChoices.containsKey(index)) return;
+    unawaited(Haptics.tap());
+    _rebuild(() {
+      _milkDrinkChoices[index] = choice;
+      final result = _result;
+      if (result != null) _result = _applyMilkDrinkChoices(result);
+    });
+  }
+
   /// Applies a new total serving size: updates the slider value AND rebuilds
   /// the [NutritionResult] with the new grams so every macro (calories,
   /// protein, carbs, fats, fiber, sugar) rescales from its per-100g value.
@@ -546,6 +626,7 @@ class _ResultScreenState extends State<ResultScreen>
       sugarPer100g: dish.sugarPer100g,
       suitableFor: dish.suitableFor,
       grams: dish.grams,
+      volumeMl: dish.volumeMl,
       ingredients: dish.ingredients,
     );
 

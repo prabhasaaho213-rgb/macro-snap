@@ -1,11 +1,10 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
 import '../models/meal_record.dart';
 import '../services/meal_store.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../ui/stitch/stitch_widgets.dart';
+import '../widgets/meal_photo.dart';
 import 'recent_foods_screen.dart';
 
 /// Older scans have no explicit source field. Photo scans retain their item
@@ -164,7 +163,7 @@ class _ScanHistoryState extends State<ScanHistoryScreen> {
                       padding: const EdgeInsets.all(StitchTokens.gutterMd),
                       child: Row(
                         children: [
-                          _thumbnail(meal.imagePath),
+                          _thumbnail(meal),
                           const SizedBox(width: StitchTokens.gutterMd),
                           Expanded(
                             child: Column(
@@ -207,24 +206,16 @@ class _ScanHistoryState extends State<ScanHistoryScreen> {
     ),
   );
 
-  Widget _thumbnail(String? path) {
+  Widget _thumbnail(MealRecord meal) {
     const placeholder = ColoredBox(
       color: StitchTokens.surfaceContainerHigh,
       child: Icon(Icons.restaurant_rounded, color: StitchTokens.primary),
     );
-    return ClipRRect(
-      borderRadius: StitchTokens.borderLg,
-      child: SizedBox.square(
-        dimension: 48,
-        child: path == null
-            ? placeholder
-            : Image.file(
-                File(path),
-                fit: BoxFit.cover,
-                cacheWidth: 144,
-                errorBuilder: (_, _, _) => placeholder,
-              ),
-      ),
+    return MealPhoto(
+      meal: meal,
+      size: 48,
+      radius: StitchTokens.radiusLg,
+      fallback: SizedBox.square(dimension: 48, child: placeholder),
     );
   }
 }

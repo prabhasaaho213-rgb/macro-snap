@@ -31,21 +31,28 @@ class _HealthDashboardController extends ChangeNotifier
 
   bool get _sensorActive => StepCounterService.instance.active;
 
-  /// Today's steps from ONE source, never a blend.
+  /// Today's steps from one source, never a blend.
   ///
-  /// Health Connect is the source the moment it is connected and holds a step
-  /// record: it covers midnight-to-now and de-duplicates the phone and a
-  /// watch. Only when it is not connected — or has no step data yet — does the
-  /// phone's own sensor supply the number. The two are never added together.
+  /// Health Connect can briefly return zero or a partial total immediately
+  /// after permission is granted, while its records are still syncing. Keep
+  /// the higher of its total and the phone sensor's total during that window;
+  /// never add them, since they can describe the same steps. This also keeps a
+  /// refresh from moving the displayed total backwards during the day.
   int? get _stepsNow {
     final health = _steps == null ? null : StepLimit.cap(_steps!);
-    if (_hasReadPermission && health != null) return health;
-    return StepCounterService.instance.todaySteps;
+    final sensor = StepCounterService.instance.todaySteps;
+    if (!_hasReadPermission || health == null) return sensor;
+    if (sensor == null) return health;
+    return health >= sensor ? health : sensor;
   }
 
-  /// True when the figure on screen came from Health Connect — which is also
-  /// what makes the burn a platform reading instead of an in-app estimate.
-  bool get _healthIsSource => _hasReadPermission && _steps != null;
+  /// True when the displayed step count came from Health Connect.
+  bool get _healthIsSource {
+    if (!_hasReadPermission || _steps == null) return false;
+    final health = StepLimit.cap(_steps!);
+    final sensor = StepCounterService.instance.todaySteps;
+    return sensor == null || health >= sensor;
+  }
 
   /// Calories burned today.
   ///

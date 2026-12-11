@@ -52,7 +52,7 @@ void main() {
 
       // Ingredient breakdown: the dish's weight and its own score.
       expect(find.text('Meal details'), findsOneWidget);
-      expect(find.text('100g · 350 kcal'), findsOneWidget);
+      expect(find.text('100 g · 350 kcal'), findsOneWidget);
 
       // Tastiness verdict is offered on every result.
       expect(find.text('How did it taste?'), findsOneWidget);

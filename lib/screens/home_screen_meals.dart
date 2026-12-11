@@ -235,8 +235,9 @@ extension _HomeMeals on _HomeScreenState {
     );
   }
 
-  /// Meal row matched to the Stitch Home export: icon, name, macro summary,
-  /// and calories. Tap opens nutrition details; long-press edits the meal.
+  /// Meal row matched to the Stitch Home export: saved photo (or meal icon),
+  /// name, macro summary, and calories. Tap opens nutrition details;
+  /// long-press edits the meal.
   Widget _buildMissionMealCard(MealRecord m) {
     final color = _mealIcon(m);
     return Padding(
@@ -259,7 +260,12 @@ extension _HomeMeals on _HomeScreenState {
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
-                  _mealIconTile(m, color, size: 40),
+                  MealPhoto(
+                    meal: m,
+                    size: 40,
+                    radius: 12,
+                    fallback: _mealIconTile(m, color, size: 40),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(

@@ -5,6 +5,7 @@ part of 'result_screen.dart';
 extension _ResultDish on _ResultScreenState {
   Widget _buildDishCard(bool isDark, DishItem dish, int totalGrams) {
     final ratio = totalGrams / 100;
+    final amountUnit = dish.volumeMl == null ? 'g' : 'ml';
     final isBulk = dish.suitableFor == 'bulk';
     final isDiet = dish.suitableFor == 'diet';
     final badgeColor = isBulk
@@ -110,7 +111,7 @@ extension _ResultDish on _ResultScreenState {
               ),
               const SizedBox(height: 4),
               Text(
-                '${(dish.grams > 0 ? dish.grams : totalGrams).round()} g · per 100 g values',
+                '${dish.volumeMl ?? (dish.grams > 0 ? dish.grams.round() : totalGrams)} $amountUnit · per 100 $amountUnit values',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,

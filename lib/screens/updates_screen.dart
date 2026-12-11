@@ -54,6 +54,9 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       date: '2026-12-11',
       isLatest: true,
       notes: [
+        '1.5.57: Choose Tea, Coffee or Boost when a hot milk drink is hard to identify from its photo.',
+        '1.5.57: Adjust added sugar and drink volume in ml; the fixed estimate recalculates on-device without another AI scan.',
+        '1.5.57: Drink estimates are labeled as approximate because recipes, milk and brands vary.',
         '1.5.56: Updated the MacroSnap Pro offer page to the supplied Stitch design, with equal-height monthly and yearly plans and a fixed checkout bar.',
         '1.5.56: Updated the Habits page water card to a compact inline add/decrease control, while keeping water totals and goal editing connected to your saved data.',
         '1.5.56: Refined Pro benefit cards, habit progress, and mission details to match the supplied Stitch layout.',

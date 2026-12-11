@@ -68,6 +68,7 @@ extension _ResultResults on _ResultScreenState {
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Row(
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
                                     const Icon(
                                       Icons.auto_awesome_rounded,
@@ -142,7 +143,19 @@ extension _ResultResults on _ResultScreenState {
             child: Column(
               children: [
                 if (_showPerDish && hasMultiDish)
-                  ...r.dishes.map((d) => _buildDishCard(isDark, d, r.grams)),
+                  ...r.dishes.map(
+                    (d) => _buildDishCard(
+                      isDark,
+                      d,
+                      d.volumeMl ?? (d.grams > 0 ? d.grams.round() : r.grams),
+                    ),
+                  ),
+                if (_milkDrinkChoices.isNotEmpty) ...[
+                  for (final entry in _milkDrinkChoices.entries) ...[
+                    _buildMilkDrinkChoiceCard(entry.key, entry.value),
+                    const SizedBox(height: 12),
+                  ],
+                ],
                 _buildNutritionCard(isDark, r),
                 if (widget.existingMeal == null && r.dishes.isNotEmpty) ...[
                   const SizedBox(height: 12),
@@ -356,7 +369,7 @@ extension _ResultResults on _ResultScreenState {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          '${(dishes[index].grams > 0 ? dishes[index].grams : _result!.grams).round()} g · ${(dishes[index].caloriesPer100g * (dishes[index].grams > 0 ? dishes[index].grams : _result!.grams) / 100).round()} kcal',
+                          '${dishes[index].volumeMl ?? (dishes[index].grams > 0 ? dishes[index].grams.round() : _result!.grams)} ${dishes[index].volumeMl == null ? 'g' : 'ml'} · ${(dishes[index].caloriesPer100g * (dishes[index].volumeMl ?? (dishes[index].grams > 0 ? dishes[index].grams.round() : _result!.grams)) / 100).round()} kcal',
                           style: StitchTokens.monoSm.copyWith(
                             color: StitchTokens.onSurfaceVariant,
                           ),
@@ -395,6 +408,226 @@ extension _ResultResults on _ResultScreenState {
         ],
       ),
     );
+  }
+
+  Widget _buildMilkDrinkChoiceCard(int index, MilkDrinkChoice choice) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: const BoxDecoration(
+        color: StitchTokens.surfaceContainerLow,
+        borderRadius: StitchTokens.borderLg,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Which drink is it?', style: StitchTokens.titleLg),
+          const SizedBox(height: 4),
+          Text(
+            'Hot milk drinks can look alike. Choose the closest match.',
+            style: StitchTokens.bodyMd.copyWith(
+              color: StitchTokens.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              for (var i = 0; i < MilkDrinkKind.values.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: _milkDrinkOption(
+                    index,
+                    choice,
+                    MilkDrinkKind.values[i],
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Icon(
+                Icons.local_cafe_rounded,
+                size: 20,
+                color: StitchTokens.emberOrange,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      choice.withSugar ? 'With sugar' : 'Without added sugar',
+                      style: StitchTokens.titleMd,
+                    ),
+                    Text(
+                      'Added sugar changes the estimate',
+                      style: StitchTokens.labelSm.copyWith(
+                        color: StitchTokens.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Switch.adaptive(
+                value: choice.withSugar,
+                activeThumbColor: StitchTokens.emberOrange,
+                onChanged: (value) => _setMilkDrinkChoice(
+                  index,
+                  choice.copyWith(withSugar: value),
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 18, color: StitchTokens.outlineVariant),
+          Row(
+            children: [
+              Expanded(
+                child: Text('Drink amount', style: StitchTokens.titleMd),
+              ),
+              _drinkVolumeButton(
+                label: 'Decrease drink amount',
+                icon: Icons.remove_rounded,
+                onTap: choice.volumeMl > 10
+                    ? () => _setMilkDrinkChoice(
+                        index,
+                        choice.copyWith(volumeMl: choice.volumeMl - 10),
+                      )
+                    : null,
+              ),
+              Semantics(
+                button: true,
+                label: 'Drink volume: ${choice.volumeMl} millilitres',
+                child: InkWell(
+                  onTap: () => _editMilkDrinkVolume(index, choice),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Text(
+                      '${choice.volumeMl} ml',
+                      style: StitchTokens.monoLg,
+                    ),
+                  ),
+                ),
+              ),
+              _drinkVolumeButton(
+                label: 'Increase drink amount',
+                icon: Icons.add_rounded,
+                onTap: choice.volumeMl < 2000
+                    ? () => _setMilkDrinkChoice(
+                        index,
+                        choice.copyWith(volumeMl: choice.volumeMl + 10),
+                      )
+                    : null,
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Estimated per 100 ml. Milk, recipes and Boost brands vary. This change uses no extra AI scan.',
+            style: StitchTokens.labelSm.copyWith(
+              color: StitchTokens.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _milkDrinkOption(
+    int index,
+    MilkDrinkChoice choice,
+    MilkDrinkKind kind,
+  ) {
+    final selected = choice.kind == kind;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: MilkDrinkEstimate.label(kind),
+      child: Material(
+        color: selected
+            ? StitchTokens.surfaceContainerHigh
+            : StitchTokens.surfaceContainer,
+        borderRadius: StitchTokens.borderMd,
+        child: InkWell(
+          onTap: selected
+              ? null
+              : () => _setMilkDrinkChoice(index, choice.copyWith(kind: kind)),
+          borderRadius: StitchTokens.borderMd,
+          child: Container(
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: StitchTokens.borderMd,
+              border: Border.all(
+                color: selected
+                    ? StitchTokens.emberOrange
+                    : StitchTokens.outlineVariant,
+                width: selected ? 1.4 : 1,
+              ),
+            ),
+            child: Text(
+              MilkDrinkEstimate.label(kind),
+              style: StitchTokens.labelLg.copyWith(
+                color: selected
+                    ? StitchTokens.emberOrange
+                    : StitchTokens.onSurfaceVariant,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _drinkVolumeButton({
+    required String label,
+    required IconData icon,
+    required VoidCallback? onTap,
+  }) => Semantics(
+    button: onTap != null,
+    label: label,
+    child: InkWell(
+      onTap: onTap == null
+          ? null
+          : () {
+              unawaited(Haptics.tap());
+              onTap();
+            },
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        width: 34,
+        height: 34,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(
+          color: StitchTokens.surfaceContainerHigh,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(
+          icon,
+          size: 18,
+          color: onTap == null
+              ? StitchTokens.onSurfaceVariant
+              : StitchTokens.onSurface,
+        ),
+      ),
+    ),
+  );
+
+  Future<void> _editMilkDrinkVolume(int index, MilkDrinkChoice choice) async {
+    final entered = await showDialog<int>(
+      context: context,
+      builder: (ctx) => _GramKeypadDialog(
+        initial: choice.volumeMl,
+        unitLabel: 'ml',
+        minimumValue: 10,
+        maximumValue: 2000,
+      ),
+    );
+    if (entered == null || !mounted) return;
+    _setMilkDrinkChoice(index, choice.copyWith(volumeMl: entered));
   }
 
   Widget _buildLogBar(NutritionResult result) {
@@ -488,11 +721,42 @@ extension _ResultResults on _ResultScreenState {
                 ],
               ),
           ],
-          servingGrams: r.grams,
+          servingGrams: r.dishes.any((d) => d.volumeMl != null)
+              ? r.dishes
+                    .fold<int>(
+                      0,
+                      (sum, dish) =>
+                          sum +
+                          (dish.volumeMl ??
+                              (dish.grams > 0 ? dish.grams.round() : 0)),
+                    )
+                    .clamp(5, 3000)
+                    .toInt()
+              : r.grams,
           tastiness: _cardTastiness?.id,
           imagePath: keptImage,
         ),
       );
+      // Ambiguous drinks are added to Recent Foods only after the user has
+      // confirmed the type, sugar and volume and then logged the meal.
+      for (final dish in r.dishes) {
+        final volume = dish.volumeMl;
+        if (volume == null) continue;
+        await RecentFoodService.instance.add(
+          RecentFood(
+            id: id,
+            name: dish.name,
+            calories: (dish.caloriesPer100g * volume / 100).round(),
+            protein: dish.proteinPer100g * volume / 100,
+            carbs: dish.carbsPer100g * volume / 100,
+            fats: dish.fatsPer100g * volume / 100,
+            fiber: dish.fiberPer100g * volume / 100,
+            serving: dish.portionDescription,
+            scannedAt: loggedAt,
+          ),
+        );
+        break;
+      }
       if (mounted) {
         Navigator.of(context).popUntil((route) => route.isFirst);
         // This action navigates home, so the confirmation
@@ -721,8 +985,16 @@ extension _ResultResults on _ResultScreenState {
 /// Enter button ("Save").
 class _GramKeypadDialog extends StatefulWidget {
   final int initial;
+  final String unitLabel;
+  final int minimumValue;
+  final int maximumValue;
 
-  const _GramKeypadDialog({required this.initial});
+  const _GramKeypadDialog({
+    required this.initial,
+    this.unitLabel = 'g',
+    this.minimumValue = 1,
+    this.maximumValue = 10000,
+  });
 
   @override
   State<_GramKeypadDialog> createState() => _GramKeypadDialogState();
@@ -816,10 +1088,15 @@ class _GramKeypadDialogState extends State<_GramKeypadDialog> {
     if (parsed == null) {
       final doubleParsed = double.tryParse(text);
       if (doubleParsed == null) return null;
-      if (doubleParsed < 1 || doubleParsed > 10000) return null;
+      if (doubleParsed < widget.minimumValue ||
+          doubleParsed > widget.maximumValue) {
+        return null;
+      }
       return doubleParsed.round();
     }
-    if (parsed < 1 || parsed > 10000) return null;
+    if (parsed < widget.minimumValue || parsed > widget.maximumValue) {
+      return null;
+    }
     return parsed;
   }
 
@@ -848,7 +1125,11 @@ class _GramKeypadDialogState extends State<_GramKeypadDialog> {
             ),
           ),
           const SizedBox(width: 12),
-          const Text('Edit serving size'),
+          Text(
+            widget.unitLabel == 'ml'
+                ? 'Edit drink amount'
+                : 'Edit serving size',
+          ),
         ],
       ),
       content: Column(
@@ -882,7 +1163,7 @@ class _GramKeypadDialogState extends State<_GramKeypadDialog> {
           ),
           const SizedBox(height: 6),
           Text(
-            'grams',
+            widget.unitLabel == 'ml' ? 'millilitres' : 'grams',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,
@@ -963,7 +1244,10 @@ class _GramKeypadDialogState extends State<_GramKeypadDialog> {
             if (value == null) {
               // Say why nothing happened instead of clearing the field and
               // closing over nothing (what the Save button used to do).
-              setState(() => _error = 'Enter a weight between 1 and 10,000 g.');
+              setState(
+                () => _error =
+                    'Enter an amount between ${widget.minimumValue} and ${widget.maximumValue} ${widget.unitLabel}.',
+              );
               HapticFeedback.selectionClick();
               return;
             }

@@ -47,6 +47,10 @@ class DishItem {
   /// apportioned estimate for a multi-item photo).
   final double grams;
 
+  /// Confirmed drink volume in millilitres. AI scans do not populate this;
+  /// it is set locally after a user identifies an ambiguous milk drink.
+  final int? volumeMl;
+
   /// Visible components, in the order the model listed them. Empty for a scan
   /// that did not break the dish down.
   final List<DishIngredient> ingredients;
@@ -62,6 +66,7 @@ class DishItem {
     this.sugarPer100g = 0,
     this.suitableFor = 'both',
     this.grams = 0,
+    this.volumeMl,
     this.ingredients = const [],
   });
 
@@ -86,6 +91,34 @@ class DishItem {
         const [],
   );
 
+  DishItem copyWith({
+    String? name,
+    String? portionDescription,
+    int? caloriesPer100g,
+    double? proteinPer100g,
+    double? carbsPer100g,
+    double? fatsPer100g,
+    double? fiberPer100g,
+    double? sugarPer100g,
+    String? suitableFor,
+    double? grams,
+    int? volumeMl,
+    List<DishIngredient>? ingredients,
+  }) => DishItem(
+    name: name ?? this.name,
+    portionDescription: portionDescription ?? this.portionDescription,
+    caloriesPer100g: caloriesPer100g ?? this.caloriesPer100g,
+    proteinPer100g: proteinPer100g ?? this.proteinPer100g,
+    carbsPer100g: carbsPer100g ?? this.carbsPer100g,
+    fatsPer100g: fatsPer100g ?? this.fatsPer100g,
+    fiberPer100g: fiberPer100g ?? this.fiberPer100g,
+    sugarPer100g: sugarPer100g ?? this.sugarPer100g,
+    suitableFor: suitableFor ?? this.suitableFor,
+    grams: grams ?? this.grams,
+    volumeMl: volumeMl ?? this.volumeMl,
+    ingredients: ingredients ?? this.ingredients,
+  );
+
   DishItem withGrams(int g) => DishItem(
     name: name,
     portionDescription: portionDescription,
@@ -97,6 +130,7 @@ class DishItem {
     sugarPer100g: sugarPer100g * g / 100,
     suitableFor: suitableFor,
     grams: grams * g / 100,
+    volumeMl: volumeMl == null ? null : (volumeMl! * g / 100).round(),
     ingredients: ingredients
         .map(
           (i) => DishIngredient(
@@ -163,12 +197,31 @@ class NutritionResult {
     return 'both';
   }
 
-  int get calories => (caloriesPer100g * grams / 100).round();
-  double get protein => proteinPer100g * grams / 100;
-  double get carbs => carbsPer100g * grams / 100;
-  double get fats => fatsPer100g * grams / 100;
-  double get fiber => fiberPer100g * grams / 100;
-  double get sugar => sugarPer100g * grams / 100;
+  bool get _hasItemSpecificAmounts => dishes.any((d) => d.volumeMl != null);
+
+  double _totalFor(
+    double Function(DishItem) valuePer100,
+    double legacyPer100Total,
+  ) {
+    if (!_hasItemSpecificAmounts) return legacyPer100Total * grams / 100;
+    final fallbackAmount = dishes.isEmpty ? 0.0 : grams / dishes.length;
+    return dishes.fold<double>(0, (sum, dish) {
+      final amount =
+          dish.volumeMl?.toDouble() ??
+          (dish.grams > 0 ? dish.grams : fallbackAmount);
+      return sum + valuePer100(dish) * amount / 100;
+    });
+  }
+
+  int get calories => _totalFor(
+    (d) => d.caloriesPer100g.toDouble(),
+    caloriesPer100g.toDouble(),
+  ).round();
+  double get protein => _totalFor((d) => d.proteinPer100g, proteinPer100g);
+  double get carbs => _totalFor((d) => d.carbsPer100g, carbsPer100g);
+  double get fats => _totalFor((d) => d.fatsPer100g, fatsPer100g);
+  double get fiber => _totalFor((d) => d.fiberPer100g, fiberPer100g);
+  double get sugar => _totalFor((d) => d.sugarPer100g, sugarPer100g);
 
   NutritionResult withGrams(int g) {
     return NutritionResult(
@@ -185,6 +238,7 @@ class NutritionResult {
               sugarPer100g: d.sugarPer100g,
               suitableFor: d.suitableFor,
               grams: d.grams,
+              volumeMl: d.volumeMl,
               ingredients: d.ingredients,
             ),
           )

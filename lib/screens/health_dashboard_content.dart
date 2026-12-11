@@ -477,6 +477,9 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
     if (_health._healthIsSource) {
       return 'Steps and calories: Health Connect';
     }
+    if (_health._hasReadPermission) {
+      return 'Steps: phone sensor · calories: Health Connect';
+    }
     if (StepCounterService.instance.active) {
       return 'Steps: phone sensor · calories: estimated in app';
     }

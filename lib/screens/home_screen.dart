@@ -19,6 +19,7 @@ import '../services/weight_store.dart';
 import '../services/measurement_units.dart';
 
 import '../widgets/animations.dart';
+import '../widgets/meal_photo.dart';
 import '../widgets/pro_badge.dart';
 import '../widgets/weight_trend_chart.dart';
 import '../widgets/confetti_celebration.dart';

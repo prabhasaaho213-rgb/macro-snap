@@ -8,6 +8,7 @@ class _IngredientLine {
   const _IngredientLine({
     required this.name,
     required this.grams,
+    this.unit = 'g',
     required this.approximate,
     required this.score,
     this.calories,
@@ -18,6 +19,8 @@ class _IngredientLine {
   /// 0 when the weight is genuinely unknown — the row then shows no grams
   /// rather than an invented number.
   final double grams;
+
+  final String unit;
 
   /// True when [grams] was apportioned from the whole-photo weight because the
   /// dish itself had none (multi-item photos). Rendered with a "≈".
@@ -106,15 +109,18 @@ extension _ResultCard on _ResultScreenState {
       final share = multi && r.caloriesPer100g > 0
           ? dish.caloriesPer100g / r.caloriesPer100g
           : 1.0;
-      final grams = dish.grams > 0 ? dish.grams : r.grams * share;
+      final amount =
+          dish.volumeMl?.toDouble() ??
+          (dish.grams > 0 ? dish.grams : r.grams * share);
       lines.add(
         _IngredientLine(
           name: dish.name,
-          grams: grams,
+          grams: amount,
+          unit: dish.volumeMl == null ? 'g' : 'ml',
           approximate: dish.grams <= 0 && multi,
           score: _dishScore(dish),
-          calories: dish.caloriesPer100g > 0 && grams > 0
-              ? (dish.caloriesPer100g * grams / 100).round()
+          calories: dish.caloriesPer100g > 0 && amount > 0
+              ? (dish.caloriesPer100g * amount / 100).round()
               : null,
         ),
       );
@@ -239,7 +245,7 @@ extension _ResultCard on _ResultScreenState {
               ),
             ],
           ),
-          if (!_cardReadOnly) ...[
+          if (!_cardReadOnly && !_hasMilkDrinkChoices) ...[
             const SizedBox(height: 16),
             _buildGramAdjuster(isDark),
           ],
@@ -407,7 +413,7 @@ extension _ResultCard on _ResultScreenState {
 
   String _ingredientAmount(_IngredientLine line) {
     final grams = line.grams > 0
-        ? '${line.approximate ? '≈' : ''}${line.grams.round()}g'
+        ? '${line.approximate ? '≈' : ''}${line.grams.round()} ${line.unit}'
         : '';
     final calories = line.calories == null
         ? ''

@@ -155,10 +155,13 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
   int? get _stepsNow {
     final health = _health?.steps;
     final cappedHealth = health == null ? null : StepLimit.cap(health);
-    // Health Connect is a SOURCE, not an extra: when it has a reading it is
-    // the number, and the phone sensor is not added to it.
-    if (cappedHealth != null) return cappedHealth;
-    return StepCounterService.instance.todaySteps;
+    final sensor = StepCounterService.instance.todaySteps;
+    // Health Connect may report zero or a partial total while a newly granted
+    // connection is syncing. Choose the higher source without adding them;
+    // both can include the same phone steps.
+    if (cappedHealth == null) return sensor;
+    if (sensor == null) return cappedHealth;
+    return cappedHealth >= sensor ? cappedHealth : sensor;
   }
 
   // ─── Build ───────────────────────────────────────────────────────────────
