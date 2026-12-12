@@ -13,6 +13,7 @@ import '../models/app_badge.dart';
 import '../models/bmi.dart';
 import '../models/diet_profile.dart';
 import '../services/badge_service.dart';
+import '../services/account_partition.dart';
 import '../services/crash_reporting.dart';
 import '../services/currency_service.dart';
 import '../services/friends_league_service.dart';
@@ -167,7 +168,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final name =
           prefs.getString('name') ?? prefs.getString('nickname') ?? 'User';
       final email = prefs.getString('email') ?? '';
-      final phone = prefs.getString('phone') ?? '';
+      final phone = AccountPartition.activeFromPrefs(prefs);
       if (name != _name || email != _email || phone != _phone) {
         setState(() {
           _name = name;

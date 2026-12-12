@@ -5,20 +5,48 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// data by the signed-in account — otherwise the previous account's data shows
 /// up in every other account on the phone.
 ///
-/// The partition id is the `phone` prefs value (the signed-in email the app
-/// already uses everywhere: set at login, cleared at logout). A signed-out
+/// The partition id is the account identifier preference (the signed-in email
+/// or a legacy guest id). A signed-out
 /// device (no id, or a `guest_*` id) resolves to an empty suffix and keeps the
 /// legacy unprefixed keys/files, so pre-login data and every existing install
 /// keep working unchanged.
 class AccountPartition {
   AccountPartition._();
 
+  /// Stable local key for the current signed-in account identifier.
+  static const String accountIdentifierPreferenceKey = 'account_identifier';
+
+  /// Older releases stored the same value under this misleading key.
+  static const String legacyAccountIdentifierPreferenceKey = 'phone';
+
   /// Length of the disambiguating hash appended to the sanitised id.
   static const int hashLength = 6;
 
   /// The account id currently active, from prefs. Never throws.
-  static String activeFromPrefs(SharedPreferences p) =>
-      p.getString('phone') ?? '';
+  static String activeFromPrefs(SharedPreferences p) {
+    final current = p.getString(accountIdentifierPreferenceKey);
+    if (current != null && current.isNotEmpty) return current;
+    return p.getString(legacyAccountIdentifierPreferenceKey) ?? '';
+  }
+
+  /// Moves the old identity key without losing existing account sessions.
+  ///
+  /// Keep the legacy read fallback above for startup races or a failed
+  /// preferences write. The old value is removed only after the new value is
+  /// safely persisted (or when a newer account identifier already exists).
+  static Future<void> migrateLegacyAccountIdentifierPreference(
+    SharedPreferences p,
+  ) async {
+    final legacy = p.getString(legacyAccountIdentifierPreferenceKey);
+    if (legacy == null) return;
+
+    final current = p.getString(accountIdentifierPreferenceKey);
+    if ((current == null || current.isEmpty) &&
+        !await p.setString(accountIdentifierPreferenceKey, legacy)) {
+      return;
+    }
+    await p.remove(legacyAccountIdentifierPreferenceKey);
+  }
 
   /// The filesystem/prefs-safe body of an id: lowercase, alphanumerics kept,
   /// everything else collapsed to `_`.

@@ -11,6 +11,7 @@ import '../services/gemini_service.dart';
 import '../services/razorpay_service.dart';
 import '../services/currency_service.dart';
 import '../services/subscription_service.dart';
+import '../services/account_partition.dart';
 import '../services/scan_gate.dart';
 import 'payment_result_screen.dart';
 import '../services/crash_reporting.dart';
@@ -80,7 +81,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   Future<void> _loadState() async {
     await SubscriptionService.instance.load();
     final prefs = await SharedPreferences.getInstance();
-    final phone = prefs.getString('phone');
+    final phone = AccountPartition.activeFromPrefs(prefs);
     final subscribed = SubscriptionService.instance.isSubscribed;
     final date = SubscriptionService.instance.subscribedAt;
     final proUntil = SubscriptionService.instance.proUntil;

@@ -92,14 +92,18 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
     // Clear the previous account's identity before any account-scoped store
     // reloads. This is the boundary that keeps a shared phone from showing
     // one person's name or data to another account.
-    final previousAccount = prefs.getString('phone');
+    await AccountPartition.migrateLegacyAccountIdentifierPreference(prefs);
+    final previousAccount = AccountPartition.activeFromPrefs(prefs);
     if (previousAccount != null && previousAccount != email) {
       await prefs.remove('name');
       await prefs.remove('nickname');
       await prefs.remove('photo_url');
     }
 
-    if (!await prefs.setString('phone', email) ||
+    if (!await prefs.setString(
+          AccountPartition.accountIdentifierPreferenceKey,
+          email,
+        ) ||
         !await prefs.setString('email', email) ||
         !await prefs.setBool('onboarding_v2_done', true)) {
       throw StateError('Could not save the signed-in account on this device');
@@ -692,4 +696,3 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
     );
   }
 }
-

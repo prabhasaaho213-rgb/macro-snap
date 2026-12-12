@@ -1,11 +1,11 @@
 # Privacy Policy for MacroSnap
 
-**Last updated: December 9, 2026**
+**Last updated: December 13, 2026**
 
 ## Data Collection
 MacroSnap collects only the data needed to run the app:
 
-- **Account information** — sign-in is through Google. Data created before sign-in, if any, remains on the device and is not cloud-synced until an account is linked. We use the Google email and display name with Firebase Authentication to identify your account.
+- **Account information** — sign-in is through Google only; MacroSnap does not offer phone-number/SMS authentication. We use your Google email and display name with Firebase Authentication to identify your account. Information entered before sign-in remains on the device and is not cloud-synced until you sign in and link it to your account.
 - **Meal, habit and diet data** — meals, nutrition targets, habit trackers, streak days, water logs and diet preferences. Stored on your device and **backed up to the cloud automatically** (Cloud Firestore) whenever you are signed in, so your data survives reinstalls and device changes. The cloud copy is a backup, not a live two-way merge: meals you add or delete reach your other devices, but an edit made to an existing meal on one device is not merged into the copy on another, and habits and the water log are stored as a single document per account, so the most recent save wins.
 - **Leaderboard (optional)** — if you join the Weekly Leaderboard, your chosen display name, your area (state and district) and your weekly points are visible to other signed-in users in the same area. Your meals, weight, photos and habits are never shown there. Points are derived from activity you already log (meals, habits, water, weigh-ins and your step totals) and are stored per week.
 - **Health and fitness data (optional)** — only if you grant the permission, the app reads step counts and active-calorie totals from Health Connect on Android (or Apple Health on iOS) to show your movement and count it towards habits and leaderboard points. The raw health records stay on your device; only per-day step totals are uploaded to your account so a reinstall can restore them. You can revoke the permission at any time in system settings, and the app keeps working without it. The phone's own step sensor is also used and needs no health permission.
@@ -17,7 +17,7 @@ MacroSnap collects only the data needed to run the app:
 
 ## Camera & Photos
 
-The app uses your camera and photo gallery to analyse the food you are logging. A photo you take or pick is sent through our backend to Google Gemini AI for analysis. The analysis saves the nutrition result. Logged meal photos follow the local retention rule below.
+AI meal-photo and barcode scans require Pro access and are limited to 10 combined scans per IST calendar day. The app uses your camera and photo gallery to analyse food you are logging. A photo you take or pick is sent through our backend to Google Gemini AI for analysis. The analysis saves the nutrition result. Logged meal photos follow the local retention rule below.
 
 A local copy lets the meal card show what you ate. The current default retention is 24 hours. A longer preference saved by an older app version may remain active on an existing install:
 

@@ -148,7 +148,8 @@ Future<void> _wipeAccountData(SharedPreferences prefs) async {
 
 /// Keys that belong to whoever is signed in, not to a storage partition.
 const List<String> _sessionPrefKeys = [
-  'phone',
+  AccountPartition.accountIdentifierPreferenceKey,
+  AccountPartition.legacyAccountIdentifierPreferenceKey,
   'email',
   'photo_url',
   'name',
@@ -248,7 +249,7 @@ Future<void> deleteAccountFlow(
   bool isDark = false,
 }) async {
   final prefs = await SharedPreferences.getInstance();
-  final phone = prefs.getString('phone') ?? '';
+  final phone = AccountPartition.activeFromPrefs(prefs);
   final isGuest = phone.isEmpty || phone.startsWith('guest_');
   if (!context.mounted) return;
 
@@ -529,7 +530,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _name =
             prefs.getString('name') ?? prefs.getString('nickname') ?? 'User';
         _email = prefs.getString('email') ?? '';
-        _phone = prefs.getString('phone') ?? '';
+        _phone = AccountPartition.activeFromPrefs(prefs);
         _backUpMealPhotos = backUpMealPhotos;
         _hasUnseenUpdate =
             (prefs.getString(UpdatesScreen.seenVersionKey) ?? '') !=
@@ -553,8 +554,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (_profileOpen) return;
     _profileOpen = true;
     try {
-      await Navigator.of(context)
-          .push<void>(MaterialPageRoute(builder: (_) => const ProfileScreen()));
+      await Navigator.of(
+        context,
+      ).push<void>(MaterialPageRoute(builder: (_) => const ProfileScreen()));
     } finally {
       _profileOpen = false;
     }
@@ -585,7 +587,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (phone != null && mounted) {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('phone', phone);
+      await prefs.setString(
+        AccountPartition.accountIdentifierPreferenceKey,
+        phone,
+      );
       // Trigger cloud re-sync with new phone identifier. Every per-account
       // store moves, not just the three that used to be listed here — weight
       // history, recent foods and leaderboard state were left on the guest
@@ -655,7 +660,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     final prefs = await SharedPreferences.getInstance();
     // Only clear auth/session keys — preserve subscription, habits, meals, settings
-    await prefs.remove('phone');
+    await prefs.remove(AccountPartition.accountIdentifierPreferenceKey);
+    await prefs.remove(AccountPartition.legacyAccountIdentifierPreferenceKey);
     await prefs.remove('email');
     await prefs.remove('photo_url');
     // The greeting name belongs to the account that just left; a stale value

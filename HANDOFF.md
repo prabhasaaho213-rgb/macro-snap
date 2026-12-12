@@ -144,10 +144,13 @@ rename it only together with its four call sites (`app.dart`,
 `settings_screen.dart` ×2, `subscription_screen.dart`, and
 `test/large_text_regression_test.dart`).
 
-The `guest_*` / empty-`phone` handling that remains throughout `lib/services`
+The `guest_*` / empty-account handling that remains throughout `lib/services`
 is NOT a guest mode; it is how the app represents "no account is currently
-active" (a signed-out device, or the moment before auth state restores). Those
-paths keep the unprefixed legacy partition and skip cloud calls silently.
+active" (a signed-out device, or the moment before auth state restores). Older
+releases stored the account identifier (normally the Google email) under the
+`phone` preference. Startup migrates it to `account_identifier` and retains the
+legacy value if the new preference cannot be saved. These paths keep the
+unprefixed legacy partition and skip cloud calls silently.
 
 ## Local partition suffixes
 

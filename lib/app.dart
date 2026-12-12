@@ -11,6 +11,7 @@ import 'screens/main_shell.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/phone_login_screen.dart';
 import 'services/admin_dashboard_service.dart';
+import 'services/account_partition.dart';
 import 'services/invite_analytics.dart';
 import 'services/league_invite.dart';
 import 'widgets/startup_splash.dart';
@@ -222,13 +223,14 @@ class _MacroSnapAppState extends State<MacroSnapApp>
   Future<void> _checkOnboardingAndLogin() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final phone = prefs.getString('phone');
+      final accountIdentifier = AccountPartition.activeFromPrefs(prefs);
       final onboardingDone =
-          phone != null || (prefs.getBool('onboarding_v2_done') ?? false);
+          accountIdentifier.isNotEmpty ||
+          (prefs.getBool('onboarding_v2_done') ?? false);
       await _waitForIntro();
       if (mounted) {
         setState(() {
-          _savedPhone = phone;
+          _savedPhone = accountIdentifier.isEmpty ? null : accountIdentifier;
           _onboardingDone = onboardingDone;
           _loading = false;
         });

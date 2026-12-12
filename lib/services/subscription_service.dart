@@ -183,7 +183,7 @@ class SubscriptionService extends ChangeNotifier {
     }
     final p = await SharedPreferences.getInstance();
     return (p.getString('email') ?? '').isNotEmpty ||
-        (p.getString('phone') ?? '').isNotEmpty;
+        AccountPartition.activeFromPrefs(p).isNotEmpty;
   }
 
   /// Re-checks the admin claim whenever the signed-in account changes.
@@ -387,7 +387,7 @@ class SubscriptionService extends ChangeNotifier {
     // confirmation call, not a second source of truth.
     final p = await SharedPreferences.getInstance();
     final email = p.getString('email');
-    final phone = p.getString('phone');
+    final phone = AccountPartition.activeFromPrefs(p);
     if ((email == null || email.isEmpty) && (phone == null || phone.isEmpty)) {
       return; // Guest — nothing to verify.
     }
@@ -397,7 +397,7 @@ class SubscriptionService extends ChangeNotifier {
       if (res.statusCode != 200) return;
       final data = jsonDecode(res.body) as Map<String, dynamic>;
       if (data['subscribed'] == true) {
-      // Remember the end date of a server-granted time-limited window
+        // Remember the end date of a server-granted time-limited window
         // reward) so Settings can show when Pro ends; null clears a
         // stale one.
         final until = data['pro_until'] is String
@@ -417,7 +417,7 @@ class SubscriptionService extends ChangeNotifier {
         }
       } else {
         // The server answered SUCCESSFULLY: this account is free and has
-      // no active Pro at all (cancelled subscription, expired time-limited grant
+        // no active Pro at all (cancelled subscription, expired time-limited grant
         // window). Non-200 answers return earlier and network errors land
         // in the catch below, so a bad connection never downgrades anyone.
         await _deactivate();

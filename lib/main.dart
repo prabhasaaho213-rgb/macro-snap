@@ -109,6 +109,11 @@ Future<void> main() async {
 /// ordered (plugins → local data → background restore) because later steps
 /// assume the earlier ones are ready.
 Future<void> _bootstrap() async {
+  await _guardStartup(() async {
+    final prefs = await SharedPreferences.getInstance();
+    await AccountPartition.migrateLegacyAccountIdentifierPreference(prefs);
+  }, 'account identifier preference migration');
+
   // ── Phase 1: plugins and account state ───────────────────────────
   await Future.wait<void>([
     _guardStartup(_initFirebase, 'Firebase.initializeApp'),

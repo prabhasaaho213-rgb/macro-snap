@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'account_partition.dart';
 
 /// One currency, and the reference rate used to re-label an INR price in it.
 @immutable
@@ -356,7 +357,7 @@ class CurrencyService {
   Future<void> refresh() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      _phone = prefs.getString('phone');
+      _phone = AccountPartition.activeFromPrefs(prefs);
       _marketOverride = prefs.getString(marketPrefKey);
     } catch (_) {
       // No prefs (or a test harness without a binding) — locale still resolves.

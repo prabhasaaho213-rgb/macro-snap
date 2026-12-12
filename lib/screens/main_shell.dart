@@ -8,6 +8,7 @@ import '../core/app_nav.dart';
 import '../core/haptics.dart';
 import '../core/theme.dart';
 import '../services/admin_dashboard_service.dart';
+import '../services/account_partition.dart';
 import '../services/currency_service.dart';
 import '../services/league_invite.dart';
 import '../services/subscription_service.dart';
@@ -215,8 +216,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   Future<void> _maybeShowSubscription() async {
     final prefs = await SharedPreferences.getInstance();
     final offered = prefs.getBool('subscription_offered') ?? false;
-    final phone = prefs.getString('phone');
-    if (offered || phone == null || !_canShowLaunchPrompt()) return;
+    final accountIdentifier = AccountPartition.activeFromPrefs(prefs);
+    if (offered || accountIdentifier.isEmpty || !_canShowLaunchPrompt()) return;
 
     // Subscription state is loaded during bootstrap (and again after login).
     // Wait briefly for Firebase's initial account restore only if it has not

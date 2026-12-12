@@ -23,6 +23,16 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      - name: Fetch pinned backend source
+        env:
+          BACKEND_SOURCE_REF: 56a5fcc2ce5f791d69f4a2988b76d30f02d967f8
+        run: |
+          git init backend-source
+          git -C backend-source remote add origin https://github.com/prabhasaaho213-rgb/macro-snap-backend.git
+          git -C backend-source fetch --depth 1 origin "$BACKEND_SOURCE_REF"
+          git -C backend-source checkout --detach FETCH_HEAD
+          test "$(git -C backend-source rev-parse HEAD)" = "$BACKEND_SOURCE_REF"
+
       - name: Set up Java
         uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
@@ -48,9 +58,11 @@ jobs:
       - name: Verify release ref matches pubspec version
         id: version
         run: |
-          APP_VERSION="$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml | head -n1)"
-          echo "pubspec version: $APP_VERSION / ref: $GITHUB_REF_NAME"
-          if [ -z "$APP_VERSION" ]; then
+          VERSION_VALUE="$(sed -n 's/^version: *//p' pubspec.yaml | head -n1)"
+          APP_VERSION="${VERSION_VALUE%%+*}"
+          VERSION_CODE="${VERSION_VALUE#*+}"
+          echo "pubspec version: $APP_VERSION+$VERSION_CODE / ref: $GITHUB_REF_NAME"
+          if [ -z "$APP_VERSION" ] || ! [[ "$VERSION_CODE" =~ ^[0-9]+$ ]]; then
             echo "ERROR: could not read version from pubspec.yaml"
             exit 1
           fi
@@ -67,6 +79,7 @@ jobs:
             fi
           fi
           echo "app_version=$APP_VERSION" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
 
       # Secrets reach the shell as environment variables, never as inline
       # `${{ secrets.* }}` interpolations: an interpolated value is substituted
@@ -93,6 +106,14 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      - name: Backend lint and tests
+        working-directory: backend-source
+        run: |
+          npm ci
+          npm run lint
+          npm test
+          npm run test:rules
+
       # Gates run BEFORE the signed artifacts, so a tag can never publish a
       # build that fails static analysis or the test suite. Codemagic already
       # runs both; this workflow used to publish whatever compiled.
@@ -116,6 +137,9 @@ jobs:
       - name: Build APK (release)
         run: flutter build apk --release
 
+      - name: Build AAB (release)
+        run: flutter build appbundle --release
+
       - name: Verify APK
         run: |
           APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
@@ -126,13 +150,25 @@ jobs:
             exit 1
           fi
 
+      - name: Verify AAB
+        run: |
+          AAB_PATH="build/app/outputs/bundle/release/app-release.aab"
+          if [ -f "$AAB_PATH" ]; then
+            echo "AAB built: $(ls -lh "$AAB_PATH" | awk '{print $5}')"
+          else
+            echo "ERROR: AAB not found"
+            exit 1
+          fi
+
       - name: Rename artifact
         env:
           APP_VERSION: ${{ steps.version.outputs.app_version }}
         run: |
           VERSION="$APP_VERSION"
           cp build/app/outputs/flutter-apk/app-release.apk "MacroSnap-$VERSION.apk"
+          cp build/app/outputs/bundle/release/app-release.aab "MacroSnap-$VERSION.aab"
           echo "APK_PATH=MacroSnap-$VERSION.apk" >> "$GITHUB_ENV"
+          echo "AAB_PATH=MacroSnap-$VERSION.aab" >> "$GITHUB_ENV"
 
       # The keystore and signing config are build-only inputs: they must not be
       # left where a later step (or an uploaded artifact) could pick them up.
@@ -140,6 +176,23 @@ jobs:
         if: always()
         run: |
           rm -f android/app/upload-keystore.jks android/key.properties
+
+      - name: Create full source ZIP
+        env:
+          APP_VERSION: ${{ steps.version.outputs.app_version }}
+          BACKEND_SOURCE_REF: 56a5fcc2ce5f791d69f4a2988b76d30f02d967f8
+        run: |
+          SOURCE_PATH="MacroSnap-$APP_VERSION-source.zip"
+          python3 tools/make_source_zip.py \
+            --version "$APP_VERSION" \
+            --backend-root backend-source \
+            --source-commit "$GITHUB_SHA" \
+            --backend-commit "$BACKEND_SOURCE_REF" \
+            --output "$SOURCE_PATH"
+          echo "SOURCE_PATH=$SOURCE_PATH" >> "$GITHUB_ENV"
+
+      - name: Create artifact checksums
+        run: sha256sum "$APK_PATH" "$AAB_PATH" "$SOURCE_PATH" > SHA256SUMS.txt
 
       - name: Create Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
@@ -150,11 +203,33 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: MacroSnap ${{ steps.version.outputs.app_version }}
           body: |
-            MacroSnap 1.5.59 fixes account setup persistence and separates Google authentication from post-login data restoration.
+            MacroSnap 1.5.60 improves account recovery, preserves saved identity data across upgrades, and hardens backend install tracking and database TLS configuration.
 
-            Version code: 10568
+            Version code: ${{ steps.version.outputs.version_code }}
           files: |
             ${{ env.APK_PATH }}
+            ${{ env.AAB_PATH }}
+            ${{ env.SOURCE_PATH }}
+            SHA256SUMS.txt
           draft: false
           prerelease: false
 
+      # One-time cleanup requested for the 1.5.60 release: keep the new release
+      # and remove every earlier MacroSnap release post and its version tag.
+      - name: Remove superseded MacroSnap releases
+        if: steps.version.outputs.app_version == '1.5.60'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_TO_KEEP: v${{ steps.version.outputs.app_version }}
+        run: |
+          gh api --paginate "/repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq ".[] | select(.tag_name != \"${TAG_TO_KEEP}\") | [.id, .tag_name] | @tsv" \
+            > "$RUNNER_TEMP/superseded-releases.tsv"
+          while IFS=$'\t' read -r release_id old_tag; do
+            [ -n "$release_id" ] || continue
+            gh api --silent --method DELETE "/repos/${GITHUB_REPOSITORY}/releases/${release_id}"
+            if gh api --silent "/repos/${GITHUB_REPOSITORY}/git/ref/tags/${old_tag}" >/dev/null 2>&1; then
+              gh api --silent --method DELETE "/repos/${GITHUB_REPOSITORY}/git/refs/tags/${old_tag}"
+            fi
+          done < "$RUNNER_TEMP/superseded-releases.tsv"
+          gh api "/repos/${GITHUB_REPOSITORY}/releases/tags/${TAG_TO_KEEP}" --jq '.tag_name' | grep -Fx "$TAG_TO_KEEP"
