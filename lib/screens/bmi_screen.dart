@@ -436,7 +436,7 @@ class _BmiScreenState extends State<BmiScreen> {
                           category == current
                               ? category.color
                               : (isDark
-                                    ? Colors.white70
+                                    ? StitchTokens.onSurfaceVariant
                                     : const Color(0xFF4A4A4A)),
                         ),
                       ),

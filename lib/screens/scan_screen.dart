@@ -475,7 +475,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                   'Camera unavailable',
                   style: TextStyle(
                     color: isDark
-                        ? Colors.white.withValues(alpha: 0.6)
+                        ? Colors.white.withValues(alpha: 0.8)
                         : const Color(0xFF475569),
                     fontSize: 18,
                     fontWeight: FontWeight.w700,

@@ -228,7 +228,9 @@ class _SuccessRow extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: isDark ? Colors.white70 : const Color(0xFF3A3A3A),
+                color: isDark
+                    ? StitchTokens.onSurfaceVariant
+                    : const Color(0xFF3A3A3A),
               ),
             ),
           ),

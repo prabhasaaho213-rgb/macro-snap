@@ -51,9 +51,10 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   static const List<_UpdateEntry> _changelog = [
     _UpdateEntry(
       version: UpdatesScreen.latestVersion,
-      date: '2026-12-11',
+      date: '2026-12-12',
       isLatest: true,
       notes: [
+        '1.5.58: Brighter text across dark screens, larger small labels, and clearer text in meal sharing and camera errors.',
         '1.5.57: Choose Tea, Coffee or Boost when a hot milk drink is hard to identify from its photo.',
         '1.5.57: Adjust added sugar and drink volume in ml; the fixed estimate recalculates on-device without another AI scan.',
         '1.5.57: Drink estimates are labeled as approximate because recipes, milk and brands vary.',

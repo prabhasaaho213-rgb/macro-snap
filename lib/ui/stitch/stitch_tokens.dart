@@ -29,16 +29,16 @@ class StitchTokens {
   static const Color errorContainer = Color(0xFF93000A);
   static const Color onErrorContainer = Color(0xFFFFDAD6);
   static const Color background = Color(0xFF121416);
-  static const Color onBackground = Color(0xFFE2E2E5);
+  static const Color onBackground = Color(0xFFF4F5F7);
   static const Color surface = Color(0xFF121416);
   static const Color surfaceContainerLowest = Color(0xFF0C0E10);
   static const Color surfaceContainerLow = Color(0xFF1A1C1E);
   static const Color surfaceContainer = Color(0xFF1E2022);
   static const Color surfaceContainerHigh = Color(0xFF282A2C);
   static const Color surfaceContainerHighest = Color(0xFF333537);
-  static const Color onSurface = Color(0xFFE2E2E5);
-  static const Color onSurfaceVariant = Color(0xFFA8ABB0);
-  static const Color outline = Color(0xFF8E9196);
+  static const Color onSurface = Color(0xFFF4F5F7);
+  static const Color onSurfaceVariant = Color(0xFFC3C6CB);
+  static const Color outline = Color(0xFFA4A7AC);
   static const Color outlineVariant = Color(0xFF2E3136);
 
   // ─── Radii (`theme.extend.borderRadius`) ──────────────────────────────
@@ -132,8 +132,8 @@ class StitchTokens {
 
   static const TextStyle labelSm = TextStyle(
     fontFamily: fontBody,
-    fontSize: 11,
-    height: 14 / 11,
+    fontSize: 12,
+    height: 16 / 12,
     letterSpacing: 0.4,
     fontWeight: FontWeight.w600,
   );

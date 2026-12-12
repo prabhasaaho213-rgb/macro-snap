@@ -18,8 +18,8 @@ void main() {
     expect(colors.surfaceContainer, const Color(0xff1e2022));
     expect(colors.surfaceContainerHigh, const Color(0xff282a2c));
     expect(colors.surfaceContainerHighest, const Color(0xff333537));
-    expect(colors.onSurface, const Color(0xffe2e2e5));
-    expect(colors.onSurfaceVariant, const Color(0xffa8abb0));
+    expect(colors.onSurface, const Color(0xfff4f5f7));
+    expect(colors.onSurfaceVariant, const Color(0xffc3c6cb));
     expect(MacroSnapTheme.macroProtein, const Color(0xfffb7185));
     expect(MacroSnapTheme.macroCarbs, const Color(0xfffbbf24));
     expect(MacroSnapTheme.macroFats, const Color(0xff38bdf8));
