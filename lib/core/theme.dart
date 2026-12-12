@@ -190,15 +190,15 @@ class MacroSnapTheme {
       : cardLightBorder;
 
   // ─── Background & Surface Colors ───────────────────────────
-  static const Color heroDarkHighlight = StitchTokens.surfaceContainerHigh;
+  static const Color heroDarkHighlight = StitchTokens.cardSurface;
   static const Color surfaceDark = StitchTokens.surface;
   static const Color surfaceLight = Color(0xFFE1E6F0);
   static const Color cardLight = Colors.white;
   static const Color heroLight = Color(0xFFF2F5FC);
   static const Color cardLightBorder = Color(0xFFA8B4C6);
-  static const Color cardDark = StitchTokens.surfaceContainer;
+  static const Color cardDark = StitchTokens.cardSurface;
   static const Color cardDarkBorder = StitchTokens.outlineVariant;
-  static const Color cardDarkLight = StitchTokens.surfaceContainerHigh;
+  static const Color cardDarkLight = StitchTokens.cardSurface;
 
   // ─── Card Decorations ──────────────────────────────────────
   /// Hero gradient card with neon border (Pop UPI hero card style).
@@ -573,7 +573,7 @@ class MacroSnapTheme {
       cardTheme: const CardThemeData(
         elevation: 0,
         surfaceTintColor: Colors.transparent,
-        color: StitchTokens.surfaceContainer,
+        color: StitchTokens.cardSurface,
         shape: _darkCardShape,
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(

@@ -786,7 +786,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
       decoration: BoxDecoration(
-        color: StitchTokens.surfaceContainerLow,
+        color: StitchTokens.cardSurface,
         borderRadius: BorderRadius.circular(StitchTokens.radiusLg),
       ),
       child: Column(

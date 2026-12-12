@@ -424,7 +424,7 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: const BoxDecoration(
-          color: StitchTokens.surfaceContainerLow,
+          color: StitchTokens.cardSurface,
           borderRadius: StitchTokens.borderMd,
         ),
         child: Column(
@@ -498,7 +498,7 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
     return _card(
       key: key,
       section: section,
-      color: StitchTokens.surfaceContainerLow,
+      color: StitchTokens.cardSurface,
       borderRadius: StitchTokens.borderMd,
       padding: const EdgeInsets.all(16),
       children: [
@@ -580,7 +580,7 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
     return _card(
       key: key,
       section: section,
-      color: StitchTokens.surfaceContainerLow,
+      color: StitchTokens.cardSurface,
       borderRadius: StitchTokens.borderMd,
       padding: const EdgeInsets.all(16),
       children: [

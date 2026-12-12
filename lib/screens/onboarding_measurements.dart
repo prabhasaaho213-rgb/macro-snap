@@ -64,7 +64,7 @@ class _DialPickerState extends State<_DialPicker> {
     final rowHeight = MediaQuery.textScalerOf(context).scale(24) + 12;
     return DecoratedBox(
       decoration: const BoxDecoration(
-        color: StitchTokens.surfaceContainerLow,
+        color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderXl,
       ),
       child: Padding(

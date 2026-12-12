@@ -45,7 +45,7 @@ extension _HomeBmi on _HomeScreenState {
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: const BoxDecoration(
-            color: StitchTokens.surfaceContainerLow,
+            color: StitchTokens.cardSurface,
             borderRadius: StitchTokens.borderLg,
           ),
           child: Column(

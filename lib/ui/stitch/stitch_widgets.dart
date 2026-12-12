@@ -27,7 +27,7 @@ class StitchSurface extends StatelessWidget {
     this.padding = const EdgeInsets.all(StitchTokens.gutterXl),
     this.onTap,
   }) : radius = StitchTokens.radiusXl,
-       color = StitchTokens.surfaceContainer,
+       color = StitchTokens.cardSurface,
        borderColor = null;
 
   const StitchSurface.interactive({
@@ -36,7 +36,7 @@ class StitchSurface extends StatelessWidget {
     this.padding = const EdgeInsets.all(StitchTokens.gutterLg),
     this.onTap,
   }) : radius = StitchTokens.radiusLg,
-       color = StitchTokens.surfaceContainer,
+       color = StitchTokens.cardSurface,
        borderColor = null;
 
   const StitchSurface.hairline({
@@ -45,7 +45,7 @@ class StitchSurface extends StatelessWidget {
     this.padding = const EdgeInsets.all(StitchTokens.gutterLg),
     this.onTap,
   }) : radius = StitchTokens.radiusLg,
-       color = StitchTokens.surfaceContainerLow,
+       color = StitchTokens.cardSurface,
        borderColor = StitchTokens.outlineVariant;
 
   final Widget child;
@@ -61,7 +61,7 @@ class StitchSurface extends StatelessWidget {
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: color ?? StitchTokens.surfaceContainerLow,
+        color: color ?? StitchTokens.cardSurface,
         borderRadius: BorderRadius.circular(radius),
         border: borderColor == null
             ? null
@@ -486,7 +486,7 @@ class StitchQuickAction extends StatelessWidget {
             vertical: StitchTokens.gutterMd,
           ),
           decoration: BoxDecoration(
-            color: StitchTokens.surfaceContainerLow,
+            color: StitchTokens.cardSurface,
             borderRadius: BorderRadius.circular(StitchTokens.radiusLg),
           ),
           child: Column(

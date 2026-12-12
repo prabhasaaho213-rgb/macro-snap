@@ -162,7 +162,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
           Container(
             padding: const EdgeInsets.all(24),
             decoration: const BoxDecoration(
-              color: StitchTokens.surfaceContainerLow,
+              color: StitchTokens.cardSurface,
               borderRadius: StitchTokens.borderXl,
             ),
             child: Column(

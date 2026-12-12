@@ -256,9 +256,7 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
         decoration: BoxDecoration(
-          color: selected
-              ? StitchTokens.emberOrange.withValues(alpha: 0.18)
-              : StitchTokens.surfaceContainerHigh,
+          color: StitchTokens.cardSurface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: selected

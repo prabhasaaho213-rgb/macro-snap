@@ -30,7 +30,7 @@ extension _HabitsMission on _HabitsTabState {
         child: Stack(
           children: [
             Positioned.fill(
-              child: Container(color: StitchTokens.surfaceContainerLow),
+              child: Container(color: StitchTokens.cardSurface),
             ),
             Dismissible(
               key: ValueKey('dismiss_${h.id}'),
@@ -115,7 +115,7 @@ extension _HabitsMission on _HabitsTabState {
                   // the base layer catches sub-pixel gaps, and the static outline
                   // (in the Stack above) owns the at-rest border.
                   decoration: const BoxDecoration(
-                    color: StitchTokens.surfaceContainerLow,
+                    color: StitchTokens.cardSurface,
                     borderRadius: StitchTokens.borderLg,
                   ),
                   child: Row(

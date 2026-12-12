@@ -869,7 +869,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
           Container(
             padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
             decoration: BoxDecoration(
-              color: StitchTokens.surfaceContainerLow,
+              color: StitchTokens.cardSurface,
               borderRadius: StitchTokens.borderLg,
             ),
             child: Row(

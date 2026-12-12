@@ -182,9 +182,7 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
       _ => 'Custom target',
     };
     return Material(
-      color: selected
-          ? StitchTokens.surfaceContainerHigh
-          : StitchTokens.surfaceContainerLow,
+      color: StitchTokens.cardSurface,
       shape: RoundedRectangleBorder(
         borderRadius: StitchTokens.borderLg,
         side: selected

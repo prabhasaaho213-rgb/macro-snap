@@ -153,7 +153,7 @@ extension _DietPlanAiCards on _DietPlanScreenState {
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: StitchTokens.surfaceContainerHigh,
+              color: StitchTokens.cardSurface,
               borderRadius: StitchTokens.borderMd,
             ),
             child: Column(

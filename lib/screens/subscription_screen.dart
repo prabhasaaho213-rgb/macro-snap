@@ -453,13 +453,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               duration: const Duration(milliseconds: 180),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: selected
-                    ? StitchTokens.primaryContainer
-                    : StitchTokens.surfaceContainerLow,
+                color: StitchTokens.cardSurface,
                 borderRadius: StitchTokens.borderXl,
                 border: Border.all(
                   color: selected
-                      ? StitchTokens.primaryContainer
+                      ? StitchTokens.emberOrange
                       : StitchTokens.outlineVariant,
                 ),
               ),
@@ -577,7 +575,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           Container(
             padding: const EdgeInsets.all(StitchTokens.gutterLg),
             decoration: BoxDecoration(
-              color: StitchTokens.surfaceContainerLow,
+              color: StitchTokens.cardSurface,
               borderRadius: StitchTokens.borderXl,
             ),
             child: Row(

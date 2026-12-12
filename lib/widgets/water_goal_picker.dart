@@ -135,9 +135,7 @@ class _WaterGoalPickerState extends State<_WaterGoalPicker> {
   Widget _option(int glasses) {
     final selected = _draft == glasses;
     return Material(
-      color: selected
-          ? StitchTokens.surfaceContainerHigh
-          : StitchTokens.surfaceContainerLow,
+      color: StitchTokens.cardSurface,
       shape: RoundedRectangleBorder(
         borderRadius: StitchTokens.borderLg,
         side: selected

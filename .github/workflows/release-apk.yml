@@ -200,7 +200,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: MacroSnap ${{ steps.version.outputs.app_version }}
           body: |
-            MacroSnap 1.5.60 improves account recovery, preserves saved identity data across upgrades, and hardens backend install tracking and database TLS configuration.
+            MacroSnap 1.5.61 unifies dark card surfaces and improves text and selection contrast across the app.
 
             Version code: ${{ steps.version.outputs.version_code }}
           files: |

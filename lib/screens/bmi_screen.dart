@@ -332,7 +332,7 @@ class _BmiScreenState extends State<BmiScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: const BoxDecoration(
-        color: StitchTokens.surfaceContainerLow,
+        color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
       ),
       child: Padding(
@@ -396,7 +396,7 @@ class _BmiScreenState extends State<BmiScreen> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: const BoxDecoration(
-        color: StitchTokens.surfaceContainerLow,
+        color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
       ),
       child: Column(
@@ -507,7 +507,7 @@ class _BmiScreenState extends State<BmiScreen> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
       decoration: const BoxDecoration(
-        color: StitchTokens.surfaceContainerLow,
+        color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
       ),
       child: Column(
@@ -630,7 +630,7 @@ class _BmiScreenState extends State<BmiScreen> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
       decoration: const BoxDecoration(
-        color: StitchTokens.surfaceContainerLow,
+        color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
       ),
       child: Column(
@@ -807,7 +807,7 @@ class _MetricDialogState extends State<_MetricDialog> {
         child: Container(
           padding: const EdgeInsets.all(20),
           decoration: const BoxDecoration(
-            color: StitchTokens.surfaceContainerLow,
+            color: StitchTokens.cardSurface,
             borderRadius: StitchTokens.borderXl,
           ),
           child: Column(

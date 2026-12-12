@@ -156,9 +156,10 @@ class _ScanHistoryState extends State<ScanHistoryScreen> {
                         ),
                       ),
                     StitchSurface(
-                      color: day == today
-                          ? StitchTokens.surfaceContainer
-                          : StitchTokens.surfaceContainerLow,
+                      color: StitchTokens.cardSurface,
+                      borderColor: day == today
+                          ? StitchTokens.emberOrange
+                          : StitchTokens.outlineVariant,
                       radius: StitchTokens.radiusXl,
                       padding: const EdgeInsets.all(StitchTokens.gutterMd),
                       child: Row(

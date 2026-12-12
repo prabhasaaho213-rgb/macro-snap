@@ -36,6 +36,9 @@ class StitchTokens {
   static const Color surfaceContainer = Color(0xFF121212);
   static const Color surfaceContainerHigh = Color(0xFF1C1C1C);
   static const Color surfaceContainerHighest = Color(0xFF262626);
+  // All card shells share one surface. The container levels above remain for
+  // controls, chips and other intentionally nested UI surfaces.
+  static const Color cardSurface = surfaceContainer;
   static const Color onSurface = Color(0xFFFFFFFF);
   static const Color onSurfaceVariant = Color(0xFFD9D9D9);
   static const Color outline = Color(0xFFA6A6A6);

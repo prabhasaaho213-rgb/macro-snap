@@ -323,7 +323,7 @@ extension _ResultResults on _ResultScreenState {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: StitchTokens.surfaceContainerLow,
+        color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
       ),
       child: Column(
@@ -415,7 +415,7 @@ extension _ResultResults on _ResultScreenState {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: const BoxDecoration(
-        color: StitchTokens.surfaceContainerLow,
+        color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
       ),
       child: Column(
@@ -546,10 +546,16 @@ extension _ResultResults on _ResultScreenState {
       selected: selected,
       label: MilkDrinkEstimate.label(kind),
       child: Material(
-        color: selected
-            ? StitchTokens.surfaceContainerHigh
-            : StitchTokens.surfaceContainer,
-        borderRadius: StitchTokens.borderMd,
+        color: StitchTokens.cardSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: StitchTokens.borderMd,
+          side: BorderSide(
+            color: selected
+                ? StitchTokens.emberOrange
+                : StitchTokens.outlineVariant,
+            width: selected ? 1.4 : 1,
+          ),
+        ),
         child: InkWell(
           onTap: selected
               ? null

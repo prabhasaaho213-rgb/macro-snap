@@ -288,9 +288,7 @@ extension _OnboardingPages on _OnboardingScreenState {
       selected: selected,
       button: true,
       child: StitchSurface(
-        color: selected
-            ? StitchTokens.surfaceContainer
-            : StitchTokens.surfaceContainerLow,
+        color: StitchTokens.cardSurface,
         borderColor: selected ? StitchTokens.emberOrange : Colors.transparent,
         onTap: () => _editDraft(() => _goal = goal),
         child: Row(
@@ -467,9 +465,7 @@ extension _OnboardingPages on _OnboardingScreenState {
       selected: selected,
       button: true,
       child: StitchSurface(
-        color: selected
-            ? StitchTokens.surfaceContainer
-            : StitchTokens.surfaceContainerLow,
+        color: StitchTokens.cardSurface,
         borderColor: selected ? StitchTokens.emberOrange : Colors.transparent,
         onTap: onTap ?? () => _editDraft(() => _activity = level),
         child: Row(
@@ -516,9 +512,7 @@ extension _OnboardingPages on _OnboardingScreenState {
       selected: selected,
       button: true,
       child: StitchSurface(
-        color: selected
-            ? StitchTokens.surfaceContainer
-            : StitchTokens.surfaceContainerLow,
+        color: StitchTokens.cardSurface,
         borderColor: selected ? StitchTokens.emberOrange : Colors.transparent,
         radius: StitchTokens.radiusLg,
         padding: const EdgeInsets.symmetric(
@@ -627,9 +621,7 @@ extension _OnboardingPages on _OnboardingScreenState {
                         const SizedBox(width: StitchTokens.gutterSm),
                       Expanded(
                         child: StitchSurface(
-                          color: _gender == gender
-                              ? StitchTokens.surfaceContainer
-                              : StitchTokens.surfaceContainerLow,
+                          color: StitchTokens.cardSurface,
                           borderColor: _gender == gender
                               ? StitchTokens.emberOrange
                               : Colors.transparent,

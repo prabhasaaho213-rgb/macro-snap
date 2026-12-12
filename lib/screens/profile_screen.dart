@@ -608,7 +608,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     Color valueColor = StitchTokens.onSurface,
   }) => DecoratedBox(
     decoration: const BoxDecoration(
-      color: StitchTokens.surfaceContainerLow,
+      color: StitchTokens.cardSurface,
       borderRadius: StitchTokens.borderLg,
     ),
     child: Padding(
@@ -708,9 +708,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               message: trophy.requirement,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: trophy.unlocked
-                      ? StitchTokens.surfaceContainerLow
-                      : StitchTokens.surfaceContainerLowest,
+                  color: StitchTokens.cardSurface,
                   borderRadius: StitchTokens.borderLg,
                 ),
                 child: Padding(
@@ -796,7 +794,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Text('Plan & metrics', style: _sectionStyle),
         const SizedBox(height: StitchTokens.gutterSm),
         Material(
-          color: StitchTokens.surfaceContainerLow,
+          color: StitchTokens.cardSurface,
           shape: const RoundedRectangleBorder(
             borderRadius: StitchTokens.borderLg,
           ),

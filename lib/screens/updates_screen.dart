@@ -54,9 +54,8 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       date: '2026-12-13',
       isLatest: true,
       notes: [
-        'Account recovery now migrates older saved sign-in details safely, so existing profile data remains available after updating.',
-        'Improved account setup and cloud restore reliability, with clearer retry behavior when saving cannot finish.',
-        'Updated dark surfaces to true black with brighter white text and clearer charcoal card edges.',
+        'Unified card surfaces across screens so cards share a consistent charcoal color.',
+        'Refined the true-black dark palette with brighter text contrast and clear selected-card outlines.',
       ],
     ),
     _UpdateEntry(
@@ -688,7 +687,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
           Container(
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
             decoration: const BoxDecoration(
-              color: StitchTokens.surfaceContainerLow,
+              color: StitchTokens.cardSurface,
               borderRadius: StitchTokens.borderXl,
             ),
             child: Column(
@@ -769,7 +768,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: const BoxDecoration(
-        color: StitchTokens.surfaceContainerLow,
+        color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
       ),
       child: Column(

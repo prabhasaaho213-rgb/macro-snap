@@ -117,7 +117,7 @@ extension _HabitsCards on _HabitsTabState {
     return Container(
       padding: const EdgeInsets.all(StitchTokens.gutterLg),
       decoration: BoxDecoration(
-        color: StitchTokens.surfaceContainerLow,
+        color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
       ),
       child: Row(
@@ -240,7 +240,7 @@ extension _HabitsCards on _HabitsTabState {
     return Container(
       padding: const EdgeInsets.all(StitchTokens.gutterLg),
       decoration: BoxDecoration(
-        color: StitchTokens.surfaceContainerLow,
+        color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
       ),
       child: ConsistencyMap(

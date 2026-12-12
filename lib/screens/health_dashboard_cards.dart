@@ -210,7 +210,7 @@ extension _HealthDashboardCards on _HealthDashboardScreenState {
       padding: const EdgeInsets.all(StitchTokens.gutterLg),
       decoration: BoxDecoration(
         color: Theme.of(context).brightness == Brightness.dark
-            ? StitchTokens.surfaceContainerLow
+            ? StitchTokens.cardSurface
             : Theme.of(context).colorScheme.surface,
         borderRadius: StitchTokens.borderLg,
       ),

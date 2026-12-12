@@ -364,7 +364,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                     Container(
                       width: width,
                       decoration: const BoxDecoration(
-                        color: StitchTokens.surfaceContainerLow,
+                        color: StitchTokens.cardSurface,
                         borderRadius: StitchTokens.borderLg,
                       ),
                       padding: const EdgeInsets.all(StitchTokens.gutterLg),
@@ -425,7 +425,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             const SizedBox(height: StitchTokens.gutterSm),
             Container(
               decoration: const BoxDecoration(
-                color: StitchTokens.surfaceContainerLow,
+                color: StitchTokens.cardSurface,
                 borderRadius: StitchTokens.borderLg,
               ),
               child: Column(

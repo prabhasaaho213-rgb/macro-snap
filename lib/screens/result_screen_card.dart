@@ -298,7 +298,7 @@ extension _ResultCard on _ResultScreenState {
                 width: tileWidth,
                 height: 64,
                 child: Material(
-                  color: StitchTokens.surfaceContainerLow,
+                  color: StitchTokens.cardSurface,
                   borderRadius: StitchTokens.borderLg,
                   child: InkWell(
                     onTap: _cardReadOnly
@@ -368,7 +368,7 @@ extension _ResultCard on _ResultScreenState {
         const SizedBox(height: 8),
         Container(
           decoration: const BoxDecoration(
-            color: StitchTokens.surfaceContainerLow,
+            color: StitchTokens.cardSurface,
             borderRadius: StitchTokens.borderLg,
           ),
           child: Column(
@@ -456,10 +456,16 @@ extension _ResultCard on _ResultScreenState {
       button: !_cardReadOnly,
       selected: selected,
       child: Material(
-        color: selected
-            ? StitchTokens.primaryContainer
-            : StitchTokens.surfaceContainerLow,
-        borderRadius: StitchTokens.borderLg,
+        color: StitchTokens.cardSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: StitchTokens.borderLg,
+          side: BorderSide(
+            color: selected
+                ? StitchTokens.emberOrange
+                : StitchTokens.outlineVariant,
+            width: selected ? 1.4 : 1,
+          ),
+        ),
         child: InkWell(
           onTap: _cardReadOnly ? null : () => _setTastiness(value),
           borderRadius: StitchTokens.borderLg,

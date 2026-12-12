@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../core/theme.dart';
 import '../services/rate_us_service.dart';
+import '../ui/stitch/stitch_tokens.dart';
 
 enum _UpdatePhase { available, downloading, ready, installing, interrupted }
 
@@ -216,7 +217,7 @@ class _PlayUpdateBannerState extends State<PlayUpdateBanner>
         margin: const EdgeInsets.fromLTRB(12, 6, 12, 8),
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
         decoration: BoxDecoration(
-          color: colors.surfaceContainerHigh,
+          color: StitchTokens.cardSurface,
           border: Border.all(color: accent.withValues(alpha: .45)),
           borderRadius: BorderRadius.circular(18),
         ),
