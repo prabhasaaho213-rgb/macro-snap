@@ -132,6 +132,9 @@ void main() {
                     expect(
                       ratio < 1 ? 1 / ratio : ratio,
                       greaterThanOrEqualTo(4.5),
+                      reason:
+                          'contrast failed for background=$background, '
+                          'ink=$ink, onHero=$onHero',
                     );
                   }
                 }
