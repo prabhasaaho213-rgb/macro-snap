@@ -94,7 +94,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
     // one person's name or data to another account.
     await AccountPartition.migrateLegacyAccountIdentifierPreference(prefs);
     final previousAccount = AccountPartition.activeFromPrefs(prefs);
-    if (previousAccount != null && previousAccount != email) {
+    if (previousAccount.isNotEmpty && previousAccount != email) {
       await prefs.remove('name');
       await prefs.remove('nickname');
       await prefs.remove('photo_url');

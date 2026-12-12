@@ -81,21 +81,21 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   Future<void> _loadState() async {
     await SubscriptionService.instance.load();
     final prefs = await SharedPreferences.getInstance();
-    final phone = AccountPartition.activeFromPrefs(prefs);
+    final accountId = AccountPartition.activeFromPrefs(prefs);
     final subscribed = SubscriptionService.instance.isSubscribed;
     final date = SubscriptionService.instance.subscribedAt;
     final proUntil = SubscriptionService.instance.proUntil;
     final isAdmin = await SubscriptionService.instance.isAdmin();
     if (mounted) {
       setState(() {
-        _phone = phone;
+        _phone = accountId.isEmpty ? null : accountId;
         _subscribed = subscribed;
         _subscribedDate = date;
         _proUntil = proUntil;
         _isAdmin = isAdmin;
       });
     }
-    if (phone != null && !subscribed) await _checkPaymentStatus();
+    if (accountId.isNotEmpty && !subscribed) await _checkPaymentStatus();
     if (mounted) setState(() => _checking = false);
   }
 
