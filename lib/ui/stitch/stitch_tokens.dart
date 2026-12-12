@@ -28,18 +28,18 @@ class StitchTokens {
   static const Color onError = Color(0xFF690005);
   static const Color errorContainer = Color(0xFF93000A);
   static const Color onErrorContainer = Color(0xFFFFDAD6);
-  static const Color background = Color(0xFF121416);
-  static const Color onBackground = Color(0xFFF4F5F7);
-  static const Color surface = Color(0xFF121416);
-  static const Color surfaceContainerLowest = Color(0xFF0C0E10);
-  static const Color surfaceContainerLow = Color(0xFF1A1C1E);
-  static const Color surfaceContainer = Color(0xFF1E2022);
-  static const Color surfaceContainerHigh = Color(0xFF282A2C);
-  static const Color surfaceContainerHighest = Color(0xFF333537);
-  static const Color onSurface = Color(0xFFF4F5F7);
-  static const Color onSurfaceVariant = Color(0xFFC3C6CB);
-  static const Color outline = Color(0xFFA4A7AC);
-  static const Color outlineVariant = Color(0xFF2E3136);
+  static const Color background = Color(0xFF000000);
+  static const Color onBackground = Color(0xFFFFFFFF);
+  static const Color surface = Color(0xFF000000);
+  static const Color surfaceContainerLowest = Color(0xFF000000);
+  static const Color surfaceContainerLow = Color(0xFF0A0A0A);
+  static const Color surfaceContainer = Color(0xFF121212);
+  static const Color surfaceContainerHigh = Color(0xFF1C1C1C);
+  static const Color surfaceContainerHighest = Color(0xFF262626);
+  static const Color onSurface = Color(0xFFFFFFFF);
+  static const Color onSurfaceVariant = Color(0xFFD9D9D9);
+  static const Color outline = Color(0xFFA6A6A6);
+  static const Color outlineVariant = Color(0xFF333333);
 
   // ─── Radii (`theme.extend.borderRadius`) ──────────────────────────────
   static const double radiusSm = 8;

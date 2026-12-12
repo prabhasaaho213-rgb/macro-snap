@@ -303,7 +303,7 @@ extension _HabitsCards on _HabitsTabState {
             value: pct,
             height: 6,
             backgroundColor: isDark
-                ? const Color(0xFF303030)
+                ? StitchTokens.surfaceContainerHigh
                 : const Color(0xFFE8DEFF),
             color: used >= limit
                 ? MacroSnapTheme.neonOrange

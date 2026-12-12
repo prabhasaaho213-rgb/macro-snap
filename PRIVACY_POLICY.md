@@ -43,7 +43,7 @@ MacroSnap uses:
 
 ## Your Rights
 
-You can delete your account and all associated data at any time from **Settings → Delete Account** in the app. That removes your cloud data, your photos, your subscription record and your local data on this device, and it cannot be undone. The only thing kept is the fingerprint-only deletion record described under "How long we keep things" — and that is erasable on request too. You can also email us to ask what we hold about you, or to have it corrected or erased; we answer within 30 days.
+You can delete your account and all associated data at any time from **Settings → Delete Account** in the app. That removes your cloud data, your photos, your subscription record and your local data on this device, and it cannot be undone. The only thing kept is the fingerprint-only deletion record described under "How long we keep things" — and that is erasable on request too. You can use the support contact shown on the MacroSnap Google Play store listing to ask what we hold about you, or to have it corrected or erased; we answer within 30 days.
 
 ## Contact
-For questions, contact: macrosnap7@gmail.com
+For questions or data requests, use the support contact shown on the MacroSnap Google Play store listing.

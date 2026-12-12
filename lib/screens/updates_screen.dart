@@ -56,6 +56,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       notes: [
         'Account recovery now migrates older saved sign-in details safely, so existing profile data remains available after updating.',
         'Improved account setup and cloud restore reliability, with clearer retry behavior when saving cannot finish.',
+        'Updated dark surfaces to true black with brighter white text and clearer charcoal card edges.',
       ],
     ),
     _UpdateEntry(

@@ -38,7 +38,7 @@ extension _ResultStates on _ResultScreenState {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1A1A22) : Colors.white,
+                color: isDark ? StitchTokens.surfaceContainer : Colors.white,
                 borderRadius: BorderRadius.circular(24),
               ),
               child: Column(
@@ -88,7 +88,7 @@ extension _ResultStates on _ResultScreenState {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1A1A22) : Colors.white,
+                color: isDark ? StitchTokens.surfaceContainer : Colors.white,
                 borderRadius: BorderRadius.circular(24),
               ),
               child: const Column(
