@@ -281,32 +281,82 @@ class DietPlanService extends ChangeNotifier {
     );
   }
 
-  Future<Map<String, dynamic>> _read(File file) async {
-    if (!await file.exists()) return {};
+  Future<void> _removeFileIfPresent(String suffix) async {
     try {
-      return jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+      final file = await _file(suffix);
+      if (await file.exists()) await file.delete();
     } catch (e, st) {
-      logError('DietPlanService.read', e, st);
+      logError('DietPlanService.removeLegacyFile', e, st);
+    }
+  }
+
+  Future<Map<String, dynamic>> _read(
+    SharedPreferences prefs,
+    String suffix,
+  ) async {
+    final key = AccountPartition.key('diet_profile', suffix);
+    final cached = prefs.getString(key);
+    if (cached != null) {
+      try {
+        final decoded = jsonDecode(cached);
+        if (decoded is Map<String, dynamic> && decoded.isNotEmpty) {
+          return decoded;
+        }
+      } catch (e, st) {
+        logError('DietPlanService.preferencesRead', e, st);
+      }
+    }
+
+    // Older releases stored the profile only as a file. Read and migrate that
+    // format when the account-scoped preferences copy is not available.
+    try {
+      final file = await _file(suffix);
+      if (!await file.exists()) return {};
+      final raw = await file.readAsString();
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return {};
+      try {
+        await prefs.setString(key, raw);
+      } catch (e, st) {
+        logError('DietPlanService.preferencesMigration', e, st);
+      }
+      return decoded;
+    } catch (e, st) {
+      logError('DietPlanService.fileRead', e, st);
       return {};
     }
   }
 
   Future<void> _cache(
-    File file,
+    SharedPreferences prefs,
+    String suffix,
     Map<String, dynamic> data,
     Map<String, dynamic> pending, {
     required bool cloudChecked,
   }) async {
-    final staged = File('${file.path}.tmp');
-    await staged.writeAsString(
-      jsonEncode({
-        ...data,
-        if (cloudChecked) 'cloudProfileChecked': true,
-        if (pending.isNotEmpty) 'pendingCloud': pending,
-      }),
-      flush: true,
-    );
-    await staged.rename(file.path);
+    final json = jsonEncode({
+      ...data,
+      if (cloudChecked) 'cloudProfileChecked': true,
+      if (pending.isNotEmpty) 'pendingCloud': pending,
+    });
+    final key = AccountPartition.key('diet_profile', suffix);
+
+    // The profile is small and account-scoped. Persist it in preferences first
+    // so path-provider or file-system failures cannot block onboarding saves.
+    if (!await prefs.setString(key, json)) {
+      throw StateError('Shared preferences rejected the diet profile save');
+    }
+
+    // Preserve the previous file representation as a best-effort mirror for
+    // rollback tools and older builds. It is no longer the only durable copy.
+    try {
+      final file = await _file(suffix);
+      final staged = File('${file.path}.tmp');
+      await staged.writeAsString(json, flush: true);
+      await staged.rename(file.path);
+    } catch (e, st) {
+      logError('DietPlanService.fileMirror', e, st);
+    }
   }
 
   Future<void> load({
@@ -321,15 +371,28 @@ class DietPlanService extends ChangeNotifier {
         if (AccountPartition.activeFromPrefs(prefs) != account) return false;
         if (_loadedSuffix != suffix) _apply({});
         _loadedSuffix = suffix;
-        final file = await _file(suffix);
-        var stored = await _read(file);
+        var stored = await _read(prefs, suffix);
         final legacySuffix = AccountPartition.legacySuffix(account);
         if (stored.isEmpty &&
             legacySuffix.isNotEmpty &&
             legacySuffix != suffix) {
-          final legacy = await _file(legacySuffix);
-          stored = await _read(legacy);
-          if (stored.isNotEmpty) await legacy.rename(file.path);
+          stored = await _read(prefs, legacySuffix);
+          if (stored.isNotEmpty) {
+            final rawPending = stored['pendingCloud'];
+            await _cache(
+              prefs,
+              suffix,
+              _profileData(stored),
+              _profileData(
+                rawPending is Map<String, dynamic> ? rawPending : null,
+              ),
+              cloudChecked: stored['cloudProfileChecked'] == true,
+            );
+            await prefs.remove(
+              AccountPartition.key('diet_profile', legacySuffix),
+            );
+            await _removeFileIfPresent(legacySuffix);
+          }
         }
         if (AccountPartition.activeFromPrefs(prefs) != account) return false;
         _apply(_profileData(stored));
@@ -364,8 +427,7 @@ class DietPlanService extends ChangeNotifier {
       if (AccountPartition.activeFromPrefs(prefs) != account) return false;
       // A local edit can finish during the fetch. Merge the latest pending
       // fields so restoring an older server snapshot cannot undo that edit.
-      final file = await _file(suffix);
-      final stored = await _read(file);
+      final stored = await _read(prefs, suffix);
       var data = _profileData(stored);
       final rawPending = stored['pendingCloud'];
       var pending = _profileData(
@@ -373,7 +435,7 @@ class DietPlanService extends ChangeNotifier {
       );
       if (!cloud.available) {
         if (stored['cloudProfileChecked'] == true) {
-          await _cache(file, data, pending, cloudChecked: false);
+          await _cache(prefs, suffix, data, pending, cloudChecked: false);
         }
         return false;
       }
@@ -381,20 +443,20 @@ class DietPlanService extends ChangeNotifier {
       if (restored.isNotEmpty) {
         data = {...restored, ...pending};
       } else if (data.isEmpty) {
-        final guest = await _file('');
-        data = _profileData(await _read(guest));
+        data = _profileData(await _read(prefs, ''));
         if (data.isNotEmpty &&
             AccountPartition.activeFromPrefs(prefs) == account) {
           // Claim pre-login data once the server confirms no saved profile.
-          await _cache(file, data, data, cloudChecked: true);
-          await guest.delete();
+          await _cache(prefs, suffix, data, data, cloudChecked: true);
+          await prefs.remove(AccountPartition.key('diet_profile', ''));
+          await _removeFileIfPresent('');
         }
         pending = data;
       } else {
         pending = data;
       }
       if (AccountPartition.activeFromPrefs(prefs) != account) return false;
-      await _cache(file, data, pending, cloudChecked: true);
+      await _cache(prefs, suffix, data, pending, cloudChecked: true);
       if (AccountPartition.activeFromPrefs(prefs) != account) return false;
       _apply(data);
       return pending.isNotEmpty;
@@ -415,8 +477,7 @@ class DietPlanService extends ChangeNotifier {
       try {
         if (AccountPartition.activeFromPrefs(prefs) != account) return false;
         final suffix = AccountPartition.suffix(account);
-        final file = await _file(suffix);
-        final stored = await _read(file);
+        final stored = await _read(prefs, suffix);
         final data = {..._profileData(stored), ...fields};
         final rawPending = stored['pendingCloud'];
         final pending = {
@@ -426,7 +487,7 @@ class DietPlanService extends ChangeNotifier {
           if (suffix.isNotEmpty) ...fields,
         };
         final cloudChecked = stored['cloudProfileChecked'] == true;
-        await _cache(file, data, pending, cloudChecked: cloudChecked);
+        await _cache(prefs, suffix, data, pending, cloudChecked: cloudChecked);
         _loadedSuffix = suffix;
         _apply(data);
         if (pending.isNotEmpty) {
@@ -450,8 +511,7 @@ class DietPlanService extends ChangeNotifier {
       final account = AccountPartition.activeFromPrefs(prefs);
       final suffix = AccountPartition.suffix(account);
       if (suffix.isEmpty || _restores.containsKey(account)) return false;
-      final file = await _file(suffix);
-      final stored = await _read(file);
+      final stored = await _read(prefs, suffix);
       if (stored['cloudProfileChecked'] != true) return false;
       final rawPending = stored['pendingCloud'];
       final pending = _profileData(
@@ -462,7 +522,15 @@ class DietPlanService extends ChangeNotifier {
         pending,
         account: account,
       ).timeout(const Duration(seconds: 10));
-      if (ok) await _cache(file, _profileData(stored), {}, cloudChecked: true);
+      if (ok) {
+        await _cache(
+          prefs,
+          suffix,
+          _profileData(stored),
+          {},
+          cloudChecked: true,
+        );
+      }
       return ok;
     } catch (e, st) {
       logError('DietPlanService.syncToCloud', e, st);
@@ -507,3 +575,4 @@ class DietPlanService extends ChangeNotifier {
     }
   }
 }
+

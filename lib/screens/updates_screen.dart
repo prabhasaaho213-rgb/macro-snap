@@ -54,6 +54,9 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       date: '2026-12-12',
       isLatest: true,
       notes: [
+        '1.5.59: Profile setup saves to account-scoped preferences first, so a file-system issue no longer blocks saving your measurements.',
+        '1.5.59: Google sign-in errors are separated from account restore errors; signed-in accounts continue while cloud data retries in the background.',
+        '1.5.59: Failed setup saves keep your entries on screen so you can retry.',
         '1.5.58: Brighter text across dark screens, larger small labels, and clearer text in meal sharing and camera errors.',
         '1.5.57: Choose Tea, Coffee or Boost when a hot milk drink is hard to identify from its photo.',
         '1.5.57: Adjust added sugar and drink volume in ml; the fixed estimate recalculates on-device without another AI scan.',
@@ -802,3 +805,4 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
     return '${parsed.day} ${months[parsed.month - 1]} ${parsed.year}';
   }
 }
+

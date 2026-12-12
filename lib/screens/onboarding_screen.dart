@@ -174,6 +174,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     unawaited(HapticFeedback.heavyImpact());
     setState(() => _isFinishing = true);
     var leave = true;
+    var saveStage = 'profile';
     try {
       // The safe-goal check cannot be bypassed by jumping to the last step.
       if (_goal == Goal.loseWeight && _isUnderweight) {
@@ -198,13 +199,18 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       if (!profileSaved) {
         throw StateError('Onboarding profile could not be saved');
       }
+      saveStage = 'completion flag';
       await _finish().timeout(const Duration(seconds: 10));
     } catch (error, stack) {
-      logError('OnboardingScreen.complete', error, stack);
+      // Keep the entered values on screen so the person can retry. Leaving
+      // here used to discard the only copy of the profile after a failed save
+      // and send the user straight to login with setup still incomplete.
+      leave = false;
+      logError('OnboardingScreen.complete ($saveStage)', error, stack);
       if (mounted) {
         showSaveFailed(
           context,
-          message: 'Setup could not be fully saved. You can finish it later in Profile.',
+          message: 'Your details are still here. Tap Continue to retry saving.',
         );
       }
     } finally {
@@ -231,7 +237,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       if (mounted) {
         showSaveFailed(
           context,
-          message: 'Setup could not be saved. You can continue and finish it later.',
+          message:
+              'Setup could not be saved. You can continue and finish it later.',
         );
       }
     } finally {
@@ -340,10 +347,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : const Text(
-                                  'Skip',
-                                  style: StitchTokens.labelLg,
-                                ),
+                              : const Text('Skip', style: StitchTokens.labelLg),
                         ),
                       ],
                     ),
@@ -438,3 +442,4 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   void _editDraft(VoidCallback apply) => setState(apply);
 }
+

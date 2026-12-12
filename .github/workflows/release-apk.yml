@@ -2,6 +2,8 @@ name: Build and Release APK
 
 on:
   push:
+    branches:
+      - 'release/v*'
     tags:
       - 'v*'
 
@@ -10,6 +12,9 @@ permissions:
 
 jobs:
   build:
+    # Release branches are used when a local tag push is unavailable. Requiring
+    # an explicit release commit prevents routine branch updates from publishing.
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.event.head_commit.message, 'release:')
     runs-on: ubuntu-latest
     steps:
       # Actions are pinned to commit SHAs, not mutable tags. A tag like @v4 can
@@ -40,19 +45,28 @@ jobs:
       # The tag must match what the archive says it is. A v1.5.30 tag built from
       # a pubspec still at 1.5.29 used to publish an artifact that could never
       # install over (or update) the previous release.
-      - name: Verify tag matches pubspec version
+      - name: Verify release ref matches pubspec version
+        id: version
         run: |
           APP_VERSION="$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml | head -n1)"
-          TAG_VERSION="${GITHUB_REF_NAME#v}"
-          echo "pubspec: $APP_VERSION / tag: $TAG_VERSION"
+          echo "pubspec version: $APP_VERSION / ref: $GITHUB_REF_NAME"
           if [ -z "$APP_VERSION" ]; then
             echo "ERROR: could not read version from pubspec.yaml"
             exit 1
           fi
-          if [ "$APP_VERSION" != "$TAG_VERSION" ]; then
-            echo "ERROR: tag v$TAG_VERSION does not match pubspec version $APP_VERSION"
-            exit 1
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            TAG_VERSION="${GITHUB_REF_NAME#v}"
+            if [ "$APP_VERSION" != "$TAG_VERSION" ]; then
+              echo "ERROR: tag v$TAG_VERSION does not match pubspec version $APP_VERSION"
+              exit 1
+            fi
+          else
+            if [ "$GITHUB_REF_NAME" != "release/v$APP_VERSION" ]; then
+              echo "ERROR: release branch does not match pubspec version $APP_VERSION"
+              exit 1
+            fi
           fi
+          echo "app_version=$APP_VERSION" >> "$GITHUB_OUTPUT"
 
       # Secrets reach the shell as environment variables, never as inline
       # `${{ secrets.* }}` interpolations: an interpolated value is substituted
@@ -112,11 +126,11 @@ jobs:
             exit 1
           fi
 
-      - name: Rename artifacts
+      - name: Rename artifact
         env:
-          TAG_NAME: ${{ github.ref_name }}
+          APP_VERSION: ${{ steps.version.outputs.app_version }}
         run: |
-          VERSION="${TAG_NAME#v}"
+          VERSION="$APP_VERSION"
           cp build/app/outputs/flutter-apk/app-release.apk "MacroSnap-$VERSION.apk"
           echo "APK_PATH=MacroSnap-$VERSION.apk" >> "$GITHUB_ENV"
 
@@ -131,9 +145,16 @@ jobs:
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG_NAME: ${{ github.ref_name }}
         with:
+          tag_name: v${{ steps.version.outputs.app_version }}
+          target_commitish: ${{ github.sha }}
+          name: MacroSnap ${{ steps.version.outputs.app_version }}
+          body: |
+            MacroSnap 1.5.59 fixes account setup persistence and separates Google authentication from post-login data restoration.
+
+            Version code: 10568
           files: |
             ${{ env.APK_PATH }}
           draft: false
           prerelease: false
+
