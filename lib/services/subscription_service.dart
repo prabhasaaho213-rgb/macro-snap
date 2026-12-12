@@ -387,8 +387,8 @@ class SubscriptionService extends ChangeNotifier {
     // confirmation call, not a second source of truth.
     final p = await SharedPreferences.getInstance();
     final email = p.getString('email');
-    final phone = AccountPartition.activeFromPrefs(p);
-    if ((email == null || email.isEmpty) && (phone == null || phone.isEmpty)) {
+    final accountId = AccountPartition.activeFromPrefs(p);
+    if ((email == null || email.isEmpty) && accountId.isEmpty) {
       return; // Guest — nothing to verify.
     }
     try {

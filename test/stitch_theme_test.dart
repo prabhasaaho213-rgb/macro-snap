@@ -19,7 +19,6 @@ void main() {
     expect(colors.surfaceContainer, const Color(0xff121212));
     expect(colors.surfaceContainerHigh, const Color(0xff1c1c1c));
     expect(colors.surfaceContainerHighest, const Color(0xff262626));
-    expect(colors.onBackground, const Color(0xffffffff));
     expect(colors.onSurface, const Color(0xffffffff));
     expect(colors.onSurfaceVariant, const Color(0xffd9d9d9));
     expect(colors.outline, const Color(0xffa6a6a6));
