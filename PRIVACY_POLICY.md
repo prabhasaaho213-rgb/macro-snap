@@ -1,43 +1,4 @@
-# Privacy Policy for MacroSnap
-
-**Last updated: December 9, 2026**
-
-## Data Collection
-MacroSnap collects only the data needed to run the app:
-
-- **Account information** â€” sign-in is through Google. Data created before sign-in, if any, remains on the device and is not cloud-synced until an account is linked. We use the Google email and display name with Firebase Authentication to identify your account.
-- **Meal, habit and diet data** â€” meals, nutrition targets, habit trackers, streak days, water logs and diet preferences. Stored on your device and **backed up to the cloud automatically** (Cloud Firestore) whenever you are signed in, so your data survives reinstalls and device changes. The cloud copy is a backup, not a live two-way merge: meals you add or delete reach your other devices, but an edit made to an existing meal on one device is not merged into the copy on another, and habits and the water log are stored as a single document per account, so the most recent save wins.
-- **Leaderboard (optional)** â€” if you join the Weekly Leaderboard, your chosen display name, your area (state and district) and your weekly points are visible to other signed-in users in the same area. Your meals, weight, photos and habits are never shown there. Points are derived from activity you already log (meals, habits, water, weigh-ins and your step totals) and are stored per week.
-- **Health and fitness data (optional)** â€” only if you grant the permission, the app reads step counts and active-calorie totals from Health Connect on Android (or Apple Health on iOS) to show your movement and count it towards habits and leaderboard points. The raw health records stay on your device; only per-day step totals are uploaded to your account so a reinstall can restore them. You can revoke the permission at any time in system settings, and the app keeps working without it. The phone's own step sensor is also used and needs no health permission.
-- **AI assistant messages** â€” messages you send to Guru, the in-app nutrition assistant, are forwarded to Google Gemini AI to generate a reply. Along with the last few messages, a summary of your own logged data (today's meals and macro totals, nutrition targets, habit progress, water intake and your display name) is included so Guru can answer questions about your day. Your email address is not included in that summary.
-- **Subscription status** â€” handled by Razorpay; we store only your subscription status and start date. No card, UPI or banking details are ever stored on our servers.
-- **App usage counters** â€” anonymous interaction counts (for example, how often each tab is opened) stored against your account, used only to decide which interface layout works better. They contain no content and no location.
-- **Crash reports** â€” if the app crashes, a technical report (stack trace, device model, app version) is sent to Google Firebase Crashlytics so the bug can be fixed. Release builds only; it never contains your meals, photos or messages.
-- **Friends League invite links** â€” if you open or join a private league through an invite link, the invite code is used to find the league and show its members your chosen display name and league activity. This is separate from the app-sharing link in Settings; app sharing does not grant Pro or track a subscription reward.
-
-## Camera & Photos
-
-The app uses your camera and photo gallery to analyse the food you are logging. A photo you take or pick is sent through our backend to Google Gemini AI for analysis. The analysis saves the nutrition result. Logged meal photos follow the local retention rule below.
-
-A local copy lets the meal card show what you ate. The current default retention is 24 hours. A longer preference saved by an older app version may remain active on an existing install:
-
-- Photos older than the active retention period are deleted automatically.
-
-**Automatic meal photo backup.** For signed-in accounts, MacroSnap backs up logged meal photos in Cloud Firestore by default, including photos still available on the device. This backup is available to free and Pro accounts; it is not a Pro entitlement. The server resizes the photos and removes embedded metadata before storage. You can stop future uploads in Settings under **Back up meal photos**. Deleting a meal queues deletion of its cloud photo. Deleting the account removes its cloud photos.
-
-We never read your photos for any purpose other than the analysis you asked for, we never use them for advertising or to train models, and we never share them with anyone except the analysis provider named above.
-
-## Third-Party Services
-MacroSnap uses:
-- **Google Firebase** â€“ Authentication and cloud data storage (Firestore)
-- **Google Gemini AI** â€“ Food recognition, diet plans and the nutrition assistant
-- **Razorpay** â€“ Subscription payments (UPI, cards and other supported methods)
-
-## How long we keep things
-
-- Meals, habits, weight and diet data: until you delete them, or delete your account.
-- Guru conversations: the newest 24 saved messages are kept on your device and backed up to your signed-in account. They can be restored after a reinstall and are used to build context for your next question.
-- Meal photos: 24 hours by default; an older saved retention preference may extend this on an existing install. A pending upload can keep its photo on the device until the app finishes backing it up. Cloud copies are retained until the associated meal or account is deleted.
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éíÛ}¶N‹Z–‹­¦ëeŠw¬ÔŒAÉ¥Ù…äA½±¥ä™½È5…É½M¹…À((¨©1…ÍĞÕÁ‘…Ñ•è••µ‰•È€ÄÌ°€ÈÀÈØ¨¨((ŒŒ…Ñ„½±±•Ñ¥½¸)5…É½M¹…À½±±•ÑÌ½¹±äÑ¡”‘…Ñ„¹••‘•Ñ¼ÉÕ¸Ñ¡”…ÁÀè((´€¨©½Õ¹Ğ¥¹™½Éµ…Ñ¥½¸¨¨ƒŠPÍ¥¸µ¥¸¥ÌÑ¡É½Õ ½½±”½¹±äì5…É½M¹…À‘½•Ì¹½Ğ½™™•ÈÁ¡½¹”µ¹Õµ‰•È½M5L…ÕÑ¡•¹Ñ¥…Ñ¥½¸¸]”ÕÍ”å½ÕÈ½½±”•µ…¥°…¹‘¥ÍÁ±…ä¹…µ”İ¥Ñ ¥É•‰…Í”ÕÑ¡•¹Ñ¥…Ñ¥½¸Ñ¼¥‘•¹Ñ¥™äå½ÕÈ…½Õ¹Ğ¸%¹™½Éµ…Ñ¥½¸•¹Ñ•É•‰•™½É”Í¥¸µ¥¸É•µ…¥¹Ì½¸Ñ¡”‘•Ù¥”…¹¥Ì¹½Ğ±½ÕµÍå¹•Õ¹Ñ¥°å½ÔÍ¥¸¥¸…¹±¥¹¬¥ĞÑ¼å½ÕÈ…½Õ¹Ğ¸(´€¨©5•…°°¡…‰¥Ğ…¹‘¥•Ğ‘…Ñ„¨¨ƒŠPµ•…±Ì°¹ÕÑÉ¥Ñ¥½¸Ñ…É•ÑÌ°¡…‰¥ĞÑÉ…­•ÉÌ°ÍÑÉ•…¬‘…åÌ°İ…Ñ•È±½Ì…¹‘¥•ĞÁÉ•™•É•¹•Ì¸MÑ½É•½¸å½ÕÈ‘•Ù¥”…¹€¨©‰…­•ÕÀÑ¼Ñ¡”±½Õ…ÕÑ½µ…Ñ¥…±±ä¨¨€¡±½Õ¥É•ÍÑ½É”¤İ¡•¹•Ù•Èå½Ô…É”Í¥¹•¥¸°Í¼å½ÕÈ‘…Ñ„ÍÕÉÙ¥Ù•ÌÉ•¥¹ÍÑ…±±Ì…¹‘•Ù¥”¡…¹•Ì¸Q¡”±½Õ½Áä¥Ì„‰…­ÕÀ°¹½Ğ„±¥Ù”Ñİ¼µİ…äµ•É”èµ•…±Ìå½Ô…‘½È‘•±•Ñ”É•… å½ÕÈ½Ñ¡•È‘•Ù¥•Ì°‰ÕĞ…¸•‘¥Ğµ…‘”Ñ¼…¸•á¥ÍÑ¥¹œµ•…°½¸½¹”‘•Ù¥”¥Ì¹½Ğµ•É•¥¹Ñ¼Ñ¡”½Áä½¸…¹½Ñ¡•È°…¹¡…‰¥ÑÌ…¹Ñ¡”İ…Ñ•È±½œ…É”ÍÑ½É•…Ì„Í¥¹±”‘½Õµ•¹ĞÁ•È…½Õ¹Ğ°Í¼Ñ¡”µ½ÍĞÉ••¹ĞÍ…Ù”İ¥¹Ì¸(´€¨©1•…‘•É‰½…É€¡½ÁÑ¥½¹…°¤¨¨ƒŠP¥˜å½Ô©½¥¸Ñ¡”]••­±ä1•…‘•É‰½…É°å½ÕÈ¡½Í•¸‘¥ÍÁ±…ä¹…µ”°å½ÕÈ…É•„€¡ÍÑ…Ñ”…¹‘¥ÍÑÉ¥Ğ¤…¹å½ÕÈİ••­±äÁ½¥¹ÑÌ…É”Ù¥Í¥‰±”Ñ¼½Ñ¡•ÈÍ¥¹•µ¥¸ÕÍ•ÉÌ¥¸Ñ¡”Í…µ”…É•„¸e½ÕÈµ•…±Ì°İ•¥¡Ğ°Á¡½Ñ½Ì…¹¡…‰¥ÑÌ…É”¹•Ù•ÈÍ¡½İ¸Ñ¡•É”¸A½¥¹ÑÌ…É”‘•É¥Ù•™É½´…Ñ¥Ù¥Ñäå½Ô…±É•…‘ä±½œ€¡µ•…±Ì°¡…‰¥ÑÌ°İ…Ñ•È°İ•¥ µ¥¹Ì…¹å½ÕÈÍÑ•ÀÑ½Ñ…±Ì¤…¹…É”ÍÑ½É•Á•Èİ••¬¸(´€¨©!•…±Ñ …¹™¥Ñ¹•ÍÌ‘…Ñ‡]öÚÚ$z{-®éÜj×ion preference may extend this on an existing install. A pending upload can keep its photo on the device until the app finishes backing it up. Cloud copies are retained until the associated meal or account is deleted.
 - Crash reports: retained by Firebase Crashlytics for 90 days.
 - **Legacy deletion record: a one-way fingerprint.** When you delete your account, a keyed hash (HMAC) of your sign-in identifier and the deletion date may be retained. It cannot be turned back into your identifier without a secret key held only by the server. It holds no meals, habits, name, photos, history or subscription state, and the app cannot read it. This is a legacy record from an earlier subscription offer; there is no current â‚¹1 offer. It stops counting after 24 months, but physical cleanup runs only during a later account deletion, so it may remain stored longer. You can ask us to erase the record sooner (see Your Rights).
 
