@@ -190,7 +190,7 @@ class MacroSnapTheme {
       : cardLightBorder;
 
   // ─── Background & Surface Colors ───────────────────────────
-  static const Color heroDarkHighlight = StitchTokens.surfaceContainer;
+  static const Color heroDarkHighlight = StitchTokens.surfaceContainerHigh;
   static const Color surfaceDark = StitchTokens.surface;
   static const Color surfaceLight = Color(0xFFE1E6F0);
   static const Color cardLight = Colors.white;
