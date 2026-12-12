@@ -1,22 +1,134 @@
-YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éí×|N‹Z–‹­¦ëeŠw¬ÔŒ„½ÕÍÈ½‰¥¸½•¹ØÁåÑ¡½¸Ì(ˆˆ‰A…­…”Ñ¡”ÑÉ…­•5…É½M¹…À…ÁÀ…¹‰…­•¹Í½ÕÉ•ÌÝ¥Ñ¡½ÕÐ‰Õ¥±Í•É•ÑÌ¸ˆˆˆ()™É½´}}™ÕÑÕÉ•}|¥µÁ½ÉÐ…¹¹½Ñ…Ñ¥½¹Ì()¥µÁ½ÉÐ…ÉÁ…ÉÍ”)¥µÁ½ÉÐ½Ì)¥µÁ½ÉÐÍÕ‰ÁÉ½•ÍÌ)¥µÁ½ÉÐé¥Á™¥±”)™É½´Á…Ñ¡±¥ˆ¥µÁ½ÉÐA…Ñ (()M-%A}%IL€ôì(€€€€ˆ¹¥Ðˆ°(€€€€ˆ¹‘…ÉÑ}Ñ½½°ˆ°(€€€€ˆ¹É…‘±”ˆ°(€€€€ˆ¹¥‘•„ˆ°(€€€€ˆ¹­½Ñ±¥¸ˆ°(€€€€ˆ¹Á±Õ¥¹}Íåµ±¥¹­Ìˆ°(€€€€ˆ¹Íåµ±¥¹­Ìˆ°(€€€€ˆ¹Ù•É•°ˆ°(€€€€‰A½‘Ìˆ°(€€€€‰‰Õ¥±ˆ°(€€€€‰½Ù•É…”ˆ°(€€€€‰•Á¡•µ•É…°ˆ°(€€€€‰¹½‘•}µ½‘Õ±•Ìˆ°)ô)M-%A}95L€ôì(€€€€ˆ¹•¹Øˆ°(€€€€ˆ¹•¹Ø¹±½…°ˆ°(€€€€ˆ¹•¹Ø¹ÁÉ½‘ÕÑ¥½¸ˆ°(€€€€‰™¥É•ÍÑ½É”µ‘•‰Õœ¹±½œˆ°(€€€€‰­•ä¹ÁÉ½Á•ÉÑ¥•Ìˆ°(€€€€‰±½…°¹ÁÉ½Á•ÉÑ¥•Ìˆ°(€€€€‰ÕÁ±½…µ­•åÍÑ½É”¹©­Ìˆ°)ô)M-%A}MU%aL€ô€ ˆ¹……ˆˆ°€ˆ¹…Á¬ˆ°€ˆ¹Í•ÉÙ¥•Ìˆ°€ˆ¹©­Ìˆ°€ˆ¹­•åÍÑ½É”ˆ°€ˆ¹ÀÄÈˆ°€ˆ¹Á•´ˆ°€ˆ¹Á™àˆ°€ˆ¹é¥Àˆ¤(()‘•˜ÑÉ…­•‘}™¥±•Ì¡É•Á½Í¥Ñ½ÉäèA…Ñ ¤è(€€€½ÕÑÁÕÐ€ôÍÕ‰ÁÉ½•ÍÌ¹¡•­}½ÕÑÁÕÐ (€€€€€€€l‰¥Ðˆ°€ˆµˆ°ÍÑÈ¡É•Á½Í¥Ñ½Éä¤°€‰±Ìµ™¥±•Ìˆ°€ˆµè‰t°(€€€€¤(€€€™½ÈÉ…Ý}Á…Ñ ¥¸½ÕÑÁÕÐ¹ÍÁ±¥Ð¡ˆ‰pÀˆ¤è(€€€€€€€¥˜¹½ÐÉ…Ý}Á…Ñ è(€€€€€€€€€€€½¹Ñ¥¹Õ”(€€€€€€€É•±…Ñ¥Ù”€ôÉ…Ý}Á…Ñ ¹‘•½‘” ‰ÕÑ˜´àˆ°•ÉÉ½ÉÌô‰ÍÕÉÉ½…Ñ••Í…Á”ˆ¤(€€€€€€€Á…ÉÑÌ€ôÉ•±…Ñ¥Ù”¹É•Á±…” ‰qpˆ°€ˆ¼ˆ¤¹ÍÁ±¥Ð ˆ¼ˆ¤(€€€€€€€¹…µ”€ôÁ…ÉÑÍl´Åt(€€€€€€€¥˜…¹ä¡Á…ÉÐ¥¸M-%A}%IL™½ÈÁ…ÉÐ¥¸Á…ÉÑÌ¤è(€€€€€€€€€€€½¹Ñ¥¹Õ”(€€€€€€€¥˜¹…µ”¥¸M-%A}95L½È¹…µ”¹•¹‘ÍÝ¥Ñ ¡M-%A}MU%aL¤½È¹…µ”¹±½Ý•È ¤¹•¹‘ÍÝ¥Ñ  ˆ¹é¥Àˆ¤è(€€€€€€€€€€€½¹Ñ¥¹Õ”(€€€€€€€¥˜¹…µ”¹ÍÑ…ÉÑÍÝ¥Ñ   ‰™¥É•‰…Í”µ…‘µ¥¹Í‘¬ˆ°€‰Í•ÉÙ¥”µ…½Õ¹Ðˆ¤¤è(€€€€€€€€€€€½¹Ñ¥¹Õ”(€€€€€€€¥˜¹…µ”¹•¹‘ÍÝ¥Ñ  ˆµÍ•ÉÙ¥”µ…½Õ¹Ð¹©Í½¸ˆ¤è(€€€€€€€€€€€½¹Ñ¥¹Õ”(€€€€€€€¥˜¹…µ”¹ÍÑ…ÉÑÍÝ¥Ñ  ˆ¹•¹Ø¸ˆ¤…¹¹…µ”€‡|¶‰žËkºwµç]ˆØ\ØÛÛ[Z]Wˆ‚ˆˆ˜XÚÙ[™ÛÝ\˜ÙHÛÛ[Z]ˆØ˜XÚÙ[™ØÛÛ[Z]Wˆ‚ˆ•\È\˜Ú]™HÛÛZ[œÈH˜XÚÙY\[™˜XÚÙ[™ÛÝ\˜ÙH™Y\Ë—ˆ‚ˆZ[Ý]]ËÚYÛš[™ÈX]\šX[ØØ[[š\›Û›Y[š[\ËØXÚ\Ë[™Ú]Y]Y]H\™H^ÛYY—ˆ‚ˆ
-B‚ˆ\™ÜË›Ý]]œ\™[›ZÙ\Š\™[ÏUYK^\ÝÛÚÏUYJBˆÚ]š\š[K–š\š[Jˆ\™ÜË›Ý]]ˆÈ‹ˆÛÛ\™\ÜÚ[Û^š\š[K–’TÑQ“UQˆÛÛ\™\ÜÛ]™[M‹ˆ
-H\È\˜Ú]™N‚ˆ\˜Ú]™KÜš]\ÝŠˆžÜXÚØYÙWÛ˜[Y_KÔÓÕTÑWÔÓTÒÕ‹Y]Y]JBˆ›ÜˆÛÝ\˜ÙK\˜Ú]™WÛ˜[YH[ˆš[\Î‚ˆ\˜Ú]™KÜš]JÛÝ\˜ÙK\˜Ú]™WÛ˜[YJB‚ˆÚ]š\š[K–š\š[J\™ÜË›Ý]]
-H\È\˜Ú]™N‚ˆ˜[Y\ÈH\˜Ú]™K›˜[Y[\Ý
+#!/usr/bin/env python3
+"""Package the tracked MacroSnap app and backend sources without build secrets."""
 
-BˆYˆ\˜Ú]™K\Ýš\
+from __future__ import annotations
 
-H\È›Ý›Û™N‚ˆ˜Z\ÙHÞ\Ý[Q^]
-”ÛÝ\˜ÙH’TÔÈ™\šYšXØ][Ûˆ˜Z[YŠBˆ›Ü˜šY[ˆH
-‹˜\È‹‹˜XXˆ‹‹ššÜÈ‹‹šÙ^\ÝÜ™H‹‹œLˆ‹‹œ[H‹‹œž‹‹žš\ŠBˆYˆ[žJ˜[YK›ÝÙ\Š
-K™[™ÝÚ]
-›Ü˜šY[ŠH›Üˆ˜[YH[ˆ˜[Y\ÊN‚ˆ˜Z\ÙHÞ\Ý[Q^]
-”ÛÝ\˜ÙH’TÛÛZ[œÈHZ[Üˆ\˜Ú]™H\Y˜XÝŠBˆYˆ[žJ‹Û›ÙWÛ[Ù[\ËÈˆ[ˆ˜[YHÜˆ‹Ë™Ú]Èˆ[ˆ˜[YH›Üˆ˜[YH[ˆ˜[Y\ÊN‚ˆ˜Z\ÙHÞ\Ý[Q^]
-”ÛÝ\˜ÙH’TÛÛZ[œÈHØXÚHÜˆÚ]Y]Y]HŠBˆYˆ›Ý[žJ˜[YK™[™ÝÚ]
-‹Ø˜XÚÙ[™ÜÙ\™\‹šœÈŠH›Üˆ˜[YH[ˆ˜[Y\ÊN‚ˆ˜Z\ÙHÞ\Ý[Q^]
-˜XÚÙ[™ÛÝ\˜ÙHZ\ÜÚ[™Èœ›ÛHÛÝ\˜ÙH’TŠB‚ˆš[
-ˆžØ\™ÜË›Ý]]H
-Ø\™ÜË›Ý]]œÝ]
+import argparse
+import os
+import subprocess
+import zipfile
+from pathlib import Path
 
-KœÝÜÚ^™_Hž]\ÎÈÛ[Šš[\ÊH
-È_H[šY\ÊHŠB‚‚šYˆ×Û˜[YW×ÈOH—×ÛXZ[—×ÈŽ‚ˆXZ[Š
-B
+
+SKIP_DIRS = {
+    ".git",
+    ".dart_tool",
+    ".gradle",
+    ".idea",
+    ".kotlin",
+    ".plugin_symlinks",
+    ".symlinks",
+    ".vercel",
+    "Pods",
+    "build",
+    "coverage",
+    "ephemeral",
+    "node_modules",
+}
+SKIP_NAMES = {
+    ".env",
+    ".env.local",
+    ".env.production",
+    "firestore-debug.log",
+    "key.properties",
+    "local.properties",
+    "upload-keystore.jks",
+}
+SKIP_SUFFIXES = (".aab", ".apk", ".gservices", ".jks", ".keystore", ".p12", ".pem", ".pfx", ".zip")
+
+
+def tracked_files(repository: Path):
+    output = subprocess.check_output(
+        ["git", "-C", str(repository), "ls-files", "-z"],
+    )
+    for raw_path in output.split(b"\0"):
+        if not raw_path:
+            continue
+        relative = raw_path.decode("utf-8", errors="surrogateescape")
+        parts = relative.replace("\\", "/").split("/")
+        name = parts[-1]
+        if any(part in SKIP_DIRS for part in parts):
+            continue
+        if name in SKIP_NAMES or name.endswith(SKIP_SUFFIXES) or name.lower().endswith(".zip"):
+            continue
+        if name.startswith(("firebase-adminsdk", "service-account")):
+            continue
+        if name.endswith("-service-account.json"):
+            continue
+        if name.startswith(".env.") and name != ".env.example":
+            continue
+
+        source = repository.joinpath(*relative.split("/"))
+        if source.is_file():
+            yield source, relative.replace(os.sep, "/")
+
+
+def git_revision(repository: Path) -> str:
+    return subprocess.check_output(
+        ["git", "-C", str(repository), "rev-parse", "HEAD"], text=True,
+    ).strip()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--version", required=True)
+    parser.add_argument("--backend-root", required=True, type=Path)
+    parser.add_argument("--source-commit", default="unknown")
+    parser.add_argument("--backend-commit", default="unknown")
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+
+    app_root = Path(__file__).resolve().parents[1]
+    backend_root = args.backend_root.resolve()
+    package_name = f"MacroSnap-{args.version}"
+    files = [
+        (path, f"{package_name}/app/{relative}")
+        for path, relative in tracked_files(app_root)
+    ]
+    files.extend(
+        (path, f"{package_name}/backend/{relative}")
+        for path, relative in tracked_files(backend_root)
+    )
+
+    app_commit = args.source_commit if args.source_commit != "unknown" else git_revision(app_root)
+    backend_commit = (
+        args.backend_commit
+        if args.backend_commit != "unknown"
+        else git_revision(backend_root)
+    )
+    metadata = (
+        f"MacroSnap source snapshot {args.version}\n\n"
+        f"App source commit: {app_commit}\n"
+        f"Backend source commit: {backend_commit}\n"
+        "This archive contains the tracked app and backend source trees.\n"
+        "Build outputs, signing material, local environment files, caches, and Git metadata are excluded.\n"
+    )
+
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(
+        args.output,
+        "w",
+        compression=zipfile.ZIP_DEFLATED,
+        compresslevel=6,
+    ) as archive:
+        archive.writestr(f"{package_name}/SOURCE_SNAPSHOT.txt", metadata)
+        for source, archive_name in files:
+            archive.write(source, archive_name)
+
+    with zipfile.ZipFile(args.output) as archive:
+        names = archive.namelist()
+        if archive.testzip() is not None:
+            raise SystemExit("Source ZIP CRC verification failed")
+        forbidden = (".apk", ".aab", ".jks", ".keystore", ".p12", ".pem", ".pfx", ".zip")
+        if any(name.lower().endswith(forbidden) for name in names):
+            raise SystemExit("Source ZIP contains a build or archive artifact")
+        if any("/node_modules/" in name or "/.git/" in name for name in names):
+            raise SystemExit("Source ZIP contains a cache or Git metadata")
+        if not any(name.endswith("/backend/server.js") for name in names):
+            raise SystemExit("Backend source missing from source ZIP")
+
+    print(f"{args.output} ({args.output.stat().st_size} bytes; {len(files) + 1} entries)")
+
+
+if __name__ == "__main__":
+    main()

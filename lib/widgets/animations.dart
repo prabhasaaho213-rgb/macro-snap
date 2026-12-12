@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../ui/stitch/stitch_tokens.dart';
 
 // ─── PAGE TRANSITIONS (Habit Flow style) ──────────────────────
 
@@ -495,7 +496,9 @@ class AnimatedProgressBar extends StatelessWidget {
             minHeight: height,
             backgroundColor:
                 backgroundColor ??
-                (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
+                (isDark
+                    ? StitchTokens.surfaceContainerHigh
+                    : const Color(0xFFE2E8F0)),
             valueColor: AlwaysStoppedAnimation<Color>(color),
           ),
         );

@@ -196,9 +196,9 @@ class MacroSnapTheme {
   static const Color cardLight = Colors.white;
   static const Color heroLight = Color(0xFFF2F5FC);
   static const Color cardLightBorder = Color(0xFFA8B4C6);
-  static const Color cardDark = StitchTokens.surfaceContainerLow;
+  static const Color cardDark = StitchTokens.surfaceContainer;
   static const Color cardDarkBorder = StitchTokens.outlineVariant;
-  static const Color cardDarkLight = StitchTokens.surfaceContainer;
+  static const Color cardDarkLight = StitchTokens.surfaceContainerHigh;
 
   // ─── Card Decorations ──────────────────────────────────────
   /// Hero gradient card with neon border (Pop UPI hero card style).
@@ -270,9 +270,8 @@ class MacroSnapTheme {
   /// under the emoji. Contrast comes from the accent tint and an accent-tinted
   /// hairline border — never from a shadow.
   static BoxDecoration emojiContainer(Color color) {
-    // The tile used to ignore `color` entirely and paint cardDarkLight
-    // (#1C1C1C) on a cardDark (#141414) card — an 8-step RGB difference, so
-    // neither the tile nor the habit's own accent was visible. Blend the
+    // The tile used to ignore `color` entirely and paint almost the same dark
+    // surface as the card, so its accent was difficult to see. Blend the
     // accent over a slightly lifted base instead: the white lift separates
     // the tile from the card, the accent supplies the hue.
     final base = Color.alphaBlend(
@@ -408,6 +407,10 @@ class MacroSnapTheme {
 
   static const _cardShape = RoundedRectangleBorder(
     borderRadius: StitchTokens.borderLg,
+  );
+  static const _darkCardShape = RoundedRectangleBorder(
+    borderRadius: StitchTokens.borderLg,
+    side: BorderSide(color: StitchTokens.outlineVariant, width: 1),
   );
   static const _dialogShape = RoundedRectangleBorder(
     borderRadius: StitchTokens.borderXl,
@@ -570,8 +573,8 @@ class MacroSnapTheme {
       cardTheme: const CardThemeData(
         elevation: 0,
         surfaceTintColor: Colors.transparent,
-        color: StitchTokens.surfaceContainerLow,
-        shape: _cardShape,
+        color: StitchTokens.surfaceContainer,
+        shape: _darkCardShape,
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         elevation: 0,

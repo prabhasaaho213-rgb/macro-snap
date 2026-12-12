@@ -36,7 +36,7 @@ class StitchSurface extends StatelessWidget {
     this.padding = const EdgeInsets.all(StitchTokens.gutterLg),
     this.onTap,
   }) : radius = StitchTokens.radiusLg,
-       color = StitchTokens.surfaceContainerLow,
+       color = StitchTokens.surfaceContainer,
        borderColor = null;
 
   const StitchSurface.hairline({
