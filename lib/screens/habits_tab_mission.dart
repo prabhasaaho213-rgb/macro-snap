@@ -29,9 +29,7 @@ extension _HabitsMission on _HabitsTabState {
         //  3. The Dismissible (reveal backgrounds + moving card).
         child: Stack(
           children: [
-            Positioned.fill(
-              child: Container(color: StitchTokens.cardSurface),
-            ),
+            Positioned.fill(child: Container(color: StitchTokens.cardSurface)),
             Dismissible(
               key: ValueKey('dismiss_${h.id}'),
               direction: DismissDirection.horizontal,
@@ -50,30 +48,22 @@ extension _HabitsMission on _HabitsTabState {
                   // and each duplicate later needs its own left swipe to undo.
                   // Mutate NOW so the state is correct, but persist AFTER the
                   // Dismissible snaps back.
-                  final key = dateKey(DateTime.now());
-                  if (!h.completedDates.contains(key)) {
-                    h.completedDates.add(key);
-                  }
-                  h.skippedDates.removeWhere((k) => k == key);
+                  h.setDateStatus(DateTime.now(), status: 'completed');
                 } else {
                   // Swipe left follows the Stitch gesture: skip a pending task,
                   // or undo today's completion/skip when one already exists.
                   final now = DateTime.now();
-                  final key = dateKey(now);
                   final feedback = h.isCompleted(now)
                       ? '${h.name} completion undone'
                       : h.isSkipped(now)
                       ? '${h.name} skip removed'
                       : '${h.name} skipped for today';
-                  if (h.isCompleted(now)) {
-                    h.completedDates.removeWhere((k) => k == key);
-                    h.skippedDates.removeWhere((k) => k == key);
-                  } else if (h.isSkipped(now)) {
-                    h.skippedDates.removeWhere((k) => k == key);
-                  } else {
-                    h.completedDates.removeWhere((k) => k == key);
-                    h.skippedDates.add(key);
-                  }
+                  h.setDateStatus(
+                    now,
+                    status: h.isCompleted(now) || h.isSkipped(now)
+                        ? null
+                        : 'skipped',
+                  );
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(

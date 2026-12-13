@@ -123,8 +123,7 @@ extension _HabitsSheets on _HabitsTabState {
                 // The confirm awaits a dialog; guard the very context used
                 // below (this method takes one, so `mounted` alone is not it).
                 if (!context.mounted) return;
-                h.completedDates.clear();
-                h.skippedDates.clear();
+                h.clearHistory();
                 // Completion-state change only — the reminder schedule is
                 // unchanged, so skip the zonedSchedule cancel+recreate churn
                 // (consistent with the mission-card swipe/tap paths).

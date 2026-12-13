@@ -218,14 +218,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         detail: playTotal == null
             ? 'Play Console data unavailable for this period'
             : playDate == null
-            ? 'Play Console user installs'
-            : 'Play Console user installs through ${localizations.formatShortDate(playDate)}',
+            ? 'Google Play user-install report'
+            : 'Play Console report through ${localizations.formatShortDate(playDate)}',
       ),
       (
         icon: Icons.insights_outlined,
         title: 'Active users',
         value: data.activeUsers,
-        detail: 'On Google Play installs in the last ${data.activeDays} days',
+        detail:
+            'Signed-in Play users active in the last ${data.activeDays} days',
       ),
       (
         icon: Icons.person_outline_rounded,
@@ -347,6 +348,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             ),
           ),
           const SizedBox(height: StitchTokens.gutterLg),
+          const Text('Google Play users', style: StitchTokens.titleLg),
+          const SizedBox(height: StitchTokens.gutterXs),
+          Text(
+            'Play install totals arrive in Google reports with a delay. Active, Free and Pro count signed-in Play users. Install alerts fire on first app launch.',
+            style: StitchTokens.bodyMd.copyWith(
+              color: StitchTokens.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: StitchTokens.gutterMd),
           LayoutBuilder(
             builder: (context, constraints) {
               const gap = StitchTokens.gutterMd;

@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../core/app_nav.dart';
 import '../core/haptics.dart';
 import '../core/theme.dart';
@@ -11,6 +12,8 @@ import '../services/admin_dashboard_service.dart';
 import '../services/account_partition.dart';
 import '../services/currency_service.dart';
 import '../services/league_invite.dart';
+import '../services/habit_store.dart';
+import '../services/meal_store.dart';
 import '../services/subscription_service.dart';
 import '../widgets/animations.dart';
 import '../widgets/notification_prompt.dart';
@@ -149,6 +152,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && Firebase.apps.isNotEmpty) {
       unawaited(_updateDashboardAccess(FirebaseAuth.instance.currentUser));
+      unawaited(MealStore.instance.refreshCloudBackup());
+      unawaited(HabitStore.instance.refreshBackup());
     }
   }
 

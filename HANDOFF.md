@@ -65,14 +65,20 @@ flutter build appbundle --release
 flutter build apk --release
 ```
 
-Release signing uses `android/key.properties` + `android/upload-keystore.jks`.
-Both are deliberately kept out of source archives and out of git. The keystore
-must be the **same** one registered in Firebase (Google Sign-In) and in Play
-Console — a new key breaks sign-in and in-place updates.
+Release uploads use `android/key.properties` + `android/upload-keystore.jks`.
+Both are deliberately kept out of source archives and out of git. The upload
+certificate is registered in Play Console to accept uploads. Google Play then
+re-signs delivered builds with the Play App Signing certificate, so Google
+Sign-In for Play installs requires that Play App Signing SHA-1 and SHA-256 be
+registered on the Firebase Android app. Debug builds need their debug
+certificate registered separately. Do not assume the upload certificate is
+the Play Sign-In certificate.
 
 Release checklist: analyze, tests, `aapt dump badging` for versionCode/name,
-`apksigner verify --print-certs` to confirm the certificate matches the
-previous release, then a real payment on a release build.
+`apksigner verify --print-certs` to confirm the upload certificate matches the
+previous release, install from a Play internal track to verify Google Sign-In
+with the Play App Signing certificate, and complete the approved Razorpay
+release-checkout procedure before public rollout.
 
 ## Privacy Policy hosting
 
@@ -176,22 +182,35 @@ are per account and are on the account-deletion wipe list.
 
 ## Known gaps
 
-- A real payment has not been tested on a release build. R8 keep rules for
-  Razorpay exist, but only a paid checkout on a real phone proves them.
-- The cloud copy is a **backup, not multi-device sync**. `MealStore`'s merge
-  only adds meals that are missing locally and applies deletions confirmed on
-  this device; an edit made on another device is never pulled in. `habitData`
-  is a whole-document `set`, so two devices overwrite each other's habits and
-  water log. The UI and the policy now say "backup"; do not reintroduce the
-  word "sync" without adding per-record merge with `updatedAt`.
+- Razorpay checkout has not been verified end-to-end on a Play-distributed
+  release build. R8 keep rules exist; CI can compile the release but cannot
+  prove that the live checkout, webhook, and entitlement update all work.
+- Cloud data reconciles on launch and app resume. Meals and habits merge by
+  record id: the latest `updatedAt` wins for edits to the same record, while
+  independent records are retained. Water entries merge by calendar day;
+  legacy entries without timestamps keep the higher count until a new edit
+  supplies a version. Deletes use tombstones so an older offline device cannot
+  recreate a removed meal or habit. This is periodic two-way sync, not an
+  always-on real-time listener; a change on another device appears on the next
+  launch or resume. Keep the Firestore rules and account-deletion backend in
+  step with `firestore.rules` and the meal tombstone collection. Before release,
+  publish the matching backend commit and update the source-zip backend pin;
+  deploy the matching Firestore rules. Older app builds that lack versioned
+  merge metadata will be denied writes rather than silently overwriting newer
+  multi-device data.
 - Pro state has four inputs: `users/{uid}` in Firestore, `/subscription/status`,
   `/me/entitlements` and `/me/payment/status`, cached in prefs by
   `SubscriptionService`. They agree today because the server writes all of them
   from the same webhook, but nothing enforces that. Anything that costs money
   must still be gated server-side (scans and photo upload already are).
-- Leaderboard points are computed on the device and written by the client; the
-  rules bound the payload but cannot prove the score. That is acceptable while
-  there are no prizes, and it must change before there are.
+- Leaderboard points are recomputed by the backend from the account's meal,
+  habit, water, weigh-in, and step records. The client reports profile and area
+  data; it does not write score values. Keep this server-side scoring path when
+  adding rewards or moderation features.
+- Play Console install totals come from Google's aggregate Statistics reports
+  and may lag behind the Play Store's public download milestone. Active/free/
+  Pro Play counts require a signed-in account that has opened a Play-installed
+  app. The install alert fires at the app's first launch, not at download time.
 - Leaderboard entries expose the chosen display name and the state/district to
   every signed-in user in that area. The privacy policy says so — keep it in
   step if the exposed fields change.

@@ -20,7 +20,7 @@ class AccountBackupQueue {
     Map<String, dynamic> data,
   )
   _write;
-  final Set<String> _inFlight = {};
+  final Map<String, Completer<void>> _inFlight = {};
   final Set<String> _dirty = {};
 
   static String _key(String suffix, BackupSection section) =>
@@ -60,10 +60,14 @@ class AccountBackupQueue {
   Future<void> drain(String account) async {
     final suffix = AccountPartition.suffix(account);
     if (suffix.isEmpty) return;
-    if (!_inFlight.add(suffix)) {
+    final running = _inFlight[suffix];
+    if (running != null) {
       _dirty.add(suffix);
+      await running.future;
       return;
     }
+    final completed = Completer<void>();
+    _inFlight[suffix] = completed;
     try {
       final prefs = await SharedPreferences.getInstance();
       do {
@@ -87,6 +91,7 @@ class AccountBackupQueue {
     } finally {
       _inFlight.remove(suffix);
       _dirty.remove(suffix);
+      completed.complete();
     }
   }
 

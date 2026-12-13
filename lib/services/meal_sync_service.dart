@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/meal_record.dart';
 import '../models/water_history.dart';
 import 'account_backup_queue.dart';
@@ -91,6 +93,9 @@ class MealSyncService {
         data['habits'] as List<dynamic>,
         _readWaterLog(data['waterLog']),
         (data['waterGoal'] as num).toInt(),
+        waterUpdatedAt: _readWaterLog(data['waterUpdatedAt']),
+        waterGoalUpdatedAt: (data['waterGoalUpdatedAt'] as num?)?.toInt() ?? 0,
+        deletedHabits: _readWaterLog(data['deletedHabits']),
       ),
       BackupSection.recentFoods => _writeRecentFoods(
         uid,
@@ -157,11 +162,16 @@ class MealSyncService {
   /// cannot back up at all — and the clamp only bites on values no real food
   /// produces (a name over 80 bytes, 10,000+ kcal, a macro over 1 kg).
   @visibleForTesting
-  static Map<String, dynamic> mealDoc(MealRecord meal, String uid) {
+  static Map<String, dynamic> mealDoc(
+    MealRecord meal,
+    String uid, {
+    int revision = 1,
+  }) {
     // `imagePath` is a path inside THIS device's app storage. Uploaded, it was
     // dead weight every other device had to carry and a restore into a
     // directory that does not exist — so it never leaves the phone.
     final json = Map<String, dynamic>.from(meal.toJson())..remove('imagePath');
+    json['updatedAt'] = meal.updatedAt.toUtc().toIso8601String();
     // Rules require an int: clamp() returns num, so convert back explicitly.
     final calories = meal.calories.clamp(0, _maxCalories).toInt();
     final doc = <String, dynamic>{
@@ -175,6 +185,7 @@ class MealSyncService {
       'fats': _clampMacro(meal.fats),
       'fiber': _clampMacro(meal.fiber),
       'uid': uid,
+      'revision': revision,
     };
     // Meal writes use merge:true. An omitted nullable property therefore
     // leaves its old Firestore value untouched. Send delete transforms when a
@@ -201,10 +212,30 @@ class MealSyncService {
     if (_isGuestUid(uid)) return false;
     final owner = uid!; // promoted: _isGuestUid only rejects null/empty
     try {
-      await _db
+      final mealRef = _db.collection('meals').doc(meal.id);
+      final tombstoneRef = _db
+          .collection('mealTombstones')
+          .doc(owner)
           .collection('meals')
-          .doc(meal.id)
-          .set(mealDoc(meal, owner), SetOptions(merge: true))
+          .doc(meal.id);
+      await _db
+          .runTransaction((transaction) async {
+            final remote = await transaction.get(mealRef);
+            final tombstone = await transaction.get(tombstoneRef);
+            final localAt = meal.updatedAt.microsecondsSinceEpoch;
+            final deletedAt = _timestampMillis(tombstone.data()?['deletedAt']);
+            if (deletedAt * 1000 >= localAt && deletedAt > 0) return;
+            final remoteAt = _timestampMicros(remote.data()?['updatedAt']);
+            if (remote.exists && remoteAt >= localAt) return;
+            final remoteRevision =
+                (remote.data()?['revision'] as num?)?.toInt() ?? 0;
+            transaction.set(
+              mealRef,
+              mealDoc(meal, owner, revision: remoteRevision + 1),
+              SetOptions(merge: true),
+            );
+            if (tombstone.exists) transaction.delete(tombstoneRef);
+          })
           .timeout(const Duration(seconds: 12));
       SyncStatusService.instance.reportSuccess();
       return true;
@@ -220,10 +251,27 @@ class MealSyncService {
     final uid = await FirebaseIdentity.currentUid(account: account);
     if (_isGuestUid(uid)) return false;
     try {
-      await _db
+      final mealRef = _db.collection('meals').doc(mealId);
+      final owner = uid!;
+      final tombstoneRef = _db
+          .collection('mealTombstones')
+          .doc(owner)
           .collection('meals')
-          .doc(mealId)
-          .delete()
+          .doc(mealId);
+      await _db
+          .runTransaction((transaction) async {
+            final previous = await transaction.get(tombstoneRef);
+            final meal = await transaction.get(mealRef);
+            final deletedAt = DateTime.now().millisecondsSinceEpoch;
+            final oldDeletedAt = _timestampMillis(
+              previous.data()?['deletedAt'],
+            );
+            transaction.set(tombstoneRef, {
+              'uid': owner,
+              'deletedAt': max(deletedAt, oldDeletedAt),
+            });
+            if (meal.exists) transaction.delete(mealRef);
+          })
           .timeout(const Duration(seconds: 12));
       SyncStatusService.instance.reportSuccess();
       return true;
@@ -233,6 +281,14 @@ class MealSyncService {
       return false;
     }
   }
+
+  /// Persists a tombstone discovered while restoring a remotely deleted meal.
+  /// This prevents an older offline device from uploading the deleted copy
+  /// after it reconnects.
+  static Future<bool> recordRemoteMealDeletion(
+    String mealId, {
+    String? account,
+  }) => removeMeal(mealId, account: account);
 
   /// Fetch the signed-in user's meals, reporting whether the read succeeded and
   /// whether it was complete (see [restorePageSize]).
@@ -339,7 +395,33 @@ class MealSyncService {
     } else if (date is DateTime) {
       normalized['date'] = date.toIso8601String();
     }
+    final updatedAt = normalized['updatedAt'];
+    if (updatedAt is Timestamp) {
+      normalized['updatedAt'] = updatedAt.toDate().toIso8601String();
+    } else if (updatedAt is DateTime) {
+      normalized['updatedAt'] = updatedAt.toIso8601String();
+    }
     return MealRecord.fromJson(normalized);
+  }
+
+  static int _timestampMillis(Object? value) {
+    if (value is Timestamp) return value.millisecondsSinceEpoch;
+    if (value is DateTime) return value.millisecondsSinceEpoch;
+    if (value is num) return value.toInt();
+    if (value is String) {
+      return DateTime.tryParse(value)?.millisecondsSinceEpoch ?? 0;
+    }
+    return 0;
+  }
+
+  static int _timestampMicros(Object? value) {
+    if (value is Timestamp) return value.microsecondsSinceEpoch;
+    if (value is DateTime) return value.microsecondsSinceEpoch;
+    if (value is num) return value.toInt() * 1000;
+    if (value is String) {
+      return DateTime.tryParse(value)?.microsecondsSinceEpoch ?? 0;
+    }
+    return 0;
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -353,62 +435,106 @@ class MealSyncService {
     required List<Map<String, dynamic>> habitsJson,
     required Map<String, int> waterLog,
     required int waterGoal,
+    Map<String, int> waterUpdatedAt = const {},
+    int waterGoalUpdatedAt = 0,
+    Map<String, int> deletedHabits = const {},
     String? account,
-  }) async => _backupQueue.save(
-    account ?? await _activeAccount(),
-    BackupSection.habits,
-    {'habits': habitsJson, 'waterLog': waterLog, 'waterGoal': waterGoal},
-  );
+  }) async => _backupQueue
+      .save(account ?? await _activeAccount(), BackupSection.habits, {
+        'habits': habitsJson,
+        'waterLog': waterLog,
+        'waterGoal': waterGoal,
+        'waterUpdatedAt': waterUpdatedAt,
+        'waterGoalUpdatedAt': waterGoalUpdatedAt,
+        'deletedHabits': deletedHabits,
+      });
 
   static Future<bool> _writeHabits(
     String userId,
     List<dynamic> habitsJson,
     Map<String, int> waterLog,
-    int waterGoal,
-  ) async {
+    int waterGoal, {
+    required Map<String, int> waterUpdatedAt,
+    required int waterGoalUpdatedAt,
+    required Map<String, int> deletedHabits,
+  }) async {
     try {
       final ref = _db.collection('habitData').doc(userId);
       final water = WaterHistory.partition(waterLog);
-      final parentData = {
+      final currentWaterUpdatedAt = {
+        for (final day in water.current.keys)
+          if (waterUpdatedAt[day] != null) day: waterUpdatedAt[day]!,
+      };
+      final parentData = <String, dynamic>{
         'habits': habitsJson,
+        'habitsUpdatedAt': _latestHabitTimestamp(habitsJson),
         'waterLog': water.current,
+        'waterUpdatedAt': currentWaterUpdatedAt,
         'waterGoal': waterGoal,
+        'waterGoalUpdatedAt': waterGoalUpdatedAt,
+        'deletedHabits': deletedHabits,
         'updatedAt': DateTime.now(),
       };
       final pendingArchives = _waterArchiveWriteCache
-          .archivesNeedingWrite(userId, water.archivesByYear)
+          .archivesNeedingWrite(
+            userId,
+            water.archivesByYear,
+            updatedAt: waterUpdatedAt,
+          )
           .entries
           .toList();
 
-      // Firestore permits up to 500 writes per batch. Reserve one operation
-      // for the primary habit document in the first batch.
-      const archiveWritesPerBatch = 499;
-      if (pendingArchives.isEmpty) {
-        final batch = _db.batch()..set(ref, parentData);
-        await batch.commit().timeout(const Duration(seconds: 12));
-      } else {
-        for (
-          var start = 0;
-          start < pendingArchives.length;
-          start += archiveWritesPerBatch
-        ) {
-          final batch = _db.batch();
-          if (start == 0) batch.set(ref, parentData);
-          final end = start + archiveWritesPerBatch < pendingArchives.length
-              ? start + archiveWritesPerBatch
-              : pendingArchives.length;
-          final written = Map<String, Map<String, int>>.fromEntries(
-            pendingArchives.sublist(start, end),
-          );
-          for (final archive in written.entries) {
-            batch.set(ref.collection('waterHistory').doc(archive.key), {
-              'days': archive.value,
-              'updatedAt': FieldValue.serverTimestamp(),
-            });
-          }
-          await batch.commit().timeout(const Duration(seconds: 12));
-          _waterArchiveWriteCache.markWritten(userId, written);
-        }
+      await _db
+          .runTransaction((transaction) async {
+            final remote = await transaction.get(ref);
+            final remoteData = remote.data() ?? const <String, dynamic>{};
+            final merged = mergeHabitBackup(parentData, remoteData);
+            final remoteHabitsAt =
+                (remoteData['habitsUpdatedAt'] as num?)?.toInt() ?? 0;
+            merged['habitsUpdatedAt'] = max(
+              _latestHabitTimestamp(merged['habits'] as List<dynamic>? ?? const []),
+              remoteHabitsAt + 1,
+            );
+            merged['updatedAt'] = DateTime.now();
+            transaction.set(ref, merged);
+          })
+          .timeout(const Duration(seconds: 12));
+
+      // Archive years are independent records too. Merge each day using its
+      // own timestamp instead of replacing an entire year from a stale device.
+      for (final archive in pendingArchives) {
+        final archiveRef = ref.collection('waterHistory').doc(archive.key);
+        final archiveTimes = {
+          for (final day in archive.value.keys)
+            if (waterUpdatedAt[day] != null) day: waterUpdatedAt[day]!,
+        };
+        await _db
+            .runTransaction((transaction) async {
+              final remote = await transaction.get(archiveRef);
+              final remoteData = remote.data() ?? const <String, dynamic>{};
+              final remoteDays = _readWaterLog(remoteData['days']);
+              final remoteTimes = _readWaterLog(remoteData['dayUpdatedAt']);
+              final merged = _mergeWater(
+                archive.value,
+                archiveTimes,
+                remoteDays,
+                remoteTimes,
+                remoteFallbackAt: _timestampMillis(remoteData['updatedAt']),
+              );
+              if (_sameIntMap(merged.values, remoteDays) &&
+                  _sameIntMap(merged.updatedAt, remoteTimes)) {
+                return;
+              }
+              transaction.set(archiveRef, {
+                'days': merged.values,
+                'dayUpdatedAt': merged.updatedAt,
+                'updatedAt': FieldValue.serverTimestamp(),
+              });
+            })
+            .timeout(const Duration(seconds: 12));
+        _waterArchiveWriteCache.markWritten(userId, {
+          archive.key: archive.value,
+        }, updatedAt: waterUpdatedAt);
       }
       SyncStatusService.instance.reportSuccess();
       return true;
@@ -420,6 +546,21 @@ class MealSyncService {
       SyncStatusService.instance.reportFailure('Habit sync failed');
       return false;
     }
+  }
+
+  static int _latestHabitTimestamp(List<dynamic> records) {
+    var latest = 0;
+    for (final record in records) {
+      if (record is! Map) continue;
+      final value = record['updatedAt'];
+      final timestamp = value is num
+          ? value.toInt()
+          : DateTime.tryParse(value?.toString() ?? '')
+                    ?.millisecondsSinceEpoch ??
+                0;
+      if (timestamp > latest) latest = timestamp;
+    }
+    return latest;
   }
 
   /// Fetch habits + the complete water history from Firestore.
@@ -445,10 +586,22 @@ class MealSyncService {
         return (available: true, data: null);
       }
       final data = doc.data() ?? const <String, dynamic>{};
-      final waterLog = WaterHistory.mergeArchives(
-        _readWaterLog(data['waterLog']),
-        archive.docs.map((yearDoc) => _readWaterLog(yearDoc.data()['days'])),
-      );
+      var waterLog = _readWaterLog(data['waterLog']);
+      var waterUpdatedAt = _readWaterLog(data['waterUpdatedAt']);
+      final rootUpdatedAt = _timestampMillis(data['updatedAt']);
+      for (final yearDoc in archive.docs) {
+        final yearData = yearDoc.data();
+        final merged = _mergeWater(
+          waterLog,
+          waterUpdatedAt,
+          _readWaterLog(yearData['days']),
+          _readWaterLog(yearData['dayUpdatedAt']),
+          remoteFallbackAt: _timestampMillis(yearData['updatedAt']),
+          localFallbackAt: rootUpdatedAt,
+        );
+        waterLog = merged.values;
+        waterUpdatedAt = merged.updatedAt;
+      }
       SyncStatusService.instance.reportSuccess();
       return (
         available: true,
@@ -456,7 +609,11 @@ class MealSyncService {
           'habits':
               (data['habits'] as List?)?.cast<Map<String, dynamic>>() ?? [],
           'waterLog': waterLog,
+          'waterUpdatedAt': waterUpdatedAt,
           'waterGoal': (data['waterGoal'] as num?)?.toInt() ?? 8,
+          'waterGoalUpdatedAt':
+              (data['waterGoalUpdatedAt'] as num?)?.toInt() ?? rootUpdatedAt,
+          'deletedHabits': _readWaterLog(data['deletedHabits']),
         },
       );
     } catch (e, st) {
@@ -473,6 +630,119 @@ class MealSyncService {
       if (key is String && amount is num) result[key] = amount.toInt();
     });
     return result;
+  }
+
+  static bool _sameIntMap(Map<String, int> left, Map<String, int> right) {
+    if (left.length != right.length) return false;
+    return left.entries.every((entry) => right[entry.key] == entry.value);
+  }
+
+  @visibleForTesting
+  static Map<String, dynamic> mergeHabitBackup(
+    Map<String, dynamic> local,
+    Map<String, dynamic> remote,
+  ) {
+    final localDeleted = _readWaterLog(local['deletedHabits']);
+    final remoteDeleted = _readWaterLog(remote['deletedHabits']);
+    final tombstones = <String, int>{
+      for (final id in {...localDeleted.keys, ...remoteDeleted.keys})
+        id: max(localDeleted[id] ?? 0, remoteDeleted[id] ?? 0),
+    };
+    final deleted = tombstones.length <= 400
+        ? tombstones
+        : (tombstones.entries.toList()
+                ..sort((a, b) => b.value.compareTo(a.value)))
+              .take(400)
+              .fold<Map<String, int>>({}, (map, entry) {
+                map[entry.key] = entry.value;
+                return map;
+              });
+    final habitsById = <String, Map<String, dynamic>>{};
+    for (final value in (remote['habits'] as List? ?? const [])) {
+      if (value is Map && value['id'] is String) {
+        habitsById[value['id'] as String] = Map<String, dynamic>.from(value);
+      }
+    }
+    for (final value in (local['habits'] as List? ?? const [])) {
+      if (value is! Map || value['id'] is! String) continue;
+      final habit = Map<String, dynamic>.from(value);
+      final id = habit['id'] as String;
+      final current = habitsById[id];
+      if (current == null ||
+          _habitTimestamp(habit) > _habitTimestamp(current)) {
+        habitsById[id] = habit;
+      }
+    }
+    final habits =
+        habitsById.values
+            .where(
+              (habit) => (deleted[habit['id']] ?? 0) < _habitTimestamp(habit),
+            )
+            .toList()
+          ..sort(
+            (a, b) => ((a['order'] as num?)?.toInt() ?? 0).compareTo(
+              (b['order'] as num?)?.toInt() ?? 0,
+            ),
+          );
+    final water = _mergeWater(
+      _readWaterLog(local['waterLog']),
+      _readWaterLog(local['waterUpdatedAt']),
+      _readWaterLog(remote['waterLog']),
+      _readWaterLog(remote['waterUpdatedAt']),
+      localFallbackAt: _timestampMillis(local['updatedAt']),
+      remoteFallbackAt: _timestampMillis(remote['updatedAt']),
+    );
+    final localGoalAt =
+        (local['waterGoalUpdatedAt'] as num?)?.toInt() ??
+        _timestampMillis(local['updatedAt']);
+    final remoteGoalAt =
+        (remote['waterGoalUpdatedAt'] as num?)?.toInt() ??
+        _timestampMillis(remote['updatedAt']);
+    final useLocalGoal = localGoalAt > remoteGoalAt;
+    return {
+      'habits': habits,
+      'waterLog': water.values,
+      'waterUpdatedAt': water.updatedAt,
+      'waterGoal': useLocalGoal
+          ? (local['waterGoal'] as num?)?.toInt() ?? 8
+          : (remote['waterGoal'] as num?)?.toInt() ?? 8,
+      'waterGoalUpdatedAt': useLocalGoal ? localGoalAt : remoteGoalAt,
+      'deletedHabits': deleted,
+    };
+  }
+
+  static int _habitTimestamp(Map<String, dynamic> habit) =>
+      _timestampMillis(habit['updatedAt']).toInt() > 0
+      ? _timestampMillis(habit['updatedAt'])
+      : _timestampMillis(habit['createdAt']);
+
+  static ({Map<String, int> values, Map<String, int> updatedAt}) _mergeWater(
+    Map<String, int> local,
+    Map<String, int> localTimes,
+    Map<String, int> remote,
+    Map<String, int> remoteTimes, {
+    int localFallbackAt = 0,
+    int remoteFallbackAt = 0,
+  }) {
+    final values = <String, int>{};
+    final updatedAt = <String, int>{};
+    for (final day in {...local.keys, ...remote.keys}) {
+      final localAt = localTimes[day] ?? localFallbackAt;
+      final remoteAt = remoteTimes[day] ?? remoteFallbackAt;
+      final useRemote =
+          remote.containsKey(day) &&
+          (!local.containsKey(day) || remoteAt >= localAt);
+      final hasVersion = localAt > 0 || remoteAt > 0;
+      values[day] =
+          !hasVersion && local.containsKey(day) && remote.containsKey(day)
+          ? max(local[day]!, remote[day]!)
+          : useRemote
+          ? (remote[day] ?? 0)
+          : (local[day] ?? remote[day] ?? 0);
+      final stamp = useRemote ? remoteAt : localAt;
+      if (stamp > 0) updatedAt[day] = stamp;
+    }
+    return (values: values, updatedAt: updatedAt);
   }
 
   // ═══════════════════════════════════════════════════════════════

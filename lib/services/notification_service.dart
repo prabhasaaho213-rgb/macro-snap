@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/widgets.dart'
     show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
@@ -8,6 +9,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../core/app_nav.dart';
 import '../models/habit.dart';
 import 'account_partition.dart';
@@ -368,11 +370,7 @@ class NotificationService with WidgetsBindingObserver {
     final index = habits.indexWhere((h) => h.id == habit.id);
     if (index < 0) return;
     final saved = habits[index];
-    final key = dateKey(DateTime.now());
-    if (!saved.completedDates.contains(key)) {
-      saved.completedDates.add(key);
-      saved.skippedDates.remove(key);
-    }
+    saved.setDateStatus(DateTime.now(), status: 'completed');
     habits[index] = saved;
     await p.setString(
       habitsKey,

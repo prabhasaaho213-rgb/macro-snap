@@ -1,4 +1,5 @@
 import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 String dateKey(DateTime d) =>
@@ -32,6 +33,7 @@ class Habit {
   int weeklyDay;
   int order;
   DateTime createdAt;
+  DateTime updatedAt;
 
   Habit({
     required this.id,
@@ -48,16 +50,38 @@ class Habit {
     this.reminderMinute = 0,
     int? weeklyDay,
     DateTime? createdAt,
+    DateTime? updatedAt,
     this.order = 0,
   }) : completedDates = completedDates ?? [],
        skippedDates = skippedDates ?? [],
        weeklyDay = weeklyDay ?? (createdAt ?? DateTime.now()).weekday,
-       createdAt = createdAt ?? DateTime.now();
+       createdAt = createdAt ?? DateTime.now(),
+       updatedAt = updatedAt ?? createdAt ?? DateTime.now();
 
   Color get color => Color(colorValue);
 
   bool isCompleted(DateTime d) => completedDates.contains(dateKey(d));
   bool isSkipped(DateTime d) => skippedDates.contains(dateKey(d));
+
+  void setDateStatus(DateTime day, {required String? status}) {
+    final key = dateKey(day);
+    completedDates.remove(key);
+    skippedDates.remove(key);
+    if (status == 'completed') completedDates.add(key);
+    if (status == 'skipped') skippedDates.add(key);
+    updatedAt = DateTime.now();
+  }
+
+  void clearHistory() {
+    final dates = {...completedDates, ...skippedDates};
+    for (final date in dates) {
+      final parsed = DateTime.tryParse(date);
+      if (parsed != null) setDateStatus(parsed, status: null);
+    }
+    completedDates.clear();
+    skippedDates.clear();
+    updatedAt = DateTime.now();
+  }
 
   bool isDueOn(DateTime d) {
     switch (frequency) {
@@ -71,23 +95,11 @@ class Habit {
   }
 
   void toggle(DateTime d) {
-    final key = dateKey(d);
-    if (completedDates.contains(key)) {
-      completedDates.remove(key);
-    } else {
-      completedDates.add(key);
-      skippedDates.remove(key);
-    }
+    setDateStatus(d, status: isCompleted(d) ? null : 'completed');
   }
 
   void toggleSkip(DateTime d) {
-    final key = dateKey(d);
-    if (skippedDates.contains(key)) {
-      skippedDates.remove(key);
-    } else {
-      skippedDates.add(key);
-      completedDates.remove(key);
-    }
+    setDateStatus(d, status: isSkipped(d) ? null : 'skipped');
   }
 
   int currentStreak([DateTime? reference]) {
@@ -180,6 +192,7 @@ class Habit {
     'weeklyDay': weeklyDay,
     'order': order,
     'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
   };
 
   /// Parses one habit, returning null instead of throwing when the entry is
@@ -211,5 +224,9 @@ class Habit {
     order: j['order'] as int? ?? 0,
     createdAt:
         DateTime.tryParse(j['createdAt'] as String? ?? '') ?? DateTime.now(),
+    updatedAt:
+        DateTime.tryParse(j['updatedAt'] as String? ?? '') ??
+        DateTime.tryParse(j['createdAt'] as String? ?? '') ??
+        DateTime.now(),
   );
 }

@@ -102,6 +102,7 @@ class MealIngredient {
 class MealRecord {
   final String id;
   final DateTime date;
+  final DateTime updatedAt;
   final String name;
   final String category;
   final int calories;
@@ -137,6 +138,7 @@ class MealRecord {
   MealRecord({
     required this.id,
     required this.date,
+    DateTime? updatedAt,
     required this.name,
     required this.category,
     required this.calories,
@@ -149,7 +151,7 @@ class MealRecord {
     this.items = const [],
     this.servingGrams,
     this.imagePath,
-  });
+  }) : updatedAt = updatedAt ?? DateTime.now();
 
   /// An edited copy: the fields a person can correct after logging.
   ///
@@ -166,9 +168,11 @@ class MealRecord {
     double? fiber,
     String? serving,
     String? tastiness,
+    DateTime? updatedAt,
   }) => MealRecord(
     id: id,
     date: date,
+    updatedAt: updatedAt ?? this.updatedAt,
     name: name ?? this.name,
     category: category ?? this.category,
     calories: calories ?? this.calories,
@@ -188,6 +192,7 @@ class MealRecord {
   MealRecord withImagePath(String? path) => MealRecord(
     id: id,
     date: date,
+    updatedAt: updatedAt,
     name: name,
     category: category,
     calories: calories,
@@ -205,6 +210,7 @@ class MealRecord {
   Map<String, dynamic> toJson() => {
     'id': id,
     'date': date.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
     'name': name,
     'category': category,
     'calories': calories,
@@ -225,6 +231,9 @@ class MealRecord {
   factory MealRecord.fromJson(Map<String, dynamic> json) => MealRecord(
     id: json['id'] as String,
     date: DateTime.parse(json['date'] as String),
+    updatedAt:
+        DateTime.tryParse(json['updatedAt'] as String? ?? '') ??
+        DateTime.parse(json['date'] as String),
     name: json['name'] as String,
     category: json['category'] as String? ?? '',
     calories: (json['calories'] as num).toInt(),

@@ -22,7 +22,7 @@ jobs:
 
       - name: Fetch pinned backend source
         env:
-          BACKEND_SOURCE_REF: ed9cfc8065394f1048a561062ed913a1cc98dc36
+          BACKEND_SOURCE_REF: c977575462cf5b70a008cb2d1a7531e7d3bfdf43
         run: |
           git init backend-source
           git -C backend-source remote add origin https://github.com/prabhasaaho213-rgb/macro-snap-backend.git
@@ -105,6 +105,8 @@ jobs:
 
       - name: Backend lint and tests
         working-directory: backend-source
+        env:
+          APP_FIRESTORE_RULES: ${{ github.workspace }}/firestore.rules
         run: |
           npm ci
           npm run lint
@@ -177,7 +179,7 @@ jobs:
       - name: Create full source ZIP
         env:
           APP_VERSION: ${{ steps.version.outputs.app_version }}
-          BACKEND_SOURCE_REF: ed9cfc8065394f1048a561062ed913a1cc98dc36
+          BACKEND_SOURCE_REF: c977575462cf5b70a008cb2d1a7531e7d3bfdf43
         run: |
           SOURCE_PATH="MacroSnap-$APP_VERSION-source.zip"
           python3 tools/make_source_zip.py \
@@ -200,7 +202,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: MacroSnap ${{ steps.version.outputs.app_version }}
           body: |
-            MacroSnap 1.5.61 unifies dark card surfaces and improves text and selection contrast across the app.
+            MacroSnap 1.5.62 syncs meals, habits, and water safely across signed-in devices.
 
             Version code: ${{ steps.version.outputs.version_code }}
           files: |
@@ -210,23 +212,3 @@ jobs:
             SHA256SUMS.txt
           draft: false
           prerelease: false
-
-      # One-time cleanup requested for the 1.5.60 release: keep the new release
-      # and remove every earlier MacroSnap release post and its version tag.
-      - name: Remove superseded MacroSnap releases
-        if: steps.version.outputs.app_version == '1.5.60'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG_TO_KEEP: v${{ steps.version.outputs.app_version }}
-        run: |
-          gh api --paginate "/repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
-            --jq ".[] | select(.tag_name != \"${TAG_TO_KEEP}\") | [.id, .tag_name] | @tsv" \
-            > "$RUNNER_TEMP/superseded-releases.tsv"
-          while IFS=$'\t' read -r release_id old_tag; do
-            [ -n "$release_id" ] || continue
-            gh api --silent --method DELETE "/repos/${GITHUB_REPOSITORY}/releases/${release_id}"
-            if gh api --silent "/repos/${GITHUB_REPOSITORY}/git/ref/tags/${old_tag}" >/dev/null 2>&1; then
-              gh api --silent --method DELETE "/repos/${GITHUB_REPOSITORY}/git/refs/tags/${old_tag}"
-            fi
-          done < "$RUNNER_TEMP/superseded-releases.tsv"
-          gh api "/repos/${GITHUB_REPOSITORY}/releases/tags/${TAG_TO_KEEP}" --jq '.tag_name' | grep -Fx "$TAG_TO_KEEP"

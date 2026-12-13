@@ -4,6 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest.dart' as tz_data;
+
 import '../models/habit.dart';
 import 'account_partition.dart';
 import 'notification_branding.dart';
@@ -222,11 +223,7 @@ Future<void> handleHabitReminderActionBackground(
     if (actionId == HabitReminderService.snoozeAction) {
       await HabitReminderService.snooze(habit, plugin);
     } else if (actionId == HabitReminderService.doneAction) {
-      final key = dateKey(DateTime.now());
-      if (!habit.completedDates.contains(key)) {
-        habit.completedDates.add(key);
-        habit.skippedDates.remove(key);
-      }
+      habit.setDateStatus(DateTime.now(), status: 'completed');
       habits[index] = habit;
       await prefs.setString(
         habitsKey,

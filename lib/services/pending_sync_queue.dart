@@ -59,7 +59,7 @@ class PendingSyncQueue with WidgetsBindingObserver {
   List<MealRecord>? Function(String account)? mealSource;
   Future<void> Function()? retryAdditionalBackups;
 
-  bool _draining = false;
+  Completer<void>? _drainCompleter;
   bool _runAgain = false;
   bool _observing = false;
   Timer? _retryTimer;
@@ -323,12 +323,30 @@ class PendingSyncQueue with WidgetsBindingObserver {
   /// Stops at the first failed write — that is the offline case, and hammering
   /// the remaining entries would only repeat the same failure. Everything left
   /// stays queued for the next launch or resume.
-  Future<void> drain() async {
-    if (_draining) {
+  Future<void> drain() {
+    final running = _drainCompleter;
+    if (running != null) {
       _runAgain = true;
-      return;
+      return running.future;
     }
-    _draining = true;
+    final completed = Completer<void>();
+    _drainCompleter = completed;
+    return _runDrain(completed);
+  }
+
+  Future<void> _runDrain(Completer<void> completed) async {
+    try {
+      do {
+        _runAgain = false;
+        await _drainOnce();
+      } while (_runAgain);
+    } finally {
+      _drainCompleter = null;
+      completed.complete();
+    }
+  }
+
+  Future<void> _drainOnce() async {
     try {
       // No signed-in account: leaving the queue untouched is correct, and it
       // is what lets those writes upload once an account is active again.
@@ -377,12 +395,6 @@ class PendingSyncQueue with WidgetsBindingObserver {
       }
     } catch (e, st) {
       logError('PendingSyncQueue.drain', e, st);
-    } finally {
-      _draining = false;
-      if (_runAgain) {
-        _runAgain = false;
-        unawaited(drain());
-      }
     }
   }
 
@@ -417,5 +429,8 @@ class PendingSyncQueue with WidgetsBindingObserver {
 
   /// Test seam: drops the in-memory guard so a test can run a second drain.
   @visibleForTesting
-  void resetForTest() => _draining = false;
+  void resetForTest() {
+    _drainCompleter = null;
+    _runAgain = false;
+  }
 }

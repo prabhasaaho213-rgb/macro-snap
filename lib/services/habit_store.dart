@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/habit.dart';
 import '../models/water_history.dart';
 import 'account_partition.dart';
@@ -32,6 +34,9 @@ class HabitStore extends ChangeNotifier {
   int waterGoal = 8;
   int get waterToday => _waterLog[dateKey(DateTime.now())] ?? 0;
   final Map<String, int> _waterLog = {};
+  final Map<String, int> _waterUpdatedAt = {};
+  final Map<String, int> _deletedHabits = {};
+  int _waterGoalUpdatedAt = 0;
 
   /// Public read-only view of the water log (for cloud sync).
   Map<String, int> get waterLog => Map.unmodifiable(_waterLog);
@@ -110,6 +115,22 @@ class HabitStore extends ChangeNotifier {
       }
     }
     waterGoal = p.getInt(AccountPartition.key('water_goal', suffix)) ?? 8;
+    _waterUpdatedAt
+      ..clear()
+      ..addAll(
+        _readIntMap(
+          p.getString(AccountPartition.key('water_updated_at', suffix)),
+        ),
+      );
+    _deletedHabits
+      ..clear()
+      ..addAll(
+        _readIntMap(
+          p.getString(AccountPartition.key('deleted_habits', suffix)),
+        ),
+      );
+    _waterGoalUpdatedAt =
+        p.getInt(AccountPartition.key('water_goal_updated_at', suffix)) ?? 0;
 
     _loaded = true;
 
@@ -165,6 +186,9 @@ class HabitStore extends ChangeNotifier {
     _cloudRestored = false;
     habits.clear();
     _waterLog.clear();
+    _waterUpdatedAt.clear();
+    _deletedHabits.clear();
+    _waterGoalUpdatedAt = 0;
     await load();
     notifyListeners();
   }
@@ -187,11 +211,24 @@ class HabitStore extends ChangeNotifier {
       final account = AccountPartition.activeFromPrefs(prefs);
       final suffix = AccountPartition.suffix(account);
       final revision = _backupRevision;
-      if (suffix.isEmpty ||
-          await MealSyncService.hasPendingBackup(
-            account,
-            BackupSection.habits,
-          )) {
+      if (suffix.isEmpty) return;
+      if (await MealSyncService.hasPendingBackup(
+        account,
+        BackupSection.habits,
+      )) {
+        // A previous offline write must land before the authoritative read.
+        // Otherwise this restore can run ahead of the merged cloud update and
+        // leave independent edits from the other device invisible here.
+        await MealSyncService.retryAccountBackups();
+        if (await MealSyncService.hasPendingBackup(
+          account,
+          BackupSection.habits,
+        )) {
+          return;
+        }
+      }
+      if (AccountPartition.activeFromPrefs(prefs) != account ||
+          revision != _backupRevision) {
         return;
       }
       final result = await MealSyncService.fetchHabitsBackup(account: account);
@@ -205,7 +242,9 @@ class HabitStore extends ChangeNotifier {
       if (cloud != null) {
         bool changed = false;
 
-        // Restore habits not already present locally
+        // Merge each habit as its own versioned record. Different habits can
+        // change independently on two devices; the newest edit wins only when
+        // both devices edited the same habit.
         final cloudHabits =
             (cloud['habits'] as List?)
                 ?.whereType<Map>()
@@ -213,28 +252,49 @@ class HabitStore extends ChangeNotifier {
                 .whereType<Habit>()
                 .toList() ??
             const <Habit>[];
-        final localIds = habits.map((h) => h.id).toSet();
-        for (final habit in cloudHabits) {
-          if (!localIds.contains(habit.id)) {
-            habits.add(habit);
-            changed = true;
-          }
+        final localDeleted = Map<String, int>.from(_deletedHabits);
+        final cloudDeleted = _readIntMap(cloud['deletedHabits']);
+        final mergedDeleted = _mergeIntMaps(localDeleted, cloudDeleted);
+        final mergedHabits = _mergeHabits(habits, cloudHabits, mergedDeleted);
+        if (!_sameHabits(habits, mergedHabits) ||
+            !_sameIntMap(_deletedHabits, mergedDeleted)) {
+          habits
+            ..clear()
+            ..addAll(mergedHabits);
+          _deletedHabits
+            ..clear()
+            ..addAll(mergedDeleted);
+          changed = true;
         }
 
-        // Restore water log entries not already present locally
-        final cloudWaterLog = cloud['waterLog'] as Map<String, int>;
-        final localWaterKeys = _waterLog.keys.toSet();
-        for (final entry in cloudWaterLog.entries) {
-          if (!localWaterKeys.contains(entry.key)) {
-            _waterLog[entry.key] = entry.value;
-            changed = true;
-          }
+        final cloudWaterLog = _readIntMap(cloud['waterLog']);
+        final cloudWaterUpdatedAt = _readIntMap(cloud['waterUpdatedAt']);
+        final mergedWater = _mergeWater(
+          _waterLog,
+          _waterUpdatedAt,
+          cloudWaterLog,
+          cloudWaterUpdatedAt,
+        );
+        if (!_sameIntMap(_waterLog, mergedWater.values) ||
+            !_sameIntMap(_waterUpdatedAt, mergedWater.updatedAt)) {
+          _waterLog
+            ..clear()
+            ..addAll(mergedWater.values);
+          _waterUpdatedAt
+            ..clear()
+            ..addAll(mergedWater.updatedAt);
+          changed = true;
         }
 
         final goal = cloud['waterGoal'];
+        final cloudGoalAt = (cloud['waterGoalUpdatedAt'] as num?)?.toInt() ?? 0;
+        final goalLocalExists = prefs.containsKey(
+          AccountPartition.key('water_goal', suffix),
+        );
         if (goal is int &&
-            !prefs.containsKey(AccountPartition.key('water_goal', suffix))) {
+            (!goalLocalExists || cloudGoalAt > _waterGoalUpdatedAt)) {
           waterGoal = goal;
+          _waterGoalUpdatedAt = cloudGoalAt;
           changed = true;
         }
         if (changed) await save(backup: false);
@@ -257,6 +317,15 @@ class HabitStore extends ChangeNotifier {
 
   Future<void> retryBackup() => _loaded ? _restoreFromCloud() : Future.value();
 
+  /// Pulls the latest account backup when the app returns to the foreground.
+  /// The cloud writer merges independent versioned records, so this refresh is
+  /// safe even when this device had offline edits.
+  Future<void> refreshBackup() {
+    if (!_loaded) return Future<void>.value();
+    _cloudRestored = false;
+    return _restoreFromCloud();
+  }
+
   Future<void> save({bool notify = true, bool backup = true}) async {
     if (backup) _backupRevision++;
     final revision = _backupRevision;
@@ -276,18 +345,35 @@ class HabitStore extends ChangeNotifier {
       jsonEncode(water),
     );
     await p.setInt(AccountPartition.key('water_goal', suffix), goal);
+    await p.setString(
+      AccountPartition.key('water_updated_at', suffix),
+      jsonEncode(_waterUpdatedAt),
+    );
+    await p.setString(
+      AccountPartition.key('deleted_habits', suffix),
+      jsonEncode(_deletedHabits),
+    );
+    await p.setInt(
+      AccountPartition.key('water_goal_updated_at', suffix),
+      _waterGoalUpdatedAt,
+    );
     if (backup && revision == _backupRevision) {
       await MealSyncService.syncHabits(
         account: account,
         habitsJson: snapshot,
         waterLog: water,
         waterGoal: goal,
+        waterUpdatedAt: Map<String, int>.from(_waterUpdatedAt),
+        waterGoalUpdatedAt: _waterGoalUpdatedAt,
+        deletedHabits: Map<String, int>.from(_deletedHabits),
       );
     }
     if (notify) notifyListeners();
   }
 
   Future<void> add(Habit h) async {
+    h.updatedAt = DateTime.now();
+    _deletedHabits.remove(h.id);
     habits.add(h);
     await save();
     // Notify the reminder layer to reconcile the plan (arms the new habit,
@@ -302,7 +388,10 @@ class HabitStore extends ChangeNotifier {
     // preserves the user's drag order, and an in-place mutation passes the
     // identical instance, so that path stays a no-op here.
     final index = habits.indexWhere((x) => x.id == h.id);
-    if (index >= 0 && !identical(habits[index], h)) habits[index] = h;
+    if (index >= 0) {
+      h.updatedAt = DateTime.now();
+      if (!identical(habits[index], h)) habits[index] = h;
+    }
     await save();
     // Re-sync the reminder plan when the habit's schedule or toggle changes.
     // Completion toggles (swipe/tap on a mission card) pass syncReminder:
@@ -315,6 +404,14 @@ class HabitStore extends ChangeNotifier {
 
   Future<void> remove(Habit h) async {
     habits.removeWhere((x) => x.id == h.id);
+    _deletedHabits[h.id] = DateTime.now().millisecondsSinceEpoch;
+    if (_deletedHabits.length > 400) {
+      final oldest = _deletedHabits.keys.toList()
+        ..sort((a, b) => _deletedHabits[a]!.compareTo(_deletedHabits[b]!));
+      for (final id in oldest.take(_deletedHabits.length - 400)) {
+        _deletedHabits.remove(id);
+      }
+    }
     await save();
     // Notify the reminder layer: the orphan sweep cancels this habit's
     // alarm now that it has left the list.
@@ -327,11 +424,7 @@ class HabitStore extends ChangeNotifier {
   /// daily reminder to tomorrow itself; completion is a date marker, not a
   /// schedule change, so the plan reconciliation must NOT re-arm today).
   Future<void> completeToday(Habit h) async {
-    final key = dateKey(DateTime.now());
-    if (!h.completedDates.contains(key)) {
-      h.completedDates.add(key);
-      h.skippedDates.remove(key);
-    }
+    h.setDateStatus(DateTime.now(), status: 'completed');
     await save();
   }
 
@@ -339,6 +432,7 @@ class HabitStore extends ChangeNotifier {
   void addWater() {
     final key = dateKey(DateTime.now());
     _waterLog[key] = (_waterLog[key] ?? 0) + 1;
+    _waterUpdatedAt[key] = DateTime.now().millisecondsSinceEpoch;
     notifyListeners();
     save(notify: false);
   }
@@ -347,6 +441,7 @@ class HabitStore extends ChangeNotifier {
     final key = dateKey(DateTime.now());
     if ((_waterLog[key] ?? 0) > 0) {
       _waterLog[key] = (_waterLog[key] ?? 1) - 1;
+      _waterUpdatedAt[key] = DateTime.now().millisecondsSinceEpoch;
       notifyListeners();
       save(notify: false);
     }
@@ -354,6 +449,7 @@ class HabitStore extends ChangeNotifier {
 
   void setWaterGoal(int goal) {
     waterGoal = goal;
+    _waterGoalUpdatedAt = DateTime.now().millisecondsSinceEpoch;
     save();
   }
 
@@ -365,7 +461,102 @@ class HabitStore extends ChangeNotifier {
     _waterLog
       ..clear()
       ..addAll(sanitized);
+    _waterUpdatedAt.removeWhere((key, _) => !sanitized.containsKey(key));
     return true;
+  }
+
+  static Map<String, int> _readIntMap(Object? raw) {
+    Object? value = raw;
+    if (value is String) {
+      try {
+        value = jsonDecode(value);
+      } on FormatException {
+        return <String, int>{};
+      }
+    }
+    if (value is! Map) return <String, int>{};
+    return {
+      for (final entry in value.entries)
+        if (entry.key is String && entry.value is num)
+          entry.key as String: (entry.value as num).toInt(),
+    };
+  }
+
+  static Map<String, int> _mergeIntMaps(
+    Map<String, int> local,
+    Map<String, int> cloud,
+  ) {
+    final merged = {
+      for (final key in {...local.keys, ...cloud.keys})
+        key: max(local[key] ?? 0, cloud[key] ?? 0),
+    };
+    if (merged.length <= 400) return merged;
+    final newest = merged.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return Map.fromEntries(newest.take(400));
+  }
+
+  static List<Habit> _mergeHabits(
+    List<Habit> local,
+    List<Habit> cloud,
+    Map<String, int> deletedAt,
+  ) {
+    final byId = <String, Habit>{for (final habit in cloud) habit.id: habit};
+    for (final habit in local) {
+      final remote = byId[habit.id];
+      // When versions tie, the authoritative cloud copy wins on every device
+      // so two simultaneous edits converge instead of each phone keeping its
+      // own local value indefinitely.
+      if (remote == null || habit.updatedAt.isAfter(remote.updatedAt)) {
+        byId[habit.id] = habit;
+      }
+    }
+    final merged =
+        byId.values
+            .where(
+              (habit) =>
+                  (deletedAt[habit.id] ?? 0) <
+                  habit.updatedAt.millisecondsSinceEpoch,
+            )
+            .toList()
+          ..sort((a, b) => a.order.compareTo(b.order));
+    return merged;
+  }
+
+  static bool _sameHabits(List<Habit> left, List<Habit> right) =>
+      jsonEncode(left.map((habit) => habit.toJson()).toList()) ==
+      jsonEncode(right.map((habit) => habit.toJson()).toList());
+
+  static bool _sameIntMap(Map<String, int> left, Map<String, int> right) {
+    if (left.length != right.length) return false;
+    return left.entries.every((entry) => right[entry.key] == entry.value);
+  }
+
+  static ({Map<String, int> values, Map<String, int> updatedAt}) _mergeWater(
+    Map<String, int> local,
+    Map<String, int> localUpdatedAt,
+    Map<String, int> cloud,
+    Map<String, int> cloudUpdatedAt,
+  ) {
+    final values = <String, int>{};
+    final updatedAt = <String, int>{};
+    for (final day in {...local.keys, ...cloud.keys}) {
+      final localAt = localUpdatedAt[day] ?? 0;
+      final cloudAt = cloudUpdatedAt[day] ?? 0;
+      final chooseCloud =
+          cloud.containsKey(day) &&
+          (!local.containsKey(day) || cloudAt >= localAt);
+      final hasVersion = localAt > 0 || cloudAt > 0;
+      values[day] =
+          !hasVersion && local.containsKey(day) && cloud.containsKey(day)
+          ? max(local[day]!, cloud[day]!)
+          : chooseCloud
+          ? (cloud[day] ?? 0)
+          : (local[day] ?? cloud[day] ?? 0);
+      final stamp = chooseCloud ? cloudAt : localAt;
+      if (stamp > 0) updatedAt[day] = stamp;
+    }
+    return (values: values, updatedAt: updatedAt);
   }
 
   /// Free tier habit limit

@@ -54,8 +54,8 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       date: '2026-12-13',
       isLatest: true,
       notes: [
-        'Unified card surfaces across screens so cards share a consistent charcoal color.',
-        'Refined the true-black dark palette with brighter text contrast and clear selected-card outlines.',
+        'Your meals, habits, and water now merge across signed-in devices, preserving independent updates and deletions.',
+        'Improved account restore and background sync so recent changes retry safely after reconnecting.',
       ],
     ),
     _UpdateEntry(

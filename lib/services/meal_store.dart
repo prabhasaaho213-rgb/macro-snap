@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'dart:io';
+
 import '../models/meal_record.dart';
 import 'account_partition.dart';
 import 'badge_service.dart';
@@ -148,6 +151,9 @@ class MealStore {
   /// zero and awards nothing.
   Future<void> get cloudSynced => _syncFuture ?? Future<void>.value();
 
+  /// Reconciles this device with changes made while it was in the background.
+  Future<void> refreshCloudBackup() => _syncFromCloud();
+
   /// Sync meals from cloud backup. Reentrant-safe: returns the in-flight
   /// future if a merge is already running.
   Future<void> _syncFromCloud() {
@@ -170,16 +176,32 @@ class MealStore {
       final prefs = await SharedPreferences.getInstance();
       if (AccountPartition.activeFromPrefs(prefs) != _activeAccount) return;
 
-      final localIds = _meals.map((m) => m.id).toSet();
+      final localById = {for (final meal in _meals) meal.id: meal};
       final account = _activeAccount ?? '';
       final deleted = await PendingSyncQueue.instance.pendingDeletes(account);
       bool added = false;
+      var localWins = false;
       final mergedIds = <String>[];
       for (final meal in cloud.meals) {
-        if (!localIds.contains(meal.id) && !deleted.contains(meal.id)) {
+        final local = localById[meal.id];
+        if (local == null && !deleted.contains(meal.id)) {
           _meals.add(meal);
+          localById[meal.id] = meal;
           mergedIds.add(meal.id);
           added = true;
+        } else if (local != null && !local.updatedAt.isAfter(meal.updatedAt)) {
+          final index = _meals.indexWhere((entry) => entry.id == meal.id);
+          if (index >= 0) {
+            _meals[index] = meal.withImagePath(local.imagePath);
+            localById[meal.id] = _meals[index];
+            added = true;
+          }
+        } else if (local != null && local.updatedAt.isAfter(meal.updatedAt)) {
+          await PendingSyncQueue.instance.enqueueUpsert(
+            meal.id,
+            account: account,
+          );
+          localWins = true;
         }
       }
       if (added) {
@@ -190,6 +212,10 @@ class MealStore {
       if (cloud.complete) {
         await _applyRemoteDeletions(cloud.meals, beforeFetch);
       }
+      // A cloud edit can lose to a newer offline edit on this device. Upload
+      // that winner now; merely queuing it would leave the cloud stale until a
+      // later launch or unrelated meal write.
+      if (localWins) await PendingSyncQueue.instance.drain();
       final photoCandidates = {
         ...mergedIds,
         for (final meal in _meals)
@@ -229,6 +255,12 @@ class MealStore {
       if (cloudIds.contains(meal.id)) continue;
       if (pending.contains(meal.id)) continue;
       if (!await PendingSyncQueue.instance.isSynced(meal.id)) continue;
+      if (!await MealSyncService.recordRemoteMealDeletion(
+        meal.id,
+        account: _activeAccount,
+      )) {
+        continue;
+      }
       deleted.add(meal);
     }
     if (deleted.isEmpty) return;
@@ -330,10 +362,11 @@ class MealStore {
     final index = _meals.indexWhere((m) => m.id == meal.id);
     if (index < 0) return;
     final account = _activeAccount ?? '';
-    _meals[index] = meal;
+    final updated = meal.copyWith(updatedAt: DateTime.now());
+    _meals[index] = updated;
     changeNotifier.value++;
     await _save();
-    await PendingSyncQueue.instance.enqueueUpsert(meal.id, account: account);
+    await PendingSyncQueue.instance.enqueueUpsert(updated.id, account: account);
     unawaited(PendingSyncQueue.instance.drain());
   }
 

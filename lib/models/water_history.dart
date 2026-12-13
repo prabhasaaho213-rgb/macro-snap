@@ -93,20 +93,29 @@ class WaterHistoryArchiveWriteCache {
 
   Map<String, Map<String, int>> archivesNeedingWrite(
     String uid,
-    Map<String, Map<String, int>> archivesByYear,
-  ) {
+    Map<String, Map<String, int>> archivesByYear, {
+    Map<String, int> updatedAt = const {},
+  }) {
     return Map.fromEntries(
       archivesByYear.entries.where((archive) {
         final key = _cacheKey(uid, archive.key);
-        return _fingerprints[key] != _fingerprint(archive.value);
+        return _fingerprints[key] !=
+            _fingerprint(archive.value, updatedAt: updatedAt);
       }),
     );
   }
 
   /// Call only after Firestore confirms the corresponding writes.
-  void markWritten(String uid, Map<String, Map<String, int>> archivesByYear) {
+  void markWritten(
+    String uid,
+    Map<String, Map<String, int>> archivesByYear, {
+    Map<String, int> updatedAt = const {},
+  }) {
     for (final archive in archivesByYear.entries) {
-      _fingerprints[_cacheKey(uid, archive.key)] = _fingerprint(archive.value);
+      _fingerprints[_cacheKey(uid, archive.key)] = _fingerprint(
+        archive.value,
+        updatedAt: updatedAt,
+      );
     }
   }
 
@@ -114,10 +123,13 @@ class WaterHistoryArchiveWriteCache {
 
   // JSON of sorted key/value pairs is a deterministic, collision-free content
   // fingerprint for the small archive maps (unlike String.hashCode).
-  static String _fingerprint(Map<String, int> days) {
+  static String _fingerprint(
+    Map<String, int> days, {
+    Map<String, int> updatedAt = const {},
+  }) {
     final keys = days.keys.toList()..sort();
     return jsonEncode([
-      for (final key in keys) [key, days[key]],
+      for (final key in keys) [key, days[key], updatedAt[key] ?? 0],
     ]);
   }
 }

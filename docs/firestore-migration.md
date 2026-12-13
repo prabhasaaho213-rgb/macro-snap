@@ -1,26 +1,24 @@
 # MacroSnap → Firestore Migration Design
 
-> Status: **In progress.** Phases 1–2 done (backend dual-write `backend/firestore.js`,
-> `backfill_firestore.js`). **Phase 3 (app swap) implemented:** `MealSyncService` now reads/writes
-> Firestore directly (`meals/{id}`, `habitData/{uid}`) keyed by Firebase Auth UID;
-> `SubscriptionService.verifyServerSubscription` reads `users/{uid}.subscribed` with a
-> backend fallback; `SyncStatusService.probeBackend` probes Firestore for signed-in users.
-> Security rules live in `firestore.rules` (deploy via `firebase deploy --only firestore:rules`).
-> This document remains the agreed design (collections, security rules, phased plan).
+> Current implementation: app meal and habit data use Firestore directly, keyed by Firebase
+> Auth UID. The stores reconcile on launch and app resume, merge independent records, and use
+> edit timestamps for same-record conflict resolution. Subscription verification and payment
+> processing remain server-side. The active rules are `firestore.rules`; the historical migration
+> plan below is reference material and does not override the current code or `HANDOFF.md`.
 
 ## 0. Why this migration
 
-MacroSnap already uses **Firebase Authentication** for all sign-in methods
-(phone OTP, Google, email/password). What lives on a third-party backend today
-is the **user data layer**:
+MacroSnap uses Google sign-in through **Firebase Authentication**. The app's
+meal and habit data is stored in Firestore; the Node backend remains responsible
+for AI requests, payments, subscription state and related server-only operations.
 
 - `backend/server.js` — Node/Express on Railway
 - **PostgreSQL** database (tables: `users`, `meals`, `habit_data`,
   `subscriptions`, `payments`)
 
-The app syncs meals/habits to this backend via HTTP
-(`MealSyncService`) and verifies subscriptions against
-`/subscription/status`.
+The current app syncs meals and habits directly with Firestore via
+`MealSyncService`; the older HTTP synchronization flow described below is
+historical migration context.
 
 Moving the user-data layer to **Cloud Firestore** gives us:
 
