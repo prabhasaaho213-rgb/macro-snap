@@ -80,7 +80,13 @@ void main() {
   group('meals/{mealId}', () {
     test('create requires the caller as owner', () {
       final meals = blockBody('meals/{mealId}').replaceAll('\r\n', '\n');
-      expect(meals, contains('allow create: if signedIn() && validMeal();'));
+      expect(meals, contains('allow create: if signedIn()'));
+      expect(meals, contains('&& validMeal()'));
+      expect(
+        meals,
+        contains("request.resource.data.revision == 1"),
+        reason: 'versioned meals must start at revision 1',
+      );
       // The ownership half of validMeal() must still be there.
       expect(
         rules,
@@ -211,3 +217,4 @@ void main() {
     expect(rules, contains('d.days.size() <= 366'));
   });
 }
+

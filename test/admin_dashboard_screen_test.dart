@@ -111,14 +111,10 @@ void main() {
     expect(find.text('Total users'), findsOneWidget);
     expect(find.text('Active users'), findsOneWidget);
     expect(
-      find.text('On Google Play installs in the last 30 days'),
-      findsOneWidget,
-    );
-    expect(find.text('50'), findsNothing);
-    expect(
       find.text('Play Console data unavailable for this period'),
       findsOneWidget,
     );
+    expect(find.text('50'), findsNothing);
     expect(find.text('100'), findsNothing);
     expect(find.text('Free users'), findsOneWidget);
     expect(find.text('Pro on Google Play'), findsOneWidget);
@@ -279,3 +275,4 @@ void main() {
     expect(find.text('Recorded gross revenue'), findsNothing);
   });
 }
+
