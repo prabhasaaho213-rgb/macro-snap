@@ -710,8 +710,6 @@ class _ResultScreenState extends State<ResultScreen>
               : widget.existingMeal != null
               ? widget.existingMeal!.name
               : 'Nutrition analysis',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: StitchTokens.titleMd.copyWith(color: StitchTokens.secondary),
         ),
         actions: [

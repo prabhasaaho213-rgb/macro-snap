@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:macro_snap/core/app_nav.dart';
+import 'package:macro_snap/services/habit_reminder_service.dart';
 import 'package:macro_snap/services/notification_service.dart';
 import 'package:macro_snap/services/reminder_registry.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
@@ -80,6 +82,75 @@ void main() {
       NotificationTapDestination.none,
     );
   });
+
+  test(
+    'a plain habit notification tap opens Habits; action taps do not route',
+    () {
+      final plainTap = NotificationResponse(
+        notificationResponseType: NotificationResponseType.selectedNotification,
+        id: 742,
+        payload: 'habit-1',
+      );
+      final doneAction = NotificationResponse(
+        notificationResponseType:
+            NotificationResponseType.selectedNotificationAction,
+        actionId: HabitReminderService.doneAction,
+        id: 742,
+        payload: 'habit-1',
+      );
+      final snoozeAction = NotificationResponse(
+        notificationResponseType:
+            NotificationResponseType.selectedNotificationAction,
+        actionId: HabitReminderService.snoozeAction,
+        id: 742,
+        payload: 'habit-1',
+      );
+
+      expect(
+        NotificationService.notificationResponseDestination(plainTap),
+        NotificationTapDestination.habits,
+      );
+      expect(
+        NotificationService.notificationResponseDestination(doneAction),
+        NotificationTapDestination.none,
+      );
+      expect(
+        NotificationService.notificationResponseDestination(snoozeAction),
+        NotificationTapDestination.none,
+      );
+    },
+  );
+
+  test('admin push notification target routes to Admin', () {
+    expect(
+      NotificationService.nativeNotificationDestination('admin_dashboard'),
+      NotificationTapDestination.admin,
+    );
+    expect(
+      NotificationService.nativeNotificationDestination('unknown'),
+      NotificationTapDestination.none,
+    );
+  });
+
+  test(
+    'notification destinations remain queued until the shell drains them',
+    () {
+      pendingNotificationDestination.value = null;
+      requestNotificationNavigation(AppNotificationDestination.subscription);
+      expect(
+        pendingNotificationDestination.value,
+        AppNotificationDestination.subscription,
+      );
+      clearNotificationNavigation(AppNotificationDestination.admin);
+      expect(
+        pendingNotificationDestination.value,
+        AppNotificationDestination.subscription,
+        reason: 'a stale Admin denial must not clear a different pending route',
+      );
+      clearNotificationNavigation(AppNotificationDestination.subscription);
+      expect(pendingNotificationDestination.value, isNull);
+    },
+  );
 
   // ─── RESUME SELF-HEAL ─────────────────────────────────────────
 

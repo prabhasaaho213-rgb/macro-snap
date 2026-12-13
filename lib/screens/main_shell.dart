@@ -62,6 +62,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     scanTabVisible.value = _currentIndex == 1;
     healthTabVisible.value = _currentIndex == 3;
     shellTabIndex.addListener(_onShellTabChanged);
+    pendingNotificationDestination.addListener(
+      _onPendingNotificationDestinationChanged,
+    );
     WidgetsBinding.instance.addObserver(this);
     if (Firebase.apps.isNotEmpty) {
       _authSubscription = FirebaseAuth.instance.idTokenChanges().listen((user) {
@@ -71,6 +74,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     // Let the Home chart finish its reveal before opening any launch dialog.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      _handlePendingNotificationDestination();
       _launchPromptTimer = Timer(
         const Duration(milliseconds: 1100),
         () => unawaited(_maybeShowLaunchPrompts()),
@@ -99,6 +103,40 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   void _onShellTabChanged() {
     if (mounted) _goToTab(shellTabIndex.value);
+  }
+
+  void _onPendingNotificationDestinationChanged() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _handlePendingNotificationDestination();
+    });
+  }
+
+  void _handlePendingNotificationDestination() {
+    final destination = pendingNotificationDestination.value;
+    if (destination == null) return;
+
+    switch (destination) {
+      case AppNotificationDestination.home:
+        clearNotificationNavigation(destination);
+        _goToTab(0);
+      case AppNotificationDestination.habits:
+        clearNotificationNavigation(destination);
+        _goToTab(2);
+      case AppNotificationDestination.subscription:
+        final navigator = appNavigatorKey.currentState;
+        if (navigator == null) return;
+        clearNotificationNavigation(destination);
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
+        );
+      case AppNotificationDestination.admin:
+        // Keep the request queued while the server decides whether this
+        // signed-in account is allowed to see Admin. The definitive denial
+        // path below clears it; a network retry must not lose the tap.
+        if (!_dashboardAllowed) return;
+        clearNotificationNavigation(destination);
+        _goToTab(_tabPages.length - 1);
+    }
   }
 
   Future<void> _updateDashboardAccess(User? user) async {
@@ -132,20 +170,26 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     }
     // Invalidate the parallel cached lookup before applying a server decision.
     _accessCheck++;
+    if (!allowed) {
+      clearNotificationNavigation(AppNotificationDestination.admin);
+    }
     _setDashboardAllowed(allowed);
     unawaited(AdminDashboardService.rememberAccess(user, allowed));
     if (allowed) unawaited(AdminDashboardService.registerAlerts(user));
   }
 
   void _setDashboardAllowed(bool allowed) {
-    if (!mounted || allowed == _dashboardAllowed) return;
-    setState(() {
-      _dashboardAllowed = allowed;
-      if (!allowed) {
-        _mountedTabs.remove(_tabPages.length - 1);
-        if (_currentIndex >= _tabCount) _currentIndex = 0;
-      }
-    });
+    if (!mounted) return;
+    if (allowed != _dashboardAllowed) {
+      setState(() {
+        _dashboardAllowed = allowed;
+        if (!allowed) {
+          _mountedTabs.remove(_tabPages.length - 1);
+          if (_currentIndex >= _tabCount) _currentIndex = 0;
+        }
+      });
+    }
+    _onPendingNotificationDestinationChanged();
   }
 
   @override
@@ -164,6 +208,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     _launchPromptTimer?.cancel();
     unawaited(_authSubscription?.cancel());
     shellTabIndex.removeListener(_onShellTabChanged);
+    pendingNotificationDestination.removeListener(
+      _onPendingNotificationDestinationChanged,
+    );
     scanTabVisible.value = false;
     healthTabVisible.value = false;
     super.dispose();

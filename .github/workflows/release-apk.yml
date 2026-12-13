@@ -202,7 +202,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: MacroSnap ${{ steps.version.outputs.app_version }}
           body: |
-            MacroSnap 1.5.62 syncs meals, habits, and water safely across signed-in devices.
+            MacroSnap 1.5.63 improves saved meal plans, health calorie reporting, nutrition cards, and notification navigation.
 
             Version code: ${{ steps.version.outputs.version_code }}
           files: |

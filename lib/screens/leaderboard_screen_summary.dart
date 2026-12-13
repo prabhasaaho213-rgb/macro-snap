@@ -47,7 +47,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
           ),
           const SizedBox(height: StitchTokens.gutterMd),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Column(
@@ -80,8 +80,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
                           : streak > 0
                           ? '$streak-day streak'
                           : 'Public rankings use weekly points.',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      softWrap: true,
                       style: joined
                           ? StitchTokens.bodyMd.copyWith(
                               color: StitchTokens.onSurfaceVariant,
@@ -341,8 +340,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
                             Expanded(
                               child: Text(
                                 row.hint,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                softWrap: true,
                                 style: TextStyle(
                                   fontSize: 10.5,
                                   color: MacroSnapTheme.textTertiary(context),
@@ -467,8 +465,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
                     const SizedBox(height: 2),
                     Text(
                       'A private weekly board for the people you invite',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      softWrap: true,
                       style: TextStyle(
                         fontSize: 11,
                         color: MacroSnapTheme.textTertiary(context),

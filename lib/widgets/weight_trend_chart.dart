@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show PathMetric;
+import 'dart:ui' show BlurStyle, MaskFilter, PathMetric;
 
 import 'package:flutter/material.dart';
 
@@ -126,15 +126,22 @@ class _SparkPainter extends CustomPainter {
   final Animation<double> reveal;
 
   static const double _haloRadius = 6;
+  static const double _glowExtent = 14;
   late final Paint _stroke = Paint()
     ..color = color
     ..style = PaintingStyle.stroke
     ..strokeWidth = 2.5
     ..strokeCap = StrokeCap.round
     ..strokeJoin = StrokeJoin.round;
+  late final Paint _glow = Paint()
+    ..color = color.withValues(alpha: 0.42)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 8
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5);
   late final Paint _halo = Paint()..color = color.withValues(alpha: 0.25);
   late final Paint _marker = Paint()..color = color;
-  final Paint _fill = Paint();
 
   Size? _size;
   Path? _line;
@@ -155,8 +162,11 @@ class _SparkPainter extends CustomPainter {
     if (spanMs <= 0) return;
 
     // Give the moving marker room at both ends of the repaint boundary.
-    final padX = math.min(_haloRadius, size.width / 4);
-    final padY = size.height * 0.18;
+    final padX = math.min(_haloRadius + _glowExtent, size.width / 4);
+    final padY = math.min(
+      math.max(_glowExtent, size.height * 0.18),
+      size.height / 3,
+    );
     var minKg = points.first.kg;
     var maxKg = points.first.kg;
     for (final point in points) {
@@ -185,11 +195,6 @@ class _SparkPainter extends CustomPainter {
     }
     _line = line;
     _metric = line.computeMetrics().first;
-    _fill.shader = LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: [color.withValues(alpha: 0.20), color.withValues(alpha: 0)],
-    ).createShader(Offset.zero & size);
   }
 
   @override
@@ -208,12 +213,10 @@ class _SparkPainter extends CustomPainter {
     final endpoint = finished
         ? _last
         : metric.getTangentForOffset(distance)?.position ?? _first;
-    final area = Path.from(visibleLine)
-      ..lineTo(endpoint.dx, size.height)
-      ..lineTo(_first.dx, size.height)
-      ..close();
 
-    canvas.drawPath(area, _fill);
+    // Paint a symmetric, blurred stroke so the blue line glows above and
+    // below itself. A closed area fill made the old effect appear only below.
+    canvas.drawPath(visibleLine, _glow);
     canvas.drawPath(visibleLine, _stroke);
     canvas.drawCircle(endpoint, _haloRadius, _halo);
     canvas.drawCircle(endpoint, 3.5, _marker);

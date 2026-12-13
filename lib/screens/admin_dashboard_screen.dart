@@ -386,8 +386,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                               Expanded(
                                 child: Text(
                                   metric.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                   style: StitchTokens.labelSm.copyWith(
                                     color: StitchTokens.onSurfaceVariant,
                                   ),
@@ -416,8 +414,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                           const SizedBox(height: StitchTokens.gutterXs),
                           Text(
                             metric.detail,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
                             style: StitchTokens.labelSm.copyWith(
                               color: StitchTokens.onSurfaceVariant,
                             ),

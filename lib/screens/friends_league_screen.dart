@@ -811,8 +811,6 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
               Expanded(
                 child: Text(
                   league.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w900,
@@ -1015,8 +1013,6 @@ class _FriendRow extends StatelessWidget {
               children: [
                 Text(
                   row.isMe ? '${row.name} (You)' : row.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: StitchTokens.titleMd.copyWith(
                     color: StitchTokens.onSurface,
                   ),

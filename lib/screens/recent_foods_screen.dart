@@ -355,8 +355,6 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
                   children: [
                     Text(
                       food.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: StitchTokens.titleMd.copyWith(
                         color: StitchTokens.onSurface,
                       ),
@@ -364,8 +362,6 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
                     const SizedBox(height: StitchTokens.gutterXs),
                     Text(
                       '${food.protein.round()}g P · ${food.carbs.round()}g C · ${food.fats.round()}g F',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: StitchTokens.bodyMd.copyWith(
                         color: StitchTokens.onSurfaceVariant,
                       ),

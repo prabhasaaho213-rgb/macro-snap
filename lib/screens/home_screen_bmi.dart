@@ -155,8 +155,6 @@ extension _HomeBmi on _HomeScreenState {
                   Flexible(
                     child: Text(
                       bmi == null ? 'Tap to calculate' : 'Open calculator',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,

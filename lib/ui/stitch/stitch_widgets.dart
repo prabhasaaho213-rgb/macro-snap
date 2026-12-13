@@ -246,8 +246,6 @@ class StitchHeader extends StatelessWidget {
                   const SizedBox(height: StitchTokens.gutterXs),
                   Text(
                     headline,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: StitchTokens.headlineLg.copyWith(
                       color: StitchTokens.onSurface,
                     ),
@@ -280,14 +278,11 @@ class StitchSectionTitle extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: StitchTokens.gutterMd),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             child: Text(
               title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: StitchTokens.titleLg.copyWith(
                 color: StitchTokens.onSurface,
               ),
@@ -404,55 +399,60 @@ class StitchMacroMeter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final progress = target <= 0 ? 0.0 : (value / target).clamp(0.0, 1.0);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: StitchTokens.labelSm.copyWith(
-                  color: StitchTokens.onSurfaceVariant,
+    return Container(
+      padding: const EdgeInsets.all(StitchTokens.gutterMd),
+      decoration: const BoxDecoration(
+        color: StitchTokens.macroTileSurface,
+        borderRadius: StitchTokens.borderMd,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: StitchTokens.labelSm.copyWith(
+                    color: StitchTokens.onSurfaceVariant,
+                  ),
                 ),
               ),
-            ),
-            Text(
-              '${value.round()}g',
-              style: StitchTokens.numberSm.copyWith(
-                color: StitchTokens.onSurface,
+              Text(
+                '${value.round()}g',
+                style: StitchTokens.numberSm.copyWith(
+                  color: StitchTokens.onSurface,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: StitchTokens.gutterXs),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(StitchTokens.radiusFull),
+            child: SizedBox(
+              height: 6,
+              child: Stack(
+                children: [
+                  Container(color: StitchTokens.surfaceContainerHighest),
+                  FractionallySizedBox(
+                    widthFactor: progress,
+                    child: Container(color: color),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: StitchTokens.gutterXs),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(StitchTokens.radiusFull),
-          child: SizedBox(
-            height: 6,
-            child: Stack(
-              children: [
-                Container(color: StitchTokens.surfaceContainerHighest),
-                FractionallySizedBox(
-                  widthFactor: progress,
-                  child: Container(color: color),
-                ),
-              ],
+          ),
+          const SizedBox(height: StitchTokens.gutterXs),
+          Text(
+            '/ ${target.round()}g',
+            style: StitchTokens.labelSm.copyWith(
+              color: StitchTokens.onSurfaceVariant,
             ),
           ),
-        ),
-        const SizedBox(height: StitchTokens.gutterXs),
-        Text(
-          '/ ${target.round()}g',
-          style: StitchTokens.labelSm.copyWith(
-            color: StitchTokens.onSurfaceVariant,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -496,8 +496,6 @@ class StitchQuickAction extends StatelessWidget {
               const SizedBox(height: StitchTokens.gutterXs),
               Text(
                 label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: StitchTokens.labelSm.copyWith(
                   color: StitchTokens.onSurface,
                 ),
@@ -552,8 +550,6 @@ class StitchMealTile extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: StitchTokens.titleMd.copyWith(
                     color: StitchTokens.onSurface,
                   ),
@@ -561,8 +557,6 @@ class StitchMealTile extends StatelessWidget {
                 const SizedBox(height: StitchTokens.gutterXs),
                 Text(
                   subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: StitchTokens.numberSm.copyWith(
                     color: StitchTokens.onSurfaceVariant,
                   ),

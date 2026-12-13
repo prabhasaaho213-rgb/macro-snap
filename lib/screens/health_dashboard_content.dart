@@ -166,7 +166,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
                 burned: cals,
                 eaten: eaten,
                 mealCount: MealStore.instance.todayMeals.length,
-                estimated: !connected,
+                estimated: _health._usesPhoneCalorieEstimate,
               ),
             ),
             const SizedBox(height: StitchTokens.gutterMd),

@@ -134,8 +134,6 @@ extension _HabitsMission on _HabitsTabState {
                           children: [
                             Text(
                               h.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontFamily: StitchTokens.fontBody,
                                 fontSize: 15,

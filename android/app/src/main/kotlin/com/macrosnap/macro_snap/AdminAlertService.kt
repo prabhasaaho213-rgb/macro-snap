@@ -13,6 +13,8 @@ import com.google.firebase.messaging.RemoteMessage
 class AdminAlertService : FirebaseMessagingService() {
     companion object {
         const val CHANNEL_ID = "macrosnap_admin_alerts"
+        const val EXTRA_DESTINATION = "macrosnap.notification_destination"
+        const val TARGET_ADMIN_DASHBOARD = "admin_dashboard"
 
         fun notificationsEnabled(context: Context): Boolean {
             val manager = context.getSystemService(NotificationManager::class.java)
@@ -38,8 +40,9 @@ class AdminAlertService : FirebaseMessagingService() {
         val openApp = PendingIntent.getActivity(
             this, 0,
             Intent(this, MainActivity::class.java)
+                .putExtra(EXTRA_DESTINATION, TARGET_ADMIN_DASHBOARD)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)

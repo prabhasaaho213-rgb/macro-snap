@@ -364,8 +364,6 @@ class _LocationField extends StatelessWidget {
                     children: [
                       Text(
                         label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 10.5,
                           height: 1.1,
@@ -377,8 +375,6 @@ class _LocationField extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         filled ? value! : hint,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 14,
                           height: 1.2,

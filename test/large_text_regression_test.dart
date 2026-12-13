@@ -5,6 +5,7 @@ import 'package:macro_snap/core/theme.dart';
 import 'package:macro_snap/screens/diet_plan_screen.dart';
 import 'package:macro_snap/screens/habits_tab.dart';
 import 'package:macro_snap/screens/home_screen.dart';
+import 'package:macro_snap/screens/leaderboard_screen.dart';
 import 'package:macro_snap/screens/onboarding_screen.dart';
 import 'package:macro_snap/screens/phone_login_screen.dart';
 import 'package:macro_snap/screens/referral_screen.dart';
@@ -95,6 +96,7 @@ void main() {
         const OnboardingScreen(nextScreen: Scaffold(body: SizedBox())),
     'PhoneLogin': () => const PhoneLoginScreen(),
     'Habits': () => const HabitsTab(),
+    'Leaderboard': () => const LeaderboardScreen(),
     'DietPlan': () => const DietPlanScreen(),
     'Settings': () => const SettingsScreen(),
     'Referral': () => const ReferralScreen(),

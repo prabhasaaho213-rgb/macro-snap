@@ -79,8 +79,6 @@ extension _ResultResults on _ResultScreenState {
                                     Flexible(
                                       child: Text(
                                         'AI confidence ${(r.confidence * 100).round()}%',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
                                         style: StitchTokens.labelSm.copyWith(
                                           color: StitchTokens.onSurface,
                                         ),
@@ -116,8 +114,6 @@ extension _ResultResults on _ResultScreenState {
                                   ),
                                   child: Text(
                                     '✦ Score ${health.score}/${HealthScore.max}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                     style: StitchTokens.labelSm.copyWith(
                                       color: scoreColor,
                                     ),
@@ -1155,15 +1151,16 @@ class _GramKeypadDialogState extends State<_GramKeypadDialog> {
                 color: MacroSnapTheme.neonGreen.withValues(alpha: 0.25),
               ),
             ),
-            child: Text(
-              _ctrl.text.isEmpty ? '0' : _ctrl.text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 40,
-                fontWeight: FontWeight.w800,
-                color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                letterSpacing: -1.2,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                _ctrl.text.isEmpty ? '0' : _ctrl.text,
+                style: TextStyle(
+                  fontSize: 40,
+                  fontWeight: FontWeight.w800,
+                  color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                  letterSpacing: -1.2,
+                ),
               ),
             ),
           ),

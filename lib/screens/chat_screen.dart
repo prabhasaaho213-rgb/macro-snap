@@ -358,8 +358,6 @@ class _ChatScreenState extends State<ChatScreen> {
           child: Text(
             summary,
             textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: StitchTokens.monoSm.copyWith(
               color: StitchTokens.onSurfaceVariant,
             ),

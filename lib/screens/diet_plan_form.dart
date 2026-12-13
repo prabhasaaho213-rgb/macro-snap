@@ -22,8 +22,7 @@ extension _DietPlanForm on _DietPlanScreenState {
                   label: 'Weight unit',
                   options: const ['kg', 'lb'],
                   selected: MeasurementUnits.instance.weightIsKg ? 'kg' : 'lb',
-                  onSelected: (unit) =>
-                      _changeWeightUnit(unit == 'kg'),
+                  onSelected: (unit) => _changeWeightUnit(unit == 'kg'),
                 ),
               ),
               const SizedBox(width: 12),
@@ -32,8 +31,7 @@ extension _DietPlanForm on _DietPlanScreenState {
                   label: 'Height unit',
                   options: const ['cm', 'in'],
                   selected: MeasurementUnits.instance.heightIsCm ? 'cm' : 'in',
-                  onSelected: (unit) =>
-                      _changeHeightUnit(unit == 'cm'),
+                  onSelected: (unit) => _changeHeightUnit(unit == 'cm'),
                 ),
               ),
             ],
@@ -221,7 +219,12 @@ extension _DietPlanForm on _DietPlanScreenState {
   }) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label, style: StitchTokens.labelSm.copyWith(color: StitchTokens.onSurfaceVariant)),
+      Text(
+        label,
+        style: StitchTokens.labelSm.copyWith(
+          color: StitchTokens.onSurfaceVariant,
+        ),
+      ),
       const SizedBox(height: 4),
       Wrap(
         spacing: 6,
@@ -336,7 +339,7 @@ extension _DietPlanForm on _DietPlanScreenState {
       child: Container(
         padding: const EdgeInsets.all(StitchTokens.gutterMd),
         decoration: const BoxDecoration(
-          color: StitchTokens.cardSurface,
+          color: StitchTokens.macroTileSurface,
           borderRadius: StitchTokens.borderMd,
         ),
         child: Column(

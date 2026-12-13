@@ -26,8 +26,6 @@ extension _HomeHeader on _HomeScreenState {
             const SizedBox(height: 4),
             Text(
               _name.isNotEmpty ? _name : 'MacroSnap',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: StitchTokens.headlineLg.copyWith(
                 color: StitchTokens.onSurface,
               ),

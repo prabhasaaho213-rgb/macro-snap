@@ -481,21 +481,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: StitchTokens.gutterSm,
+                    runSpacing: StitchTokens.gutterXs,
                     children: [
-                      Flexible(
-                        child: GestureDetector(
-                          onTap: () => unawaited(_editName()),
-                          child: Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: _sectionStyle,
-                          ),
-                        ),
+                      GestureDetector(
+                        onTap: () => unawaited(_editName()),
+                        child: Text(name, style: _sectionStyle),
                       ),
                       if (_subscribed || _isAdmin) ...[
-                        const SizedBox(width: StitchTokens.gutterSm),
                         DecoratedBox(
                           decoration: const ShapeDecoration(
                             color: StitchTokens.surfaceContainerHigh,
@@ -522,8 +517,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _email.isNotEmpty
                         ? _email
                         : (_isGuest ? 'Guest account' : _phone),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: _secondaryText,
                   ),
                 ],

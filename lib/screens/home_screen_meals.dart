@@ -131,8 +131,6 @@ extension _HomeMeals on _HomeScreenState {
             const SizedBox(height: 6),
             Text(
               label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: StitchTokens.labelSm.copyWith(
                 color: label == 'Snap'
@@ -273,8 +271,6 @@ extension _HomeMeals on _HomeScreenState {
                       children: [
                         Text(
                           m.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: StitchTokens.titleMd.copyWith(
                             color: StitchTokens.onSurface,
                           ),
@@ -282,8 +278,6 @@ extension _HomeMeals on _HomeScreenState {
                         const SizedBox(height: 4),
                         Text(
                           '${m.protein.round()}g P · ${m.carbs.round()}g C · ${m.fats.round()}g F',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: StitchTokens.labelSm.copyWith(
                             color: StitchTokens.onSurfaceVariant,
                           ),
@@ -330,12 +324,7 @@ extension _HomeMeals on _HomeScreenState {
         shape: const RoundedRectangleBorder(
           borderRadius: StitchTokens.borderXl,
         ),
-        title: Text(
-          meal.name,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: StitchTokens.titleLg,
-        ),
+        title: Text(meal.name, style: StitchTokens.titleLg),
         content: Text(
           '${meal.calories} kcal'
           ' · ${meal.protein.round()}g protein',

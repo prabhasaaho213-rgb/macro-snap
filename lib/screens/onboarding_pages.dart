@@ -523,7 +523,6 @@ extension _OnboardingPages on _OnboardingScreenState {
         child: Center(
           child: Text(
             label,
-            maxLines: 1,
             style: StitchTokens.labelLg.copyWith(
               color: selected
                   ? StitchTokens.onSurface

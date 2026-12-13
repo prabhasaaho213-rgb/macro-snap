@@ -31,8 +31,6 @@ extension _DietPlanAiCards on _DietPlanScreenState {
               Expanded(
                 child: Text(
                   'Personalized Meal Plan',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -164,8 +162,6 @@ extension _DietPlanAiCards on _DietPlanScreenState {
                     Flexible(
                       child: Text(
                         meal['time'] ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -196,10 +192,7 @@ extension _DietPlanAiCards on _DietPlanScreenState {
                 const SizedBox(height: 4),
                 Text(
                   meal['description'] ?? '',
-                  // 4 lines so the inline plain-English glosses the backend
-                  // now appends to Indian dish names stay visible.
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
+                  // Keep the full plain-English dish gloss visible.
                   style: TextStyle(
                     fontSize: 12,
                     color: MacroSnapTheme.textSecondary(context),

@@ -170,8 +170,6 @@ extension _ResultCard on _ResultScreenState {
                             onTap: _cardReadOnly ? null : _editDishName,
                             child: Text(
                               _cardTitle,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                               style: StitchTokens.headlineMd,
                             ),
                           ),
@@ -204,8 +202,6 @@ extension _ResultCard on _ResultScreenState {
                     const SizedBox(height: 4),
                     Text(
                       _stripGrams(r.description),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: StitchTokens.bodyMd.copyWith(
                         color: StitchTokens.onSurfaceVariant,
                       ),
@@ -298,7 +294,7 @@ extension _ResultCard on _ResultScreenState {
                 width: tileWidth,
                 height: 64,
                 child: Material(
-                  color: StitchTokens.cardSurface,
+                  color: StitchTokens.macroTileSurface,
                   borderRadius: StitchTokens.borderLg,
                   child: InkWell(
                     onTap: _cardReadOnly
@@ -386,8 +382,6 @@ extension _ResultCard on _ResultScreenState {
                       Expanded(
                         child: Text(
                           lines[index].name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
                           style: StitchTokens.titleMd,
                         ),
                       ),

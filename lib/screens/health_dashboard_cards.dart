@@ -188,7 +188,7 @@ extension _HealthDashboardCards on _HealthDashboardScreenState {
         Expanded(
           child: _energyTile(
             context,
-            label: 'Active burn',
+            label: estimated ? 'Est. active burn' : 'Calories burned',
             value: burned == null ? '—' : '${_thousands(burned.round())} kcal',
             detail: estimated ? 'Phone step estimate' : 'Health Connect',
             color: StitchTokens.secondary,
@@ -276,5 +276,4 @@ extension _HealthDashboardCards on _HealthDashboardScreenState {
       ),
     );
   }
-
 }

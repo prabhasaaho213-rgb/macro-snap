@@ -190,47 +190,52 @@ extension _HomeCalories on _HomeScreenState {
     Color color,
   ) {
     final fraction = target <= 0 ? 0.0 : (value / target).clamp(0.0, 1.0);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: StitchTokens.labelSm.copyWith(
-                  color: StitchTokens.onSurfaceVariant,
+    return Container(
+      padding: const EdgeInsets.all(StitchTokens.gutterMd),
+      decoration: const BoxDecoration(
+        color: StitchTokens.macroTileSurface,
+        borderRadius: StitchTokens.borderMd,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: StitchTokens.labelSm.copyWith(
+                    color: StitchTokens.onSurfaceVariant,
+                  ),
                 ),
               ),
-            ),
-            Text(
-              '${value.round()}g',
-              style: StitchTokens.monoSm.copyWith(
-                color: StitchTokens.onSurface,
+              Text(
+                '${value.round()}g',
+                style: StitchTokens.monoSm.copyWith(
+                  color: StitchTokens.onSurface,
+                ),
               ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: fraction,
+              minHeight: 6,
+              backgroundColor: StitchTokens.surfaceContainerHighest,
+              color: color,
             ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: fraction,
-            minHeight: 6,
-            backgroundColor: StitchTokens.surfaceContainerHighest,
-            color: color,
           ),
-        ),
-        const SizedBox(height: 5),
-        Text(
-          '/ ${target.round()}g',
-          style: StitchTokens.labelSm.copyWith(
-            color: StitchTokens.onSurfaceVariant,
+          const SizedBox(height: 5),
+          Text(
+            '/ ${target.round()}g',
+            style: StitchTokens.labelSm.copyWith(
+              color: StitchTokens.onSurfaceVariant,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

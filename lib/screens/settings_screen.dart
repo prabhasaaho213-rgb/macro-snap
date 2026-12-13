@@ -790,18 +790,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
+                                Wrap(
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: StitchTokens.gutterSm,
+                                  runSpacing: StitchTokens.gutterXs,
                                   children: [
-                                    Flexible(
-                                      child: Text(
-                                        _name.isEmpty ? 'Profile' : _name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: StitchTokens.titleLg,
-                                      ),
-                                    ),
-                                    const SizedBox(
-                                      width: StitchTokens.gutterSm,
+                                    Text(
+                                      _name.isEmpty ? 'Profile' : _name,
+                                      style: StitchTokens.titleLg,
                                     ),
                                     Container(
                                       padding: const EdgeInsets.symmetric(
@@ -831,8 +827,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 if (_phone.isNotEmpty || _email.isNotEmpty)
                                   Text(
                                     _phone.isNotEmpty ? _phone : _email,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                     style: StitchTokens.monoSm.copyWith(
                                       color: StitchTokens.onSurfaceVariant,
                                     ),
@@ -1144,8 +1138,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Expanded(
               child: Text(
                 title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
                 style: StitchTokens.titleMd.copyWith(
                   color: destructive
                       ? StitchTokens.error

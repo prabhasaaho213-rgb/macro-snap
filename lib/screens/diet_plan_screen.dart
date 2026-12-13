@@ -90,15 +90,11 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
         _avatar = plan.avatar ?? _avatar;
         if (_weightCtrl.text.isEmpty) {
           final kg = plan.weightKg;
-          _weightCtrl.text = kg == null
-              ? ''
-              : _weightInput(kg);
+          _weightCtrl.text = kg == null ? '' : _weightInput(kg);
         }
         if (_heightCtrl.text.isEmpty) {
           final cm = plan.heightCm;
-          _heightCtrl.text = cm == null
-              ? ''
-              : _heightInput(cm);
+          _heightCtrl.text = cm == null ? '' : _heightInput(cm);
         }
       }
       if (p != null) {
@@ -113,6 +109,7 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
           _activity = p.activity;
           _diet = p.diet;
         });
+        _ai.value = (generating: false, plan: plan.aiMealPlanFor(p), error: '');
       }
     }
   }
@@ -269,8 +266,6 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
               ? 'Non-veg'
               : DietPlanService.dietLabel(d),
           textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
@@ -423,7 +418,9 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
           _ai.value = (
             generating: false,
             plan: null,
-            error: serverMessage ?? 'The AI meal plan is a Pro feature. Upgrade to build your plan.',
+            error:
+                serverMessage ??
+                'The AI meal plan is a Pro feature. Upgrade to build your plan.',
           );
           Navigator.push(
             context,
@@ -446,6 +443,18 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
       }
       if (data == null) {
         throw Exception('The server sent an unexpected response. Try again.');
+      }
+      final saved = await DietPlanService.instance.saveAiMealPlan(
+        data,
+        profile: profile,
+      );
+      if (!current()) return;
+      if (!saved) {
+        logError(
+          'DietPlanScreen.saveGeneratedPlan',
+          StateError('The generated plan could not be saved locally'),
+          StackTrace.current,
+        );
       }
       _ai.value = (generating: false, plan: data, error: '');
     } on TimeoutException {
@@ -571,8 +580,6 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
                                   : _subscribed
                                   ? 'Generate AI meal plan'
                                   : 'Unlock AI meal plans',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ),
@@ -597,8 +604,6 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
                           ? 'Personal details & goals'
                           : 'Diet plan',
                       textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: StitchTokens.headlineMd.copyWith(
                         color: StitchTokens.onSurface,
                       ),

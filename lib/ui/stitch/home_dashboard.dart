@@ -286,13 +286,15 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         Flexible(
-                          child: Text(
-                            _thousands(consumed),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: StitchTokens.displayLgMobile.copyWith(
-                              color: StitchTokens.onSurface,
-                              fontFeatures: StitchTokens.tabular,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              _thousands(consumed),
+                              style: StitchTokens.displayLgMobile.copyWith(
+                                color: StitchTokens.onSurface,
+                                fontFeatures: StitchTokens.tabular,
+                              ),
                             ),
                           ),
                         ),
@@ -493,8 +495,6 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
                         Flexible(
                           child: Text(
                             'BMI & weight trend',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: StitchTokens.titleLg.copyWith(
                               color: StitchTokens.onSurface,
                             ),
@@ -564,8 +564,6 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
               Flexible(
                 child: Text(
                   bmi == null ? 'Tap to calculate' : 'Open calculator',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: StitchTokens.labelSm.copyWith(
                     color: StitchTokens.onSurfaceVariant,
                   ),
@@ -598,10 +596,10 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
     final label = delta == null
         ? 'No change'
         : '${delta > 0
-                  ? '+'
-                  : delta < 0
-                  ? '−'
-                  : ''}${MeasurementUnits.instance.formatWeightDelta(delta.abs(), decimals: 1)}';
+              ? '+'
+              : delta < 0
+              ? '−'
+              : ''}${MeasurementUnits.instance.formatWeightDelta(delta.abs(), decimals: 1)}';
     final period = trend.spanDays > 0 ? ' · ${trend.spanDays}d' : '';
 
     return Row(

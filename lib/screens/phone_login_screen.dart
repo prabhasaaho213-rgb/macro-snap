@@ -572,8 +572,6 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                                         _loading
                                             ? 'Signing in…'
                                             : 'Log in with Google',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
                                   ),

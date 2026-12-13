@@ -636,8 +636,6 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
                           if (f.brand.isNotEmpty)
                             Text(
                               f.brand,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: StitchTokens.labelSm.copyWith(
                                 color: StitchTokens.onSurfaceVariant,
                               ),
@@ -645,8 +643,6 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
                           const SizedBox(height: 4),
                           Text(
                             f.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
                             style: StitchTokens.titleLg.copyWith(
                               color: StitchTokens.onSurface,
                             ),
@@ -762,11 +758,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
                 textStyle: StitchTokens.labelLg,
                 padding: const EdgeInsets.symmetric(horizontal: 24),
               ),
-              child: Text(
-                'Log ${_grams}g · $calories kcal',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: Text('Log ${_grams}g · $calories kcal'),
             ),
           ),
           TextButton(
@@ -786,16 +778,12 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
       decoration: BoxDecoration(
-        color: StitchTokens.cardSurface,
+        color: StitchTokens.macroTileSurface,
         borderRadius: BorderRadius.circular(StitchTokens.radiusLg),
       ),
       child: Column(
         children: [
-          Text(
-            amount,
-            maxLines: 1,
-            style: StitchTokens.monoSm.copyWith(color: color),
-          ),
+          Text(amount, style: StitchTokens.monoSm.copyWith(color: color)),
           const SizedBox(height: 4),
           Text(
             label,
@@ -827,7 +815,6 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
           child: Center(
             child: Text(
               label,
-              maxLines: 1,
               style: (monospace ? StitchTokens.monoSm : StitchTokens.labelSm)
                   .copyWith(
                     color: selected

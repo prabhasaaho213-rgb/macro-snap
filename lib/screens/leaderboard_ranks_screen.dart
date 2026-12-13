@@ -115,8 +115,7 @@ class _LeaderboardRanksScreenState extends State<LeaderboardRanksScreen> {
                         Expanded(
                           child: Text(
                             _place.isEmpty ? 'This week' : _place,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            softWrap: true,
                             style: StitchTokens.headlineLg,
                           ),
                         ),
@@ -270,8 +269,7 @@ class _RankRow extends StatelessWidget {
           Expanded(
             child: Text(
               row.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              softWrap: true,
               style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: row.isMe ? FontWeight.w900 : FontWeight.w700,

@@ -51,11 +51,11 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   static const List<_UpdateEntry> _changelog = [
     _UpdateEntry(
       version: UpdatesScreen.latestVersion,
-      date: '2026-12-13',
+      date: '2026-12-14',
       isLatest: true,
       notes: [
-        'Your meals, habits, and water now merge across signed-in devices, preserving independent updates and deletions.',
-        'Improved account restore and background sync so recent changes retry safely after reconnecting.',
+        'Generated AI meal plans stay available when you leave and reopen the Diet Plan page.',
+        'Clearer health calorie reporting, more consistent nutrition cards, and improved navigation and notification handling.',
       ],
     ),
     _UpdateEntry(

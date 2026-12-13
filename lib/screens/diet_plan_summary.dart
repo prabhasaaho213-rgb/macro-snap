@@ -92,7 +92,6 @@ extension _DietPlanSummary on _DietPlanScreenState {
           const SizedBox(width: StitchTokens.gutterMd),
           Text(
             '$calories kcal',
-            maxLines: 1,
             style: StitchTokens.monoSm.copyWith(
               color: StitchTokens.onSurfaceVariant,
             ),

@@ -41,8 +41,8 @@ void main() {
       canvas,
       paints
         ..path(
-          includes: [const Offset(20, 48)],
-          excludes: [const Offset(108, 48)],
+          includes: [const Offset(20, 32)],
+          excludes: [const Offset(108, 32)],
         )
         ..circle(radius: 6)
         ..circle(radius: 3.5),
@@ -51,7 +51,7 @@ void main() {
     await tester.pumpWidget(chart([...points]));
     await tester.pump(const Duration(milliseconds: 367));
     expect(tester.widget<CustomPaint>(canvas).painter, same(painter));
-    expect(canvas, markerAt(114));
+    expect(canvas, markerAt(100));
     expect(tester.hasRunningAnimations, isFalse);
   });
 
@@ -59,7 +59,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(chart(points, reduceMotion: true));
-    expect(canvas, markerAt(114));
+    expect(canvas, markerAt(100));
     expect(tester.hasRunningAnimations, isFalse);
   });
 }

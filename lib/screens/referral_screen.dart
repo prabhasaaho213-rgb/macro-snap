@@ -187,8 +187,6 @@ class _ReferralScreenState extends State<ReferralScreen> {
                       Expanded(
                         child: Text(
                           'play.google.com',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: StitchTokens.monoLg.copyWith(
                             color: StitchTokens.primary,
                           ),

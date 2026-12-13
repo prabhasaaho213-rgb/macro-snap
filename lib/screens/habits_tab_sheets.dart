@@ -49,8 +49,6 @@ extension _HabitsSheets on _HabitsTabState {
                     children: [
                       Text(
                         h.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
@@ -343,8 +341,6 @@ extension _HabitsSheets on _HabitsTabState {
                       Expanded(
                         child: Text(
                           name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,

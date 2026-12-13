@@ -138,12 +138,7 @@ class _HabitsTabState extends State<HabitsTab> {
                         color: StitchTokens.onSurfaceVariant,
                       ),
                     ),
-                    Text(
-                      'Habits',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: StitchTokens.headlineLg,
-                    ),
+                    Text('Habits', style: StitchTokens.headlineLg),
                   ],
                 ),
                 actions: [

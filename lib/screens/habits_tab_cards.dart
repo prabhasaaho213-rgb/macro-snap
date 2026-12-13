@@ -148,8 +148,6 @@ extension _HabitsCards on _HabitsTabState {
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Text(
                     'Water intake',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: StitchTokens.titleMd.copyWith(
                       color: StitchTokens.onSurface,
                     ),
@@ -198,8 +196,6 @@ extension _HabitsCards on _HabitsTabState {
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: Text(
                         '$glasses/$goal glasses',
-                        maxLines: 1,
-                        softWrap: false,
                         style: StitchTokens.monoSm.copyWith(
                           color: StitchTokens.secondary,
                         ),

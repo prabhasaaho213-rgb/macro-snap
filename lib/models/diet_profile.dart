@@ -232,6 +232,8 @@ class DietPlanService extends ChangeNotifier {
     'activity',
     'diet',
     'avatar',
+    'aiMealPlan',
+    'aiMealPlanProfileSignature',
   };
 
   static Map<String, dynamic> _profileData(Map<String, dynamic>? json) => {
@@ -239,10 +241,56 @@ class DietPlanService extends ChangeNotifier {
       for (final key in _profileKeys)
         if (switch (key) {
           'weightKg' || 'heightCm' || 'age' => json[key] is num,
+          'aiMealPlan' => json[key] is Map,
           _ => json[key] is String,
         })
           key: json[key],
   };
+
+  /// Returns the last generated plan only when it was made for this exact
+  /// profile. Old plans remain harmlessly stored after a profile edit but are
+  /// never shown for a different goal, diet, or set of body measurements.
+  Map<String, dynamic>? aiMealPlanFor(DietProfile profile) {
+    if (_data['aiMealPlanProfileSignature'] != _profileSignature(profile)) {
+      return null;
+    }
+    final plan = _data['aiMealPlan'];
+    if (plan is! Map || !plan.keys.every((key) => key is String)) return null;
+    return Map<String, dynamic>.from(plan);
+  }
+
+  /// Saves a generated plan into the same account-scoped local/cloud profile
+  /// record as the user's targets. This keeps reopening Diet Plan from
+  /// spending another AI request while preventing one account's plan from
+  /// appearing for another account on a shared device.
+  Future<bool> saveAiMealPlan(
+    Map<String, dynamic> plan, {
+    required DietProfile profile,
+  }) async {
+    if (plan.isEmpty) return false;
+    try {
+      // Diet plans are small JSON responses. Reject pathological data before
+      // placing it in SharedPreferences or the Firestore profile document.
+      if (jsonEncode(plan).length > 200000) return false;
+      return await _saveFields({
+        'aiMealPlan': Map<String, dynamic>.from(plan),
+        'aiMealPlanProfileSignature': _profileSignature(profile),
+      });
+    } catch (e, st) {
+      logError('DietPlanService.saveAiMealPlan', e, st);
+      return false;
+    }
+  }
+
+  static String _profileSignature(DietProfile profile) => jsonEncode([
+    profile.weightKg,
+    profile.heightCm,
+    profile.age,
+    profile.gender.name,
+    profile.goal.name,
+    profile.activity.name,
+    profile.diet.name,
+  ]);
 
   void _apply(Map<String, dynamic> data) {
     final changed = !mapEquals(_data, data);
@@ -575,4 +623,3 @@ class DietPlanService extends ChangeNotifier {
     }
   }
 }
-

@@ -23,12 +23,12 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                 horizontal: StitchTokens.gutterXs,
               ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: Text(
                       _locationLabel(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      softWrap: true,
                       style: StitchTokens.bodyMd.copyWith(
                         color: StitchTokens.onSurfaceVariant,
                       ),
@@ -398,8 +398,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
           Expanded(
             child: Text(
               row.isMe ? '${row.name} (You)' : row.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              softWrap: true,
               style: StitchTokens.titleMd.copyWith(color: textColor),
             ),
           ),
