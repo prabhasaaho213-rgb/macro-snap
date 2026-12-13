@@ -262,6 +262,30 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
     required double progress,
     required DietProfile? profile,
   }) {
+    final macroMeters = [
+      StitchMacroMeter(
+        label: 'Protein',
+        value: MealStore.instance.todayProtein,
+        target: profile?.targetProtein ?? 150,
+        color: StitchTokens.macroProtein,
+      ),
+      StitchMacroMeter(
+        label: 'Carbs',
+        value: MealStore.instance.todayCarbs,
+        target: profile?.targetCarbs ?? 250,
+        color: StitchTokens.macroCarbs,
+      ),
+      StitchMacroMeter(
+        label: 'Fats',
+        value: MealStore.instance.todayFats,
+        target: profile?.targetFats ?? 67,
+        color: StitchTokens.macroFats,
+      ),
+    ];
+    final stackMacroMeters =
+        MediaQuery.textScalerOf(context).scale(1) > 1.25 ||
+        MediaQuery.sizeOf(context).width < 350;
+
     return StitchSurface.hero(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -335,37 +359,26 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
             color: StitchTokens.outlineVariant,
           ),
           const SizedBox(height: StitchTokens.gutterLg),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: StitchMacroMeter(
-                  label: 'Protein',
-                  value: MealStore.instance.todayProtein,
-                  target: profile?.targetProtein ?? 150,
-                  color: StitchTokens.macroProtein,
-                ),
-              ),
-              const SizedBox(width: StitchTokens.gutterMd),
-              Expanded(
-                child: StitchMacroMeter(
-                  label: 'Carbs',
-                  value: MealStore.instance.todayCarbs,
-                  target: profile?.targetCarbs ?? 250,
-                  color: StitchTokens.macroCarbs,
-                ),
-              ),
-              const SizedBox(width: StitchTokens.gutterMd),
-              Expanded(
-                child: StitchMacroMeter(
-                  label: 'Fats',
-                  value: MealStore.instance.todayFats,
-                  target: profile?.targetFats ?? 67,
-                  color: StitchTokens.macroFats,
-                ),
-              ),
-            ],
-          ),
+          if (stackMacroMeters)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < macroMeters.length; i++) ...[
+                  if (i > 0) const SizedBox(height: StitchTokens.gutterSm),
+                  macroMeters[i],
+                ],
+              ],
+            )
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < macroMeters.length; i++) ...[
+                  if (i > 0) const SizedBox(width: StitchTokens.gutterMd),
+                  Expanded(child: macroMeters[i]),
+                ],
+              ],
+            ),
         ],
       ),
     );
