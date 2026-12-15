@@ -1,14 +1,32 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../core/app_nav.dart';
+import '../core/haptics.dart';
 import '../core/theme.dart';
-import '../services/rate_us_service.dart';
+import '../services/admin_dashboard_service.dart';
+import '../services/account_partition.dart';
+import '../services/currency_service.dart';
+import '../services/league_invite.dart';
+import '../services/habit_store.dart';
+import '../services/meal_store.dart';
 import '../services/subscription_service.dart';
+import '../widgets/animations.dart';
 import '../widgets/notification_prompt.dart';
-import 'home_screen.dart';
+import '../widgets/play_update_banner.dart';
+import '../widgets/badge_board.dart';
+import 'admin_dashboard_screen.dart';
+import 'friends_league_screen.dart';
 import 'habits_tab.dart';
+import 'health_dashboard_screen.dart';
 import 'scan_screen.dart';
 import 'subscription_screen.dart';
+import '../ui/stitch/home_dashboard.dart';
+import '../ui/stitch/stitch_widgets.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -17,75 +35,286 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _currentIndex = 0;
+  bool _dashboardAllowed = false;
+  String? _dashboardUid;
+  int _accessCheck = 0;
+  StreamSubscription<User?>? _authSubscription;
+  Timer? _accessRetry;
+  Timer? _launchPromptTimer;
+
+  int get _tabCount =>
+      _dashboardAllowed ? _tabPages.length : _tabPages.length - 1;
+
+  /// Tabs that have been opened at least once. They stay mounted from then on
+  /// (see [_buildTabContent]) so switching back is instant: no re-created
+  /// State, no camera re-open, no entrance animations replaying from zero —
+  /// all of which used to read as a second or two of black on every switch.
+  final Set<int> _mountedTabs = {0};
 
   @override
   void initState() {
     super.initState();
-    _currentIndex = shellTabIndex.value;
+    final initialTab = shellTabIndex.value;
+    _currentIndex = initialTab >= 0 && initialTab < _tabCount ? initialTab : 0;
+    _mountedTabs.add(_currentIndex);
+    scanTabVisible.value = _currentIndex == 1;
+    healthTabVisible.value = _currentIndex == 3;
     shellTabIndex.addListener(_onShellTabChanged);
-    // Launch prompts, ordered so dialogs never stack: subscription upsell
-    // first, then the notification-permission ask if still denied.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _maybeShowLaunchPrompts(),
+    pendingNotificationDestination.addListener(
+      _onPendingNotificationDestinationChanged,
     );
-    // Prompt for a Play Store rating after a few launches (best-effort).
+    WidgetsBinding.instance.addObserver(this);
+    if (Firebase.apps.isNotEmpty) {
+      _authSubscription = FirebaseAuth.instance.idTokenChanges().listen((user) {
+        unawaited(_updateDashboardAccess(user));
+      });
+    }
+    // Let the Home chart finish its reveal before opening any launch dialog.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      RateUsService.onAppLaunch(context);
+      if (!mounted) return;
+      _handlePendingNotificationDestination();
+      _launchPromptTimer = Timer(
+        const Duration(milliseconds: 1100),
+        () => unawaited(_maybeShowLaunchPrompts()),
+      );
     });
   }
 
   /// Single entry point for tab changes (bottom-nav taps, swipes, notification
   /// taps). Tab switches are instant — no transition animation.
   void _goToTab(int index) {
+    if (index < 0 || index >= _tabCount) return;
+    // Every tab change ticks, including a tap on the tab already showing, so
+    // the bar never feels dead. Light impact (not selectionClick) — the
+    // selection tick was too faint to notice on most phones.
+    Haptics.light();
     if (index == _currentIndex) return;
     setState(() {
       _currentIndex = index;
+      _mountedTabs.add(index);
     });
+    // Lets the Scan tab pause its camera while the user is elsewhere.
+    scanTabVisible.value = index == 1;
+    // Lets the Health tab poll only while it is the visible tab.
+    healthTabVisible.value = index == 3;
   }
 
   void _onShellTabChanged() {
     if (mounted) _goToTab(shellTabIndex.value);
   }
 
+  void _onPendingNotificationDestinationChanged() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _handlePendingNotificationDestination();
+    });
+  }
+
+  void _handlePendingNotificationDestination() {
+    final destination = pendingNotificationDestination.value;
+    if (destination == null) return;
+
+    switch (destination) {
+      case AppNotificationDestination.home:
+        clearNotificationNavigation(destination);
+        _goToTab(0);
+      case AppNotificationDestination.habits:
+        clearNotificationNavigation(destination);
+        _goToTab(2);
+      case AppNotificationDestination.subscription:
+        final navigator = appNavigatorKey.currentState;
+        if (navigator == null) return;
+        clearNotificationNavigation(destination);
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
+        );
+      case AppNotificationDestination.admin:
+        // Keep the request queued while the server decides whether this
+        // signed-in account is allowed to see Admin. The definitive denial
+        // path below clears it; a network retry must not lose the tap.
+        if (!_dashboardAllowed) return;
+        clearNotificationNavigation(destination);
+        _goToTab(_tabPages.length - 1);
+    }
+  }
+
+  Future<void> _updateDashboardAccess(User? user) async {
+    _accessRetry?.cancel();
+    final check = ++_accessCheck;
+    if (_dashboardUid != user?.uid) {
+      _dashboardUid = user?.uid;
+      _setDashboardAllowed(false);
+    }
+    if (user == null) return;
+    unawaited(AdminDashboardService.recordActivity(user.uid));
+    if (!_dashboardAllowed) {
+      unawaited(
+        AdminDashboardService.wasAllowed(user).then((cached) {
+          if (cached && mounted && check == _accessCheck) {
+            _setDashboardAllowed(true);
+          }
+        }),
+      );
+    }
+    final allowed = await AdminDashboardService.canView(user);
+    if (!mounted || check != _accessCheck) return;
+    if (allowed == null) {
+      _accessRetry = Timer(const Duration(seconds: 15), () {
+        if (WidgetsBinding.instance.lifecycleState ==
+            AppLifecycleState.resumed) {
+          unawaited(_updateDashboardAccess(FirebaseAuth.instance.currentUser));
+        }
+      });
+      return;
+    }
+    // Invalidate the parallel cached lookup before applying a server decision.
+    _accessCheck++;
+    if (!allowed) {
+      clearNotificationNavigation(AppNotificationDestination.admin);
+    }
+    _setDashboardAllowed(allowed);
+    unawaited(AdminDashboardService.rememberAccess(user, allowed));
+    if (allowed) unawaited(AdminDashboardService.registerAlerts(user));
+  }
+
+  void _setDashboardAllowed(bool allowed) {
+    if (!mounted) return;
+    if (allowed != _dashboardAllowed) {
+      setState(() {
+        _dashboardAllowed = allowed;
+        if (!allowed) {
+          _mountedTabs.remove(_tabPages.length - 1);
+          if (_currentIndex >= _tabCount) _currentIndex = 0;
+        }
+      });
+    }
+    _onPendingNotificationDestinationChanged();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && Firebase.apps.isNotEmpty) {
+      unawaited(_updateDashboardAccess(FirebaseAuth.instance.currentUser));
+      unawaited(MealStore.instance.refreshCloudBackup());
+      unawaited(HabitStore.instance.refreshBackup());
+    }
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _accessRetry?.cancel();
+    _launchPromptTimer?.cancel();
+    unawaited(_authSubscription?.cancel());
     shellTabIndex.removeListener(_onShellTabChanged);
+    pendingNotificationDestination.removeListener(
+      _onPendingNotificationDestinationChanged,
+    );
+    scanTabVisible.value = false;
+    healthTabVisible.value = false;
     super.dispose();
   }
 
   Future<void> _maybeShowLaunchPrompts() async {
     await _maybeShowSubscription();
-    // Notification permission ask — only if the user denied it.
-    if (mounted) {
-      await maybeShowNotificationPrompt(context);
+    // Ask only while Home is still foregrounded and the previous dialog's
+    // exit transition has finished.
+    if (_canShowLaunchPrompt()) {
+      await maybeShowNotificationPrompt(canShow: _canShowLaunchPrompt);
     }
+    // An invite link that opened the app waits until the shell exists: joining
+    // needs the signed-in account, and pushing from the splash would race it.
+    await _openPendingLeagueInvite();
+  }
+
+  bool _canShowLaunchPrompt() {
+    if (!mounted ||
+        _currentIndex != 0 ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return false;
+    }
+    final route = ModalRoute.of(context);
+    return route?.isCurrent == true &&
+        route?.animation?.isCompleted != false &&
+        route?.secondaryAnimation?.isDismissed != false;
+  }
+
+  /// Opens a league invite parked by the deep-link handler in `app.dart`.
+  ///
+  /// The code survives being read here (it is removed only once taken), so a
+  /// link opened before the user signed in is applied after they do.
+  Future<void> _openPendingLeagueInvite() async {
+    // An invite that arrived with the INSTALL lives in Play's referrer, not in
+    // a link: wait for that read (started at launch, and a no-op after the
+    // first time) before checking for a parked code, or a friend who installed
+    // from the invite would be taken to a normal home screen.
+    await LeagueInvite.captureInstallReferrer();
+    // Peek, never take: the code has to survive the paywall, a back press and
+    // a relaunch. The league screen clears it once a join actually happens.
+    final code = await LeagueInvite.peek();
+    if (code == null || !mounted) return;
+    // Open a saved invite once. Re-pushing it on every launch would nag; the
+    // league screen and the upgrade path still carry the code after that.
+    if (await LeagueInvite.wasAutoShown(code)) return;
+    await LeagueInvite.markAutoShown(code);
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      habitFlowRoute(FriendsLeagueScreen(initialCode: code)),
+    );
   }
 
   Future<void> _maybeShowSubscription() async {
-    await SubscriptionService.instance.load();
     final prefs = await SharedPreferences.getInstance();
     final offered = prefs.getBool('subscription_offered') ?? false;
-    final subscribed = SubscriptionService.instance.isSubscribed;
-    final phone = prefs.getString('phone');
-    if (!offered && !subscribed && phone != null && mounted) {
-      await prefs.setBool('subscription_offered', true);
-      if (mounted) {
-        await showDialog(
-          context: context,
-          barrierDismissible: true,
-          builder: (ctx) => _proUpsellMini(ctx),
-        );
+    final accountIdentifier = AccountPartition.activeFromPrefs(prefs);
+    if (offered || accountIdentifier.isEmpty || !_canShowLaunchPrompt()) return;
+
+    // Subscription state is loaded during bootstrap (and again after login).
+    // Wait briefly for Firebase's initial account restore only if it has not
+    // arrived yet; a slow auth/token request must never surface a modal long
+    // after the user has started using the app.
+    if (Firebase.apps.isNotEmpty && FirebaseAuth.instance.currentUser == null) {
+      try {
+        final user = await FirebaseAuth.instance
+            .authStateChanges()
+            .first
+            .timeout(const Duration(milliseconds: 700));
+        if (user == null) return;
+      } on TimeoutException {
+        return;
+      } catch (_) {
+        return;
       }
     }
+
+    // A slow token refresh must not cause an upsell to appear several seconds
+    // after launch (and must never risk showing it to a paid/admin account).
+    // On timeout, fail closed; the Pro entry point remains available.
+    late final bool proOrAdmin;
+    try {
+      proOrAdmin = await SubscriptionService.instance.unlocksPro().timeout(
+        const Duration(milliseconds: 900),
+        onTimeout: () => true,
+      );
+    } catch (_) {
+      return;
+    }
+    if (proOrAdmin || !mounted || !_canShowLaunchPrompt()) return;
+    final route = DialogRoute<void>(context: context, builder: _proUpsellMini);
+    unawaited(Navigator.of(context, rootNavigator: true).push(route));
+    await prefs.setBool('subscription_offered', true);
+    // Navigator.push resolves as soon as the route pops. The native permission
+    // dialog must wait until the outgoing route is removed from the overlay.
+    await route.completed;
   }
 
   Widget _proUpsellMini(BuildContext dialogCtx) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return AlertDialog(
       backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       contentPadding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
       // Scrollable so large system fonts can never overflow the dialog.
       content: SingleChildScrollView(
@@ -98,9 +327,7 @@ class _MainShellState extends State<MainShell> {
               height: 56,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: const LinearGradient(
-                  colors: [MacroSnapTheme.neonGreen, Color(0xFF00CC52)],
-                ),
+                gradient: MacroSnapTheme.accentGradient,
               ),
               child: const Icon(
                 Icons.auto_awesome_rounded,
@@ -122,7 +349,7 @@ class _MainShellState extends State<MainShell> {
             // Feature rows
             _proFeature(
               Icons.photo_camera_rounded,
-              'Unlimited AI food scans',
+              'Up to 10 AI meal and barcode scans per day',
               isDark,
             ),
             const SizedBox(height: 12),
@@ -132,9 +359,20 @@ class _MainShellState extends State<MainShell> {
               isDark,
             ),
             const SizedBox(height: 12),
+            // "Cloud backup & restore" used to sit here, but it is not locked:
+            // /meals/sync and /habits/sync accept any signed-in user, so every
+            // account already gets it. Listing it sold something free, so it is
+            // gone. The two rows below replace it — they ARE enforced by the
+            // server, which refuses a free user with 403 pro_required.
             _proFeature(
-              Icons.cloud_upload_rounded,
-              'Cloud backup & restore',
+              Icons.smart_toy_rounded,
+              'Guru \u2014 your AI nutrition assistant',
+              isDark,
+            ),
+            const SizedBox(height: 12),
+            _proFeature(
+              Icons.restaurant_menu_rounded,
+              'AI meal plan built for your goals',
               isDark,
             ),
             const SizedBox(height: 12),
@@ -167,20 +405,21 @@ class _MainShellState extends State<MainShell> {
                     ),
                   );
                 },
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(Icons.lock_rounded, size: 18),
                     SizedBox(width: 8),
                     Flexible(
-                      child: Text(
-                        // Short label so it fits fully on narrow screens — no
-                        // wrapping or truncation of the CTA.
-                        'SUBSCRIBE · ₹29/mo',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontWeight: FontWeight.w900),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'SUBSCRIBE · ${CurrencyService.instance.monthlyLabel}/mo · ${CurrencyService.instance.yearlyLabel}/yr',
+                          maxLines: 1,
+                          softWrap: false,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontWeight: FontWeight.w900),
+                        ),
                       ),
                     ),
                   ],
@@ -217,7 +456,11 @@ class _MainShellState extends State<MainShell> {
             color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(icon, color: MacroSnapTheme.neonGreen, size: 14),
+          child: Icon(
+            icon,
+            color: MacroSnapTheme.accentText(context, MacroSnapTheme.neonGreen),
+            size: 14,
+          ),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -235,194 +478,103 @@ class _MainShellState extends State<MainShell> {
   }
 
   /// Cached tab pages so switching tabs doesn't re-create screens.
-  late final List<Widget> _tabPages = [
-    const HomeScreen(),
-    PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _goToTab(0);
-      },
-      child: const ScanScreen(),
-    ),
-    const HabitsTab(),
+  ///
+  /// Order is the nav order: Home Â· Cam Â· Habits Â· Health. The Health tab
+  /// shows today's steps and calories from Health Connect alongside the food
+  /// logs, so activity and intake live in one place.
+  late final List<Widget> _tabPages = const [
+    StitchHomeDashboard(),
+    ScanScreen(),
+    HabitsTab(),
+    HealthDashboardScreen(),
+    AdminDashboardScreen(),
   ];
 
-  /// Build the current tab content — plain instant switch, no transition.
+  /// Keeps every visited tab mounted and paints only the selected one.
+  ///
+  /// `Offstage` keeps the State alive while hiding it (and `find.byType`
+  /// skips it, matching the old "one page at a time" behaviour), and
+  /// `TickerMode` stops hidden tabs from animating in the background.
   Widget _buildTabContent() {
-    return _tabPages[_currentIndex.clamp(0, _tabPages.length - 1)];
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        for (var i = 0; i < _tabCount; i++)
+          if (_mountedTabs.contains(i))
+            Offstage(
+              offstage: i != _currentIndex,
+              child: TickerMode(
+                enabled: i == _currentIndex,
+                child: _tabPages[i],
+              ),
+            ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        // Swipe left/right anywhere on the tab body to move to the
-        // adjacent tab (Home ⇄ Scan ⇄ Habits). Instant switch.
-        onHorizontalDragEnd: (details) {
-          final velocity = details.primaryVelocity ?? 0;
-          if (velocity.abs() < 300) return;
-          if (velocity < 0) {
-            // Swipe left → next tab
-            if (_currentIndex < _tabPages.length - 1) {
-              _goToTab(_currentIndex + 1);
-            }
-          } else {
-            // Swipe right → previous tab
-            if (_currentIndex > 0) _goToTab(_currentIndex - 1);
-          }
+    // BadgeCelebration overlays the whole shell, so a badge earned by any
+    // store (meal, weigh-in, streak) is announced without each screen caring.
+    return BadgeCelebration(
+      child: PopScope(
+        // Back on the Scan tab returns Home (as before); on Home/Habits it
+        // leaves the app. Only the visible tab may claim the back gesture.
+        canPop: _currentIndex != 1,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _goToTab(0);
         },
-        child: _buildTabContent(),
+        child: Scaffold(
+          body: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            // Swipe left/right anywhere on the tab body to move to the
+            // adjacent tab (Home ⇄ Scan ⇄ Habits). Instant switch.
+            onHorizontalDragEnd: (details) {
+              final velocity = details.primaryVelocity ?? 0;
+              if (velocity.abs() < 300) return;
+              if (velocity < 0) {
+                // Swipe left → next tab
+                if (_currentIndex < _tabCount - 1) {
+                  _goToTab(_currentIndex + 1);
+                }
+              } else {
+                // Swipe right → previous tab
+                if (_currentIndex > 0) _goToTab(_currentIndex - 1);
+              }
+            },
+            child: _buildTabContent(),
+          ),
+          bottomNavigationBar: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [const PlayUpdateBanner(), _buildBottomNav(context)],
+          ),
+        ),
       ),
-      bottomNavigationBar: _buildBottomNav(context),
     );
   }
 
-
+  /// The bottom navigation from the export: flat destinations on
+  /// surface-container-lowest, the active one in ember orange and every
+  /// destination labelled — no expanding pill.
   Widget _buildBottomNav(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF17171D) : Colors.white,
-        border: Border(
-          top: BorderSide(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.06)
-                : Colors.black.withValues(alpha: 0.04),
-            width: 0.5,
+    const tabs = [
+      (icon: Icons.home_rounded, label: 'Home'),
+      (icon: Icons.document_scanner_rounded, label: 'Scan'),
+      (icon: Icons.favorite_rounded, label: 'Habits'),
+      (icon: Icons.fitness_center_rounded, label: 'Health'),
+      (icon: Icons.analytics_outlined, label: 'Admin'),
+    ];
+    return StitchBottomNav(
+      items: [
+        for (var index = 0; index < _tabCount; index++)
+          StitchBottomNavItem(
+            key: ValueKey('nav-$index'),
+            icon: tabs[index].icon,
+            label: tabs[index].label,
+            isSelected: index == _currentIndex,
+            onTap: () => _goToTab(index),
           ),
-        ),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _NavItem(
-                icon: Icons.home_rounded,
-                label: 'Home',
-                isSelected: _currentIndex == 0,
-                onTap: () => _goToTab(0),
-              ),
-              _NavItem(
-                icon: Icons.camera_alt_rounded,
-                label: 'Scan',
-                isSelected: _currentIndex == 1,
-                isScan: true,
-                onTap: () => _goToTab(1),
-              ),
-              _NavItem(
-                icon: Icons.favorite_rounded,
-                label: 'Habits',
-                isSelected: _currentIndex == 2,
-                onTap: () => _goToTab(2),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool isSelected;
-  final bool isScan;
-  final VoidCallback onTap;
-
-  const _NavItem({
-    required this.icon,
-    required this.label,
-    required this.isSelected,
-    this.isScan = false,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    if (isScan) {
-      return GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: isSelected
-                ? const LinearGradient(
-                    colors: [MacroSnapTheme.neonGreen, Color(0xFF00CC52)],
-                  )
-                : LinearGradient(
-                    colors: [
-                      (isDark ? Colors.white : MacroSnapTheme.neonGreen)
-                          .withValues(alpha: 0.1),
-                      (isDark ? Colors.white : MacroSnapTheme.neonGreen)
-                          .withValues(alpha: 0.05),
-                    ],
-                  ),
-            border: Border.all(
-              color: isSelected
-                  ? MacroSnapTheme.neonGreen
-                  : (isDark ? Colors.white : MacroSnapTheme.neonGreen)
-                        .withValues(alpha: 0.2),
-              width: 1.5,
-            ),
-          ),
-          child: Icon(
-            icon,
-            color: isSelected
-                ? Colors.black
-                : (isDark
-                      ? Colors.white54
-                      : MacroSnapTheme.neonGreen.withValues(alpha: 0.6)),
-            size: 24,
-          ),
-        ),
-      );
-    }
-
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? (isDark
-                    ? MacroSnapTheme.neonGreen.withValues(alpha: 0.15)
-                    : MacroSnapTheme.neonGreen.withValues(alpha: 0.1))
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 20,
-              color: isSelected
-                  ? MacroSnapTheme.neonGreen
-                  : (MacroSnapTheme.textTertiary(context)),
-            ),
-            if (isSelected) ...[
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: MacroSnapTheme.greenText(context),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+      ],
     );
   }
 }

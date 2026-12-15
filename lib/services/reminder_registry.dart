@@ -1,13 +1,15 @@
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 import '../models/diet_profile.dart';
+import 'crash_reporting.dart';
 import '../models/habit.dart';
+import 'currency_service.dart';
 import 'habit_reminder_service.dart';
 import 'meal_store.dart';
 import 'notification_branding.dart';
 import 'reminder_copy.dart';
+import 'notification_scheduler.dart';
 
 /// Declarative description of one repeating reminder. Everything a reminder
 /// needs — id, channel, importance, cadence, subscriber gating and copy —
@@ -33,7 +35,8 @@ class ReminderSpec {
   /// Title/body, computed at schedule time so it can reference real data
   /// (yesterday's calories, current streak, weekly stats). Must never
   /// throw — callers fall back to the generic copy on any data error.
-  final Future<({String title, String body})> Function(String? subscribedDate) copy;
+  final Future<({String title, String body})> Function(String? subscribedDate)
+  copy;
 
   /// When set, [ReminderRegistry] checks this prefs marker before arming:
   /// if it holds today's date, the reminder is scheduled from tomorrow
@@ -115,17 +118,16 @@ class ReminderRegistry {
     // Streak reminder (id 6) — always.
     ReminderSpec(
       id: streakId,
-      channelId: 'macro_snap_reminder',
-      channelName: 'Meal Reminders',
-      channelDescription: 'Daily reminders to log meals',
+      channelId: 'macro_snap_streak',
+      channelName: 'Streak Reminders',
+      channelDescription: 'Daily reminders to keep your streak alive',
       importance: Importance.high,
       priority: Priority.high,
       match: DateTimeComponents.time,
       subscriberOnly: false,
       next: (_) => ReminderCopy.nextDaily(19, 30),
-      copy: (_) async => NotificationBranding.streakCopy(
-        streak: await _currentStreak(),
-      ),
+      copy: (_) async =>
+          NotificationBranding.streakCopy(streak: await _currentStreak()),
       suppressMarkerKey: _keyStreakSuppressed,
     ),
     // Weekly summary (id 5) — subscribers only.
@@ -149,12 +151,12 @@ class ReminderRegistry {
       channelDescription: 'Subscription expiry reminders',
       importance: Importance.defaultImportance,
       priority: Priority.defaultPriority,
-      match: DateTimeComponents.time,
+      match: null, // one-off: never recur after the date passes
       subscriberOnly: true,
       next: (sub) => ReminderCopy.daysAfter(sub, 27),
       copy: (_) async => (
         title: 'Pro expires in 3 days',
-        body: 'Renew to keep unlimited access to AI meal analysis & tracking.',
+        body: 'Renew to keep Pro access, including up to 10 daily AI scans.',
       ),
     ),
     // Pro expired (id 3) — subscribers only; skip if past.
@@ -165,12 +167,14 @@ class ReminderRegistry {
       channelDescription: 'Subscription expiry reminders',
       importance: Importance.high,
       priority: Priority.high,
-      match: DateTimeComponents.time,
+      match: null, // one-off: never recur after the date passes
       subscriberOnly: true,
       next: (sub) => ReminderCopy.daysAfter(sub, 30),
       copy: (_) async => (
         title: 'Your Pro subscription has expired',
-        body: 'Renew now for ₹29 to get full access again.',
+        body:
+            'Renew now for ${CurrencyService.instance.monthlyLabel}/month to '
+            'get full access again.',
       ),
     ),
   ];
@@ -183,7 +187,13 @@ class ReminderRegistry {
     String? subscribedDate,
   ) async {
     final nullableWhen = spec.next(subscribedDate);
-    if (nullableWhen == null) return;
+    if (nullableWhen == null) {
+      // The date has passed (or the input is invalid): cancel anything
+      // still armed so a one-off expiry/expired alarm can never fire
+      // again after its moment, and a stale recurring alarm goes quiet.
+      await _plugin.cancel(spec.id);
+      return;
+    }
     // Non-nullable copy: the suppression block below reassigns the schedule
     // time, which would otherwise demote a `var when` back to TZDateTime? and
     // break the zonedSchedule call.
@@ -215,34 +225,49 @@ class ReminderRegistry {
       priority: spec.priority,
     );
 
-    await _plugin.zonedSchedule(
-      spec.id,
-      copy.title,
-      copy.body,
-      when,
-      NotificationDetails(android: details, iOS: const DarwinNotificationDetails()),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    await scheduleZoned(
+      plugin: _plugin,
+      id: spec.id,
+      title: copy.title,
+      body: copy.body,
+      when: when,
+      details: NotificationDetails(
+        android: details,
+        iOS: const DarwinNotificationDetails(),
+      ),
       matchDateTimeComponents: spec.match,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
     );
   }
 
   /// Schedules the built-in (non-habit) reminders that apply to the current
   /// subscription state.
-  Future<void> _scheduleBuiltIns(String? subscribedDate) async {
+  Future<void> _scheduleBuiltIns(
+    String? subscribedDate, {
+    bool paidSubscription = false,
+    String? proUntil,
+  }) async {
     // Lifetime subscribers (admin) never get expiry reminders — the
     // '1900-01-01T00:00:00.000' marker means the subscription never expires.
-    final isLifetime = subscribedDate != null &&
-        subscribedDate.startsWith('1900');
+    final isLifetime =
+        subscribedDate != null && subscribedDate.startsWith('1900');
+    // A paid (autopay/owning) subscription renews server-side and keeps
+    // its original activation timestamp, so day-27/30 reminders derived
+    // from subscribedAt are wrong for a renewing user. Skip them unless
+    // there is an explicit windowed end date (e.g. a referral grant).
+    final skipExpiryForPaid =
+        paidSubscription && (proUntil == null || proUntil.isEmpty);
     for (final spec in _reminders) {
       if (spec.subscriberOnly &&
           (subscribedDate == null || subscribedDate.isEmpty)) {
         continue;
       }
       // Skip expiry/expired reminders for lifetime subscribers.
-      if (isLifetime &&
+      if (skipExpiryForPaid &&
           (spec.id == expiryReminderId || spec.id == expiredId)) {
+        await _safe(() => _plugin.cancel(spec.id));
+        continue;
+      }
+      if (isLifetime && (spec.id == expiryReminderId || spec.id == expiredId)) {
         continue;
       }
       await _safe(() => _scheduleReminder(spec, subscribedDate));
@@ -253,6 +278,7 @@ class ReminderRegistry {
   /// anything it armed that is no longer wanted (orphan sweep). Without this,
   /// a habit that leaves the list wholesale — account switch (reload → new
   /// habit set), cloud replace — would keep its alarm firing forever.
+  static const _keyArmedHabits = 'reminder_armed_habit_ids';
   final Set<int> _armedHabitIds = <int>{};
 
   /// Reconciles habit reminders with the current habit list — the SINGLE
@@ -265,6 +291,7 @@ class ReminderRegistry {
   ///    no longer in the list — so a removed habit or an account switch that
   ///    replaces the whole set can never leave a stale alarm behind.
   Future<void> applyHabitPlan(List<Habit> habits) async {
+    await _loadArmedHabitIds();
     final desired = <int>{
       for (final h in habits)
         if (h.reminderEnabled) HabitReminderService.notificationId(h),
@@ -295,6 +322,7 @@ class ReminderRegistry {
         _armedHabitIds.add(HabitReminderService.notificationId(h));
       }
     }
+    await _saveArmedHabitIds();
   }
 
   /// THE one entry point for "what should be armed right now": every
@@ -312,18 +340,24 @@ class ReminderRegistry {
   Future<void> sync({
     required List<Habit> habits,
     String? subscribedDate,
+    bool paidSubscription = false,
+    String? proUntil,
   }) async {
     final subscribed = subscribedDate != null && subscribedDate.isNotEmpty;
     final isLifetime = subscribed && subscribedDate.startsWith('1900');
     if (subscribed) {
-      await _scheduleBuiltIns(subscribedDate);
+      await _scheduleBuiltIns(
+        subscribedDate,
+        paidSubscription: paidSubscription,
+        proUntil: proUntil,
+      );
     } else {
       // A FREE user must never carry subscriber-only alarms (admin-strip on
       // a shared device, cancelled subscription, etc.).
       for (final id in _subscriberGatedIds) {
         await _safe(() => _plugin.cancel(id));
       }
-      await _scheduleBuiltIns(null);
+      await _scheduleBuiltIns(null, paidSubscription: false, proUntil: null);
     }
     // Lifetime subscribers never get expiry reminders — cancel any stale ones.
     if (isLifetime) {
@@ -407,16 +441,17 @@ class ReminderRegistry {
       importance: spec.importance,
       priority: spec.priority,
     );
-    await _plugin.zonedSchedule(
-      id,
-      copy.title,
-      copy.body,
-      tomorrow,
-      NotificationDetails(android: details, iOS: const DarwinNotificationDetails()),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
+    await scheduleZoned(
+      plugin: _plugin,
+      id: id,
+      title: copy.title,
+      body: copy.body,
+      when: tomorrow,
+      details: NotificationDetails(
+        android: details,
+        iOS: const DarwinNotificationDetails(),
+      ),
+      matchDateTimeComponents: spec.match,
     );
   }
 
@@ -470,19 +505,59 @@ class ReminderRegistry {
     bool subscribed = false,
     int enabledHabits = 0,
   }) => [
-        'Subscription: ${subscribed ? 'active' : 'free'}',
-        'Habits with reminders: $enabledHabits',
-        for (final spec in _reminders)
-          '#${spec.id} ${spec.channelName} '
-              '${spec.subscriberOnly ? '(subscriber only)' : '(always)'} '
-              '${spec.match == DateTimeComponents.dayOfWeekAndTime ? '(weekly)' : '(daily)'}',
-      ];
+    'Subscription: ${subscribed ? 'active' : 'free'}',
+    'Habits with reminders: $enabledHabits',
+    for (final spec in _reminders)
+      '#${spec.id} ${spec.channelName} '
+          '${spec.subscriberOnly ? '(subscriber only)' : '(always)'} '
+          '${spec.match == DateTimeComponents.dayOfWeekAndTime
+              ? '(weekly)'
+              : spec.match == null
+              ? '(one-off)'
+              : '(daily)'}',
+  ];
+
+  Future<void> _loadArmedHabitIds() async {
+    if (_armedHabitIdsLoaded) return;
+    _armedHabitIdsLoaded = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getStringList(_keyArmedHabits);
+      if (raw != null) {
+        for (final s in raw) {
+          final id = int.tryParse(s);
+          if (id != null) _armedHabitIds.add(id);
+        }
+      }
+    } catch (e, st) {
+      // Which habit ids we believe are armed decides what gets cancelled and
+      // re-armed on the next pass. Swallowing this silently is how a habit ends
+      // up with two notifications (or none): the set looks empty when it isn't.
+      logError('ReminderRegistry._loadArmedHabitIds', e, st);
+    }
+  }
+
+  Future<void> _saveArmedHabitIds() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(
+        _keyArmedHabits,
+        _armedHabitIds.map((e) => e.toString()).toList(),
+      );
+    } catch (e, st) {
+      // If the ids cannot be persisted the next launch has no record of what
+      // was armed, so habit reminders can be scheduled twice.
+      logError('ReminderRegistry._saveArmedHabitIds', e, st);
+    }
+  }
+
+  bool _armedHabitIdsLoaded = false;
 
   Future<void> _safe(Future<void> Function() fn) async {
     try {
       await fn();
-    } catch (e) {
-      debugPrint('❌ reminder restore failed: $e');
+    } catch (e, st) {
+      logError('ReminderRegistry._safe', e, st);
     }
   }
 }

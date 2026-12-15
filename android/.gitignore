@@ -1,8 +1,9 @@
-gradle-wrapper.jar
+# The wrapper is source, not build output: Flutter's template ignores it
+# because `flutter build` re-injects it, but then a plain source archive (or a
+# CI job that calls ./gradlew directly) has no way to build Android at all.
+# Gradle's own guidance is to commit gradlew, gradlew.bat and the jar.
 /.gradle
 /captures/
-/gradlew
-/gradlew.bat
 /local.properties
 GeneratedPluginRegistrant.java
 .cxx/

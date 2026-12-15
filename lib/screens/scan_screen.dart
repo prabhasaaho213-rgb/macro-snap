@@ -1,19 +1,28 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:camera/camera.dart';
 import 'package:image_picker/image_picker.dart';
+import '../services/scan_image_preparer.dart';
 import 'package:permission_handler/permission_handler.dart';
+import '../core/app_nav.dart';
+import '../core/haptics.dart';
 import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
+import '../ui/stitch/stitch_widgets.dart';
 import '../services/scan_gate.dart';
 import '../services/meal_store.dart';
+import '../services/subscription_service.dart';
 import '../widgets/animations.dart';
 import '../widgets/gradient_button.dart';
-import 'recent_foods_screen.dart';
+import 'barcode_scan_screen.dart';
+import 'scan_history_screen.dart';
 import 'settings_screen.dart';
 import 'result_screen.dart';
 import 'subscription_screen.dart';
+import '../services/crash_reporting.dart';
 
 class ScanScreen extends StatefulWidget {
   const ScanScreen({super.key});
@@ -22,17 +31,27 @@ class ScanScreen extends StatefulWidget {
   State<ScanScreen> createState() => _ScanScreenState();
 }
 
-class _ScanScreenState extends State<ScanScreen>
-    with WidgetsBindingObserver {
+class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   CameraController? _controller;
   List<CameraDescription> _cameras = [];
   bool _initialized = false;
   bool _cameraError = false;
+  bool _openingBarcode = false;
+
+  /// Torch state for the round button at the bottom left of the viewfinder.
+  /// Tracked here, not read back from the controller, because some devices
+  /// accept `setFlashMode` and then report `off` anyway.
+  bool _torchOn = false;
+
   /// True when camera access is permanently blocked ("Don't ask again") — in
   /// that state request() never re-shows the dialog, so the user must be
   /// sent to the system Settings screen instead.
   bool _cameraPermanentlyDenied = false;
-  int _scansLeft = 3;
+  // Seed from Home's shared Pro counter. Unknown/free accounts start at zero,
+  // so the camera badge never flashes a false daily allowance before refresh.
+  int _scansLeft =
+      ScanGate.remaining.value ??
+      (SubscriptionService.instance.isPro ? ScanGate.dailyLimit : 0);
   String? _capturedImagePath;
   Timer? _previewTimer;
 
@@ -48,10 +67,74 @@ class _ScanScreenState extends State<ScanScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) => _initCamera());
     // Refresh scan count when data changes (e.g. after subscribing)
     MealStore.instance.changeNotifier.addListener(_onDataChanged);
+    // The camera is paused while another tab is on screen instead of the tab
+    // being torn down, so coming back resumes the preview instantly instead of
+    // re-opening the camera (which showed black for a second or two).
+    scanTabVisible.addListener(_onScanVisibilityChanged);
+  }
+
+  void _onScanVisibilityChanged() {
+    final controller = _controller;
+    final hasCamera = controller != null && controller.value.isInitialized;
+    if (!scanTabVisible.value) {
+      if (hasCamera) controller.pausePreview();
+      // Leaving the tab drops the torch: coming back to a camera that is
+      // silently lighting the room reads as a bug, not as a saved setting.
+      if (_torchOn) _setTorch(false);
+      return;
+    }
+    // The tab now stays mounted, so re-read the allowance on return — it used
+    // to refresh only because the whole screen was rebuilt each visit.
+    _loadScans();
+    if (hasCamera) controller.resumePreview();
   }
 
   void _onDataChanged() {
     _loadScans();
+  }
+
+  /// Flips the torch on or off. Best-effort: a device that refuses
+  /// `setFlashMode` keeps the button in its previous state rather than
+  /// claiming a light that is not on.
+  Future<void> _setTorch(bool on) async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    try {
+      await controller.setFlashMode(on ? FlashMode.torch : FlashMode.off);
+      if (mounted) setState(() => _torchOn = on);
+    } catch (e) {
+      logDiagnostic('Torch unavailable: $e');
+    }
+  }
+
+  void _toggleTorch() {
+    HapticFeedback.selectionClick();
+    _setTorch(!_torchOn);
+  }
+
+  /// Hands the user to the barcode scanner and re-reads the allowance on the
+  /// way back, since a barcode log can also change what is left today.
+  Future<void> _openBarcode() async {
+    if (_openingBarcode) return;
+    _openingBarcode = true;
+    unawaited(HapticFeedback.lightImpact());
+    final photoCamera = _controller;
+    setState(() {
+      _controller = null;
+      _initialized = false;
+      _torchOn = false;
+    });
+    try {
+      await photoCamera?.dispose();
+      if (!mounted) return;
+      await Navigator.push(context, habitFlowRoute(const BarcodeScanScreen()));
+    } finally {
+      _openingBarcode = false;
+      if (mounted) {
+        await _initCamera();
+        unawaited(_loadScans());
+      }
+    }
   }
 
   @override
@@ -59,6 +142,7 @@ class _ScanScreenState extends State<ScanScreen>
     _previewTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     MealStore.instance.changeNotifier.removeListener(_onDataChanged);
+    scanTabVisible.removeListener(_onScanVisibilityChanged);
     _controller?.dispose();
     super.dispose();
   }
@@ -74,6 +158,9 @@ class _ScanScreenState extends State<ScanScreen>
   }
 
   Future<void> _loadScans() async {
+    // Ask the server for the authoritative count first (best-effort) so the
+    // badge shows today's real allowance, not a stale local estimate.
+    await ScanGate.refreshFromServer();
     final remaining = await ScanGate.getScansRemaining();
     if (mounted) setState(() => _scansLeft = remaining);
   }
@@ -117,6 +204,11 @@ class _ScanScreenState extends State<ScanScreen>
           _cameraError = false;
           _cameraPermanentlyDenied = false;
         });
+        // The tab may have been left while the camera was still opening.
+        if (!scanTabVisible.value) unawaited(controller.pausePreview());
+      } else {
+        // Screen went away mid-initialize — don't leak the camera.
+        await controller.dispose();
       }
     } catch (e) {
       if (mounted) setState(() => _cameraError = true);
@@ -152,55 +244,115 @@ class _ScanScreenState extends State<ScanScreen>
 
   void _navigateToResult(String path) {
     if (!mounted) return;
+    // Pause the viewfinder while the result card is on top of it. A live
+    // CameraPreview painting under a pushed route is what makes the hand-off
+    // flash black on some devices; resuming on return also means the preview
+    // is warm instead of re-opening the camera.
+    final controller = _controller;
+    final hadPreview = controller != null && controller.value.isInitialized;
+    if (hadPreview) unawaited(controller.pausePreview());
+    // The app-wide slide, not a route of its own: this page used to dissolve in
+    // over 500 ms while every other push slid, which made the camera the one
+    // place that entered differently (and the one place that also left
+    // differently on back).
+    //
+    // What kept the fade around was the camera black flash: during a slide the
+    // outgoing page is still on screen, and a paused preview texture can paint
+    // black there. The captured photo is left on screen for the whole hand-off
+    // (it is the Hero source, so it is what the slide uncovers on the left),
+    // and cleared only once the result is popped — the camera texture is never
+    // the thing sliding out.
     Navigator.push(
       context,
-      PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 500),
-        reverseTransitionDuration: const Duration(milliseconds: 300),
-        pageBuilder: (_, _, _) => ResultScreen(imagePath: path),
-        transitionsBuilder: (_, animation, _, child) {
-          return FadeTransition(
-            opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-            child: child,
-          );
-        },
-      ),
-    );
-  }
-
-  void _showPreview(String path) {
-    setState(() => _capturedImagePath = path);
-    // Auto-navigate after a brief preview so Hero can animate
-    _previewTimer?.cancel();
-    _previewTimer = Timer(const Duration(milliseconds: 500), () {
-      if (mounted) {
-        setState(() => _capturedImagePath = null);
-        _navigateToResult(path);
+      habitFlowRoute(ResultScreen(imagePath: path)),
+    ).whenComplete(() {
+      if (!mounted) return;
+      setState(() => _capturedImagePath = null);
+      final live = _controller;
+      if (hadPreview &&
+          live != null &&
+          live.value.isInitialized &&
+          scanTabVisible.value) {
+        unawaited(live.resumePreview());
       }
     });
   }
 
+  /// Leaves the scanner.
+  ///
+  /// The Scan screen is the shell's TAB, not a pushed route. `Navigator.pop`
+  /// from a tab popped the shell's root route instead, leaving the app with an
+  /// empty navigator — a black screen with no way back. Only pop when this
+  /// screen really was pushed (the Home "Snap" action used to do that); from
+  /// the tab, go Home.
+  void _closeScanner() {
+    final nav = Navigator.of(context);
+    if (nav.canPop()) {
+      nav.pop();
+      return;
+    }
+    openShellTab(0);
+  }
+
+  void _showPreview(String path) {
+    setState(() => _capturedImagePath = path);
+    // Auto-navigate after a brief look at the shot. The preview is NOT cleared
+    // here: it stays as the Hero source and as what the slide uncovers, and
+    // _navigateToResult clears it when the result comes back.
+    _previewTimer?.cancel();
+    _previewTimer = Timer(const Duration(milliseconds: 500), () {
+      if (mounted) _navigateToResult(path);
+    });
+  }
+
+  /// Normalize camera and gallery photos through the same path. Gallery
+  /// pickers can return the original file on some Android providers, so their
+  /// maxWidth/quality hints alone are not a reliable upload-size guarantee.
+  Future<String> _prepareScanImage(XFile image) async {
+    final sourceBytes = await image.readAsBytes();
+    final scanBytes = await compute(
+      prepareScanImageBytes,
+      sourceBytes,
+      debugLabel: 'prepare-scan-image',
+    );
+    final tempFile = File(
+      '${Directory.systemTemp.path}/food_${DateTime.now().microsecondsSinceEpoch}.jpg',
+    );
+    await tempFile.writeAsBytes(scanBytes, flush: true);
+    return tempFile.path;
+  }
+
   Future<void> _capture() async {
+    unawaited(HapticFeedback.lightImpact());
     if (!await ScanGate.canScan()) {
       if (mounted) _showLimitDialog();
       return;
     }
     if (_controller == null || !_controller!.value.isInitialized) return;
     try {
-      HapticFeedback.mediumImpact();
+      unawaited(HapticFeedback.mediumImpact());
       final xfile = await _controller!.takePicture();
-      final tempDir = Directory.systemTemp;
-      final tempFile = File('${tempDir.path}/food_${DateTime.now().millisecondsSinceEpoch}.jpg');
-      await xfile.saveTo(tempFile.path);
+      final scanPath = await _prepareScanImage(xfile);
       // Scan is only counted AFTER successful AI analysis (in ResultScreen),
-      // so failed analyses don't consume the free limit.
+      // so failed analyses don't consume the daily Pro allowance.
       if (mounted) {
-        _showPreview(tempFile.path);
+        _showPreview(scanPath);
       }
-    } catch (e) {
+    } catch (e, st) {
+      // The raw exception used to be shown here, which is the one place in the
+      // app that leaks internals to the user (a camera plugin message reads as
+      // a bug report, not an explanation). The detail goes to Crashlytics and
+      // the user gets something they can act on.
+      logError('ScanScreen._capture', e, st);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Capture failed: $e'), backgroundColor: MacroSnapTheme.neonPink),
+          SnackBar(
+            content: const Text(
+              'Could not take the photo. Try again, or pick one from your '
+              'gallery.',
+            ),
+            backgroundColor: MacroSnapTheme.neonPink,
+          ),
         );
       }
     }
@@ -211,7 +363,7 @@ class _ScanScreenState extends State<ScanScreen>
       if (mounted) _showLimitDialog();
       return;
     }
-    HapticFeedback.lightImpact();
+    unawaited(HapticFeedback.lightImpact());
     final picker = ImagePicker();
     // Higher resolution feeds the AI more detail for accurate recognition
     // (512px was too small for fine details like desserts and packaged food).
@@ -221,83 +373,90 @@ class _ScanScreenState extends State<ScanScreen>
       imageQuality: 82,
     );
     if (image != null && mounted) {
-      final bytes = await image.readAsBytes();
-      final tempDir = Directory.systemTemp;
-      final tempFile = File('${tempDir.path}/food_${DateTime.now().millisecondsSinceEpoch}.jpg');
-      await tempFile.writeAsBytes(bytes);
-      // Scan is only counted AFTER successful AI analysis (in ResultScreen),
-      // so failed analyses don't consume the free limit.
-      if (mounted) {
-        _showPreview(tempFile.path);
+      try {
+        final scanPath = await _prepareScanImage(image);
+        // Scan is only counted AFTER successful AI analysis (in ResultScreen),
+        // so failed analyses don't consume the daily Pro allowance.
+        if (mounted) {
+          _showPreview(scanPath);
+        }
+      } catch (e, st) {
+        logError('ScanScreen._pickFromGallery', e, st);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text(
+                'Could not prepare that photo. Try another image.',
+              ),
+              backgroundColor: MacroSnapTheme.neonPink,
+            ),
+          );
+        }
       }
     }
   }
 
   void _showLimitDialog() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    showDialog(
+    unawaited(Haptics.light());
+    final isPro = SubscriptionService.instance.isPro;
+    showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? MacroSnapTheme.cardDark : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-        content: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              width: 64, height: 64,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: MacroSnapTheme.neonOrange.withValues(alpha:  0.1),
-              ),
-              child: const Icon(Icons.flash_on_rounded,
-                  color: MacroSnapTheme.neonOrange, size: 32),
-            ),
-            const SizedBox(height: 16),
-            Text('Free scans used up',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800,
-                    color: isDark ? Colors.white : const Color(0xFF1A1A1A))),
-            const SizedBox(height: 8),
-            Text('You get 3 free AI scans per month.\nGo Pro for unlimited scans.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14,
-                    color: MacroSnapTheme.textSecondary(context), height: 1.4)),
-            const SizedBox(height: 24),
-            GradientButton(
-              label: 'Go Pro - \u20B929/mo',
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const SubscriptionScreen()));
-              },
-              height: 48,
-            ),
-            const SizedBox(height: 10),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text('Maybe later',
-                  style: TextStyle(fontSize: 14,
-                      color: MacroSnapTheme.textTertiary(context))),
-            ),
-          ]),
+      builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        icon: const Icon(Icons.bolt_rounded, color: StitchTokens.emberOrange),
+        title: Text(
+          isPro ? 'Daily scan limit reached' : 'Scanning requires Pro',
+          textAlign: TextAlign.center,
         ),
+        content: Text(
+          isPro
+              ? 'You’ve used all ${ScanGate.dailyLimit} Pro scans for today. Your allowance resets at midnight.'
+              : 'Choose a MacroSnap Pro plan to scan meals and barcodes. Pro includes up to ${ScanGate.dailyLimit} scans each day.',
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          GradientButton(
+            label: 'View monthly and yearly plans',
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              Navigator.push(
+                context,
+                habitFlowRoute(const SubscriptionScreen()),
+              );
+            },
+          ),
+          const SizedBox(height: StitchTokens.gutterXs),
+          Center(
+            child: TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Maybe later'),
+            ),
+          ),
+        ],
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final canUse = _scansLeft > 0;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (_cameraError) {
       return Scaffold(
-        backgroundColor: isDark ? MacroSnapTheme.surfaceDark : MacroSnapTheme.surfaceLight,
+        backgroundColor: isDark
+            ? MacroSnapTheme.surfaceDark
+            : MacroSnapTheme.surfaceLight,
         appBar: AppBar(
-          backgroundColor: Colors.transparent, elevation: 0,
+          backgroundColor: Colors.transparent,
+          elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.close_rounded, color: Colors.white, size: 24),
-            onPressed: () => Navigator.pop(context),
+            tooltip: 'Close scanner',
+            icon: const Icon(
+              Icons.close_rounded,
+              color: Colors.white,
+              size: 24,
+            ),
+            onPressed: _closeScanner,
           ),
         ),
         body: Center(
@@ -306,16 +465,22 @@ class _ScanScreenState extends State<ScanScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.videocam_off_rounded,
-                    color: MacroSnapTheme.textTertiary(context), size: 64),
+                Icon(
+                  Icons.videocam_off_rounded,
+                  color: MacroSnapTheme.textTertiary(context),
+                  size: 64,
+                ),
                 const SizedBox(height: 16),
-                Text('Camera unavailable',
-                    style: TextStyle(
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.6)
-                            : const Color(0xFF475569),
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700)),
+                Text(
+                  'Camera unavailable',
+                  style: TextStyle(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.8)
+                        : const Color(0xFF475569),
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 Text(
                   'Allow camera access to scan your meals.',
@@ -332,8 +497,9 @@ class _ScanScreenState extends State<ScanScreen>
                     icon: const Icon(Icons.settings_rounded),
                     label: const Text('Open Settings'),
                     style: FilledButton.styleFrom(
-                        backgroundColor: MacroSnapTheme.neonPink,
-                        foregroundColor: Colors.black),
+                      backgroundColor: MacroSnapTheme.neonPink,
+                      foregroundColor: Colors.white,
+                    ),
                   )
                 else
                   FilledButton.icon(
@@ -341,8 +507,9 @@ class _ScanScreenState extends State<ScanScreen>
                     icon: const Icon(Icons.camera_alt_rounded),
                     label: const Text('Grant Camera Access'),
                     style: FilledButton.styleFrom(
-                        backgroundColor: MacroSnapTheme.neonGreen,
-                        foregroundColor: Colors.black),
+                      backgroundColor: MacroSnapTheme.neonGreen,
+                      foregroundColor: Colors.black,
+                    ),
                   ),
                 const SizedBox(height: 12),
                 FilledButton.tonalIcon(
@@ -359,281 +526,312 @@ class _ScanScreenState extends State<ScanScreen>
 
     if (!_initialized) {
       return Scaffold(
-        backgroundColor: isDark ? MacroSnapTheme.surfaceDark : MacroSnapTheme.surfaceLight,
+        backgroundColor: isDark
+            ? MacroSnapTheme.surfaceDark
+            : MacroSnapTheme.surfaceLight,
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               const CircularProgressIndicator(color: MacroSnapTheme.neonGreen),
               const SizedBox(height: 16),
-              Text('Starting camera...',
-                  style: TextStyle(
-                      color: MacroSnapTheme.textSecondary(context))),
+              Text(
+                'Starting camera...',
+                style: TextStyle(color: MacroSnapTheme.textSecondary(context)),
+              ),
             ],
           ),
         ),
       );
     }
 
+    if (_capturedImagePath == null) return _buildLiveCamera();
+
     return Scaffold(
       backgroundColor: MacroSnapTheme.surfaceDark,
       body: Stack(
         children: [
-          // Live camera preview — OverflowBox allows camera to exceed
-          // screen bounds to maintain native aspect ratio, ClipRect crops overflow
-          if (_controller != null && _controller!.value.isInitialized)
-            Positioned.fill(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final screenAspect = constraints.maxWidth / constraints.maxHeight;
-                  final cameraAspect = _controller!.value.aspectRatio;
-                  return ClipRect(
-                    child: OverflowBox(
-                      alignment: Alignment.center,
-                      maxHeight: screenAspect > cameraAspect
-                          ? constraints.maxWidth / cameraAspect
-                          : constraints.maxHeight,
-                      maxWidth: screenAspect > cameraAspect
-                          ? constraints.maxWidth
-                          : constraints.maxHeight * cameraAspect,
-                      child: CameraPreview(_controller!),
-                    ),
-                  );
-                },
-              ),
-            ),
-
           // ─── Captured Image Preview (Hero source) ─────────
           if (_capturedImagePath != null)
             Positioned.fill(
-              child: GestureDetector(
-                onTap: () {
-                  _previewTimer?.cancel();
-                  if (mounted) {
-                    final path = _capturedImagePath!;
-                    setState(() => _capturedImagePath = null);
-                    _navigateToResult(path);
-                  }
-                },
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Hero(
-                      tag: 'food_image_$_capturedImagePath',
-                      child: Image.file(
-                        File(_capturedImagePath!),
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    // Dark overlay + hint text
-                    Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                          colors: [
-                            Colors.black.withValues(alpha: 0.6),
-                            Colors.transparent,
-                            Colors.transparent,
-                          ],
+              child: Semantics(
+                button: true,
+                label: 'Use this photo',
+                child: GestureDetector(
+                  onTap: () {
+                    _previewTimer?.cancel();
+                    // Same hand-off as the auto timer: the photo stays until
+                    // the result is popped.
+                    if (mounted) _navigateToResult(_capturedImagePath!);
+                  },
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Hero(
+                        tag: 'food_image_$_capturedImagePath',
+                        child: Image.file(
+                          File(_capturedImagePath!),
+                          fit: BoxFit.cover,
+                          // Keep the preview area dark if the temp file vanished
+                          // between capture and paint.
+                          errorBuilder: (_, _, _) => const ColoredBox(
+                            color: MacroSnapTheme.surfaceDark,
+                          ),
                         ),
                       ),
-                    ),
-                    Positioned(
-                      bottom: 40,
-                      left: 0, right: 0,
-                      child: Column(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.4),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.auto_awesome_rounded, color: MacroSnapTheme.neonGreen, size: 18),
-                                SizedBox(width: 8),
-                                Text('Analyzing your meal...',
+                      // Dark overlay + hint text
+                      Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.bottomCenter,
+                            end: Alignment.topCenter,
+                            colors: [
+                              Colors.black.withValues(alpha: 0.6),
+                              Colors.transparent,
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        bottom: 40,
+                        left: 0,
+                        right: 0,
+                        child: Column(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.8),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.auto_awesome_rounded,
+                                    color: MacroSnapTheme.neonGreen,
+                                    size: 18,
+                                  ),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Analyzing your meal...',
                                     style: TextStyle(
                                       color: Colors.white,
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
-                                    )),
-                              ],
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text('Tap anywhere to continue',
+                            const SizedBox(height: 8),
+                            Text(
+                              'Tap anywhere to continue',
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.5),
+                                color: Colors.white,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
-                              )),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-          // ─── Camera overlays (hidden during preview) ───────
-          if (_capturedImagePath == null) ...[
-
-          // Dark gradient overlay at bottom for button visibility
-          Positioned(
-            left: 0, right: 0, bottom: 0,
-            child: Container(
-              height: 200,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.bottomCenter,
-                  end: Alignment.topCenter,
-                  colors: [
-                    Colors.black.withValues(alpha:  0.7),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // Top bar
-          Positioned(
-            top: 0, left: 0, right: 0,
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.close_rounded, color: Colors.white, size: 26),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: (canUse ? MacroSnapTheme.neonGreen : MacroSnapTheme.neonPink).withValues(alpha:  0.25),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: (canUse ? MacroSnapTheme.neonGreen : MacroSnapTheme.neonPink).withValues(alpha:  0.3),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.flash_on_rounded, size: 14,
-                              color: canUse ? MacroSnapTheme.neonGreen : MacroSnapTheme.neonPink),
-                          const SizedBox(width: 4),
-                          Text(
-                            _scansLeft >= 99 ? 'Unlimited' : '$_scansLeft left',
-                            style: TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.w700,
-                              color: canUse ? MacroSnapTheme.greenText(context) : MacroSnapTheme.neonPink,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    // Settings button
-                    GestureDetector(
-                      onTap: () => Navigator.push(context,
-                          habitFlowRoute(const SettingsScreen())),
-                      child: Container(
-                        width: 38, height: 38,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha:  0.12),
-                          borderRadius: BorderRadius.circular(12),
+                          ],
                         ),
-                        child: const Icon(Icons.settings_rounded,
-                            color: Colors.white60, size: 20),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-
-          // Bottom action bar
-          Positioned(
-            left: 0, right: 0, bottom: 0,
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(32, 0, 32, 28),
-                child: Row(
-                  children: [
-                    // Gallery button
-                    GestureDetector(
-                      onTap: _pickFromGallery,
-                      child: Container(
-                        width: 52, height: 52,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha:  0.15),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.white.withValues(alpha:  0.2)),
-                        ),
-                        child: Icon(Icons.photo_library_rounded,
-                            color: Colors.white.withValues(alpha:  0.8), size: 24),
-                      ),
-                    ),
-                    const Spacer(),
-                    // Capture button
-                    GestureDetector(
-                      onTap: _capture,
-                      child: Container(
-                        width: 76, height: 76,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 4),
-                        ),
-                        child: Container(
-                          margin: const EdgeInsets.all(4),
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              colors: [MacroSnapTheme.neonGreen, Color(0xFF00CC52)],
-                            ),
-                          ),
-                          child: const Icon(Icons.camera_alt_rounded,
-                              color: Colors.black, size: 28),
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    // Recent foods button
-                    GestureDetector(
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const RecentFoodsScreen(),
-                        ),
-                      ),
-                      child: Container(
-                        width: 52, height: 52,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha:  0.15),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.white.withValues(alpha:  0.2)),
-                        ),
-                        child: Icon(Icons.history_rounded,
-                            color: Colors.white.withValues(alpha:  0.8), size: 24),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          ], // end if _capturedImagePath == null
         ],
       ),
     );
   }
-}
 
+  Widget _buildLiveCamera() {
+    final scans = SubscriptionService.instance.isPro
+        ? '$_scansLeft left today'
+        : 'Pro only';
+    return Scaffold(
+      backgroundColor: StitchTokens.surface,
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: StitchTokens.gutterMd),
+          children: [
+            StitchHeader(
+              label: 'AI CAMERA',
+              headline: 'Scan meal',
+              actions: [
+                StitchBadge(value: scans, label: scans),
+                StitchIconButton(
+                  icon: Icons.settings_outlined,
+                  label: 'Open settings',
+                  onTap: () => Navigator.push(
+                    context,
+                    habitFlowRoute(const SettingsScreen()),
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: StitchTokens.pageMargin,
+              ),
+              child: Column(
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: StitchTokens.gutterXs,
+                    children: [
+                      Semantics(
+                        selected: true,
+                        child: Chip(
+                          backgroundColor: StitchTokens.surfaceContainerHigh,
+                          side: BorderSide.none,
+                          shape: const StadiumBorder(),
+                          avatar: const Icon(
+                            Icons.photo_camera_rounded,
+                            color: StitchTokens.emberOrange,
+                          ),
+                          label: const Text('Meal photo'),
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: _openBarcode,
+                        icon: const Icon(Icons.qr_code_scanner_rounded),
+                        label: const Text('Barcode'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: StitchTokens.gutterLg),
+                  _buildViewfinder(),
+                  const SizedBox(height: StitchTokens.gutterMd),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      IconButton.filledTonal(
+                        tooltip: _torchOn ? 'Turn flash off' : 'Turn flash on',
+                        icon: Icon(
+                          _torchOn
+                              ? Icons.flash_on_rounded
+                              : Icons.flash_off_rounded,
+                        ),
+                        onPressed: _toggleTorch,
+                      ),
+                      IconButton(
+                        tooltip: 'Take photo',
+                        onPressed: _capture,
+                        style: IconButton.styleFrom(
+                          fixedSize: const Size.square(80),
+                          backgroundColor: StitchTokens.primaryContainer,
+                          foregroundColor: StitchTokens.onPrimaryContainer,
+                          side: const BorderSide(
+                            color: StitchTokens.surfaceContainerHigh,
+                            width: 4,
+                          ),
+                        ),
+                        icon: const Icon(Icons.photo_camera_rounded, size: 28),
+                      ),
+                      IconButton.filledTonal(
+                        tooltip: 'Scan history',
+                        icon: const Icon(Icons.history_rounded),
+                        onPressed: () => Navigator.push(
+                          context,
+                          habitFlowRoute(const ScanHistoryScreen()),
+                        ),
+                      ),
+                    ],
+                  ),
+                  TextButton.icon(
+                    onPressed: _pickFromGallery,
+                    icon: const Icon(Icons.photo_library_outlined),
+                    label: const Text('Choose from gallery'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildViewfinder() {
+    final camera = _controller;
+    final previewSize = camera?.value.previewSize;
+    final portrait = MediaQuery.orientationOf(context) == Orientation.portrait;
+    const edge = BorderSide(color: StitchTokens.primary, width: 2);
+    const corners = [
+      (Alignment.topLeft, Border(top: edge, left: edge)),
+      (Alignment.topRight, Border(top: edge, right: edge)),
+      (Alignment.bottomLeft, Border(bottom: edge, left: edge)),
+      (Alignment.bottomRight, Border(bottom: edge, right: edge)),
+    ];
+    return ClipRRect(
+      borderRadius: StitchTokens.borderXl,
+      child: AspectRatio(
+        aspectRatio: 3 / 4,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            const ColoredBox(color: StitchTokens.surfaceContainerLowest),
+            if (camera != null &&
+                camera.value.isInitialized &&
+                previewSize != null)
+              FittedBox(
+                fit: BoxFit.cover,
+                child: SizedBox(
+                  width: portrait ? previewSize.height : previewSize.width,
+                  height: portrait ? previewSize.width : previewSize.height,
+                  child: CameraPreview(camera),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(StitchTokens.gutterXl),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  for (final (alignment, border) in corners)
+                    Align(
+                      alignment: alignment,
+                      child: Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(border: border),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const Align(
+              alignment: Alignment.bottomCenter,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      StitchTokens.surfaceContainerLowest,
+                    ],
+                  ),
+                ),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(20, 24, 20, 12),
+                  child: Text(
+                    'Center your plate in frame for instant macro estimates',
+                    textAlign: TextAlign.center,
+                    style: StitchTokens.bodyMd,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

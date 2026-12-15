@@ -44,10 +44,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
-      MaterialApp(
-        theme: MacroSnapTheme.light,
-        home: screen,
-      ),
+      MaterialApp(theme: MacroSnapTheme.light, home: screen),
     );
     for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 300));
@@ -61,25 +58,39 @@ void main() {
     testWidgets('login page centers its headline on $name', (tester) async {
       await pumpAt(tester, const PhoneLoginScreen(), size);
 
-      final offset = await verticalOffsetFraction(tester, 'Welcome to MacroSnap');
-      final limit = name == '320dp' ? 0.20 : 0.15;
-      expect(offset.abs(), lessThan(limit),
-          reason: 'headline centered on $name, actual offset: '
-              '${(offset * 100).toStringAsFixed(1)}% of height');
+      final offset = await verticalOffsetFraction(
+        tester,
+        'Welcome to MacroSnap',
+      );
+      // Stitch keeps the logo, headline and sign-in card together as a
+      // centered block. At compact widths, the headline sits higher inside it.
+      final limit = name == '320dp' || name == '360dp' ? 0.20 : 0.15;
+      expect(
+        offset.abs(),
+        lessThan(limit),
+        reason:
+            'headline centered on $name, actual offset: '
+            '${(offset * 100).toStringAsFixed(1)}% of height',
+      );
     });
 
-    testWidgets('onboarding page 1 centers its title on $name', (tester) async {
+    testWidgets('onboarding page 1 keeps its Stitch title visible on $name', (
+      tester,
+    ) async {
       await pumpAt(
         tester,
         const OnboardingScreen(nextScreen: Scaffold(body: SizedBox())),
         size,
       );
 
-      final offset =
-          await verticalOffsetFraction(tester, 'Welcome to\nMacroSnap');
-      expect(offset.abs(), lessThan(0.15),
-          reason: 'intro title centered on $name, actual offset: '
-              '${(offset * 100).toStringAsFixed(1)}% of height');
+      final offset = await verticalOffsetFraction(
+        tester,
+        'What should we call you?',
+      );
+      // The Stitch layout places the title in the first card above the avatar
+      // picker. Its position varies with screen height and text wrapping.
+      expect(offset, inInclusiveRange(-0.25, 0.15));
+      expect(tester.takeException(), isNull);
     });
   }
 }

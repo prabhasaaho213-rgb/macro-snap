@@ -1,56 +1,25 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../ui/stitch/stitch_tokens.dart';
 
 // ─── PAGE TRANSITIONS (Habit Flow style) ──────────────────────
 
-/// A Hero-style page route that slides up with a spring curve,
-/// mimicking the Habit Flow app feel.
-Route<T> habitFlowRoute<T>(Widget page) {
-  return PageRouteBuilder<T>(      pageBuilder: (_, animation, _) => page,
-      transitionsBuilder: (_, animation, _, child) {
-      return SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(0, 0.08),
-          end: Offset.zero,
-        ).animate(CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeOutCubic,
-          reverseCurve: Curves.easeInCubic,
-        )),
-        child: FadeTransition(
-          opacity: animation,
-          child: child,
-        ),
-      );
-    },
-    transitionDuration: const Duration(milliseconds: 450),
-    reverseTransitionDuration: const Duration(milliseconds: 300),
-  );
-}
-
-/// A route that slides from the right (like a push nav).
-Route<T> slideRightRoute<T>(Widget page) {
-  return PageRouteBuilder<T>(      pageBuilder: (_, animation, _) => page,
-      transitionsBuilder: (_, animation, _, child) {
-      return SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(0.15, 0),
-          end: Offset.zero,
-        ).animate(CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeOutCubic,
-          reverseCurve: Curves.easeInCubic,
-        )),
-        child: FadeTransition(
-          opacity: animation,
-          child: child,
-        ),
-      );
-    },
-    transitionDuration: const Duration(milliseconds: 350),
-    reverseTransitionDuration: const Duration(milliseconds: 250),
-  );
-}
+/// The one route the app pushes pages with.
+///
+/// It is a plain [MaterialPageRoute] on purpose: the animation comes from the
+/// app's [PageTransitionsTheme] (OpaqueSlidePageTransitionsBuilder in
+/// core/theme.dart). A page opened through here and a page opened with a bare
+/// `MaterialPageRoute` therefore animate — and go back — identically.
+///
+/// This used to be its own `PageRouteBuilder` with a slide-UP and its own
+/// 320/240 ms timings, while everything else used the theme's horizontal
+/// slide. That is why some screens rose into place, others came in from the
+/// side, and only some backs matched the push.
+///
+/// Kept as a named helper so call sites read as "open a page", and so a future
+/// change to the app's page motion has one obvious place to change it.
+Route<T> habitFlowRoute<T>(Widget page) =>
+    MaterialPageRoute<T>(builder: (_) => page);
 
 // ─── SCALE ON PRESS (micro-interaction) ───────────────────────
 
@@ -82,13 +51,11 @@ class _ScaleOnPressState extends State<ScaleOnPress>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: widget.duration,
-    );
-    _scaleAnim = Tween<double>(begin: 1.0, end: widget.scaleAmount).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
+    _controller = AnimationController(vsync: this, duration: widget.duration);
+    _scaleAnim = Tween<double>(
+      begin: 1.0,
+      end: widget.scaleAmount,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
   }
 
   @override
@@ -107,10 +74,7 @@ class _ScaleOnPressState extends State<ScaleOnPress>
     return AnimatedBuilder(
       animation: _scaleAnim,
       builder: (context, child) {
-        return Transform.scale(
-          scale: _scaleAnim.value,
-          child: child,
-        );
+        return Transform.scale(scale: _scaleAnim.value, child: child);
       },
       child: GestureDetector(
         onTap: widget.onTap,
@@ -119,43 +83,6 @@ class _ScaleOnPressState extends State<ScaleOnPress>
         onTapCancel: _onTapCancel,
         child: widget.child,
       ),
-    );
-  }
-}
-
-// ─── STAGGERED LIST ENTRANCE (Habit Flow style) ───────────────
-
-/// A list whose items animate in one by one with a slide+fade.
-/// Each item index gets a progressive delay.
-class StaggeredList extends StatelessWidget {
-  final int itemCount;
-  final Widget Function(BuildContext context, int index) itemBuilder;
-  final ScrollPhysics? physics;
-  final EdgeInsetsGeometry? padding;
-  final Duration staggerDelay;
-
-  const StaggeredList({
-    super.key,
-    required this.itemCount,
-    required this.itemBuilder,
-    this.physics,
-    this.padding,
-    this.staggerDelay = const Duration(milliseconds: 60),
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView.builder(
-      physics: physics ?? const BouncingScrollPhysics(),
-      padding: padding,
-      itemCount: itemCount,
-      itemBuilder: (context, index) {
-        return _StaggeredItem(
-          index: index,
-          staggerDelay: staggerDelay,
-          child: itemBuilder(context, index),
-        );
-      },
     );
   }
 }
@@ -188,17 +115,11 @@ class _StaggeredItemState extends State<_StaggeredItem>
       vsync: this,
       duration: const Duration(milliseconds: 400),
     );
-    _fadeAnim = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOut,
-    );
+    _fadeAnim = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
     _slideAnim = Tween<Offset>(
       begin: const Offset(0, 0.06),
       end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOutCubic,
-    ));
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
 
     Future.delayed(widget.staggerDelay * widget.index, () {
       if (mounted) _controller.forward();
@@ -215,51 +136,11 @@ class _StaggeredItemState extends State<_StaggeredItem>
   Widget build(BuildContext context) {
     return SlideTransition(
       position: _slideAnim,
-      child: FadeTransition(
-        opacity: _fadeAnim,
-        child: widget.child,
-      ),
+      child: FadeTransition(opacity: _fadeAnim, child: widget.child),
     );
   }
 }
 
-// ─── BOTTOM NAV SPRING INDICATOR ──────────────────────────────
-
-/// An animated indicator dot for bottom nav items with a spring feel.
-class SpringNavDot extends StatelessWidget {
-  final bool selected;
-  final Color color;
-
-  const SpringNavDot({
-    super.key,
-    required this.selected,
-    this.color = const Color(0xFF059669),
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.elasticOut,
-      width: selected ? 20 : 4,
-      height: 3,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(1.5),
-      ),
-    );
-  }
-}
-
-// ─── SMOOTH VALUE ANIMATION for rings & progress bars ────────
-
-/// Animates a value toward [target] over a [duration], used for progress
-/// bars and calorie rings.
-///
-/// On first render the value fills from 0 → target. When [target] changes it
-/// tweens from the value currently on screen (even mid-flight) to the new
-/// target — progress only ever glides to its destination, it never jumps or
-/// snaps back to zero.
 class AnimatedValue extends StatefulWidget {
   final double target;
   final Widget Function(BuildContext context, double value) builder;
@@ -373,10 +254,7 @@ class AnimatedProgressRing extends StatelessWidget {
                 padding: const EdgeInsets.all(10),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
-                    '${(v * 100).round()}%',
-                    style: labelStyle,
-                  ),
+                  child: Text('${(v * 100).round()}%', style: labelStyle),
                 ),
               ),
             ],
@@ -435,10 +313,7 @@ class _AnimatedEntranceState extends State<AnimatedEntrance>
       position: Tween<Offset>(begin: offset, end: Offset.zero).animate(
         CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
       ),
-      child: FadeTransition(
-        opacity: _controller,
-        child: widget.child,
-      ),
+      child: FadeTransition(opacity: _controller, child: widget.child),
     );
   }
 }
@@ -449,11 +324,7 @@ class ShakeWidget extends StatefulWidget {
   final AnimationController controller;
   final Widget child;
 
-  const ShakeWidget({
-    super.key,
-    required this.controller,
-    required this.child,
-  });
+  const ShakeWidget({super.key, required this.controller, required this.child});
 
   @override
   State<ShakeWidget> createState() => _ShakeWidgetState();
@@ -623,8 +494,11 @@ class AnimatedProgressBar extends StatelessWidget {
           child: LinearProgressIndicator(
             value: v,
             minHeight: height,
-            backgroundColor: backgroundColor ??
-                (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
+            backgroundColor:
+                backgroundColor ??
+                (isDark
+                    ? StitchTokens.surfaceContainerHigh
+                    : const Color(0xFFE2E8F0)),
             valueColor: AlwaysStoppedAnimation<Color>(color),
           ),
         );

@@ -1,0 +1,6 @@
+# The Gradle wrapper is executable source: a CRLF check-out on Windows makes
+# `./gradlew` fail on Linux/CI with a bad interpreter, and any text conversion
+# of the jar corrupts it. Keep these exact.
+android/gradlew text eol=lf
+android/gradlew.bat text eol=crlf
+*.jar binary

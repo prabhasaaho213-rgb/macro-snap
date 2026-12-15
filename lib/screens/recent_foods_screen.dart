@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
 import '../services/recent_food_service.dart';
 import '../services/meal_store.dart';
 import '../widgets/animations.dart';
@@ -17,6 +17,10 @@ class RecentFoodsScreen extends StatefulWidget {
 
 class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
   String _searchQuery = '';
+
+  /// The active tag chip, or null for "All". One chip at a time: the row is a
+  /// quick way into a kind of food, not a saved view.
+  String? _activeTag;
   final _searchController = TextEditingController();
 
   @override
@@ -26,15 +30,37 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
   }
 
   List<RecentFood> get _filteredFoods {
-    if (_searchQuery.isEmpty) {
-      return RecentFoodService.instance.foods;
+    final base = _searchQuery.isEmpty
+        ? RecentFoodService.instance.sortedFoods
+        : RecentFoodService.instance.search(_searchQuery);
+    if (_activeTag == null) return base;
+    // '★' filters the starred foods; any other value is a [RecentFood.tag].
+    if (_activeTag == '★') {
+      return base.where((f) => f.favorite).toList();
     }
-    return RecentFoodService.instance.search(_searchQuery);
+    return base.where((f) => f.tag == _activeTag).toList();
+  }
+
+  Future<void> _toggleFavorite(RecentFood food) async {
+    await RecentFoodService.instance.toggleFavorite(food.id);
+    if (!mounted) return;
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          food.favorite
+              ? 'Removed "${food.name}" from favorites'
+              : '"${food.name}" favorited — it now sits at the top',
+        ),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   Future<void> _logFood(RecentFood food) async {
-    // Log the meal
-    MealStore.instance.add(food.toMealRecord());
+    await MealStore.instance.add(food.toMealRecord());
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -42,7 +68,9 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
           content: Text('✅ Logged "${food.name}" (${food.calories} kcal)'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: MacroSnapTheme.neonGreen,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           duration: const Duration(seconds: 2),
         ),
       );
@@ -57,7 +85,9 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
         SnackBar(
           content: Text('Removed "${food.name}"'),
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           duration: const Duration(seconds: 2),
         ),
       );
@@ -81,7 +111,10 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: MacroSnapTheme.neonPink),
+            style: FilledButton.styleFrom(
+              backgroundColor: MacroSnapTheme.neonPink,
+              foregroundColor: Colors.white,
+            ),
             child: const Text('Clear'),
           ),
         ],
@@ -99,7 +132,9 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
     final foods = _filteredFoods;
 
     return Scaffold(
-      backgroundColor: isDark ? MacroSnapTheme.surfaceDark : MacroSnapTheme.surfaceLight,
+      backgroundColor: isDark
+          ? MacroSnapTheme.surfaceDark
+          : MacroSnapTheme.surfaceLight,
       appBar: AppBar(
         title: Text(
           'Recent Foods',
@@ -132,6 +167,7 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
                 prefixIcon: const Icon(Icons.search_rounded, size: 20),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
+                        tooltip: 'Clear search',
                         onPressed: () {
                           _searchController.clear();
                           setState(() => _searchQuery = '');
@@ -141,7 +177,7 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
                     : null,
                 filled: true,
                 fillColor: isDark
-                    ? const Color(0xFF2A2A32)
+                    ? StitchTokens.surfaceContainer
                     : const Color(0xFFF5F3FF),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -152,29 +188,25 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
             ),
           ),
 
-          // Stats header
-          if (foods.isNotEmpty)
+          // Tag filter row: All · ★ · the derived categories. Only when there
+          // is anything saved — an empty list gets nothing but the empty state.
+          if (RecentFoodService.instance.foods.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-              child: Row(
-                children: [
-                  Text(
-                    '${foods.length} food${foods.length == 1 ? '' : 's'} saved',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: MacroSnapTheme.textTertiary(context),
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    'Tap to log · Swipe to delete',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: MacroSnapTheme.textQuaternary(context),
-                    ),
-                  ),
-                ],
+              child: SizedBox(
+                height: 34,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    _tagChip('All', null),
+                    const SizedBox(width: 8),
+                    _tagChip('★ Favorites', '★'),
+                    for (final tag in RecentFood.tags) ...[
+                      const SizedBox(width: 8),
+                      _tagChip(tag, tag),
+                    ],
+                  ],
+                ),
               ),
             ),
 
@@ -189,7 +221,7 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
                       final food = foods[index];
                       return AnimatedEntrance(
                         delayMs: index * 30,
-                        child: _buildFoodCard(food, isDark),
+                        child: _buildFoodCard(food),
                       );
                     },
                   ),
@@ -200,6 +232,24 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
   }
 
   Widget _buildEmptyState(bool isDark) {
+    // The chip row is a filter too. With a tag (or Favorites) active and
+    // nothing matching, "No recent foods yet — scan a food" was wrong: the
+    // saved foods are still there, this view is just empty.
+    final String title;
+    final String body;
+    if (_searchQuery.isNotEmpty) {
+      title = 'No foods match your search';
+      body = 'Try a different search term';
+    } else if (_activeTag == '★') {
+      title = 'No favorites yet';
+      body = 'Long-press a food to star it\nand it will show up here';
+    } else if (_activeTag != null) {
+      title = 'Nothing tagged $_activeTag yet';
+      body = 'Foods are tagged automatically when you log them';
+    } else {
+      title = 'No recent foods yet';
+      body = 'Scan a food and it will appear here\nfor quick re-add';
+    }
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -211,15 +261,18 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
               color: MacroSnapTheme.neonGreen.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.restaurant_rounded,
-              color: MacroSnapTheme.neonGreen,
+              color: MacroSnapTheme.accentText(
+                context,
+                MacroSnapTheme.neonGreen,
+              ),
               size: 36,
             ),
           ),
           const SizedBox(height: 16),
           Text(
-            _searchQuery.isEmpty ? 'No recent foods yet' : 'No foods match your search',
+            title,
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
@@ -228,9 +281,7 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            _searchQuery.isEmpty
-                ? 'Scan a food and it will appear here\nfor quick re-add'
-                : 'Try a different search term',
+            body,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14,
@@ -243,154 +294,136 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
     );
   }
 
-  Widget _buildFoodCard(RecentFood food, bool isDark) {
-    // Time ago string
-    final diff = DateTime.now().difference(food.scannedAt);
-    String timeAgo;
-    if (diff.inMinutes < 60) {
-      timeAgo = '${diff.inMinutes}m ago';
-    } else if (diff.inHours < 24) {
-      timeAgo = '${diff.inHours}h ago';
-    } else {
-      timeAgo = '${diff.inDays}d ago';
-    }
-
+  Widget _buildFoodCard(RecentFood food) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: StitchTokens.gutterSm),
       child: Dismissible(
         key: Key(food.id),
         direction: DismissDirection.endToStart,
-        confirmDismiss: (_) async {
-          return await showDialog<bool>(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              title: const Text('Remove Food'),
-              content: Text('Remove "${food.name}" from recent foods?'),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('Cancel'),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(ctx, true),
-                  style: FilledButton.styleFrom(backgroundColor: MacroSnapTheme.neonPink),
-                  child: const Text('Remove'),
-                ),
-              ],
-            ),
-          );
-        },
+        confirmDismiss: (_) => showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Remove food?'),
+            content: Text('Remove "${food.name}" from recent foods?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Remove'),
+              ),
+            ],
+          ),
+        ),
         onDismissed: (_) => _deleteFood(food),
         background: Container(
           alignment: Alignment.centerRight,
-          padding: const EdgeInsets.only(right: 24),
-          decoration: BoxDecoration(
-            color: MacroSnapTheme.neonPink.withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(16),
+          padding: const EdgeInsets.only(right: StitchTokens.gutterLg),
+          decoration: const BoxDecoration(
+            color: StitchTokens.errorContainer,
+            borderRadius: StitchTokens.borderLg,
           ),
-          child: const Icon(Icons.delete_rounded, color: MacroSnapTheme.neonPink),
+          child: const Icon(
+            Icons.delete_rounded,
+            color: StitchTokens.onErrorContainer,
+          ),
         ),
-        child: GestureDetector(
-          onTap: () {
-            HapticFeedback.lightImpact();
-            _logFood(food);
-          },
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: MacroSnapTheme.habitlyCard(context),
-            child: Row(
-              children: [
-                // Food icon
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Icon(
-                    Icons.restaurant_rounded,
-                    color: MacroSnapTheme.neonGreen,
-                    size: 22,
-                  ),
+        child: Container(
+          padding: const EdgeInsets.all(StitchTokens.gutterMd),
+          decoration: StitchTokens.cardDecoration(
+            color: StitchTokens.surfaceContainer,
+            borderRadius: StitchTokens.borderLg,
+          ),
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: food.favorite ? 'Remove favorite' : 'Add favorite',
+                onPressed: () => _toggleFavorite(food),
+                icon: Icon(
+                  food.favorite
+                      ? Icons.star_rounded
+                      : Icons.star_border_rounded,
+                  color: StitchTokens.macroCarbs,
                 ),
-                const SizedBox(width: 14),
-                // Name + serving
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        food.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                        ),
+              ),
+              const SizedBox(width: StitchTokens.gutterSm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      food.name,
+                      style: StitchTokens.titleMd.copyWith(
+                        color: StitchTokens.onSurface,
                       ),
-                      const SizedBox(height: 3),
-                      Row(
-                        children: [
-                          // Macros
-                          Text(
-                            'P${food.protein.round()} · C${food.carbs.round()} · F${food.fats.round()}',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: MacroSnapTheme.textTertiary(context),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          // Time ago
-                          Text(
-                            timeAgo,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: MacroSnapTheme.textQuaternary(context),
-                            ),
-                          ),
-                        ],
+                    ),
+                    const SizedBox(height: StitchTokens.gutterXs),
+                    Text(
+                      '${food.protein.round()}g P · ${food.carbs.round()}g C · ${food.fats.round()}g F',
+                      style: StitchTokens.bodyMd.copyWith(
+                        color: StitchTokens.onSurfaceVariant,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                // Calories badge
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    '${food.calories}',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: MacroSnapTheme.neonGreen,
+              ),
+              const SizedBox(width: StitchTokens.gutterSm),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '${food.calories} kcal',
+                    style: StitchTokens.monoSm.copyWith(
+                      color: StitchTokens.primary,
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                // Quick add icon
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: MacroSnapTheme.neonGreen.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
+                  const SizedBox(height: StitchTokens.gutterXs),
+                  IconButton.filled(
+                    tooltip: 'Log ${food.name}',
+                    onPressed: () => _logFood(food),
+                    style: IconButton.styleFrom(
+                      backgroundColor: StitchTokens.primaryContainer,
+                      foregroundColor: StitchTokens.onPrimaryContainer,
+                      minimumSize: const Size(32, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    icon: const Icon(Icons.add_rounded, size: 18),
                   ),
-                  child: const Icon(
-                    Icons.add_rounded,
-                    color: MacroSnapTheme.neonGreen,
-                    size: 18,
-                  ),
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// One chip in the filter row. [value] null means "All"; '★' means the
+  /// favorites filter, everything else is a derived [RecentFood.tag].
+  Widget _tagChip(String label, String? value) {
+    final selected = value == null ? _activeTag == null : (_activeTag == value);
+    return GestureDetector(
+      onTap: () => setState(() => _activeTag = value),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected
+              ? StitchTokens.primaryContainer
+              : StitchTokens.surfaceContainer,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w800,
+            color: selected
+                ? StitchTokens.onPrimaryContainer
+                : StitchTokens.onSurfaceVariant,
           ),
         ),
       ),

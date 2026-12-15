@@ -1,7 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
+import '../services/auth_http.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/theme.dart';
 import '../services/gemini_service.dart';
@@ -49,13 +50,10 @@ class NicknameStore {
   /// simply proceeds to the first-time prompt.
   static Future<String?> restoreFromServer(String emailOrPhone) async {
     try {
-      final res = await http
-          .get(
-            Uri.parse('${GeminiService.serverUrl}/user/profile').replace(
-              queryParameters: {'email': emailOrPhone, 'phone': emailOrPhone},
-            ),
-          )
-          .timeout(const Duration(seconds: 6));
+      // The token identifies the caller, so no identifier goes in the URL.
+      final res = await AuthHttp.get(
+        Uri.parse('${GeminiService.serverUrl}/user/profile'),
+      ).timeout(const Duration(seconds: 6));
       if (res.statusCode != 200) return null;
       final data = jsonDecode(res.body) as Map<String, dynamic>;
       final name = data['name'] as String?;
@@ -73,9 +71,10 @@ class NicknameStore {
 /// Enforced [kNicknameMaxLength]-character limit so a nickname can never
 /// overflow the home greeting or other UI that displays it.
 Future<String?> showNicknamePrompt(BuildContext context) async {
-  // The controller lives for the life of the one-shot modal — it must not be
-  // disposed when `showDialog` resolves, because the dialog's exit animation
-  // still rebuilds the TextField and would touch a disposed controller.
+  // The controller must not be disposed the instant `showDialog` resolves: the
+  // dialog's exit animation still rebuilds the TextField, which would touch a
+  // disposed controller. It is disposed once that animation is over (see
+  // below), so the one-shot modal does not leak one either.
   final controller = TextEditingController();
   final chosen = await showDialog<String>(
     context: context,
@@ -84,9 +83,7 @@ Future<String?> showNicknamePrompt(BuildContext context) async {
       backgroundColor: Theme.of(ctx).brightness == Brightness.dark
           ? MacroSnapTheme.cardDark
           : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       title: const Text('Pick a nickname'),
       content: TextField(
         controller: controller,
@@ -126,6 +123,11 @@ Future<String?> showNicknamePrompt(BuildContext context) async {
         ),
       ],
     ),
+  );
+  // 400 ms is comfortably past the route's exit transition (~150–200 ms), so
+  // the TextField has stopped rebuilding by the time the controller goes.
+  unawaited(
+    Future<void>.delayed(const Duration(milliseconds: 400), controller.dispose),
   );
   return chosen?.trim().isEmpty ?? true ? null : chosen!.trim();
 }

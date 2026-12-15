@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,26 +15,38 @@ import 'package:flutter/services.dart';
 class ConfettiCelebration extends StatefulWidget {
   final Duration duration;
   final int particleCount;
+  final VoidCallback? onFinished;
 
   const ConfettiCelebration({
     super.key,
     this.duration = const Duration(milliseconds: 2500),
     this.particleCount = 60,
+    this.onFinished,
   });
 
-  /// Convenience method to show the celebration overlay.
-  static Future<void> show(BuildContext context, {int particleCount = 60}) async {
-    HapticFeedback.heavyImpact();
-    await showGeneralDialog(
-      context: context,
-      barrierDismissible: false,
-      barrierColor: Colors.transparent,
-      barrierLabel: 'celebration',
-      transitionDuration: const Duration(milliseconds: 300),
-      pageBuilder: (_, _, _) => ConfettiCelebration(
-        particleCount: particleCount,
+  /// Confetti as a tap-through overlay: an [OverlayEntry] wrapped in
+  /// [IgnorePointer], so the celebration is purely visual and every tap,
+  /// swipe and nav go through to the UI underneath while it plays. (It used
+  /// to be a modal dialog route, which froze the whole screen behind its
+  /// barrier for the full 2.5 s.)
+  static Future<void> show(
+    BuildContext context, {
+    int particleCount = 60,
+  }) async {
+    unawaited(HapticFeedback.heavyImpact());
+    final overlay = Overlay.of(context, rootOverlay: true);
+    late final OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (_) => IgnorePointer(
+        child: ConfettiCelebration(
+          particleCount: particleCount,
+          onFinished: () {
+            if (entry.mounted) entry.remove();
+          },
+        ),
       ),
     );
+    overlay.insert(entry);
   }
 
   @override
@@ -62,13 +76,10 @@ class _ConfettiCelebrationState extends State<ConfettiCelebration>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: widget.duration,
-    );
+    _controller = AnimationController(vsync: this, duration: widget.duration);
 
     _controller.forward().then((_) {
-      if (mounted) Navigator.of(context).pop();
+      widget.onFinished?.call();
     });
   }
 
@@ -127,12 +138,13 @@ class _ConfettiCelebrationState extends State<ConfettiCelebration>
         final t = _controller.value;
         return Stack(
           children: [
-            // Semi-transparent backdrop
+            // Semi-transparent backdrop. It only absorbs taps, so it must not
+            // be announced as a button by TalkBack.
             Positioned.fill(
-              child: GestureDetector(
-                onTap: () {}, // Absorb taps
-                child: Container(
-                  color: Colors.black.withValues(alpha: 0.05),
+              child: ExcludeSemantics(
+                child: GestureDetector(
+                  onTap: () {}, // Absorb taps
+                  child: Container(color: Colors.black.withValues(alpha: 0.05)),
                 ),
               ),
             ),
@@ -140,17 +152,20 @@ class _ConfettiCelebrationState extends State<ConfettiCelebration>
             ...List.generate(_particles.length, (i) {
               final p = _particles[i];
               final currentX = p.x + p.vx * t * 60;
-              final currentY = p.y + p.vy * t * 60 + 0.5 * p.gravity * (t * 60) * (t * 60);
+              final currentY =
+                  p.y + p.vy * t * 60 + 0.5 * p.gravity * (t * 60) * (t * 60);
               final currentRotation = p.rotation + p.rotationSpeed * t * 60;
 
               // Fade out in last 30% (clamped — at t == 1.0 the raw formula
               // can dip a hair below 0 and Opacity asserts opacity >= 0).
-              final fade =
-                  t > 0.7 ? (1.0 - (t - 0.7) / 0.3).clamp(0.0, 1.0) : 1.0;
+              final fade = t > 0.7
+                  ? (1.0 - (t - 0.7) / 0.3).clamp(0.0, 1.0)
+                  : 1.0;
 
               // Scale down at the end
-              final scale =
-                  t > 0.8 ? (1.0 - (t - 0.8) / 0.2 * 0.5).clamp(0.0, 1.0) : 1.0;
+              final scale = t > 0.8
+                  ? (1.0 - (t - 0.8) / 0.2 * 0.5).clamp(0.0, 1.0)
+                  : 1.0;
 
               return Positioned(
                 left: currentX - p.size / 2,
@@ -188,10 +203,7 @@ class _ConfettiCelebrationState extends State<ConfettiCelebration>
         return Container(
           width: p.size,
           height: p.size,
-          decoration: BoxDecoration(
-            color: p.color,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: p.color, shape: BoxShape.circle),
         );
       case 2: // Rectangle (paper strip)
         return Container(

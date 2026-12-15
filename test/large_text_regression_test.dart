@@ -1,19 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:macro_snap/core/theme.dart';
 import 'package:macro_snap/screens/diet_plan_screen.dart';
 import 'package:macro_snap/screens/habits_tab.dart';
 import 'package:macro_snap/screens/home_screen.dart';
+import 'package:macro_snap/screens/leaderboard_screen.dart';
 import 'package:macro_snap/screens/onboarding_screen.dart';
 import 'package:macro_snap/screens/phone_login_screen.dart';
-import 'package:macro_snap/screens/recipe_editor_screen.dart';
-import 'package:macro_snap/screens/recipe_list_screen.dart';
 import 'package:macro_snap/screens/referral_screen.dart';
 import 'package:macro_snap/screens/settings_screen.dart';
 import 'package:macro_snap/screens/subscription_screen.dart';
-import 'package:macro_snap/screens/veg_plan_screen.dart';
-import 'package:macro_snap/widgets/notification_prompt.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Regression sweep: every screen must render at the largest system font
@@ -22,6 +19,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// overflow). Uses fixed pumps — screens contain infinitely repeating
 /// animations (streak flame), so pumpAndSettle would hang.
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false;
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
@@ -65,10 +65,25 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
 
-    final exception = tester.takeException();
-    if (exception != null &&
-        exception.toString().toLowerCase().contains('overflow')) {
-      fail('$name overflowed at 2x font scale: $exception');
+    // Drain EVERY pending exception. `takeException()` hands back only the
+    // first one, so the old single take-and-check let a second and third
+    // overflow print to the console while the test passed — which is exactly
+    // how two Home rows (home_screen_bmi.dart and home_screen_calories.dart)
+    // stayed broken at 2x. Each overflow now fails the screen by name.
+    final overflows = <String>[];
+    for (
+      Object? pending = tester.takeException();
+      pending != null;
+      pending = tester.takeException()
+    ) {
+      final text = pending.toString();
+      if (text.toLowerCase().contains('overflow')) overflows.add(text);
+    }
+    if (overflows.isNotEmpty) {
+      fail(
+        '$name overflowed at 2x font scale (${overflows.length}):\n'
+        '${overflows.join('\n---\n')}',
+      );
     }
     // Other exceptions (plugin/network noise in the test environment) are
     // intentionally ignored — this sweep only guards against overflow.
@@ -81,14 +96,12 @@ void main() {
         const OnboardingScreen(nextScreen: Scaffold(body: SizedBox())),
     'PhoneLogin': () => const PhoneLoginScreen(),
     'Habits': () => const HabitsTab(),
+    'Leaderboard': () => const LeaderboardScreen(),
     'DietPlan': () => const DietPlanScreen(),
     'Settings': () => const SettingsScreen(),
-    'Recipes': () => const RecipeListScreen(),
-    'RecipeEditor': () => const RecipeEditorScreen(),
     'Referral': () => const ReferralScreen(),
     'Home': () => const HomeScreen(),
     'Subscription': () => const SubscriptionScreen(),
-    'VegPlan': () => const VegPlanScreen(),
   };
 
   for (final sizeEntry in sizes.entries) {
@@ -108,59 +121,6 @@ void main() {
           },
         );
       });
-    }
-  }
-
-  for (final sizeEntry in sizes.entries) {
-    for (final mode in themes.entries) {
-      testWidgets(
-        'Notification prompt dialog (${mode.key}, ${sizeEntry.key}) renders '
-        'at 2x without overflow',
-        (tester) async {
-          tester.view.physicalSize = sizeEntry.value;
-          tester.view.devicePixelRatio = 1.0;
-          addTearDown(tester.view.resetPhysicalSize);
-          addTearDown(tester.view.resetDevicePixelRatio);
-
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: mode.value,
-              builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(textScaler: const TextScaler.linear(2.0)),
-                child: child!,
-              ),
-              home: Scaffold(
-                body: Builder(
-                  builder: (context) => TextButton(
-                    onPressed: () => maybeShowNotificationPrompt(
-                      context,
-                      statusOf: () async => PermissionStatus.denied,
-                      request: () async => PermissionStatus.denied,
-                      openSettings: () async {},
-                    ),
-                    child: const Text('open'),
-                  ),
-                ),
-              ),
-            ),
-          );
-          await tester.tap(find.text('open'));
-          for (var i = 0; i < 4; i++) {
-            await tester.pump(const Duration(milliseconds: 300));
-          }
-          final exception = tester.takeException();
-          if (exception != null &&
-              exception.toString().toLowerCase().contains('overflow')) {
-            fail(
-              'NotificationPrompt dialog (${mode.key}, ${sizeEntry.key}) '
-              'overflowed at 2x font scale: $exception',
-            );
-          }
-          await tester.pumpWidget(const SizedBox());
-        },
-      );
     }
   }
 }

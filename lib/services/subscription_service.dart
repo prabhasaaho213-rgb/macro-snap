@@ -1,8 +1,13 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
+import 'auth_http.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'account_partition.dart';
+import 'crash_reporting.dart';
 import 'firebase_identity.dart';
 import 'meal_store.dart';
 import 'gemini_service.dart';
@@ -19,62 +24,263 @@ class SubscriptionService extends ChangeNotifier {
   static final SubscriptionService instance = SubscriptionService._();
 
   static const String _subscribedKey = 'subscribed';
+
+  /// Which account the device-level Pro flag belongs to. The flag itself is a
+  /// single boolean in device prefs, so without this a second Google account
+  /// signing in on the same phone inherited the first one's Pro until some
+  /// server check happened to run — and kept it forever if it never did.
+  static const String _subscribedOwnerKey = 'subscribed_owner';
   static const String _subscribedAtKey = 'subscribed_at';
+
+  // Was the free-trial end marker; the trial no longer exists, so the key
+  // is only ever REMOVED below — never read or written again.
   static const String _trialEndsAtKey = 'trial_ends_at';
 
-  /// The owner account — always gets Pro for free, forever.
-  static const String adminEmail = 'prabhasaaho213@gmail.com';
+  /// ISO end date of a previously server-granted, time-limited Pro window.
+  /// Display-only: the server decides, this only mirrors the date it reported.
+  static const String _proUntilKey = 'pro_until';
+
+  /// Test seam: replaces the Firebase token lookup so the admin path can be
+  /// exercised without a signed-in Firebase session (the test harness has no
+  /// Firebase app). Never set in production code.
+  @visibleForTesting
+  static Future<bool> Function()? adminCheckOverride;
 
   bool _subscribed = false;
   bool _paid = false;
   String? _subscribedAt;
-  DateTime? _trialEndsAt;
+  String? _proUntil;
 
-  /// True while the account is inside its one-time 30-day free plan and has
-  /// not paid. [trialDaysLeft] counts down from the server-issued end date,
-  /// which is persisted so the countdown survives restarts and works offline.
+  /// True while the account has an active paid subscription or a previously
+  /// granted time-limited Pro window.
   bool get isPaid => _paid;
-  bool get trialActive =>
-      !_paid && _trialEndsAt != null && DateTime.now().isBefore(_trialEndsAt!);
-  int get trialDaysLeft {
-    final end = _trialEndsAt;
-    if (end == null || _paid) return 0;
-    final left = end.difference(DateTime.now()).inDays + 1;
-    return left < 1 ? 0 : left;
+
+  /// True while this account is Pro *right now*.
+  ///
+  /// This is read on every screen build, so it evaluates the stored dates
+  /// itself instead of trusting the flag computed in [load]. A time-limited
+  /// window that ends while the app is open used to keep showing Pro until
+  /// the next restart.
+  bool get isSubscribed => isSubscribedAt(DateTime.now());
+
+  /// Synchronous Pro truth for code that cannot await a gate.
+  ///
+  /// [isSubscribed] is the persisted paid/time-limited grant flag; the admin's lifetime
+  /// Pro arrives as a Firebase claim ([adminKnown]) and is applied
+  /// asynchronously. Anything that must decide *now* — the step ceiling, the
+  /// step-goal chips, a Pro badge — has to honour both, or the owner is treated
+  /// as a free user until the claim check finishes.
+  bool get isPro => isSubscribed || _adminKnown == true;
+
+  /// [now] is injectable so the expiry rules can be tested without waiting for
+  /// a month to pass.
+  bool isSubscribedAt(DateTime now) {
+    if (!_subscribed) return false;
+    // The admin's lifetime grant has no end date.
+    if (_subscribedAt == _lifetimeDate) return true;
+    if (_paid) return true;
+    final until = _proUntil == null ? null : DateTime.tryParse(_proUntil!);
+    if (until != null && !now.isBefore(until)) return false;
+    return true;
   }
 
-  bool get isSubscribed => _subscribed;
   String? get subscribedAt => _subscribedAt;
 
-  /// True when the currently signed-in email is the owner/admin account.
-  /// The admin gets a permanent, free Pro subscription.
-  Future<bool> isAdmin() async {
+  /// ISO end date of the current time-limited Pro window, as last
+  /// reported by the server. Null for plain paid Pro (no end date).
+  String? get proUntil => _proUntil;
+
+  StreamSubscription<User?>? _authSub;
+
+  /// True when the signed-in account carries the `admin` custom claim. The
+  /// admin gets a permanent, free Pro subscription.
+  ///
+  /// This used to compare a locally stored email against a hardcoded constant.
+  /// That put the trust in the client: the address lives in SharedPreferences,
+  /// so a rooted device (or a one-line edit) granted free Pro, and the owner's
+  /// personal address shipped inside the app. The privilege is now a Firebase
+  /// custom claim set by the backend with the Admin SDK — the same claim
+  /// `firestore.rules` checks, so the client cannot mint it.
+  /// True once this process has read the claim from a FRESH token.
+  ///
+  /// An ID token is cached for up to an hour, and the backend mints the claim
+  /// on its first request — so reading the cache meant the owner sat on the
+  /// free tier until the token happened to turn over, or until they signed out
+  /// and back in. One forced refresh per process is enough to pick the claim
+  /// up on the next launch.
+  bool _claimsRefreshed = false;
+
+  Future<bool> isAdmin() async => await _adminClaim() ?? false;
+
+  /// The last admin answer this process got, for a first frame that already
+  /// knows it (null until the claim has been read once). Screens seed their
+  /// Pro badge from this so the owner does not see "Free" then "Lifetime
+  /// Pro" on every visit after the first.
+  bool? _adminKnown;
+  bool? get adminKnown => _adminKnown;
+
+  /// The admin claim in three states: true, false, or null when it cannot be
+  /// read yet.
+  ///
+  /// [load] must be able to tell "this account is not the admin" from "we
+  /// could not ask". Treating the second as the first stripped the owner's
+  /// lifetime grant at launch — before Firebase restored the session, or after
+  /// a token refresh that failed — and re-granted it a moment later. On screen
+  /// that read as the Pro badge flickering between Unlimited and the free
+  /// count, and as the Guru button briefly locking.
+  Future<bool?> _adminClaim() async {
+    final override = adminCheckOverride;
+    if (override != null) {
+      final known = await override();
+      _adminKnown = known;
+      return known;
+    }
+    // No Firebase app at all (unit tests, or a build without Firebase): the
+    // claim cannot be read, and that is not an error worth reporting.
+    if (Firebase.apps.isEmpty) return null;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return null;
+
+    final fresh = !_claimsRefreshed;
+    try {
+      final token = await user.getIdTokenResult(fresh);
+      _claimsRefreshed = true;
+      final known = token.claims?['admin'] == true;
+      _adminKnown = known;
+      return known;
+    } catch (e, st) {
+      // A failed refresh (offline, or the app just launched) must not cost the
+      // owner their Pro: fall back to whatever the cached token says.
+      if (fresh) {
+        try {
+          final cached = await user.getIdTokenResult(false);
+          _claimsRefreshed = true;
+          final known = cached.claims?['admin'] == true;
+          _adminKnown = known;
+          return known;
+        } catch (e2, st2) {
+          logError('SubscriptionService.isAdmin(cached)', e2, st2);
+        }
+      } else {
+        logError('SubscriptionService.isAdmin', e, st);
+      }
+      // Unknown, not "no": callers that gate access still treat null as false
+      // ([isAdmin]), but a persisted grant is not destroyed on a guess.
+      return null;
+    }
+  }
+
+  /// Whether we already know who is signed in.
+  ///
+  /// Firebase restores the session asynchronously, so [load] can run before
+  /// `currentUser` exists. Stripping the lifetime marker at that moment would
+  /// punish the admin for being first, so the strip waits for an identity.
+  Future<bool> _identityKnown() async {
+    try {
+      if (FirebaseAuth.instance.currentUser != null) return true;
+    } catch (e, st) {
+      logError('SubscriptionService._identityKnown', e, st);
+    }
     final p = await SharedPreferences.getInstance();
-    final email = (p.getString('email') ?? '').trim().toLowerCase();
-    return email == adminEmail.toLowerCase();
+    return (p.getString('email') ?? '').isNotEmpty ||
+        AccountPartition.activeFromPrefs(p).isNotEmpty;
+  }
+
+  /// Re-checks the admin claim whenever the signed-in account changes.
+  ///
+  /// Without this, [load] (which runs before Firebase restores the session)
+  /// would never see the claim, and the admin would sit on the free tier until
+  /// the next cold start. It also re-evaluates on sign-out and on a different
+  /// account signing in, which is when a leaked lifetime marker must go away.
+  void bindAuth() {
+    if (_authSub != null) return;
+    try {
+      _authSub = FirebaseAuth.instance.authStateChanges().listen(
+        (_) {
+          // A different account has its own token, so the next read is fresh
+          // again — a stale cached claim from the previous user must not be
+          // what decides the new one's Pro.
+          _claimsRefreshed = false;
+          unawaited(refreshAdminState());
+        },
+        onError: (Object e, StackTrace st) =>
+            logError('SubscriptionService.bindAuth', e, st),
+      );
+    } catch (e, st) {
+      // No Firebase app (tests) — nothing to bind to.
+      logError('SubscriptionService.bindAuth', e, st);
+    }
+  }
+
+  /// Applies the current claim: grant lifetime Pro to the admin, otherwise let
+  /// [load] strip a marker that no longer belongs to this account.
+  Future<void> refreshAdminState() async {
+    if (await isAdmin()) {
+      await _ensureAdminGrant();
+    } else {
+      await load();
+    }
+  }
+
+  /// Idempotent: grants the lifetime marker only when it isn't already set.
+  Future<void> _ensureAdminGrant() async {
+    final p = await SharedPreferences.getInstance();
+    if (_subscribed && p.getString(_subscribedAtKey) == _lifetimeDate) return;
+    await _grantLifetimeAdmin();
+  }
+
+  /// Pro truth for paywall GATES: Pro right now (paid, a time-limited grant, or
+  /// the admin's lifetime grant) OR the `admin` claim.
+  ///
+  /// Gates await this instead of reading [isSubscribed] bare: a gate decided
+  /// before Firebase restores the session (and [refreshAdminState] applies the
+  /// grant) is how the owner got asked to subscribe on a Pro-on-launch pass.
+  /// The claim read is cached per process, so repeated calls are cheap.
+  Future<bool> unlocksPro() async {
+    await refreshAdminState();
+    return isSubscribed || await isAdmin();
   }
 
   /// Loads the persisted flag. Called once at app startup, but safe to call
   /// again — re-reads prefs and only notifies when the value changed.
   ///
-  /// Admin override: the owner's email always yields Pro for free, forever.
-  /// Non-admin guard: a persisted lifetime grant (the `1900` marker) must
-  /// never transfer to another user who signs in on the same device, so it is
-  /// cleared when the current user isn't the admin.
-  Future<void> load() async {
+  /// Admin override: the owner's `admin` claim always yields Pro, for free,
+  /// forever. Non-admin guard: a persisted lifetime grant (the `1900` marker)
+  /// must never transfer to another user who signs in on the same device, so
+  /// it is cleared once we know the current user is not the admin.
+  Future<void> load({bool resolveAdmin = true}) async {
     final p = await SharedPreferences.getInstance();
     var subscribed = p.getBool(_subscribedKey) ?? false;
     var at = p.getString(_subscribedAtKey);
-    final subscribedNow = subscribed;
 
-    if (await isAdmin()) {
+    // Pro belongs to an account, not to the phone.
+    final active = AccountPartition.activeFromPrefs(p);
+    final owner = p.getString(_subscribedOwnerKey);
+    if (subscribed) {
+      if (owner == null) {
+        // Installs from before the marker: adopt the current account so no
+        // paying user loses Pro to this change.
+        await p.setString(_subscribedOwnerKey, active);
+      } else if (active.isNotEmpty && owner != active) {
+        await p.remove(_subscribedKey);
+        await p.remove(_subscribedAtKey);
+        await p.remove(_proUntilKey);
+        await p.remove(_subscribedOwnerKey);
+        subscribed = false;
+        at = null;
+      }
+    }
+    final admin = resolveAdmin ? await _adminClaim() : null;
+    if (admin == true) {
       // Owner: force lifetime Pro, regardless of any previous paid state.
       if (at != _lifetimeDate) {
         await _grantLifetimeAdmin();
       }
       subscribed = true;
       at = _lifetimeDate;
-    } else if (at == _lifetimeDate) {
+    } else if (admin == false &&
+        at == _lifetimeDate &&
+        await _identityKnown()) {
       // A non-owner signed in on a device where the owner granted lifetime
       // Pro — strip the grant so it doesn't leak to them.
       await p.remove(_subscribedAtKey);
@@ -83,31 +289,29 @@ class SubscriptionService extends ChangeNotifier {
       at = null;
     }
 
-    // ── One-time 30-day free plan ──────────────────────────
-    // An unexpired trial counts as Pro everywhere. The server-issued end
-    // date is persisted so the countdown survives restarts and works
-    // offline; an expired marker is cleared here and never re-granted (the
-    // backend owns the one-time grant).
-    DateTime? trialEnd;
-    final trialRaw = p.getString(_trialEndsAtKey);
-    if (!subscribedNow && trialRaw != null) {
-      trialEnd = DateTime.tryParse(trialRaw);
-      if (trialEnd == null || !DateTime.now().isBefore(trialEnd)) {
-        await p.remove(_trialEndsAtKey);
-        trialEnd = null;
-      }
+    // ── Free trial REMOVED ──────────────────────────
+    // A stale trial marker on this device (an old install, or a previous
+    // account) must never show Pro. It is dropped on the first load
+    // after updating, whether or not the user is subscribed — the server
+    // stopped honouring trials too, so nothing ever re-arms it.
+    if (p.getString(_trialEndsAtKey) != null) {
+      await p.remove(_trialEndsAtKey);
     }
-    final paid = subscribedNow;
-    if (!subscribedNow && trialEnd != null) subscribed = true;
+    // A plain Razorpay-paid subscription never expires on its own. A
+    // windowed grant (`pro_until`) is NOT "paid": its
+    // expiry must apply, otherwise the window's end date would be dead code
+    // (isSubscribedAt short-circuits on _paid before checking pro_until).
+    final until = p.getString(_proUntilKey);
+    final paid = subscribed && until == null && at != _lifetimeDate;
 
     if (subscribed != _subscribed ||
         at != _subscribedAt ||
         paid != _paid ||
-        trialEnd != _trialEndsAt) {
+        until != _proUntil) {
       _subscribed = subscribed;
       _subscribedAt = at;
       _paid = paid;
-      _trialEndsAt = trialEnd;
+      _proUntil = until;
       notifyListeners();
     }
   }
@@ -119,52 +323,14 @@ class SubscriptionService extends ChangeNotifier {
     final p = await SharedPreferences.getInstance();
     await p.setBool(_subscribedKey, true);
     await p.setString(_subscribedAtKey, _lifetimeDate);
+    await p.setString(_subscribedOwnerKey, AccountPartition.activeFromPrefs(p));
     _subscribed = true;
     _subscribedAt = _lifetimeDate;
     notifyListeners();
     try {
       MealStore.instance.changeNotifier.value++;
-    } catch (e) { debugPrint("Error: $e"); }
-  }
-
-  /// Asks the backend for this account's one-time 30-day free plan. The
-  /// backend grants it on the first ever check and computes expiry — the
-  /// app only mirrors the server-issued end date. Offline, the persisted
-  /// date keeps the countdown honest and never re-grants anything.
-  Future<void> _verifyTrial() async {
-    if (_subscribed) return; // paying users don't need it
-    final p = await SharedPreferences.getInstance();
-    final phone = p.getString('phone') ?? '';
-    final email = p.getString('email') ?? '';
-    if (phone.isEmpty && email.isEmpty) return; // guest — no identity
-    try {
-      final uri = Uri.parse('${GeminiService.serverUrl}/trial/status')
-          .replace(queryParameters: {
-        if (phone.isNotEmpty) 'phone': phone,
-        if (email.isNotEmpty) 'email': email,
-      });
-      final res = await http.get(uri).timeout(const Duration(seconds: 8));
-      if (res.statusCode != 200) return;
-      final data = jsonDecode(res.body) as Map<String, dynamic>;
-      if (data['active'] == true && data['endsAt'] is String) {
-        final end = DateTime.tryParse(data['endsAt'] as String);
-        if (end != null) {
-          await p.setString(_trialEndsAtKey, end.toIso8601String());
-          if (_trialEndsAt != end || !_subscribed) {
-            _trialEndsAt = end;
-            _subscribed = true;
-            notifyListeners();
-          }
-        }
-      } else if (data['expired'] == true) {
-        await p.remove(_trialEndsAtKey);
-        if (_trialEndsAt != null) {
-          _trialEndsAt = null;
-          notifyListeners();
-        }
-      }
-    } catch (_) {
-      // Offline or server unreachable — the persisted trial state stands.
+    } catch (e, st) {
+      logError('SubscriptionService._grantLifetimeAdmin', e, st);
     }
   }
 
@@ -178,15 +344,17 @@ class SubscriptionService extends ChangeNotifier {
   ///
   /// Called at app startup and after sign-in so a paying user who reinstalls
   /// or switches devices gets Pro restored without opening the subscription
-  /// screen. Never deactivates locally — transient network failures must not
-  /// strip a user's paid status.
+  /// screen. A network failure never deactivates — but a SUCCESSFUL
+  /// `subscribed: false` answer is authoritative and clears the saved Pro
+  /// flag (trials no longer count as Pro — they are gone), so a cancelled
+  /// subscription or an expired time-limited grant stops showing the Pro look
+  /// right away.
   Future<void> verifyServerSubscription() async {
-    // The admin's lifetime Pro is local-only; don't override it.
-    if (await isAdmin()) return;
-
-    // One-time 30-day free plan: checked at startup AND after every login,
-    // which is how existing users receive theirs right after updating.
-    await _verifyTrial();
+    // The admin's lifetime Pro is claim-based; don't let the server override it.
+    if (await isAdmin()) {
+      await _ensureAdminGrant();
+      return;
+    }
 
     // ── Firestore first: users/{uid}.subscribed ────────────────────────
     try {
@@ -205,33 +373,54 @@ class SubscriptionService extends ChangeNotifier {
             return;
           }
           // `subscribed == false` is NOT authoritative during the migration
-          // window (a Firestore doc can be stale while Postgres says paid) —
-          // fall through to the backend check below to confirm.
+          // window (a Firestore doc can be stale while the backend says
+          // paid) — fall through to the backend check below to confirm.
         }
       }
     } catch (_) {
       // Firestore unavailable — fall through to the backend check.
     }
 
-    // ── Backend fallback: Postgres /subscription/status ─────────────────
+    // ── Backend fallback: /subscription/status ──────────────────────────
+    // Kept for accounts whose Firestore user doc was never backfilled. The
+    // server reads its own database (Firestore + Razorpay), so this is a
+    // confirmation call, not a second source of truth.
     final p = await SharedPreferences.getInstance();
     final email = p.getString('email');
-    final phone = p.getString('phone');
-    if ((email == null || email.isEmpty) &&
-        (phone == null || phone.isEmpty)) {
+    final accountId = AccountPartition.activeFromPrefs(p);
+    if ((email == null || email.isEmpty) && accountId.isEmpty) {
       return; // Guest — nothing to verify.
     }
     try {
-      final uri = Uri.parse('${GeminiService.serverUrl}/subscription/status')
-          .replace(queryParameters: {
-            if (phone != null && phone.isNotEmpty) 'phone': phone,
-            if (email != null && email.isNotEmpty) 'email': email,
-          });
-      final res = await http.get(uri).timeout(const Duration(seconds: 8));
+      final uri = Uri.parse('${GeminiService.serverUrl}/subscription/status');
+      final res = await AuthHttp.get(uri).timeout(const Duration(seconds: 8));
       if (res.statusCode != 200) return;
       final data = jsonDecode(res.body) as Map<String, dynamic>;
-      if (data['subscribed'] == true && !_subscribed) {
-        await activate();
+      if (data['subscribed'] == true) {
+        // Remember the end date of a server-granted time-limited window
+        // reward) so Settings can show when Pro ends; null clears a
+        // stale one.
+        final until = data['pro_until'] is String
+            ? data['pro_until'] as String
+            : null;
+        if (until != null) {
+          await p.setString(_proUntilKey, until);
+        } else {
+          await p.remove(_proUntilKey);
+        }
+        final proUntilChanged = _proUntil != until;
+        _proUntil = until;
+        if (!_subscribed) {
+          await activate();
+        } else if (proUntilChanged) {
+          notifyListeners();
+        }
+      } else {
+        // The server answered SUCCESSFULLY: this account is free and has
+        // no active Pro at all (cancelled subscription, expired time-limited grant
+        // window). Non-200 answers return earlier and network errors land
+        // in the catch below, so a bad connection never downgrades anyone.
+        await _deactivate();
       }
     } catch (_) {
       // Offline or server unreachable — keep the local state as-is, but
@@ -252,6 +441,7 @@ class SubscriptionService extends ChangeNotifier {
     final p = await SharedPreferences.getInstance();
     await p.setString(_subscribedAtKey, now);
     await p.setBool(_subscribedKey, true);
+    await p.setString(_subscribedOwnerKey, AccountPartition.activeFromPrefs(p));
     _subscribed = true;
     _subscribedAt = now;
     notifyListeners();
@@ -262,7 +452,34 @@ class SubscriptionService extends ChangeNotifier {
     // every state change.
     try {
       MealStore.instance.changeNotifier.value++;
-    } catch (e) { debugPrint("Error: $e"); }
+    } catch (e, st) {
+      logError('SubscriptionService.activate', e, st);
+    }
   }
 
+  /// Clears the locally saved Pro flag after the server has AUTHORITATIVELY
+  /// said the account is free (cancelled subscription, expired time-limited grant
+  /// window). Only reached from a successful 200 /subscription/status
+  /// answer — network failures keep the local state untouched.
+  Future<void> _deactivate() async {
+    if (!_subscribed && _proUntil == null) return;
+    final p = await SharedPreferences.getInstance();
+    await p.remove(_subscribedKey);
+    await p.remove(_subscribedAtKey);
+    await p.remove(_proUntilKey);
+    await p.remove(_subscribedOwnerKey);
+    _subscribed = false;
+    _paid = false;
+    _subscribedAt = null;
+    _proUntil = null;
+    notifyListeners();
+
+    // Same side effect as activate(): scan counts and the Pro-only
+    // notification plan must refresh down to the free tier.
+    try {
+      MealStore.instance.changeNotifier.value++;
+    } catch (e, st) {
+      logError('SubscriptionService._deactivate', e, st);
+    }
+  }
 }

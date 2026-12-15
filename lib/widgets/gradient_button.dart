@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
 
 class GradientButton extends StatelessWidget {
   final String label;
@@ -25,39 +25,22 @@ class GradientButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveGradient =
-        gradient ??
-        const LinearGradient(
-          colors: [MacroSnapTheme.neonGreen, Color(0xFF00CC52)],
-        );
     final isDisabled = disabled || loading || onPressed == null;
     return SizedBox(
       width: width ?? double.infinity,
       height: height,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          gradient: isDisabled
-              ? const LinearGradient(
-                  colors: [Color(0xFFCBD5E1), Color(0xFFCBD5E1)],
-                )
-              : effectiveGradient,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: isDisabled
-              ? []
-              : [
-                  BoxShadow(
-                    color: effectiveGradient.colors.first.withValues(
-                      alpha: 0.3,
-                    ),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
+          color: isDisabled
+              ? StitchTokens.surfaceContainerHighest
+              : StitchTokens.primaryContainer,
+          gradient: isDisabled ? null : gradient,
+          borderRadius: StitchTokens.borderLg,
         ),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: StitchTokens.borderLg,
             onTap: isDisabled ? null : onPressed,
             child: Center(
               child: loading
@@ -66,7 +49,7 @@ class GradientButton extends StatelessWidget {
                       height: 24,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,
-                        color: Colors.black,
+                        color: StitchTokens.onSurfaceVariant,
                       ),
                     )
                   : Row(
@@ -76,29 +59,35 @@ class GradientButton extends StatelessWidget {
                           Icon(
                             icon,
                             color: isDisabled
-                                ? const Color(0xFF64748B)
+                                ? StitchTokens.onSurfaceVariant
+                                : gradient == null
+                                ? StitchTokens.onPrimaryContainer
                                 : Colors.black,
                             size: 20,
                           ),
                           const SizedBox(width: 8),
                         ],
-                        // Flexible + ellipsis: a label longer than the button
-                        // can never overflow — it shrinks and truncates with
-                        // an ellipsis instead of painting outside the button.
+                        // Flexible + FittedBox(scaleDown): a label longer
+                        // than the button shrinks to fit instead of being
+                        // cut with an ellipsis — the CTA always reads fully.
                         Flexible(
                           child: Tooltip(
                             message: label,
-                            child: Text(
-                              label,
-                              maxLines: 1,
-                              softWrap: false,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: isDisabled
-                                    ? const Color(0xFF64748B)
-                                    : Colors.black,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: TextStyle(
+                                  color: isDisabled
+                                      ? StitchTokens.onSurfaceVariant
+                                      : gradient == null
+                                      ? StitchTokens.onPrimaryContainer
+                                      : Colors.black,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ),

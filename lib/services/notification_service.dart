@@ -1,13 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
-import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
+
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/services.dart'
+    show MethodCall, MethodChannel, MissingPluginException;
+import 'package:flutter/widgets.dart'
+    show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest.dart' as tz_data;
-import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../core/app_nav.dart';
 import '../models/habit.dart';
 import 'account_partition.dart';
@@ -17,9 +21,10 @@ import 'meal_store.dart';
 import 'notification_branding.dart';
 import 'reminder_registry.dart';
 import 'subscription_service.dart';
+import 'crash_reporting.dart';
 
 /// Where a built-in (non-habit) notification tap should take the user.
-enum NotificationTapDestination { home, subscription, none }
+enum NotificationTapDestination { home, habits, subscription, admin, none }
 
 /// Facade over [ReminderRegistry]: owns plugin init, tap handling, the
 /// resume self-heal and the public reminder API. All scheduling logic lives
@@ -51,16 +56,25 @@ class NotificationService with WidgetsBindingObserver {
   /// background isolate (which re-creates everything from scratch) can set
   /// `tz.local` correctly for snooze scheduling.
   static const _keyTz = 'device_timezone_name';
+  static const MethodChannel _adminAlertChannel = MethodChannel(
+    'macrosnap/admin_alerts',
+  );
 
   Future<void> init() async {
     if (_initialized) return;
     try {
-      // Request POST_NOTIFICATIONS (Android 13+). Never let a failure or
-      // denial here block plugin/channel setup — otherwise every scheduled
-      // reminder silently dies for the rest of the session.
-      try {
-        await Permission.notification.request();
-      } catch (e) { debugPrint("Error: $e"); }
+      // POST_NOTIFICATIONS is NOT requested here any more.
+      //
+      // It used to be, and because it was awaited, launch blocked on a system
+      // dialog that appeared on top of a still-unpainted window — the app sat
+      // on the launch screen (black in dark mode) until the user answered,
+      // every time the permission was still undetermined. The ask now happens
+      // once the UI is up and interactive, and it is the phone's own dialog
+      // (maybeShowNotificationPrompt calls Permission.notification.request) —
+      // there is no in-app pre-prompt in front of it.
+      //
+      // Scheduling below does not depend on the answer: reminders are
+      // scheduled either way, so granting later still delivers them.
       tz_data.initializeTimeZones();
       // CRITICAL: without this, tz.local stays UTC and every scheduled
       // reminder fires at the wrong wall-clock time (e.g. 5.5h late in IST).
@@ -69,7 +83,9 @@ class NotificationService with WidgetsBindingObserver {
       try {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(_keyTz, tzName);
-      } catch (e) { debugPrint("Error: $e"); }
+      } catch (e, st) {
+        logError('NotificationService.init', e, st);
+      }
 
       // Warm the large-icon asset cache before any reminder is scheduled.
       await NotificationBranding.prewarm();
@@ -93,6 +109,35 @@ class NotificationService with WidgetsBindingObserver {
         onDidReceiveBackgroundNotificationResponse:
             handleHabitReminderActionBackground,
       );
+      _adminAlertChannel.setMethodCallHandler(
+        _handleNativeNotificationMethodCall,
+      );
+
+      // `onDidReceiveNotificationResponse` handles taps while the process is
+      // alive. Android does not invoke that callback when a local reminder
+      // launches a terminated process; the plugin exposes that tap separately
+      // through launch details. Without this read, cold-start taps silently
+      // opened Home instead of the reminder's destination.
+      try {
+        final launchDetails = await _plugin.getNotificationAppLaunchDetails();
+        if (launchDetails?.didNotificationLaunchApp ?? false) {
+          final response = launchDetails?.notificationResponse;
+          if (response != null) _onNotificationTap(response);
+        }
+      } catch (e, st) {
+        logError('NotificationService.initialNotificationTap', e, st);
+      }
+
+      // Admin alerts are rendered natively by FirebaseMessagingService, so
+      // their PendingIntent destination is handed across a small method
+      // channel instead of flutter_local_notifications launch details.
+      await _consumeNativeNotificationDestination();
+
+      // No exact-alarm permission is requested any more: `SCHEDULE_EXACT_ALARM`
+      // is restricted on Google Play to alarm/calendar apps, so reminders are
+      // scheduled inexactly (see notification_scheduler.dart). That also means
+      // notification setup no longer sends anyone to Android's "Alarms &
+      // reminders" settings screen. Nothing here depends on the answer.
       _initialized = true;
 
       // Reminder-policy listeners, wired once here so every UI/service state
@@ -107,7 +152,9 @@ class NotificationService with WidgetsBindingObserver {
       //    restore all apply the reminder plan through scheduleForSubscription-
       MealStore.instance.mealAddedNotifier.addListener(_onMealsChanged);
       SubscriptionService.instance.addListener(_onSubscriptionChanged);
-      HabitStore.instance.remindersChangedNotifier.addListener(_onHabitsChanged);
+      HabitStore.instance.remindersChangedNotifier.addListener(
+        _onHabitsChanged,
+      );
       WidgetsBinding.instance.addObserver(this);
 
       // The launch `resumed` lifecycle event fires immediately after runApp —
@@ -116,7 +163,7 @@ class NotificationService with WidgetsBindingObserver {
       _lastResumeRearm = DateTime.now();
     } catch (e, st) {
       // Ignore notification initialization failures; app should still run.
-      debugPrint('❌ NotificationService.init failed: $e\n$st');
+      logDiagnostic('❌ NotificationService.init failed: $e\n$st');
     }
   }
 
@@ -132,6 +179,9 @@ class NotificationService with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
+    // Handles an admin push tapped while MainActivity was already alive
+    // (Android delivers that PendingIntent through onNewIntent).
+    unawaited(_consumeNativeNotificationDestination());
     final now = DateTime.now();
     if (_lastResumeRearm != null &&
         now.difference(_lastResumeRearm!) < _resumeRearmCooldown) {
@@ -150,9 +200,11 @@ class NotificationService with WidgetsBindingObserver {
       try {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(_keyTz, tzName);
-      } catch (e) { debugPrint("Error: $e"); }
+      } catch (e, st) {
+        logError('NotificationService._rearmAfterResume', e, st);
+      }
     } catch (e) {
-      debugPrint('⚠️ resume tz refresh failed (continuing restore): $e');
+      logDiagnostic('⚠️ resume tz refresh failed (continuing restore): $e');
     }
     try {
       await restoreAllReminders(
@@ -160,7 +212,7 @@ class NotificationService with WidgetsBindingObserver {
         subscribedDate: SubscriptionService.instance.subscribedAt,
       );
     } catch (e) {
-      debugPrint('❌ reminder resume re-arm failed: $e');
+      logDiagnostic('❌ reminder resume re-arm failed: $e');
     }
   }
 
@@ -191,9 +243,11 @@ class NotificationService with WidgetsBindingObserver {
       await _registry.sync(
         habits: HabitStore.instance.habits,
         subscribedDate: SubscriptionService.instance.subscribedAt,
+        paidSubscription: SubscriptionService.instance.isPaid,
+        proUntil: SubscriptionService.instance.proUntil,
       );
     } catch (e) {
-      debugPrint('❌ applySubscriptionState failed: $e');
+      logDiagnostic('❌ applySubscriptionState failed: $e');
     }
   }
 
@@ -211,24 +265,59 @@ class NotificationService with WidgetsBindingObserver {
     if (habitId != null && habitId.isNotEmpty) {
       if (actionId == HabitReminderService.snoozeAction) {
         _snoozeHabit(habitId);
+        return;
       } else if (actionId == HabitReminderService.doneAction) {
         _completeHabit(habitId);
-      } else {
-        // Plain tap on the habit reminder -> open the Habits tab.
-        openShellTab(2);
+        return;
       }
-      return;
     }
 
-    switch (notificationTapDestination(response.id)) {
+    _routeNotificationTapDestination(notificationResponseDestination(response));
+  }
+
+  void _routeNotificationTapDestination(
+    NotificationTapDestination destination,
+  ) {
+    switch (destination) {
       case NotificationTapDestination.home:
         // "Time to log your meals" / streak / weekly summary -> Home.
-        openShellTab(0);
+        requestNotificationNavigation(AppNotificationDestination.home);
+      case NotificationTapDestination.habits:
+        requestNotificationNavigation(AppNotificationDestination.habits);
       case NotificationTapDestination.subscription:
         // "Pro expires / expired" -> the Subscription screen.
-        openSubscriptionScreen();
+        requestNotificationNavigation(AppNotificationDestination.subscription);
+      case NotificationTapDestination.admin:
+        // New install / subscription alerts belong on the Admin dashboard.
+        requestNotificationNavigation(AppNotificationDestination.admin);
       case NotificationTapDestination.none:
         break;
+    }
+  }
+
+  Future<void> _consumeNativeNotificationDestination() async {
+    try {
+      final target = await _adminAlertChannel.invokeMethod<String>(
+        'consumeNotificationDestination',
+      );
+      _routeNativeNotificationDestination(target);
+    } on MissingPluginException {
+      // iOS and test environments have no Android admin-alert bridge.
+    } catch (e, st) {
+      logError('NotificationService.nativeNotificationTap', e, st);
+    }
+  }
+
+  Future<void> _handleNativeNotificationMethodCall(MethodCall call) async {
+    if (call.method == 'notificationTapped' && call.arguments is String) {
+      _routeNativeNotificationDestination(call.arguments as String);
+    }
+  }
+
+  void _routeNativeNotificationDestination(String? target) {
+    if (nativeNotificationDestination(target) ==
+        NotificationTapDestination.admin) {
+      requestNotificationNavigation(AppNotificationDestination.admin);
     }
   }
 
@@ -248,6 +337,34 @@ class NotificationService with WidgetsBindingObserver {
     }
   }
 
+  /// Destination for a plain notification tap. Habit action buttons are
+  /// deliberately excluded: they perform snooze/complete actions without
+  /// navigating away from the notification shade.
+  @visibleForTesting
+  static NotificationTapDestination notificationResponseDestination(
+    NotificationResponse response,
+  ) {
+    final habitId = response.payload;
+    if (habitId != null && habitId.isNotEmpty) {
+      if (response.actionId == HabitReminderService.snoozeAction ||
+          response.actionId == HabitReminderService.doneAction) {
+        return NotificationTapDestination.none;
+      }
+      return NotificationTapDestination.habits;
+    }
+    return notificationTapDestination(response.id);
+  }
+
+  /// Destination emitted by AdminAlertService's Android PendingIntent.
+  /// Kept pure so the native handoff contract can be pinned in tests.
+  @visibleForTesting
+  static NotificationTapDestination nativeNotificationDestination(
+    String? target,
+  ) => switch (target) {
+    'admin_dashboard' => NotificationTapDestination.admin,
+    _ => NotificationTapDestination.none,
+  };
+
   Habit? _findHabit(String habitId) {
     for (final h in HabitStore.instance.habits) {
       if (h.id == habitId) return h;
@@ -263,8 +380,9 @@ class NotificationService with WidgetsBindingObserver {
   Future<Habit?> _findHabitFromPrefs(String habitId) async {
     try {
       final p = await SharedPreferences.getInstance();
-      final suffix =
-          AccountPartition.suffix(AccountPartition.activeFromPrefs(p));
+      final suffix = AccountPartition.suffix(
+        AccountPartition.activeFromPrefs(p),
+      );
       final raw = p.getString(AccountPartition.key('habits', suffix));
       if (raw == null || raw.isEmpty) return null;
       final decoded = jsonDecode(raw);
@@ -274,7 +392,7 @@ class NotificationService with WidgetsBindingObserver {
         if (h.id == habitId) return h;
       }
     } catch (e) {
-      debugPrint('❌ habit lookup from prefs failed: $e');
+      logDiagnostic('❌ habit lookup from prefs failed: $e');
     }
     return null;
   }
@@ -285,13 +403,13 @@ class NotificationService with WidgetsBindingObserver {
       var habit = _findHabit(habitId);
       habit ??= await _findHabitFromPrefs(habitId);
       if (habit == null) {
-        debugPrint('⚠️ Snooze: habit $habitId not found anywhere');
+        logDiagnostic('⚠️ Snooze: habit $habitId not found anywhere');
         return;
       }
       await HabitReminderService.snooze(habit, _plugin);
-      debugPrint('🔔 Snoozed habit ${habit.name} for 10 minutes');
+      logDiagnostic('🔔 Snoozed habit ${habit.name} for 10 minutes');
     } catch (e) {
-      debugPrint('❌ Snooze action failed: $e');
+      logDiagnostic('❌ Snooze action failed: $e');
       // Never let a notification action crash the app.
     }
   }
@@ -303,7 +421,7 @@ class NotificationService with WidgetsBindingObserver {
       final fromPrefs = habit == null;
       habit ??= await _findHabitFromPrefs(habitId);
       if (habit == null) {
-        debugPrint('⚠️ Mark done: habit $habitId not found anywhere');
+        logDiagnostic('⚠️ Mark done: habit $habitId not found anywhere');
         return;
       }
       if (fromPrefs) {
@@ -321,9 +439,9 @@ class NotificationService with WidgetsBindingObserver {
       // notification layer's job, mirroring the background handler.)
       await cancelHabitReminderSnooze(habit);
       await rescheduleHabitReminderFromTomorrow(habit);
-      debugPrint('✅ Mark done: ${habit.name} completed for today');
+      logDiagnostic('✅ Mark done: ${habit.name} completed for today');
     } catch (e) {
-      debugPrint('❌ Mark done action failed: $e');
+      logDiagnostic('❌ Mark done action failed: $e');
       // Never let a notification action crash the app.
     }
   }
@@ -333,8 +451,7 @@ class NotificationService with WidgetsBindingObserver {
   /// store, whose `save()` serializes its own (empty) list.
   Future<void> _persistCompletionToPrefs(Habit habit) async {
     final p = await SharedPreferences.getInstance();
-    final suffix =
-        AccountPartition.suffix(AccountPartition.activeFromPrefs(p));
+    final suffix = AccountPartition.suffix(AccountPartition.activeFromPrefs(p));
     final habitsKey = AccountPartition.key('habits', suffix);
     final raw = p.getString(habitsKey);
     if (raw == null || raw.isEmpty) return;
@@ -347,11 +464,7 @@ class NotificationService with WidgetsBindingObserver {
     final index = habits.indexWhere((h) => h.id == habit.id);
     if (index < 0) return;
     final saved = habits[index];
-    final key = dateKey(DateTime.now());
-    if (!saved.completedDates.contains(key)) {
-      saved.completedDates.add(key);
-      saved.skippedDates.remove(key);
-    }
+    saved.setDateStatus(DateTime.now(), status: 'completed');
     habits[index] = saved;
     await p.setString(
       habitsKey,
@@ -360,16 +473,17 @@ class NotificationService with WidgetsBindingObserver {
   }
 
   /// The subscriber-gated reminder ids (for tests / diagnostics).
-  static List<int> get subscriberGatedIds => ReminderRegistry.subscriberGatedIds;
+  static List<int> get subscriberGatedIds =>
+      ReminderRegistry.subscriberGatedIds;
 
   /// Human-readable plan of the built-in reminders plus the current
   /// subscription state and enabled-habit count, logged at startup.
   static List<String> debugDescribe() => ReminderRegistry.debugDescribe(
-        subscribed: SubscriptionService.instance.isSubscribed,
-        enabledHabits: HabitStore.instance.habits
-            .where((h) => h.reminderEnabled)
-            .length,
-      );
+    subscribed: SubscriptionService.instance.isSubscribed,
+    enabledHabits: HabitStore.instance.habits
+        .where((h) => h.reminderEnabled)
+        .length,
+  );
 
   /// Reconciles every habit reminder against the current list — arms every
   /// enabled habit and cancels every disabled one. THE single funnel for all
@@ -379,7 +493,7 @@ class NotificationService with WidgetsBindingObserver {
     try {
       await _registry.applyHabitPlan(HabitStore.instance.habits);
     } catch (e) {
-      debugPrint('❌ applyHabitPlan failed: $e');
+      logDiagnostic('❌ applyHabitPlan failed: $e');
     }
   }
 
@@ -388,14 +502,18 @@ class NotificationService with WidgetsBindingObserver {
   Future<void> cancelHabitReminder(Habit h) async {
     try {
       await HabitReminderService.cancel(h, _plugin);
-    } catch (e) { debugPrint("Error: $e"); }
+    } catch (e, st) {
+      logError('NotificationService.cancelHabitReminder', e, st);
+    }
   }
 
   /// Cancel just the one-off snoozed reminder (keeps the daily one).
   Future<void> cancelHabitReminderSnooze(Habit h) async {
     try {
       await HabitReminderService.cancelSnooze(h, _plugin);
-    } catch (e) { debugPrint("Error: $e"); }
+    } catch (e, st) {
+      logError('NotificationService.cancelHabitReminderSnooze', e, st);
+    }
   }
 
   /// Suppress today's remaining daily reminder for [h] by cancelling the
@@ -404,7 +522,13 @@ class NotificationService with WidgetsBindingObserver {
   Future<void> rescheduleHabitReminderFromTomorrow(Habit h) async {
     try {
       await HabitReminderService.rescheduleTomorrow(h, _plugin);
-    } catch (e) { debugPrint("Error: $e"); }
+    } catch (e, st) {
+      logError(
+        'NotificationService.rescheduleHabitReminderFromTomorrow',
+        e,
+        st,
+      );
+    }
   }
 
   /// Full startup safety net: re-create every reminder so a lost alarm
@@ -416,7 +540,12 @@ class NotificationService with WidgetsBindingObserver {
     List<Habit> habits, {
     String? subscribedDate,
   }) async {
-    await _registry.sync(habits: habits, subscribedDate: subscribedDate);
+    await _registry.sync(
+      habits: habits,
+      subscribedDate: subscribedDate,
+      paidSubscription: SubscriptionService.instance.isPaid,
+      proUntil: SubscriptionService.instance.proUntil,
+    );
   }
 
   /// Best-effort diagnostic: how many alarms the OS actually holds right
@@ -427,9 +556,9 @@ class NotificationService with WidgetsBindingObserver {
   Future<void> logPendingCount() async {
     try {
       final pending = await _plugin.pendingNotificationRequests();
-      debugPrint('📋 Pending notifications held by OS: ${pending.length}');
+      logDiagnostic('📋 Pending notifications held by OS: ${pending.length}');
     } catch (e) {
-      debugPrint('⚠️ Could not read pending notification count: $e');
+      logDiagnostic('⚠️ Could not read pending notification count: $e');
     }
   }
 }

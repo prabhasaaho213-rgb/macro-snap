@@ -8,8 +8,9 @@ import 'package:macro_snap/screens/result_screen.dart';
 /// nutrition in the same layout as a scan result — without running an AI
 /// analysis, and without the edit/log actions (the meal is already logged).
 void main() {
-  testWidgets('view mode shows logged meal nutrition, no analysis/actions',
-      (tester) async {
+  testWidgets('view mode shows logged meal nutrition, no analysis/actions', (
+    tester,
+  ) async {
     final meal = MealRecord(
       id: 'm1',
       date: DateTime.now(),
@@ -24,17 +25,20 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp(home: ResultScreen(imagePath: '', existingMeal: meal)),
+      MaterialApp(
+        home: ResultScreen(imagePath: '', existingMeal: meal),
+      ),
     );
     // The entrance animation must settle before asserting on visible text.
     await tester.pumpAndSettle();
 
-    // Same nutrition layout as right after a scan.
+    // Same nutrition layout as right after a scan. The four highlighted
+    // macros live in the 2×2 tiles above; "Nutrition Details" keeps only
+    // what they do not show (fiber, sugar).
     expect(find.text('Nutrition Details'), findsOneWidget);
-    expect(find.text('371'), findsOneWidget); // big calorie number
-    expect(find.text('5.2 g'), findsOneWidget); // protein nutrient row
-    expect(find.text('48.0 g'), findsOneWidget); // carbs nutrient row
-    expect(find.text('18.5 g'), findsOneWidget); // fats nutrient row
+    expect(find.text('5.2 g'), findsNothing); // protein nutrient row, gone
+    expect(find.text('48.0 g'), findsNothing); // carbs nutrient row, gone
+    expect(find.text('18.5 g'), findsNothing); // fats nutrient row, gone
     expect(find.text('2.1 g'), findsOneWidget); // fiber nutrient row
 
     // View mode = read-only: no gram slider, no edit/log buttons.

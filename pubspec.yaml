@@ -1,7 +1,7 @@
 name: macro_snap
 description: "Snap a photo, get your macros instantly."
 publish_to: 'none'
-version: 1.4.90+90
+version: 1.5.64+10573
 
 environment:
   sdk: ^3.12.2
@@ -10,30 +10,42 @@ dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
-  google_generative_ai: ^0.4.6
+  google_fonts: ^6.3.3
   http: ^1.2.0
   image_picker: ^1.1.2
+  image: ^4.3.0
   fl_chart: ^0.70.2
   path_provider: ^2.1.2
   uuid: ^4.5.1
-  google_mlkit_image_labeling: ^0.14.2
   razorpay_flutter: ^1.4.5
   url_launcher: ^6.3.2
   shared_preferences: ^2.3.0
   flutter_local_notifications: ^18.0.1
   timezone: ^0.10.1
   share_plus: ^10.1.4
+  # Renders the Play Store link as a scannable QR on the weekly share card.
+  # Every shared image therefore carries a working install path — a text URL
+  # under a screenshot is decoration, a QR is a tap-and-go.
+  qr_flutter: ^4.1.0
   mobile_scanner: ^6.0.7
   camera: ^0.11.1
   permission_handler: ^11.3.1
 
-  firebase_core: ^4.11.0
-  firebase_auth: ^6.5.4
+  # These four move together: firebase_auth 6.5.x still calls the
+  # `customAuthDomain` field that firebase_core removed in 4.14, so a lock-free
+  # resolve can pick a pair that fails `compileReleaseJavaWithJavac`. The floors
+  # below are the lowest versions this app is actually built against.
+  firebase_core: ^4.15.0
+  firebase_auth: ^6.7.0
+  firebase_crashlytics: ^5.4.0
   google_sign_in: ^6.3.0
-  jni: 1.0.2
   cloud_firestore: ^6.8.0
   flutter_timezone: ^5.1.0
   package_info_plus: ^9.0.1
+  lottie: ^3.6.1
+  firebase_app_check: ^0.4.9
+  in_app_review: ^2.0.12
+  health: 13.3.1
 
 dev_dependencies:
   flutter_test:
@@ -47,12 +59,35 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/data/leaderboard_locations.json
     - assets/images/ic_notification_large.png
-  # Inter is bundled so text renders with the real font from the very first
-  # frame. Without it, google_fonts fetches Inter over the network at runtime
-  # and every text on screen visibly swaps from the fallback font (flicker),
-  # most noticeable on the first screen shown — the onboarding tabs.
+    # The 20 illustrated profile pictures, cut from the approved sheet.
+    - assets/images/avatars/
+    - assets/animations/logo_intro.json
+    # The real launcher mark, shown on the welcome/login screen.
+    - assets/branding/app_icon_512.png
+    - assets/fonts/ProfileMaterialSymbols-LICENSE.txt
+    - assets/fonts/OFL-InstrumentSans.txt
+    - assets/fonts/OFL-SplineSansMono.txt
+    - assets/fonts/OFL-WixMadeforDisplay.txt
+    - assets/fonts/google_fonts/
   fonts:
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter.ttf
+    # The three faces stitch_ui_refactoring_assistant declares: Wix Madefor
+    # Display for display type, Instrument Sans for everything else, and
+    # Spline Sans Mono for numbers. All three are OFL; the licences sit beside
+    # them in assets/fonts.
+    - family: InstrumentSans
+      fonts:
+        - asset: assets/fonts/InstrumentSans.ttf
+    - family: WixMadeforDisplay
+      fonts:
+        - asset: assets/fonts/WixMadeforDisplay.ttf
+    - family: SplineSansMono
+      fonts:
+        - asset: assets/fonts/SplineSansMono.ttf
+    - family: ProfileMaterialSymbols
+      fonts:
+        - asset: assets/fonts/ProfileMaterialSymbols.ttf

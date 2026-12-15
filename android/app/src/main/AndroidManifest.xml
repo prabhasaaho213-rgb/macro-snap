@@ -1,16 +1,82 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+﻿<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- The camera is how meals are scanned, but manual entry, barcode typing
+         and every other screen work without one. Without required="false"
+         Play hides the app from tablets and other camera-less devices. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <!-- `camera.any` is NOT covered by the lines above: the camera plugin's own
+         manifest declares it without a `required` attribute, and the manifest
+         default is TRUE — so Play still filtered out camera-less devices even
+         with `android.hardware.camera` marked optional. Declaring it here makes
+         the app installable there (scanning falls back to manual entry). -->
+    <!-- tools:replace is required: the merged manifest otherwise keeps the
+         library's implied required="true" for this feature. -->
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="false"
+        tools:replace="android:required"/>
+
+    <!-- Stripped from the merged manifest. The camera plugin (camera_android_camerax)
+         declares RECORD_AUDIO because it can record video; MacroSnap only ever
+         takes still photos, so the microphone is never opened.
+
+         NFC arrives from the bundled barcode-scanning library. Nothing in the app
+         reads a tag — barcodes are decoded from the camera or typed by hand.
+
+         Both are removed rather than left in place because Play shows the
+         permission list on the store page, and "Microphone · NFC" on a food app
+         reads as data collection that never happens. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove"/>
+    <uses-permission android:name="android.permission.NFC" tools:node="remove"/>
+
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- Required by flutter_local_notifications for scheduled reminders: -->
     <!-- re-schedule after reboot/update and vibrate when they fire. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- SCHEDULE_EXACT_ALARM is deliberately NOT requested. Google Play
+         restricts it to apps whose core function is an alarm clock or a
+         calendar, and a meal reminder does not qualify: shipping it risks
+         review rejection or a policy strike on every update. Reminders are
+         scheduled inexactly instead (AndroidScheduleMode.inexactAllowWhileIdle,
+         see notification_scheduler.dart), which is allowed for any app and
+         still delivers on the platform's best-effort schedule. -->
     <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- allowBackup=false: preferences hold the local Pro flag, and an Android
+         cloud backup would restore it onto a different device during setup. -->
+    <!-- Required by the health plugin to read step counts from Health Connect / Google Fit. -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
+
+
+    <!-- Health Connect: read steps + calories burned so the health dashboard can show activity alongside food logs. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS"/>
+    <!-- ACTIVE calories, not only the total. Almost every phone and watch
+         writes active energy and never writes the total, so without this
+         permission Health Connect refused the request outright and the
+         dashboard showed "disconnected" on every launch. -->
+    <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED"/>
+    <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED"/>
+    <uses-permission android:name="android.permission.health.WRITE_NUTRITION"/>
     <application
         android:label="MacroSnap"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:usesCleartextTraffic="false">
+        android:usesCleartextTraffic="false"
+        android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
+        android:fullBackupContent="false">
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <service
+            android:name=".AdminAlertService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -33,7 +99,35 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-        </activity>
+            <!-- League invites: https://<backend>/join/CODE.
+                 With a verified app link Android opens MacroSnap and the code
+                 is applied in-app; without one the same URL opens in the
+                 browser, where the backend route sends the visitor to the
+                 Play Store. The custom scheme is the in-app fallback. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="https"
+                    android:host="${appLinkHost}"
+                    android:pathPrefix="/join/"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="macrosnap" android:host="join"/>
+            </intent-filter>
+            <!-- Deliver links to WidgetsBindingObserver.didPushRouteInformation
+                 instead of letting Flutter push them as Navigator routes. -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="true"/>
+                    <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+</activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -61,7 +155,19 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
-    </application>
+    
+        <!-- Health Connect: activity alias so the permissions screen can link back to this app / privacy policy. -->
+        <activity-alias
+            android:name="ViewPermissionUsageActivity"
+            android:exported="true"
+            android:targetActivity=".MainActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+</application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
          https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
@@ -92,5 +198,11 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
-    </queries>
+    
+        <!-- Health Connect: let the app find the Health Connect app and show the permissions-rationale screen. -->
+        <package android:name="com.google.android.apps.healthdata" />
+        <intent>
+            <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+        </intent>
+</queries>
 </manifest>

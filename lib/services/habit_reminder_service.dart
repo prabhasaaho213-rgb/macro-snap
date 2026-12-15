@@ -1,13 +1,15 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest.dart' as tz_data;
+
 import '../models/habit.dart';
 import 'account_partition.dart';
 import 'notification_branding.dart';
+import 'crash_reporting.dart';
+import 'notification_scheduler.dart';
 
 class HabitReminderService {
   /// Public action ids referenced by [NotificationService] so the handler
@@ -53,16 +55,14 @@ class HabitReminderService {
     FlutterLocalNotificationsPlugin notifications,
   ) async {
     final details = await _details();
-    await notifications.zonedSchedule(
-      notificationId(h),
-      'Time for ${h.name} ${h.emoji}',
-      'Tap to mark this habit done and keep your streak going.',
-      when,
-      details,
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    await scheduleZoned(
+      plugin: notifications,
+      id: notificationId(h),
+      title: 'Time for ${h.name} ${h.emoji}',
+      body: 'Tap to mark this habit done and keep your streak going.',
+      when: when,
+      details: details,
       matchDateTimeComponents: DateTimeComponents.time,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
       payload: h.id,
     );
   }
@@ -83,6 +83,13 @@ class HabitReminderService {
       h.reminderMinute,
     );
     if (when.isBefore(now)) when = when.add(const Duration(days: 1));
+    // "Mark done" clears today's alarm, but a cold launch/resume re-arm
+    // runs applyHabitPlan and would schedule today again. Skip to tomorrow
+    // when the habit is already completed for today.
+    final todayKey = dateKey(DateTime.now());
+    if (h.completedDates.contains(todayKey) && !_isTomorrow(when, now)) {
+      when = when.add(const Duration(days: 1));
+    }
 
     await _scheduleDailyAt(h, when, notifications);
   }
@@ -95,15 +102,13 @@ class HabitReminderService {
   ) async {
     final when = tz.TZDateTime.now(tz.local).add(const Duration(minutes: 10));
     final details = await _details();
-    await notifications.zonedSchedule(
-      snoozeId(h),
-      'Time for ${h.name} ${h.emoji}',
-      'Tap to mark this habit done and keep your streak going.',
-      when,
-      details,
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
+    await scheduleZoned(
+      plugin: notifications,
+      id: snoozeId(h),
+      title: 'Time for ${h.name} ${h.emoji}',
+      body: 'Tap to mark this habit done and keep your streak going.',
+      when: when,
+      details: details,
       payload: h.id,
     );
   }
@@ -145,6 +150,11 @@ class HabitReminderService {
     );
     await _scheduleDailyAt(h, tomorrow, notifications);
   }
+
+  static bool _isTomorrow(tz.TZDateTime when, tz.TZDateTime now) {
+    final t = tz.TZDateTime(tz.local, now.year, now.month, now.day + 1);
+    return when.year == t.year && when.month == t.month && when.day == t.day;
+  }
 }
 
 /// Top-level entry point invoked in a **background isolate** when the user
@@ -171,7 +181,9 @@ Future<void> handleHabitReminderActionBackground(
     if (savedTz != null && savedTz.isNotEmpty) {
       try {
         tz.setLocalLocation(tz.getLocation(savedTz));
-      } catch (e) { debugPrint("Error: $e"); }
+      } catch (e, st) {
+        logError('handleHabitReminderActionBackground', e, st);
+      }
     }
     final plugin = FlutterLocalNotificationsPlugin();
     await plugin.initialize(
@@ -182,18 +194,18 @@ Future<void> handleHabitReminderActionBackground(
 
     // Partition by the active account (same rule as HabitStore) so a
     // notification action can never read or write another account's habits.
-    final habitsKey =
-        AccountPartition.key('habits', AccountPartition.suffix(
-              AccountPartition.activeFromPrefs(prefs),
-            ));
+    final habitsKey = AccountPartition.key(
+      'habits',
+      AccountPartition.suffix(AccountPartition.activeFromPrefs(prefs)),
+    );
     final raw = prefs.getString(habitsKey);
     if (raw == null || raw.isEmpty) {
-      debugPrint('⚠️ Notification action: no habits saved to act on');
+      logDiagnostic('⚠️ Notification action: no habits saved to act on');
       return;
     }
     final decoded = jsonDecode(raw);
     if (decoded is! List) {
-      debugPrint('⚠️ Notification action: corrupted habits data');
+      logDiagnostic('⚠️ Notification action: corrupted habits data');
       return;
     }
 
@@ -203,7 +215,7 @@ Future<void> handleHabitReminderActionBackground(
         .toList();
     final index = habits.indexWhere((h) => h.id == habitId);
     if (index < 0) {
-      debugPrint('⚠️ Notification action: habit $habitId not in saved list');
+      logDiagnostic('⚠️ Notification action: habit $habitId not in saved list');
       return;
     }
     final habit = habits[index];
@@ -211,11 +223,7 @@ Future<void> handleHabitReminderActionBackground(
     if (actionId == HabitReminderService.snoozeAction) {
       await HabitReminderService.snooze(habit, plugin);
     } else if (actionId == HabitReminderService.doneAction) {
-      final key = dateKey(DateTime.now());
-      if (!habit.completedDates.contains(key)) {
-        habit.completedDates.add(key);
-        habit.skippedDates.remove(key);
-      }
+      habit.setDateStatus(DateTime.now(), status: 'completed');
       habits[index] = habit;
       await prefs.setString(
         habitsKey,
@@ -227,7 +235,7 @@ Future<void> handleHabitReminderActionBackground(
       await HabitReminderService.rescheduleTomorrow(habit, plugin);
     }
   } catch (e) {
-    debugPrint('❌ Background notification action failed: $e');
+    logDiagnostic('❌ Background notification action failed: $e');
     // Never let a background action failure affect app startup.
   }
 }

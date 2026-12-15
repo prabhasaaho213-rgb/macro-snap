@@ -1,10 +1,12 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart' show Share;
-import '../core/theme.dart';
-import '../services/referral_service.dart';
-import '../widgets/glass_card.dart';
-import '../widgets/gradient_button.dart';
 
+import '../core/haptics.dart';
+import '../ui/stitch/stitch_tokens.dart';
+
+/// App invitations share the public Play Store listing and carry no referral
+/// code or subscription reward.
 class ReferralScreen extends StatefulWidget {
   const ReferralScreen({super.key});
 
@@ -13,199 +15,235 @@ class ReferralScreen extends StatefulWidget {
 }
 
 class _ReferralScreenState extends State<ReferralScreen> {
-  String? _myCode;
-  bool _loading = true;
-  final _codeCtrl = TextEditingController();
-  bool _applying = false;
-  String? _applyResult;
+  static const _storeUrl =
+      'https://play.google.com/store/apps/details?id=com.macrosnap.macro_snap';
 
-  @override
-  void initState() {
-    super.initState();
-    _loadCode();
-  }
+  final GlobalKey _shareButtonKey = GlobalKey();
+  bool _copied = false;
+  bool _sharing = false;
 
-  @override
-  void dispose() {
-    _codeCtrl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadCode() async {
+  Future<void> _copyLink() async {
+    await Haptics.light();
     try {
-      final code = await ReferralService.generateCode();
-      if (mounted) setState(() { _myCode = code; _loading = false; });
-    } catch (e) {
-      if (mounted) setState(() { _myCode = null; _loading = false; });
+      await Clipboard.setData(const ClipboardData(text: _storeUrl));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not copy the app link.')),
+      );
+      return;
     }
+
+    if (!mounted) return;
+    setState(() => _copied = true);
+    await Future<void>.delayed(const Duration(milliseconds: 1600));
+    if (mounted) setState(() => _copied = false);
   }
 
   Future<void> _share() async {
-    if (_myCode == null) return;
-    await Share.share(
-      'Join MacroSnap and get a FREE month! Use my referral code: $_myCode\n\nTrack every meal, know your macros. Download now!\nhttps://play.google.com/store/apps/details?id=com.macrosnap.macro_snap',
-    );
-  }
-
-  Future<void> _apply() async {
-    final code = _codeCtrl.text.trim().toUpperCase();
-    if (code.isEmpty) return;
-    setState(() { _applying = true; _applyResult = null; });
+    if (_sharing) return;
+    setState(() => _sharing = true);
     try {
-      await ReferralService.applyCode(code);
-      setState(() { _applyResult = 'success'; _applying = false; });
-    } catch (e) {
-      setState(() { _applyResult = e.toString().replaceFirst('Exception: ', ''); _applying = false; });
+      await Haptics.light();
+      final renderObject = _shareButtonKey.currentContext?.findRenderObject();
+      final box = renderObject is RenderBox ? renderObject : null;
+      final sharePositionOrigin = box == null
+          ? null
+          : box.localToGlobal(Offset.zero) & box.size;
+      await Share.share(
+        'Share MacroSnap with friends to track meals, habits, and steps together.\n\n'
+        '$_storeUrl',
+        sharePositionOrigin: sharePositionOrigin,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the share sheet.')),
+      );
+    } finally {
+      if (mounted) setState(() => _sharing = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
+      backgroundColor: StitchTokens.surface,
       appBar: AppBar(
-        title: Text('Refer a Friend',
-            style: TextStyle(fontWeight: FontWeight.w700,
-                color: isDark ? Colors.white : const Color(0xFF1A1A1A))),
+        backgroundColor: StitchTokens.surface,
+        centerTitle: true,
+        leadingWidth: 60,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 20),
+          child: IconButton(
+            tooltip: 'Go back',
+            onPressed: () => Navigator.maybePop(context),
+            icon: const Icon(Icons.arrow_back_rounded),
+            style: IconButton.styleFrom(
+              backgroundColor: StitchTokens.surfaceContainer,
+              foregroundColor: StitchTokens.onSurfaceVariant,
+              minimumSize: const Size(40, 40),
+              maximumSize: const Size(40, 40),
+              padding: EdgeInsets.zero,
+              shape: RoundedRectangleBorder(
+                borderRadius: StitchTokens.borderMd,
+              ),
+            ),
+          ),
+        ),
+        title: const Text('Invite friends', style: StitchTokens.headlineMd),
+        actions: const [SizedBox(width: 56)],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         children: [
-          GlassCard(
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(24),
+            decoration: StitchTokens.cardDecoration(
+              color: StitchTokens.surfaceContainer,
+              borderRadius: StitchTokens.borderXl,
+            ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 64, height: 64,
-                  decoration: BoxDecoration(
-                    color: MacroSnapTheme.neonGreen.withValues(alpha:  0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Icon(Icons.emoji_events_rounded,
-                      color: MacroSnapTheme.neonGreen, size: 32),
+                Row(
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: const BoxDecoration(
+                        color: StitchTokens.surfaceContainerHigh,
+                        borderRadius: StitchTokens.borderLg,
+                      ),
+                      child: const Icon(
+                        Icons.group_add_rounded,
+                        color: StitchTokens.emberOrange,
+                        size: 26,
+                      ),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
+                      decoration: const BoxDecoration(
+                        color: StitchTokens.surfaceContainerHigh,
+                        borderRadius: BorderRadius.all(Radius.circular(999)),
+                      ),
+                      child: Text(
+                        'INVITE',
+                        style: StitchTokens.labelSm.copyWith(
+                          color: StitchTokens.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                Text('Give a Free Month',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800,
-                        color: isDark ? Colors.white : const Color(0xFF1A1A1A))),
-                const SizedBox(height: 8),
-                Text('Share your code and both get Pro free for a month',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14,
-                        color: MacroSnapTheme.textTertiary(context))),
-                const SizedBox(height: 24),
-                if (_loading)
-                  const CircularProgressIndicator(strokeWidth: 3, color: MacroSnapTheme.neonGreen)
-                else if (_myCode != null)
-                  Column(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                        decoration: BoxDecoration(
-                          color: (isDark ? MacroSnapTheme.cardDark : const Color(0xFFF1F5F9)),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: MacroSnapTheme.neonGreen.withValues(alpha:  0.3),
-                          ),
-                        ),
-                        child: SelectableText(
-                          _myCode!,
-                          style: TextStyle(
-                            fontSize: 32, fontWeight: FontWeight.w800,
-                            letterSpacing: 6,
-                            color: MacroSnapTheme.greenText(context),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text('Tap code to copy, then share',
-                          style: TextStyle(fontSize: 12,
-                              color: MacroSnapTheme.textTertiary(context))),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        width: double.infinity,
-                        child: GradientButton(
-                          label: 'Share on WhatsApp',
-                          onPressed: _share,
-                        ),
-                      ),
-                    ],
-                  )
-                else
-                  Text('Sign in to get your referral code',
-                      style: TextStyle(color: MacroSnapTheme.textTertiary(context))),
+                const SizedBox(height: 12),
+                Text(
+                  'Invite friends to MacroSnap',
+                  style: StitchTokens.displayLgMobile.copyWith(
+                    color: StitchTokens.onSurface,
+                  ),
+                ),
+                const SizedBox(height: StitchTokens.gutterMd),
+                Text(
+                  'Share MacroSnap with friends to track meals, habits, and steps together.',
+                  style: StitchTokens.bodyMd.copyWith(
+                    color: StitchTokens.onSurfaceVariant,
+                  ),
+                ),
               ],
             ),
           ),
-          const SizedBox(height: 24),
-          Text('Have a code? Enter it below',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700,
-                  color: isDark ? Colors.white : const Color(0xFF1A1A1A))),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _codeCtrl,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: InputDecoration(
-                    hintText: 'Enter referral code',
-                    filled: true,
-                    fillColor: isDark ? MacroSnapTheme.cardDark : const Color(0xFFF8FAFC),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
+          const SizedBox(height: StitchTokens.gutterLg),
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: StitchTokens.cardDecoration(
+              color: StitchTokens.cardSurface,
+              borderRadius: StitchTokens.borderXl,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'APP DOWNLOAD LINK',
+                  style: StitchTokens.labelSm.copyWith(
+                    color: StitchTokens.secondary,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+                const SizedBox(height: StitchTokens.gutterMd),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+                  decoration: const BoxDecoration(
+                    color: StitchTokens.surfaceContainerHigh,
+                    borderRadius: StitchTokens.borderLg,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'play.google.com',
+                          style: StitchTokens.monoLg.copyWith(
+                            color: StitchTokens.primary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: StitchTokens.gutterSm),
+                      TextButton.icon(
+                        onPressed: _copyLink,
+                        style: TextButton.styleFrom(
+                          backgroundColor: StitchTokens.surfaceContainerLow,
+                          foregroundColor: StitchTokens.onSurface,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          shape: const StadiumBorder(),
+                          minimumSize: const Size(0, 30),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        icon: Icon(
+                          _copied
+                              ? Icons.check_rounded
+                              : Icons.content_copy_rounded,
+                          size: 14,
+                        ),
+                        label: Text(
+                          _copied ? 'Copied' : 'Copy',
+                          style: StitchTokens.labelSm,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: StitchTokens.gutterMd),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    key: _shareButtonKey,
+                    onPressed: _sharing ? null : _share,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: StitchTokens.primaryContainer,
+                      foregroundColor: StitchTokens.onPrimaryContainer,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 16,
+                      ),
+                      minimumSize: const Size.fromHeight(56),
+                      shape: const StadiumBorder(),
                     ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                  ),
-                  style: TextStyle(
-                    fontSize: 18, letterSpacing: 4, fontWeight: FontWeight.w700,
-                    color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                    icon: Icon(
+                      _sharing
+                          ? Icons.hourglass_top_rounded
+                          : Icons.share_rounded,
+                    ),
+                    label: Text(_sharing ? 'Opening…' : 'Share invite link'),
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              GradientButton(
-                label: 'Apply',
-                onPressed: _applying ? null : _apply,
-                width: 100,
-              ),
-            ],
+              ],
+            ),
           ),
-          if (_applying)
-            const Padding(
-              padding: EdgeInsets.only(top: 12),
-              child: LinearProgressIndicator(color: MacroSnapTheme.neonGreen),
-            ),
-          if (_applyResult == 'success')
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: GlassCard(
-                child: Row(
-                  children: [
-                    const Icon(Icons.check_circle_rounded, color: MacroSnapTheme.neonGreen, size: 20),
-                    const SizedBox(width: 10),
-                    Text('Free month activated!',
-                        style: TextStyle(fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.white : const Color(0xFF1A1A1A))),
-                  ],
-                ),
-              ),
-            )
-          else if (_applyResult != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: GlassCard(
-                child: Row(
-                  children: [
-                    const Icon(Icons.error_outline_rounded, color: MacroSnapTheme.neonPink, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(_applyResult!,
-                        style: TextStyle(fontSize: 13,
-                            color: MacroSnapTheme.textSecondary(context)))),
-                  ],
-                ),
-              ),
-            ),
         ],
       ),
     );

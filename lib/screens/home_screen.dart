@@ -1,28 +1,44 @@
-import 'dart:math';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
+import '../ui/stitch/stitch_widgets.dart';
+import '../core/app_nav.dart';
 import '../navigation/route_observer.dart';
 import '../services/meal_store.dart';
 import '../models/meal_record.dart';
+import '../models/habit.dart';
 import '../services/scan_gate.dart';
 import '../services/meal_streak_service.dart';
 import '../services/subscription_service.dart';
 import '../models/diet_profile.dart';
-import '../services/share_service.dart';
+import '../models/bmi.dart';
+import '../services/weight_store.dart';
+import '../services/measurement_units.dart';
 
 import '../widgets/animations.dart';
+import '../widgets/meal_photo.dart';
+import '../widgets/pro_badge.dart';
+import '../widgets/weight_trend_chart.dart';
 import '../widgets/confetti_celebration.dart';
 import 'diet_plan_screen.dart';
-import 'scan_screen.dart';
-import 'veg_plan_screen.dart';
 import 'settings_screen.dart';
 import 'chat_screen.dart';
 import 'subscription_screen.dart';
-import 'recipe_list_screen.dart';
-import 'barcode_scan_screen.dart';
+import 'bmi_screen.dart';
+import 'activity_analysis_screen.dart';
+import 'leaderboard_screen.dart';
 import 'result_screen.dart';
+import '../services/leaderboard_service.dart';
+import '../widgets/edit_meal_sheet.dart';
+import '../services/crash_reporting.dart';
+
+part 'home_screen_bmi.dart';
+part 'home_screen_header.dart';
+part 'home_screen_calories.dart';
+part 'home_screen_meals.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -36,13 +52,34 @@ class _HomeScreenState extends State<HomeScreen>
   late AnimationController _animController;
   late Animation<double> _fadeAnim;
   late Animation<Offset> _slideAnim;
-  String _name = '';
-  int _streak = 0;
-  int _bestStreak = 0;
-  int _scansLeft = 3;
-  bool _trialActive = false;
-  int _trialDaysLeft = 0;
+
+  /// Seeded from the name the app already resolved (bootstrap, login or an
+  /// edit) so the first frame shows the real name instead of a placeholder
+  /// that swaps a moment later.
+  String _name = userNameNotifier.value;
   bool _previousGoalMet = false; // Track to detect transition to goal-met
+
+  /// The calorie-goal streak (consecutive banked days the goal was met),
+  /// loaded with the rest of Home so the flame on the calorie card reads
+  /// it synchronously. Updated when a new day is banked.
+  ///
+  /// Seeded from the streak bootstrap already read, so a 5-day streak does not
+  /// paint as 0 and then swap.
+  int _calorieStreak = MealStreakService.cachedCurrent ?? 0;
+
+  /// True when the next goal-met check was caused by the user logging a meal
+  /// on this device.
+  ///
+  /// A cloud restore also raises [MealStore.changeNotifier] (and can push
+  /// today's calories over the goal), so the celebration has to be tied to a
+  /// LOCAL add. Without this, signing in after a reinstall replayed the
+  /// confetti for history that was already logged.
+  bool _allowGoalCelebration = false;
+
+  /// Whether Guru is unlocked for this account (paid Pro, or inside the
+  /// one-time free plan). The backend enforces the same rule on /chat — this
+  /// only decides whether the button opens the assistant or the plans.
+  bool _guruUnlocked = false;
 
   @override
   void initState() {
@@ -51,15 +88,48 @@ class _HomeScreenState extends State<HomeScreen>
       vsync: this,
       duration: const Duration(milliseconds: 800),
     );
+    // Start the entrance near-visible so the body is never invisible while
+    // the stores are still loading. Waiting for the loads to finish before
+    // showing the screen is what left the home blank for seconds after the
+    // splash disappeared on cold starts.
     _fadeAnim = CurvedAnimation(parent: _animController, curve: Curves.easeOut);
     _slideAnim = Tween<Offset>(
-      begin: const Offset(0, 0.04),
+      begin: const Offset(0, 0.02),
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _animController, curve: Curves.easeOut));
+    // Visible on the very first frame — no waits on the stores.
+    _animController.value = 0.97;
     MealStore.instance.changeNotifier.addListener(_onDataChanged);
+    MealStore.instance.mealAddedNotifier.addListener(_onMealAdded);
     userNameNotifier.addListener(_onNameChanged);
     SubscriptionService.instance.addListener(_onSubscriptionChanged);
+    // The BMI card draws the weight history, so a weigh-in recorded anywhere
+    // (the calculator, a future screen) repaints it.
+    WeightStore.instance.addListener(_onWeightChanged);
+    DietPlanService.instance.addListener(_onProfileChanged);
+    MeasurementUnits.instance.addListener(_onProfileChanged);
+    // Reflect the subscription state the app already loaded, so the button is
+    // correct on the first frame; _loadAll() and the listener keep it current.
+    // The admin claim is included when this process has already read it — the
+    // owner otherwise saw the Guru button locked and then unlock.
+    _guruUnlocked =
+        SubscriptionService.instance.isSubscribed ||
+        SubscriptionService.instance.adminKnown == true;
     _loadAll();
+    // The admin's lifetime grant often lands after the first frame (Firebase
+    // restores the session asynchronously) — re-check the claim so the owner
+    // gets the assistant, not the paywall, on a cold start.
+    unawaited(_resolveGuruUnlock());
+  }
+
+  /// Confirms the Guru unlock against the admin claim. Cached after the first
+  /// read per process; a no-op once Pro is already true.
+  Future<void> _resolveGuruUnlock() async {
+    if (SubscriptionService.instance.isSubscribed) return;
+    final admin = await SubscriptionService.instance.isAdmin();
+    if (admin && mounted && !_guruUnlocked) {
+      setState(() => _guruUnlocked = true);
+    }
   }
 
   @override
@@ -88,58 +158,160 @@ class _HomeScreenState extends State<HomeScreen>
   void _onSubscriptionChanged() {
     if (!mounted) return;
     setState(() {
-      _trialActive = SubscriptionService.instance.trialActive;
-      _trialDaysLeft = SubscriptionService.instance.trialDaysLeft;
+      _guruUnlocked = SubscriptionService.instance.isSubscribed;
     });
+    // A grant or its expiry changes scan access right away; the badge renders
+    // the value ScanGate publishes, so re-read it rather than leave a copy.
+    _loadScansOnly();
+    // Pro fell OFF between reads (a windowed grant expiring) while the admin
+    // grant may not have been applied yet — re-check the claim so the owner
+    // never sees the lock return.
+    unawaited(_resolveGuruUnlock());
   }
 
-  Future<void> _refreshName() async {
+  Future<void> _refreshName() => _readName();
+
+  /// Reads the name this account is displayed under — `name`, with `nickname`
+  /// as the fallback for a device where only login has written an identity so
+  /// far — and publishes it to the header and to [userNameNotifier].
+  Future<void> _readName() async {
     final prefs = await SharedPreferences.getInstance();
-    final name = prefs.getString('name') ?? '';
-    if (mounted && name != _name) {
-      setState(() => _name = name);
-    }
+    final name = (prefs.getString('name') ?? prefs.getString('nickname') ?? '')
+        .trim();
+    if (name.isEmpty || !mounted) return;
+    if (name != _name) setState(() => _name = name);
+    if (userNameNotifier.value != name) userNameNotifier.value = name;
   }
 
   void _onDataChanged() {
+    // The meal list, the calorie ring and the macro bars all read the store
+    // during build, so a change to it has to repaint Home. This used to happen
+    // by accident, inside the scan-badge refresh; now that the badge listens to
+    // ScanGate on its own, the repaint has to be asked for explicitly — without
+    // it an undo or a meal logged from the Scan tab left the list stale.
+    if (mounted) setState(() {});
     _loadScansOnly();
   }
 
-  Future<void> _loadAll() async {
-    await MealStore.instance.load();
-    await DietPlanService.instance.load();
-    await SubscriptionService.instance.load();
-    final prefs = await SharedPreferences.getInstance();
-    final name = prefs.getString('name') ?? '';
-    final streak = await MealStreakService.getCurrent();
-    final best = await MealStreakService.getBest();
-    final scans = await ScanGate.getScansRemaining();
-
-    if (mounted) {
-      setState(() {
-        _name = name;
-        _streak = streak;
-        _bestStreak = best;
-        _scansLeft = scans;
-        _trialActive = SubscriptionService.instance.trialActive;
-        _trialDaysLeft = SubscriptionService.instance.trialDaysLeft;
-      });
-      userNameNotifier.value = name;
-      _animController.forward();
+  /// The user just logged a meal on THIS device.
+  ///
+  /// Both celebrations hang off this instead of the general store change:
+  /// a cloud merge after a reinstall restores today's meals too, and reading
+  /// that as "0 → 1 meals today" fired the first-log confetti on a brand-new
+  /// install with nothing actually logged. [MealStore.mealAddedNotifier] only
+  /// fires from [MealStore.add], which is a real log.
+  void _onMealAdded() {
+    if (!mounted) return;
+    _allowGoalCelebration = true;
+    if (MealStore.instance.todayMeals.length == 1) {
+      unawaited(_celebrateFirstLogOfDay());
     }
   }
 
-  Future<void> _loadScansOnly() async {
-    final scans = await ScanGate.getScansRemaining();
-    if (mounted) setState(() => _scansLeft = scans);
+  /// One small celebration per day, on the first meal logged. Confetti plus a
+  /// line that names what just happened, so it reads as progress rather than
+  /// a random animation.
+  Future<void> _celebrateFirstLogOfDay() async {
+    final now = DateTime.now();
+    final day = '${now.year}-${now.month}-${now.day}';
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getString('first_log_celebrated_day') == day) return;
+    await prefs.setString('first_log_celebrated_day', day);
+    if (!mounted) return;
+    unawaited(ConfettiCelebration.show(context, particleCount: 45));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('First meal logged today — nice start 🔥'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
+
+  void _onWeightChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _onProfileChanged() {
+    if (!mounted) return;
+    // A goal changed by profile restore isn't a meal logged on this device.
+    _allowGoalCelebration = false;
+    setState(() {});
+  }
+
+  /// Paints Home from local data. Cloud profile and Pro changes arrive via
+  /// the listeners, while the scan badge reconciles with the server separately.
+  Future<void> _loadAll() async {
+    // The name is one prefs read and the first thing on screen. It used to be
+    // read AFTER the store loads below, so the header painted its placeholder
+    // ("MacroSnap") and then swapped to the real name — the two-names flicker
+    // on every open.
+    await _readName();
+    await MealStore.instance.load();
+    await DietPlanService.instance.load(restoreCloud: false);
+    // Baseline for the goal-met celebration: if the goal was already met
+    // when the app opened, this must not read as a "goal just reached"
+    // transition — that once-true state used to fire the confetti on every
+    // open after the data came in (first build saw 0 kcal, the setState
+    // after load then crossed the threshold with no user action).
+    final targetCal = DietPlanService.instance.profile?.targetCalories ?? 2000;
+    _previousGoalMet =
+        targetCal > 0 && MealStore.instance.todayCalories >= targetCal;
+    final streak = await MealStreakService.getCurrent();
+    // A name written while startup was running (cloud restore, a rename on
+    // another device) lands here; the fast read at the top already painted one.
+    await _readName();
+
+    if (!mounted) return;
+    setState(() {
+      _calorieStreak = streak;
+      _guruUnlocked = SubscriptionService.instance.isPro;
+    });
+    _loadScansOnly();
+    // Entrance is already visible; glide the rest of the way now that the
+    // real numbers are on screen.
+    _animController.forward(from: 0.97);
+
+    // Best-effort: the server is the authority on the Pro scan allowance, so
+    // reconcile the badge once the screen is already up.
+    unawaited(_refreshScansFromServer());
+  }
+
+  /// Asks the backend for the authoritative scan allowance without ever
+  /// gating the UI: offline, a timeout, or an old backend simply leaves the
+  /// local estimate in place.
+  Future<void> _refreshScansFromServer() async {
+    try {
+      if (!await ScanGate.refreshFromServer()) return;
+      // Reading is what publishes the new value; the badge listens to it.
+      await ScanGate.getScansRemaining();
+    } catch (e) {
+      logDiagnostic('Error refreshing scans: $e');
+    }
+  }
+
+  /// Re-reads today's allowance. [ScanGate.remaining] publishes the value, so
+  /// the badge repaints without this screen holding a copy that can go stale.
+  void _loadScansOnly() {
+    unawaited(ScanGate.getScansRemaining());
+  }
+
+  /// Rebuild helper for the builders that now live in part files.
+  ///
+  /// `setState` is `@protected`, and an extension is not a `State` subclass,
+  /// so calling it directly from a part file is rejected by the analyzer.
+  /// Routing through a real member keeps the lint honest instead of silencing it.
+  void _rebuild(VoidCallback fn) => setState(fn);
 
   @override
   void dispose() {
     routeObserver.unsubscribe(this);
     MealStore.instance.changeNotifier.removeListener(_onDataChanged);
+    MealStore.instance.mealAddedNotifier.removeListener(_onMealAdded);
     userNameNotifier.removeListener(_onNameChanged);
     SubscriptionService.instance.removeListener(_onSubscriptionChanged);
+    WeightStore.instance.removeListener(_onWeightChanged);
+    DietPlanService.instance.removeListener(_onProfileChanged);
+    MeasurementUnits.instance.removeListener(_onProfileChanged);
     _animController.stop();
     _animController.dispose();
     super.dispose();
@@ -158,15 +330,47 @@ class _HomeScreenState extends State<HomeScreen>
         // Sits on the tab body, above the shell's bottom nav — its position
         // is fixed and it never moves with the scrolling content.
         padding: const EdgeInsets.only(bottom: 12),
-        child: FloatingActionButton(
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const ChatScreen()),
-          ),
-          tooltip: 'Ask Guru',
-          backgroundColor: MacroSnapTheme.neonPink,
-          child: const Icon(Icons.chat_bubble_rounded,
-              color: Colors.white, size: 24),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            SizedBox(
+              width: 48,
+              height: 48,
+              child: FloatingActionButton(
+                onPressed: () async {
+                  // Re-check the admin claim on tap: a cold-start owner who taps
+                  // before the lifetime grant lands still gets the assistant,
+                  // never the paywall. (Cached claim read — effectively free.)
+                  final unlocked =
+                      _guruUnlocked ||
+                      await SubscriptionService.instance.unlocksPro();
+                  if (!context.mounted) return;
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => unlocked
+                          // Pro (paid or in the free plan): Guru answers.
+                          ? const ChatScreen()
+                          // Free user: the backend would refuse every turn, so
+                          // open the plans instead of a chat that cannot reply.
+                          : const SubscriptionScreen(),
+                    ),
+                  );
+                },
+                tooltip: _guruUnlocked ? 'Ask Guru' : 'Ask Guru \u2014 Pro',
+                backgroundColor: StitchTokens.primaryContainer,
+                foregroundColor: StitchTokens.onPrimaryContainer,
+                child: const Icon(Icons.smart_toy_rounded, size: 24),
+              ),
+            ),
+            // Guru is a Pro feature; the chip says so on the button itself,
+            // and the locked icon inside says whether this account has it.
+            const Positioned(
+              top: -4,
+              right: -4,
+              child: ProBadge(compact: true),
+            ),
+          ],
         ),
       ),
       body: SafeArea(
@@ -178,46 +382,32 @@ class _HomeScreenState extends State<HomeScreen>
               physics: const BouncingScrollPhysics(),
               slivers: [
                 SliverToBoxAdapter(child: _buildHeader(context, isDark)),
-                SliverToBoxAdapter(
-                  child: AnimatedEntrance(
-                    delayMs: 25,
-                    child: _buildTrialBanner(context, isDark),
-                  ),
-                ),
+                // The calorie ring is the first card: it is the number people
+                // open the app for. The old Meal Streak card above it was
+                // removed — the streak still lives in reminders and the
+                // week strip, just not as a home-screen slot.
                 SliverToBoxAdapter(
                   child: AnimatedEntrance(
                     delayMs: 50,
-                    child: _buildStreakCard(context, isDark),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: AnimatedEntrance(
-                    delayMs: 100,
                     child: _buildCalorieRing(context, isDark),
                   ),
                 ),
                 SliverToBoxAdapter(
                   child: AnimatedEntrance(
-                    delayMs: 150,
-                    child: _buildMacroBars(context, isDark),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: AnimatedEntrance(
-                    delayMs: 200,
-                    child: _buildWeekStrip(context, isDark),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: AnimatedEntrance(
-                    delayMs: 250,
+                    delayMs: 100,
                     child: _buildQuickActions(context, isDark),
                   ),
                 ),
                 SliverToBoxAdapter(
                   child: AnimatedEntrance(
-                    delayMs: 300,
-                    child: _buildRecentMeals(context, isDark),
+                    delayMs: 150,
+                    child: _buildRecentMeals(context),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: AnimatedEntrance(
+                    delayMs: 200,
+                    child: _buildBmiCard(context, isDark),
                   ),
                 ),
                 const SliverToBoxAdapter(child: SizedBox(height: 100)),
@@ -227,1016 +417,5 @@ class _HomeScreenState extends State<HomeScreen>
         ),
       ),
     );
-  }
-
-  // ─── FREE TRIAL COUNTDOWN ─────────────────────────────
-  // Shown only while the one-time 30-day free plan runs. Tapping it opens
-  // the plans screen; it disappears on its own at expiry.
-  Widget _buildTrialBanner(BuildContext context, bool isDark) {
-    if (!_trialActive) return const SizedBox.shrink();
-    final days = _trialDaysLeft;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-      child: GestureDetector(
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
-        ),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF7C3AED), Color(0xFFDB2777)],
-            ),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.workspace_premium_rounded,
-                  color: Colors.white, size: 18),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  days == 1 ? 'Free plan \u00b7 last day!' : 'Free plan \u00b7 $days days left',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                  ),
-                ),
-              ),
-              const Text(
-                'View plans',
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ─── HEADER ────────────────────────────────────────────────
-  Widget _buildHeader(BuildContext context, bool isDark) {
-    final now = DateTime.now();
-    final greeting = now.hour < 12
-        ? 'Good Morning'
-        : now.hour < 18
-        ? 'Good Afternoon'
-        : 'Good Evening';
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  greeting,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: MacroSnapTheme.textSecondary(context),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _name.isNotEmpty ? _name : 'MacroSnap',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Scans remaining badge (Habitly neon pill style)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: MacroSnapTheme.neonPill(
-                  _scansLeft > 0
-                      ? MacroSnapTheme.neonGreen
-                      : MacroSnapTheme.neonPink,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.bolt_rounded,
-                      size: 14,
-                      color: _scansLeft > 0
-                          ? MacroSnapTheme.neonGreen
-                          : MacroSnapTheme.neonPink,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      _scansLeft >= 99 ? 'Unlimited' : '$_scansLeft',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: _scansLeft > 0
-                            ? MacroSnapTheme.greenText(context)
-                            : MacroSnapTheme.neonPink,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              ScaleOnPress(
-                onTap: () => Navigator.push(
-                  context,
-                  habitFlowRoute(const SettingsScreen()),
-                ),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? MacroSnapTheme.cardDark
-                        : const Color(0xFFF5F3FF),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    Icons.settings_rounded,
-                    size: 20,
-                    color: MacroSnapTheme.textSecondary(context),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ─── STREAK CARD (Habitly style) ────────────────────────────
-  Widget _buildStreakCard(BuildContext context, bool isDark) {
-    final isBest = MealStreakService.isLongestStreak(_streak, _bestStreak);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: MacroSnapTheme.habitlyCard(context),
-        child: Row(
-          children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: MacroSnapTheme.emojiContainer(
-                MacroSnapTheme.neonPink,
-              ),
-              child: const Icon(
-                Icons.local_fire_department_rounded,
-                color: MacroSnapTheme.neonPink,
-                size: 26,
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Meal Streak',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: MacroSnapTheme.textTertiary(context),
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      Text(
-                        '$_streak',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w900,
-                          color: isDark
-                              ? Colors.white
-                              : const Color(0xFF1A1A1A),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    isBest ? 'New personal best!' : 'All targets hit today!',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: isBest
-                          ? MacroSnapTheme.greenText(context)
-                          : MacroSnapTheme.textTertiary(context),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // Neon streak pill
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: MacroSnapTheme.neonPill(MacroSnapTheme.neonGreen),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.bolt_rounded,
-                    size: 14,
-                    color: MacroSnapTheme.neonGreen,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '+$_streak',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: MacroSnapTheme.greenText(context),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ─── HERO CALORIE CARD (Habitly Hero style) ────────────────
-  Widget _buildCalorieRing(BuildContext context, bool isDark) {
-    final profile = DietPlanService.instance.profile;
-    final targetCal = profile?.targetCalories ?? 2000;
-    final consumed = MealStore.instance.todayCalories;
-    final progress = (consumed / targetCal).clamp(0.0, 1.0);
-    final remaining = max(targetCal - consumed, 0);
-
-    // 🎉 Detect: calorie goal just met → confetti celebration!
-    final goalMet = consumed >= targetCal;
-    if (goalMet && !_previousGoalMet && targetCal > 0) {
-      _previousGoalMet = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) ConfettiCelebration.show(context);
-      });
-    } else if (!goalMet) {
-      _previousGoalMet = false;
-    }
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
-      child: Container(
-        padding: const EdgeInsets.all(22),
-        decoration: MacroSnapTheme.habitlyHeroCard(context),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'TODAY',
-                        style: TextStyle(
-                          color: isDark
-                              ? Colors.white70
-                              : MacroSnapTheme.textTertiary(context),
-                          fontSize: 12,
-                          letterSpacing: 1.4,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        'Calorie goal',
-                        style: TextStyle(
-                          fontSize: 25,
-                          fontWeight: FontWeight.w900,
-                          color: isDark
-                              ? Colors.white
-                              : const Color(0xFF1A1A1A),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                // Progress ring (Habitly style) — animated fill: the ring
-                // and the % label count up from 0 on load and glide between
-                // values (adding a meal grows it smoothly, never a jump).
-                //
-                // The arc is the brand accent, not neonPink: the old dark
-                // rose (0xFFB0281F) sat almost invisibly on the violet hero
-                // gradient, and the white10 track was so faint that at 0% the
-                // ring looked like an unrendered circle. white24 keeps the
-                // track readable so the ring always reads as a ring.
-                AnimatedProgressRing(
-                  value: progress,
-                  color: MacroSnapTheme.neonGreen,
-                  backgroundColor: isDark
-                      ? Colors.white24
-                      : const Color(0xFFE8DEFF),
-                  labelStyle: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                    fontSize: 16,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 22),
-            // Animated fill — glides up as meals are logged instead of
-            // snapping to the value.
-            AnimatedProgressBar(
-              value: progress,
-              color: MacroSnapTheme.neonGreen,
-              height: 10,
-              backgroundColor: isDark
-                  ? Colors.white10
-                  : const Color(0xFFE8DEFF),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: Text(
-                    '${consumed.toInt()} of ${targetCal.toInt()} kcal',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: isDark
-                          ? Colors.white70
-                          : MacroSnapTheme.textSecondary(context),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.arrow_downward_rounded,
-                      size: 14,
-                      color: MacroSnapTheme.neonGreen,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '$remaining remaining',
-                      maxLines: 1,
-                      style: TextStyle(
-                        color: MacroSnapTheme.greenText(context),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ─── MACRO BARS (Habitly style) ─────────────────────────────
-  Widget _buildMacroBars(BuildContext context, bool isDark) {
-    final p = MealStore.instance.todayProtein;
-    final c = MealStore.instance.todayCarbs;
-    final f = MealStore.instance.todayFats;
-    final profile = DietPlanService.instance.profile;
-    final targetP = profile?.targetProtein ?? 150;
-    final targetC = profile?.targetCarbs ?? 300;
-    final targetF = profile?.targetFats ?? 67;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: MacroSnapTheme.habitlyCard(context),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  'Macronutrients',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                  ),
-                ),
-                const Spacer(),
-                if (p + c + f > 0)
-                  Flexible(
-                    child: Text(
-                      '${(p / max(p + c + f, 1) * 100).round()}% P · ${(c / max(p + c + f, 1) * 100).round()}% C · ${(f / max(p + c + f, 1) * 100).round()}% F',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: MacroSnapTheme.textTertiary(context),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            _macroBar(
-              'Protein',
-              p,
-              targetP,
-              MacroSnapTheme.neonPink,
-              isDark,
-              'g',
-            ),
-            const SizedBox(height: 14),
-            _macroBar(
-              'Carbs',
-              c,
-              targetC,
-              MacroSnapTheme.neonOrange,
-              isDark,
-              'g',
-            ),
-            const SizedBox(height: 14),
-            _macroBar('Fats', f, targetF, MacroSnapTheme.neonCyan, isDark, 'g'),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _macroBar(
-    String label,
-    double value,
-    double target,
-    Color color,
-    bool isDark,
-    String unit,
-  ) {
-    final pct = (value / max(target, 1)).clamp(0.0, 1.0);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: color,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: MacroSnapTheme.textSecondary(context),
-                  ),
-                ),
-              ],
-            ),
-            Text(
-              '${value.toStringAsFixed(0)} / ${target.toStringAsFixed(0)}$unit',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: MacroSnapTheme.textTertiary(context),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        AnimatedProgressBar(value: pct, color: color, height: 8),
-      ],
-    );
-  }
-
-  // ─── WEEK STRIP (Habitly style) ────────────────────────────
-  Widget _buildWeekStrip(BuildContext context, bool isDark) {
-    final meals = MealStore.instance.allMeals;
-    final now = DateTime.now();
-    final dayMeals = <String, List<MealRecord>>{};
-    for (final m in meals) {
-      final key = '${m.date.year}-${m.date.month}-${m.date.day}';
-      dayMeals.putIfAbsent(key, () => []).add(m);
-    }
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: MacroSnapTheme.habitlyCard(context),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'This Week',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w900,
-                    color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                  ),
-                ),
-                ScaleOnPress(
-                  onTap: () async {
-                    final shared = await ShareService.shareWeekSummary();
-                    if (!shared && context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: const Text(
-                            'No meals logged this week yet. Log a meal to share your progress!',
-                          ),
-                          behavior: SnackBarBehavior.floating,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          duration: const Duration(seconds: 2),
-                        ),
-                      );
-                    }
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(
-                      Icons.share_rounded,
-                      size: 16,
-                      color: MacroSnapTheme.neonGreen,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: List.generate(7, (i) {
-                final d = DateTime(now.year, now.month, now.day - (6 - i));
-                final key = '${d.year}-${d.month}-${d.day}';
-                final dayList = dayMeals[key] ?? [];
-                final logged = dayList.isNotEmpty;
-                final days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-                final isToday =
-                    d.day == now.day &&
-                    d.month == now.month &&
-                    d.year == now.year;
-
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      days[d.weekday - 1],
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: isToday
-                            ? MacroSnapTheme.greenText(context)
-                            : (MacroSnapTheme.textTertiary(context)),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: logged
-                            ? MacroSnapTheme.neonGreen.withValues(alpha: 0.2)
-                            : (isDark
-                                  ? const Color(0xFF303030)
-                                  : const Color(0xFFE8DEFF)),
-                        border: isToday
-                            ? Border.all(
-                                color: MacroSnapTheme.neonGreen,
-                                width: 2,
-                              )
-                            : null,
-                      ),
-                      child: Center(
-                        child: logged
-                            ? Icon(
-                                Icons.check_rounded,
-                                size: 16,
-                                color: MacroSnapTheme.neonGreen,
-                              )
-                            : Text(
-                                '${d.day}',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: MacroSnapTheme.textQuaternary(context),
-                                ),
-                              ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    if (dayList.isNotEmpty)
-                      Text(
-                        '${dayList.fold(0, (s, m) => s + m.calories)}',
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w600,
-                          color: MacroSnapTheme.greenText(
-                            context,
-                          ).withValues(alpha: 0.7),
-                        ),
-                      ),
-                  ],
-                );
-              }),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ─── QUICK ACTIONS (Habitly style) ──────────────────────────
-  Widget _buildQuickActions(BuildContext context, bool isDark) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: MacroSnapTheme.habitlyCard(context),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Quick Actions',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w900,
-                color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-              ),
-            ),
-            const SizedBox(height: 16),
-            // Wrap, not Row: five actions must still fit a 320dp phone at 2x
-            // system font without a RenderFlex overflow.
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.spaceAround,
-              children: [
-                _quickAction(
-                  Icons.camera_alt_rounded,
-                  'Snap',
-                  MacroSnapTheme.neonGreen,
-                  isDark,
-                  () {
-                    Navigator.push(
-                      context,
-                      habitFlowRoute(const ScanScreen()),
-                    ).then((_) => _refresh());
-                  },
-                ),
-                _quickAction(
-                  Icons.qr_code_scanner_rounded,
-                  'Barcode',
-                  MacroSnapTheme.neonCyan,
-                  isDark,
-                  () {
-                    Navigator.push(
-                      context,
-                      habitFlowRoute(const BarcodeScanScreen()),
-                    );
-                  },
-                ),
-                _quickAction(
-                  Icons.auto_awesome_rounded,
-                  'Diet',
-                  MacroSnapTheme.neonPurple,
-                  isDark,
-                  () async {
-                    await DietPlanService.instance.load();
-                    if (context.mounted) {
-                      Navigator.push(
-                        context,
-                        habitFlowRoute(const DietPlanScreen()),
-                      );
-                    }
-                  },
-                ),
-                _quickAction(
-                  Icons.menu_book_rounded,
-                  'Recipes',
-                  MacroSnapTheme.neonPink,
-                  isDark,
-                  () {
-                    Navigator.push(
-                      context,
-                      habitFlowRoute(const RecipeListScreen()),
-                    );
-                  },
-                ),
-                _quickAction(
-                  Icons.grass_rounded,
-                  'Veg Plan',
-                  MacroSnapTheme.macroFiber,
-                  isDark,
-                  () {
-                    Navigator.push(
-                      context,
-                      habitFlowRoute(const VegPlanScreen()),
-                    ).then((_) => _refresh());
-                  },
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Uniform tile width for the Quick Actions row. Narrow enough that five
-  /// tiles fit a 320dp phone (the Wrap still wraps rather than overflowing if
-  /// the system font is scaled up), wide enough for "Barcode" at 11sp.
-  static const double _quickActionWidth = 72;
-
-  Widget _quickAction(
-    IconData icon,
-    String label,
-    Color color,
-    bool isDark,
-    VoidCallback onTap,
-  ) {
-    // Fixed width, not intrinsic: sizing the tile to its label made every
-    // action a different width ("Snap" narrow, "Veg Plan" wide) with the icon
-    // floating in a skinny pill and the label spilling past the tile edges —
-    // which is what made the row look broken. Every tile is now identical and
-    // the label ellipsises instead of overflowing.
-    return ScaleOnPress(
-      // Tap feedback for every quick action (Snap, Barcode, Diet, ...).
-      onTap: () {
-        HapticFeedback.lightImpact();
-        onTap();
-      },
-      scaleAmount: 0.93,
-      child: Container(
-        width: _quickActionWidth,
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withValues(alpha: 0.25)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: color, size: 24),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: MacroSnapTheme.textPrimaryMuted(context),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ─── TODAY'S MISSION (Meals as Habitly-style missions) ──────
-  Widget _buildRecentMeals(BuildContext context, bool isDark) {
-    final meals = MealStore.instance.todayMeals;
-    if (meals.isEmpty) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                "Today's Meals",
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w900,
-                  color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: MacroSnapTheme.neonPill(MacroSnapTheme.neonGreen),
-                child: Text(
-                  '${meals.fold(0, (s, m) => s + m.calories)} kcal',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: MacroSnapTheme.greenText(context),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          ...meals.take(5).map((m) => _buildMissionMealCard(m, isDark)),
-        ],
-      ),
-    );
-  }
-
-  /// Habitly-style mission card with emoji + check button.
-  /// Tapping the card opens the same meal-info view shown right after a scan
-  /// (read-only detail of the logged nutrition); the bolt button deletes.
-  Widget _buildMissionMealCard(MealRecord m, bool isDark) {
-    final color = _mealIcon(m);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: GestureDetector(
-        onTap: () => Navigator.push(
-          context,
-          habitFlowRoute(ResultScreen(imagePath: '', existingMeal: m)),
-        ),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: MacroSnapTheme.habitlyCard(context),
-          child: Row(
-            children: [
-              // Emoji container (Habitly mission style)
-              Container(
-                width: 52,
-                height: 52,
-                decoration: MacroSnapTheme.emojiContainer(color),
-                child: Center(
-                  child: Icon(_mealIconData(m), color: color, size: 25),
-                ),
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      m.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.local_fire_department_rounded,
-                          color: MacroSnapTheme.neonPink,
-                          size: 16,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${m.calories} kcal',
-                          style: TextStyle(
-                            color: MacroSnapTheme.textSecondary(context),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        if (m.serving.isNotEmpty)
-                          Flexible(
-                            child: Text(
-                              ' · ${m.serving}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: MacroSnapTheme.textTertiary(context),
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              // Check button (Habitly style)
-              GestureDetector(
-                onTap: () async {
-                  final confirmed = await showDialog<bool>(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      backgroundColor: isDark
-                          ? MacroSnapTheme.cardDark
-                          : Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(28),
-                      ),
-                      title: const Text(
-                        'Delete Meal',
-                        style: TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                      content: Text('Remove "${m.name}" from your log?'),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx, false),
-                          child: const Text('Cancel'),
-                        ),
-                        FilledButton(
-                          onPressed: () => Navigator.pop(ctx, true),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: MacroSnapTheme.neonPink,
-                            foregroundColor: Colors.black,
-                          ),
-                          child: const Text(
-                            'Delete',
-                            style: TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (confirmed == true) {
-                    MealStore.instance.remove(m.id);
-                    _refresh();
-                  }
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Icon(
-                    Icons.bolt_rounded,
-                    color: MacroSnapTheme.neonGreen,
-                    size: 27,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Color _mealIcon(MealRecord m) {
-    final h = m.date.hour;
-    if (h >= 5 && h < 11) return MacroSnapTheme.macroCalories;
-    if (h >= 11 && h < 15) return MacroSnapTheme.neonGreen;
-    if (h >= 17 && h < 22) return MacroSnapTheme.macroFats;
-    return MacroSnapTheme.macroProtein;
-  }
-
-  IconData _mealIconData(MealRecord m) {
-    final h = m.date.hour;
-    if (h >= 5 && h < 11) return Icons.wb_sunny_rounded;
-    if (h >= 11 && h < 15) return Icons.restaurant_rounded;
-    if (h >= 17 && h < 22) return Icons.nights_stay_rounded;
-    return Icons.cookie_rounded;
   }
 }

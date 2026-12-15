@@ -35,12 +35,14 @@ void main() {
     expect(SyncStatusService.instance.backendUnreachable, false);
   });
 
-  test('guest (no Firebase) removeMeal is a silent no-op — no banner',
-      () async {
-    final ok = await MealSyncService.removeMeal('test-meal-1');
-    expect(ok, false);
-    expect(SyncStatusService.instance.backendUnreachable, false);
-  });
+  test(
+    'guest (no Firebase) removeMeal is a silent no-op — no banner',
+    () async {
+      final ok = await MealSyncService.removeMeal('test-meal-1');
+      expect(ok, false);
+      expect(SyncStatusService.instance.backendUnreachable, false);
+    },
+  );
 
   test('guest fetchMeals returns empty list — no banner', () async {
     final meals = await MealSyncService.fetchMeals();
@@ -64,16 +66,75 @@ void main() {
     expect(SyncStatusService.instance.backendUnreachable, false);
   });
 
-  test('syncAllMeals and backupAll complete without throwing as guest',
-      () async {
-    await MealSyncService.syncAllMeals([meal]);
-    final backedUp = await MealSyncService.backupAll(
-      meals: [meal],
-      habitsJson: const [],
-      waterLog: const {},
-      waterGoal: 8,
-    );
-    expect(backedUp, false);
+  test('a guest restore read reports itself as unavailable, not empty', () async {
+    // The restart path must never read "guest" as "this account has no meals":
+    // that answer is what the remote-deletion sweep acts on. ok=false keeps it
+    // out of any destructive decision.
+    final cloud = await MealSyncService.fetchMealsDetailed();
+    expect(cloud.ok, false);
+    expect(cloud.complete, false);
+    expect(cloud.meals, isEmpty);
     expect(SyncStatusService.instance.backendUnreachable, false);
+  });
+
+  test('meal restore follows a full page with a cursor', () async {
+    final cursors = <String?>[];
+    final cloud = await MealSyncService.readMealRestorePages<String>(
+      pageSize: 2,
+      fetch: (cursor) async {
+        cursors.add(cursor);
+        return (
+          documents: cursor == null ? ['a', 'b'] : ['c'],
+          authoritative: true,
+        );
+      },
+      decode: (id) =>
+          MealSyncService.mealFromMap({...meal.toJson(), 'id': id}, id),
+    );
+
+    expect(cursors, [null, 'b']);
+    expect(cloud.meals.map((meal) => meal.id), containsAll(['a', 'b', 'c']));
+    expect(cloud.complete, isTrue);
+  });
+
+  test('a malformed cloud meal prevents remote deletion', () async {
+    final cloud = await MealSyncService.readMealRestorePages<String>(
+      fetch: (_) async => (documents: ['valid', 'broken'], authoritative: true),
+      decode: (id) {
+        if (id == 'broken') throw const FormatException('Invalid cloud meal');
+        return meal;
+      },
+    );
+
+    expect(cloud.meals, [meal]);
+    expect(cloud.ok, isTrue);
+    expect(cloud.complete, isFalse);
+  });
+
+  test(
+    'a later page failure keeps earlier meals without permitting deletion',
+    () async {
+      final cloud = await MealSyncService.readMealRestorePages<String>(
+        pageSize: 1,
+        fetch: (cursor) async {
+          if (cursor != null) throw StateError('Offline');
+          return (documents: ['a'], authoritative: true);
+        },
+        decode: (_) => meal,
+      );
+
+      expect(cloud.meals, [meal]);
+      expect(cloud.ok, isTrue);
+      expect(cloud.complete, isFalse);
+    },
+  );
+
+  test('a page with local pending writes cannot authorize deletion', () async {
+    final cloud = await MealSyncService.readMealRestorePages<String>(
+      fetch: (_) async => (documents: <String>[], authoritative: false),
+      decode: (_) => meal,
+    );
+    expect(cloud.ok, isTrue);
+    expect(cloud.complete, isFalse);
   });
 }

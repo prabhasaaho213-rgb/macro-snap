@@ -1,23 +1,432 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+
+// Keep the explicit relative import for the login screen; onboarding is
+// imported further down (see below the widget imports).
+
+import '../services/auth_http.dart';
+
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:package_info_plus/package_info_plus.dart';
+
+import '../core/haptics.dart';
+import '../core/site_links.dart';
+import '../widgets/animations.dart';
 import '../core/theme.dart';
 import '../models/diet_profile.dart';
-import '../widgets/glass_card.dart';
-import '../widgets/animations.dart';
+import '../ui/stitch/stitch_tokens.dart';
+import '../ui/stitch/stitch_widgets.dart';
+import '../widgets/snap_avatar.dart';
+import '../services/badge_service.dart';
+import '../services/account_partition.dart';
+import '../services/account_export_service.dart';
+import '../services/meal_streak_service.dart';
 import '../services/meal_store.dart';
-import '../services/meal_sync_service.dart';
+import '../services/meal_photo_sync.dart';
+import '../services/pending_sync_queue.dart';
+import '../services/step_goal_service.dart';
+import '../services/weight_store.dart';
 import '../services/habit_store.dart';
+import '../services/leaderboard_service.dart';
+import '../services/recent_food_service.dart';
 import '../services/rate_us_service.dart';
 import '../services/subscription_service.dart';
+import '../services/gemini_service.dart';
 import 'subscription_screen.dart';
 import 'phone_login_screen.dart';
+import 'onboarding_screen.dart';
 import 'updates_screen.dart';
+import 'profile_screen.dart';
+import 'diet_plan_screen.dart';
+import 'referral_screen.dart';
+import '../services/crash_reporting.dart';
+
+/// The account-deletion flow, as top-level functions so it can be opened from
+/// BOTH Settings and the Profile quick-action — Profile is a top-level tab now
+/// and "delete my account" is exactly the kind of task the brainstorm wanted
+/// one tap away there.
+///
+/// Behaviour is byte-for-byte the old Settings flow: guests only wipe local
+/// data, signed-in users confirm, the backend wipes the cloud account and
+/// leaves a tombstone, then local data wipes and the app lands on login.
+Future<bool?> confirmAccountDeletion(
+  BuildContext context,
+  bool isDark, {
+  required String title,
+  required String body,
+}) {
+  return showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      icon: const Icon(
+        Icons.delete_forever_outlined,
+        color: StitchTokens.error,
+      ),
+      title: Text(title),
+      content: Text(body, style: const TextStyle(fontSize: 13, height: 1.5)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          style: FilledButton.styleFrom(
+            backgroundColor: MacroSnapTheme.neonPink,
+            foregroundColor: Colors.white,
+          ),
+          child: const Text('Delete'),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Removes the ACTIVE account's local data — and nothing else.
+///
+/// This used to be `prefs.clear()`, which wiped the whole device. Habits,
+/// water, weight history, recent foods and badges are stored per account as
+/// `<base>_<suffix>` (see [AccountPartition]), so deleting one account also
+/// erased every other account's data on the same phone. The two file-backed
+/// stores (meals, diet profile) get the same treatment, and the in-memory
+/// singletons are reloaded so no deleted account survives in memory.
+Future<void> _wipeAccountData(SharedPreferences prefs) async {
+  final suffix = AccountPartition.suffix(
+    AccountPartition.activeFromPrefs(prefs),
+  );
+
+  // The trophy case first, while `phone` still resolves to this account's
+  // key — clearing it after the session keys would target the guest slot.
+  await BadgeService.instance.clear();
+
+  await AccountPartition.removeAccountData(prefs, suffix: suffix);
+
+  // The two stores that live in files rather than prefs.
+  try {
+    final dir = await getApplicationDocumentsDirectory();
+    for (final base in const ['meals', 'diet_profile']) {
+      final file = File(
+        '${dir.path}/${AccountPartition.key(base, suffix)}.json',
+      );
+      if (await file.exists()) await file.delete();
+    }
+  } catch (e, st) {
+    logError('_wipeAccountData(files)', e, st);
+  }
+
+  for (final key in _sessionPrefKeys) {
+    await prefs.remove(key);
+  }
+  for (final key
+      in prefs.getKeys().where((k) => k.startsWith('nav_ab')).toList()) {
+    await prefs.remove(key);
+  }
+
+  // The calorie-goal streak is stored globally, so it would otherwise be
+  // inherited by the next account on this device.
+  await MealStreakService.clear();
+
+  // Drop the in-memory copies too: the singletons would otherwise serve the
+  // deleted account's data to whoever signs in next.
+  await MealStore.instance.reload();
+  await HabitStore.instance.reload();
+  await WeightStore.instance.reload();
+  await RecentFoodService.instance.reload();
+  await LeaderboardService.instance.reload();
+  await StepGoalService.instance.reload();
+  await DietPlanService.instance.load();
+}
+
+/// Keys that belong to whoever is signed in, not to a storage partition.
+const List<String> _sessionPrefKeys = [
+  AccountPartition.accountIdentifierPreferenceKey,
+  AccountPartition.legacyAccountIdentifierPreferenceKey,
+  'email',
+  'photo_url',
+  'name',
+  'nickname',
+  'last_sync',
+  'onboarding_v2_done',
+  'subscription_offered',
+  'subscribed',
+  'subscribed_at',
+  'pro_until',
+  'trial_ends_at',
+  'updates_seen_version',
+  'scan_count',
+  'scan_day',
+  'server_scan_used',
+  'server_scan_limit',
+  'server_scan_day',
+  'server_scan_reset',
+  'first_log_celebrated_day',
+  'goal_celebrated_day',
+];
+
+/// Wipes the active account's local data, signs out of Firebase/Google,
+/// and returns to the login screen.
+Future<void> wipeLocalAndSignOut(BuildContext context) async {
+  try {
+    // Firebase Auth has no instance-level deleteUser(); the correct API is
+    // delete() on the currently signed-in user.
+    await FirebaseAuth.instance.currentUser?.delete();
+  } catch (e, st) {
+    // delete() needs a recent login; fall back to plain signOut.
+    logError('wipeLocalAndSignOut.deleteUser', e, st);
+    try {
+      await FirebaseAuth.instance.signOut();
+    } catch (e2, st2) {
+      logError('wipeLocalAndSignOut.signOut', e2, st2);
+    }
+  }
+  try {
+    await GoogleSignIn().signOut();
+  } catch (e, st) {
+    logError('wipeLocalAndSignOut.googleSignOut', e, st);
+  }
+  // Clear THIS account's local data — not the whole device. This used to be
+  // `prefs.clear()`, which also erased every other account's habits, water,
+  // weight history and badges on the same phone. See [_wipeAccountData].
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await _wipeAccountData(prefs);
+  } catch (e, st) {
+    logError('wipeLocalAndSignOut.wipeAccountData', e, st);
+  }
+  if (context.mounted) {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const PhoneLoginScreen()),
+      (route) => false,
+    );
+  }
+}
+
+/// What to tell the user when account deletion did not answer 200.
+///
+/// [status] is 0 when the request never got a reply at all. Everything else is
+/// a real HTTP status, and they are not interchangeable: a 500 is the server's
+/// problem, a 401 means the session is gone, and only "no reply" is the case
+/// where "check your connection" is true.
+String _deleteFailureMessage(int status) {
+  if (status == 0) {
+    return 'Could not reach the server to delete your account. '
+        'Check your connection and try again.';
+  }
+  if (status == 401 || status == 403) {
+    return 'Your sign-in has expired. Sign in again to check whether the '
+        'account was deleted.';
+  }
+  if (status == 429) {
+    return 'Too many attempts. Wait a minute and try again.';
+  }
+  if (status >= 500) {
+    return 'The server could not complete the deletion (HTTP $status). '
+        'Nothing was deleted — try again in a few minutes.';
+  }
+  return 'Deletion was refused (HTTP $status) and nothing was deleted. '
+      'Email macrosnap7@gmail.com if this keeps happening.';
+}
+
+/// In-app self-service account deletion.
+///
+/// 1. Shows a confirmation dialog explaining this is permanent.
+/// 2. Calls the backend `POST /account/delete`, which wipes all cloud data
+///    (Firestore docs and the legacy tables) but keeps a tombstone of the
+///    identifier (phone / email) — so the same identity cannot be farmed again
+///    with a future pricing experiment by deleting and re-registering.
+/// 3. Wipes this device's local data and signs out, returning to login.
+Future<void> deleteAccountFlow(
+  BuildContext context, {
+  bool isDark = false,
+}) async {
+  final prefs = await SharedPreferences.getInstance();
+  final phone = AccountPartition.activeFromPrefs(prefs);
+  final isGuest = phone.isEmpty || phone.startsWith('guest_');
+  if (!context.mounted) return;
+
+  if (isGuest) {
+    // Guests have no server account to delete — just clear local data.
+    final confirmed = await confirmAccountDeletion(
+      context,
+      isDark,
+      title: 'Clear All Data?',
+      body:
+          'This removes all meals, habits and settings stored on this device. '
+          'This cannot be undone.',
+    );
+    if (confirmed != true || !context.mounted) return;
+    await wipeLocalAndSignOut(context);
+    return;
+  }
+  final confirmed = await confirmAccountDeletion(
+    context,
+    isDark,
+    title: 'Delete Account?',
+    body:
+        'This permanently deletes your account and ALL associated data: '
+        'meals, habits, diet plans, subscription and personal info. '
+        'This cannot be undone.\n\n'
+        'Note: a one-way fingerprint of your sign-in email and deletion date '
+        'stops counting after 24 months, but may remain stored until a later '
+        'account deletion triggers cleanup. You can request earlier erasure.',
+  );
+  if (confirmed != true || !context.mounted) return;
+
+  // Show a blocking progress dialog while we delete.
+  unawaited(
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    ),
+  );
+
+  // 0 means "no reply at all"; anything else is the status the server chose.
+  var serverStatus = 0;
+  // 202 means the server deleted most of the account but could not finish
+  // every step (a provider cancellation, a Firestore batch, the sign-in
+  // record). `auth_deleted` says whether signing in again is still possible.
+  var incomplete = false;
+  var authDeleted = false;
+  var incompleteMessage = '';
+
+  var timedOut = false;
+  Future<({int status, String body})?> sendDelete() async {
+    try {
+      // The token identifies the account being deleted — nothing else is sent.
+      final uri = Uri.parse('${GeminiService.serverUrl}/account/delete');
+      final res = await AuthHttp.post(
+        uri,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(const <String, dynamic>{}),
+      ).timeout(const Duration(seconds: 20));
+      return (status: res.statusCode, body: utf8.decode(res.bodyBytes));
+    } on TimeoutException catch (e, st) {
+      timedOut = true;
+      logError('deleteAccountFlow.server', e, st);
+      return null;
+    } catch (e, st) {
+      logError('deleteAccountFlow.server', e, st);
+      return null;
+    }
+  }
+
+  var reply = await sendDelete();
+  // A timeout does not mean nothing happened: the server can finish wiping the
+  // account after the app has stopped waiting, and it deletes the sign-in
+  // record last. Asking again is the only way to find out — that retry is
+  // refused with 401 once the Auth user is gone.
+  var afterTimeout = false;
+  if (reply == null && timedOut) {
+    afterTimeout = true;
+    timedOut = false;
+    reply = await sendDelete();
+  }
+  if (reply != null) {
+    serverStatus = reply.status;
+    if (afterTimeout && (serverStatus == 401 || serverStatus == 404)) {
+      // The first attempt finished the deletion; the retry was rejected because
+      // the account no longer exists. Treat it as deleted rather than showing
+      // "failed" for work that is already done.
+      serverStatus = 200;
+    }
+    if (serverStatus == 202) {
+      incomplete = true;
+      try {
+        final body = jsonDecode(reply.body);
+        if (body is Map) {
+          authDeleted = body['auth_deleted'] == true;
+          final message = body['message'];
+          if (message is String && message.isNotEmpty) {
+            incompleteMessage = message;
+          }
+        }
+      } on FormatException catch (_, st) {
+        logError(
+          'deleteAccountFlow.response',
+          const FormatException('Invalid account deletion response'),
+          st,
+        );
+      }
+    }
+  }
+
+  if (!context.mounted) return;
+  Navigator.of(context).pop(); // dismiss progress dialog
+
+  if (incomplete && context.mounted) {
+    // Partly deleted. Reporting it as "nothing was deleted" is false, and
+    // reporting it as a clean deletion is worse: the user needs to know the
+    // deletion is not finished and whether they can still sign in.
+    logError(
+      'deleteAccountFlow.server',
+      StateError('account deletion answered HTTP 202 (incomplete)'),
+      StackTrace.current,
+    );
+    if (authDeleted) {
+      // The sign-in identity is gone, so this device has nothing left to keep.
+      // Wipe locally so the next launch is a clean login, and say what is left.
+      await wipeLocalAndSignOut(context);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            incompleteMessage.isEmpty
+                ? 'Your account and sign-in were deleted, but some records are '
+                      'still being cleared. Email macrosnap7@gmail.com if this '
+                      'does not finish within a day.'
+                : incompleteMessage,
+          ),
+        ),
+      );
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          incompleteMessage.isEmpty
+              ? 'Deletion did not finish. Retry in a few minutes, or email '
+                    'macrosnap7@gmail.com.'
+              : incompleteMessage,
+        ),
+      ),
+    );
+    return;
+  }
+
+  if (serverStatus != 200 || !context.mounted) {
+    // Nothing was deleted — not the cloud account, not this device's copy — so
+    // the user can retry or keep using the app.
+    //
+    // A non-200 reply used to be reported ONLY to the local log and shown as
+    // "check your connection", which is wrong for every status except "no
+    // reply" and invisible to Crashlytics. Report it and say what happened.
+    if (serverStatus != 0) {
+      logError(
+        'deleteAccountFlow.server',
+        StateError('account deletion answered HTTP $serverStatus'),
+        StackTrace.current,
+      );
+    }
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_deleteFailureMessage(serverStatus))),
+      );
+    }
+    return;
+  }
+
+  await wipeLocalAndSignOut(context);
+}
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -27,58 +436,149 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  String _name = 'User';
+  /// Seeded from the name already resolved this session, so the account card
+  /// does not paint "User" and then swap to the real name.
+  String _name = userNameNotifier.value.isNotEmpty
+      ? userNameNotifier.value
+      : 'User';
   String _email = '';
-  bool _subscribed = false;
-  bool _isAdmin = false;
-  String? _subscribedDate;
 
+  /// Reads the chosen picture from the same store as Profile.
+  String get _avatar => DietPlanService.instance.avatar ?? '';
+
+  /// Seeded from the plan bootstrap already loaded, so the subscription row
+  /// does not paint "Upgrade to Pro" and then swap to "Manage Subscription".
+  bool _subscribed = SubscriptionService.instance.isSubscribed;
+  bool _isAdmin = SubscriptionService.instance.adminKnown == true;
+  String? _subscribedDate = SubscriptionService.instance.subscribedAt;
+  String? _proUntil = SubscriptionService.instance.proUntil;
 
   /// True while the newest release has not been opened from here yet —
   /// drives the dot on the "What's New" row. (This used to live on the
   /// bottom-nav Updates tab; the tab is gone, the badge moved with it.)
   bool _hasUnseenUpdate = false;
 
+  /// True when the OS has notifications blocked for this app: reminders are
+  /// scheduled but can never be delivered.
+  bool _notificationsBlocked = false;
+  bool _profileOpen = false;
+  bool _backUpMealPhotos = true;
+
+  String get _subscriptionSubtitle {
+    if (_isAdmin) return 'Lifetime Pro · free forever';
+    if (!_subscribed) return 'Unlock AI meal plans & more';
+    final expiry = DateTime.tryParse(_proUntil ?? '');
+    if (expiry != null) {
+      return 'Pro until ${expiry.toIso8601String().split('T').first}';
+    }
+    final started = DateTime.tryParse(_subscribedDate ?? '');
+    if (started != null) {
+      return 'Subscribed since ${started.toIso8601String().split('T').first}';
+    }
+    return 'Pro membership active';
+  }
+
   @override
   void initState() {
     super.initState();
-    _load();
+    unawaited(_loadNotificationState());
+    // Pro can be granted or expire while this screen is open (server check,
+    // admin claim, referral window ending). The account card and the
+    // subscription row follow it instead of freezing the first reading.
+    SubscriptionService.instance.addListener(_onSubscriptionChanged);
+    DietPlanService.instance.addListener(_onProfileChanged);
+    unawaited(_load());
+    // Read the plan once, unconditionally. "Only when the profile is null"
+    // kept whatever the previous account (or the guest before login) left in
+    // memory, so the account card showed a stale face after a logout/login.
+    unawaited(DietPlanService.instance.load());
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Only refresh if we have stale data (avoid repeated network calls).
-    // The screen refreshes when the user edits name or toggles subscription.
+  void dispose() {
+    SubscriptionService.instance.removeListener(_onSubscriptionChanged);
+    DietPlanService.instance.removeListener(_onProfileChanged);
+    super.dispose();
+  }
+
+  void _onSubscriptionChanged() {
+    if (!mounted) return;
+    setState(() {
+      _subscribed = SubscriptionService.instance.isSubscribed;
+      _subscribedDate = SubscriptionService.instance.subscribedAt;
+      _proUntil = SubscriptionService.instance.proUntil;
+    });
+  }
+
+  void _onProfileChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _load() async {
-    await SubscriptionService.instance.load();
-    // Real installed version from the platform (zero drift with pubspec);
-    // falls back to the constant when the platform channel is unavailable.
     try {
-      final info = await PackageInfo.fromPlatform();
-      if (info.version.isNotEmpty) _packageVersion = info.version;
-    } catch (e) { debugPrint("Error: $e"); }
-    final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _name = prefs.getString('name') ?? 'User';
-      _email = prefs.getString('email') ?? '';
-      _phone = prefs.getString('phone') ?? '';
-      _subscribed = SubscriptionService.instance.isSubscribed;
-      _subscribedDate = SubscriptionService.instance.subscribedAt;
-      _hasUnseenUpdate =
-          (prefs.getString(UpdatesScreen.seenVersionKey) ?? '') !=
-          UpdatesScreen.latestVersion;
-    });
-    _isAdmin = await SubscriptionService.instance.isAdmin();
+      // Identity first: the card used to paint "User" while the slower
+      // subscription read ran, then swap to the real name.
+      final prefs = await SharedPreferences.getInstance();
+      final account = AccountPartition.activeFromPrefs(prefs);
+      final backUpMealPhotos = await MealPhotoSyncService.enabled(
+        account: account,
+      );
+      // _load() does several awaits; the screen can be popped before it
+      // finishes, and setState() on a disposed State throws.
+      if (!mounted) return;
+      setState(() {
+        _name =
+            prefs.getString('name') ?? prefs.getString('nickname') ?? 'User';
+        _email = prefs.getString('email') ?? '';
+        _phone = AccountPartition.activeFromPrefs(prefs);
+        _backUpMealPhotos = backUpMealPhotos;
+        _hasUnseenUpdate =
+            (prefs.getString(UpdatesScreen.seenVersionKey) ?? '') !=
+            UpdatesScreen.latestVersion;
+      });
+      await SubscriptionService.instance.load();
+      if (!mounted) return;
+      setState(() {
+        _subscribed = SubscriptionService.instance.isSubscribed;
+        _subscribedDate = SubscriptionService.instance.subscribedAt;
+        _proUntil = SubscriptionService.instance.proUntil;
+      });
+      final isAdmin = await SubscriptionService.instance.isAdmin();
+      if (mounted) setState(() => _isAdmin = isAdmin);
+    } catch (e, st) {
+      logError('SettingsScreen._load', e, st);
+    }
+  }
+
+  Future<void> _openProfile() async {
+    if (_profileOpen) return;
+    _profileOpen = true;
+    try {
+      await Navigator.of(
+        context,
+      ).push<void>(MaterialPageRoute(builder: (_) => const ProfileScreen()));
+    } finally {
+      _profileOpen = false;
+    }
     if (mounted) setState(() {});
+  }
+
+  Future<void> _toggleMealPhotoBackup() async {
+    final account = _phone;
+    final enabled = !_backUpMealPhotos;
+    await MealPhotoSyncService.setEnabled(account, enabled);
+    if (!mounted || account != _phone) return;
+    setState(() => _backUpMealPhotos = enabled);
+    if (enabled) {
+      final queue = PendingSyncQueue.instance;
+      await queue.enqueueExistingPhotos(account, MealStore.instance.allMeals);
+      unawaited(queue.drain());
+    }
   }
 
   bool get _isGuest => _phone.isEmpty || _phone.startsWith('guest_');
 
   String _phone = '';
-  String _packageVersion = '1.4.66';
 
   Future<void> _upgradeFromGuest() async {
     final phone = await Navigator.push<String>(
@@ -87,10 +587,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (phone != null && mounted) {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('phone', phone);
-      // Trigger cloud re-sync with new phone identifier
+      await prefs.setString(
+        AccountPartition.accountIdentifierPreferenceKey,
+        phone,
+      );
+      // Trigger cloud re-sync with new phone identifier. Every per-account
+      // store moves, not just the three that used to be listed here — weight
+      // history, recent foods and leaderboard state were left on the guest
+      // partition in memory until the next launch.
       await MealStore.instance.reload();
       await HabitStore.instance.reload();
+      await BadgeService.instance.reload();
+      await WeightStore.instance.reload();
+      await RecentFoodService.instance.reload();
+      await LeaderboardService.instance.reload();
+      // Those three reloads hit the network; the screen can be popped while
+      // they run, so re-check before touching State.
+      if (!mounted) return;
+      // Those three reloads hit the network; the screen can be popped
+      // while they run, so re-check before touching State.
+      if (!mounted) return;
       setState(() => _phone = phone);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -110,8 +626,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Log Out'),
-        content: const Text('Are you sure you want to log out?'),
+        icon: const Icon(Icons.logout_outlined, color: StitchTokens.primary),
+        title: const Text('Sign out of MacroSnap?'),
+        content: const Text('Sign in again to access your account.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -121,8 +638,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(
               backgroundColor: MacroSnapTheme.neonPink,
+              foregroundColor: Colors.white,
             ),
-            child: const Text('Log Out'),
+            child: const Text('Sign out'),
           ),
         ],
       ),
@@ -130,451 +648,305 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (confirmed != true) return;
     try {
       await FirebaseAuth.instance.signOut();
-    } catch (e) { debugPrint("Error: $e"); }
+    } catch (e, st) {
+      logError('SettingsScreen._logout (FirebaseAuth)', e, st);
+    }
     // Also clear the GoogleSignIn session so the cached account doesn't
     // silently auto-select on the next login — the user must pick again.
     try {
       await GoogleSignIn().signOut();
-    } catch (e) { debugPrint("Error: $e"); }
+    } catch (e, st) {
+      logError('SettingsScreen._logout (GoogleSignIn)', e, st);
+    }
     final prefs = await SharedPreferences.getInstance();
     // Only clear auth/session keys — preserve subscription, habits, meals, settings
-    await prefs.remove('phone');
+    await prefs.remove(AccountPartition.accountIdentifierPreferenceKey);
+    await prefs.remove(AccountPartition.legacyAccountIdentifierPreferenceKey);
     await prefs.remove('email');
     await prefs.remove('photo_url');
+    // The greeting name belongs to the account that just left; a stale value
+    // here is how the next account briefly saw the previous one's name.
+    userNameNotifier.value = '';
     await prefs.remove('last_sync');
     await prefs.remove('subscription_offered');
+    // Logging out restarts the whole onboarding process (welcome → name →
+    // details → goal → …) on the next launch/logout-nav, per spec.
+    await prefs.remove('onboarding_v2_done');
     unawaited(MealStore.instance.reload());
     unawaited(HabitStore.instance.reload());
+    unawaited(BadgeService.instance.reload());
+    unawaited(WeightStore.instance.reload());
+    unawaited(RecentFoodService.instance.reload());
+    unawaited(LeaderboardService.instance.reload());
     unawaited(DietPlanService.instance.load());
     if (context.mounted) {
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => const PhoneLoginScreen()),
+        // Onboarding first (nextScreen: login), so a returning user goes
+        // through the full setup again before signing back in.
+        MaterialPageRoute(
+          builder: (_) =>
+              OnboardingScreen(nextScreen: const PhoneLoginScreen()),
+        ),
         (route) => false,
       );
     }
   }
 
-  Future<void> _sendFeedback(bool isDark) async {
-    final ctrl = TextEditingController();
-    await showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text('Send Feedback'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Your feedback helps us improve MacroSnap!',
-              style: TextStyle(fontSize: 13),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: ctrl,
-              maxLines: 4,
-              maxLength: 500,
-              decoration: const InputDecoration(
-                hintText: 'Tell us what you think...',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final msg = ctrl.text.trim();
-              if (msg.isEmpty) return;
-              final uri = Uri.parse(
-                'mailto:macrosnap7@gmail.com?subject=MacroSnap Feedback&body=${Uri.encodeComponent(msg)}',
-              );
-              if (await canLaunchUrl(uri)) {
-                await launchUrl(uri);
-              }
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Thank you for your feedback!'),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-                if (ctx.mounted) Navigator.pop(ctx);
-              }
-            },
-            child: const Text('Send'),
-          ),
-        ],
-      ),
-    );
-    ctrl.dispose();
-  }
-
-  Future<void> _editName() async {
-    final ctrl = TextEditingController(text: _name);
-    final newName = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? MacroSnapTheme.cardDark
-            : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Edit Name'),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          maxLength: 15,
-          decoration: const InputDecoration(
-            hintText: 'Your name (max 15 chars)',
-            border: OutlineInputBorder(),
-          ),
-          textCapitalization: TextCapitalization.words,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-    ctrl.dispose();
-    if (newName != null && newName.isNotEmpty && newName != _name) {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('name', newName);
-      userNameNotifier.value = newName;
-      setState(() => _name = newName);
-      // Auto-sync name to cloud.
-      MealSyncService.syncPreferences({'name': newName});
-    }
-  }
+  Future<void> _deleteAccount(BuildContext context, bool isDark) =>
+      deleteAccountFlow(context, isDark: isDark);
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark
-          ? MacroSnapTheme.surfaceDark
-          : MacroSnapTheme.surfaceLight,
-      appBar: AppBar(
-        title: Text(
-          'Settings',
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-          ),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        actions: [
-          // Tap = quick toggle light/dark · Long-press = full System picker
-          Tooltip(
-            message: 'Tap to toggle · Long-press for more',
-            child: InkWell(
-              onTap: () => _toggleTheme(isDark),
-              onLongPress: () => _showThemeDialog(isDark),
-              borderRadius: BorderRadius.circular(12),
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: Icon(
-                  isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-                  color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                  size: 24,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+      backgroundColor: StitchTokens.surface,
+      body: SafeArea(
         child: Column(
           children: [
-            // Profile card
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [MacroSnapTheme.neonGreen, Color(0xFF00CC52)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(24),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                StitchTokens.pageMargin,
+                StitchTokens.gutterLg,
+                StitchTokens.pageMargin,
+                StitchTokens.gutterMd,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.35),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Center(
-                          child: Text(
-                            _name.isNotEmpty ? _name[0].toUpperCase() : 'U',
-                            style: const TextStyle(
-                              color: Colors.black,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
+                  StitchIconButton(
+                    icon: Icons.arrow_back_rounded,
+                    label: 'Go back',
+                    onTap: () => Navigator.of(context).maybePop(),
+                  ),
+                  const Expanded(
+                    child: Text(
+                      'Settings',
+                      textAlign: TextAlign.center,
+                      style: StitchTokens.headlineMd,
+                    ),
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: 'More settings',
+                    onSelected: _handleMoreAction,
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(
+                        value: 'support',
+                        child: Text('Contact support'),
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: _editName,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      _name.isNotEmpty ? _name : 'User',
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Colors.black,
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  const Icon(
-                                    Icons.edit_rounded,
-                                    color: Colors.black,
-                                    size: 16,
-                                  ),
-                                ],
-                              ),
-                              if (_email.isNotEmpty)
-                                Text(
-                                  _email,
-                                  style: const TextStyle(
-                                    color: Colors.black,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
+                      PopupMenuItem(value: 'rate', child: Text('Rate us')),
+                      PopupMenuItem(
+                        value: 'privacy',
+                        child: Text('Privacy policy'),
+                      ),
+                      PopupMenuItem(
+                        value: 'export',
+                        child: Text('Export your data'),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.35),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      _isAdmin
-                          ? 'Lifetime Pro'
-                          : (_subscribed ? 'Pro Member' : 'Free User'),
-                      style: const TextStyle(
-                        color: Colors.black,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: StitchTokens.surfaceContainer,
+                        borderRadius: StitchTokens.borderMd,
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.more_horiz_rounded,
+                        size: 20,
+                        color: StitchTokens.onSurfaceVariant,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 20),
-            // Settings list card
-            GlassCard(
-              padding: const EdgeInsets.all(16),
-              child: Column(
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  StitchTokens.pageMargin,
+                  0,
+                  StitchTokens.pageMargin,
+                  StitchTokens.pageMargin,
+                ),
                 children: [
-                  AnimatedEntrance(
-                    delayMs: 50,
-                    child: _settingTile(
-                      Icons.subscriptions_rounded,
-                      _isAdmin
-                          ? 'My Subscription'
-                          : (_subscribed
-                                ? 'Manage Subscription'
-                                : 'Upgrade to Pro'),
-                      _isAdmin
-                          ? 'Lifetime Pro · free forever'
-                          : (_subscribed && _subscribedDate != null
-                                ? 'Subscribed since ${_subscribedDate!.substring(0, 10)}'
-                                : 'Unlock AI meal plans & more'),
-                      () {
-                        Navigator.push(
-                          context,
-                          habitFlowRoute(const SubscriptionScreen()),
-                        );
-                      },
-                      isDark,
+                  Tooltip(
+                    message: 'Open profile',
+                    child: StitchSurface(
+                      color: StitchTokens.surfaceContainer,
+                      radius: StitchTokens.radiusXl,
+                      padding: const EdgeInsets.all(StitchTokens.gutterLg),
+                      onTap: _openProfile,
+                      child: Row(
+                        children: [
+                          SnapAvatar(
+                            avatar: _avatar,
+                            size: 48,
+                            fallbackInitial: _name,
+                          ),
+                          const SizedBox(width: StitchTokens.gutterMd),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: StitchTokens.gutterSm,
+                                  runSpacing: StitchTokens.gutterXs,
+                                  children: [
+                                    Text(
+                                      _name.isEmpty ? 'Profile' : _name,
+                                      style: StitchTokens.titleLg,
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: StitchTokens.gutterSm,
+                                        vertical: StitchTokens.gutterXs,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color:
+                                            StitchTokens.surfaceContainerHigh,
+                                        borderRadius: BorderRadius.circular(
+                                          StitchTokens.radiusFull,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        _isAdmin || _subscribed
+                                            ? 'PRO'
+                                            : 'FREE',
+                                        style: StitchTokens.labelSm.copyWith(
+                                          color: _isAdmin || _subscribed
+                                              ? StitchTokens.success
+                                              : StitchTokens.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (_phone.isNotEmpty || _email.isNotEmpty)
+                                  Text(
+                                    _phone.isNotEmpty ? _phone : _email,
+                                    style: StitchTokens.monoSm.copyWith(
+                                      color: StitchTokens.onSurfaceVariant,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            color: StitchTokens.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  const Divider(height: 24),
-                  AnimatedEntrance(
-                    delayMs: 215,
-                    child: _settingTile(
-                      Icons.new_releases_rounded,
-                      "What's New",
-                      _hasUnseenUpdate
-                          ? 'New in ${UpdatesScreen.latestVersion} — tap to see'
-                          : 'Release notes and update history',
+                  _settingsGroup('Account & Pro', [
+                    _settingTile(
+                      Icons.workspace_premium_outlined,
+                      _isAdmin
+                          ? 'My subscription'
+                          : (_subscribed
+                                ? 'Manage subscription'
+                                : 'Upgrade to Pro'),
+                      _subscriptionSubtitle,
+                      () => Navigator.push(
+                        context,
+                        habitFlowRoute(const SubscriptionScreen()),
+                      ),
+                      isDark,
+                    ),
+                    _settingTile(
+                      Icons.auto_awesome_outlined,
+                      "What’s new in v${UpdatesScreen.latestVersion}",
+                      'Release notes and update history',
                       () async {
                         await Navigator.push(
                           context,
-                          MaterialPageRoute(
-                            builder: (_) => const UpdatesScreen(),
-                          ),
+                          habitFlowRoute(const UpdatesScreen()),
                         );
-                        // Opening the page clears the dot.
                         if (mounted) setState(() => _hasUnseenUpdate = false);
                       },
                       isDark,
                       showBadge: _hasUnseenUpdate,
                     ),
-                  ),
-                  const Divider(height: 24),
-                  AnimatedEntrance(
-                    delayMs: 220,
-                    child: _settingTile(
-                      Icons.info_outline_rounded,
-                      'App Version',
-                      _packageVersion,
-                      null,
-                      isDark,
-                    ),
-                  ),
-                  const Divider(height: 24),
-                  AnimatedEntrance(
-                    delayMs: 250,
-                    child: _settingTile(
-                      Icons.mail_outline_rounded,
-                      'Contact Support',
-                      'macrosnap7@gmail.com',
-                      () async {
-                        final uri = Uri.parse('mailto:macrosnap7@gmail.com');
-                        if (await canLaunchUrl(uri)) await launchUrl(uri);
-                      },
-                      isDark,
-                    ),
-                  ),
-                  const Divider(height: 24),
-                  AnimatedEntrance(
-                    delayMs: 260,
-                    child: _settingTile(
-                      Icons.star_rounded,
-                      'Rate Us',
-                      'Love MacroSnap? Leave a 5-star review',
-                      () => RateUsService.rateNowFromSettings(),
-                      isDark,
-                    ),
-                  ),
-                  const Divider(height: 24),
-                  if (_isGuest)
-                    AnimatedEntrance(
-                      delayMs: 270,
-                      child: _settingTile(
+                    if (_isGuest)
+                      _settingTile(
                         Icons.person_add_rounded,
-                        'Save Your Account',
+                        'Save your account',
                         'Link Google to keep your data permanently',
                         _upgradeFromGuest,
                         isDark,
                       ),
-                    ),
-                  if (_isGuest) const Divider(height: 24),
-                  AnimatedEntrance(
-                    delayMs: 280,
-                    child: _settingTile(
-                      Icons.privacy_tip_outlined,
-                      'Privacy Policy',
-                      'How we handle your data',
-                      () async {
-                        final uri = Uri.parse(
-                          'https://prabhasaaho213-rgb.github.io/macro-snap-source-1.4.5/',
-                        );
-                        if (await canLaunchUrl(uri)) {
-                          await launchUrl(
-                            uri,
-                            mode: LaunchMode.externalApplication,
-                          );
-                        }
-                      },
+                  ]),
+                  _settingsGroup('Community', [
+                    _settingTile(
+                      Icons.group_add_rounded,
+                      'Invite friends',
+                      'Share MacroSnap with your friends',
+                      () => Navigator.push(
+                        context,
+                        habitFlowRoute(const ReferralScreen()),
+                      ),
                       isDark,
                     ),
-                  ),
-                  const Divider(height: 24),
-                  AnimatedEntrance(
-                    delayMs: 300,
-                    child: _settingTile(
-                      Icons.delete_forever_outlined,
-                      'Delete Account',
-                      'Permanently delete your data',
-                      () async {
-                        final uri = Uri.parse(
-                          'https://prabhasaaho213-rgb.github.io/macro-snap-source-1.4.5/delete-account.html',
-                        );
-                        if (await canLaunchUrl(uri)) {
-                          await launchUrl(
-                            uri,
-                            mode: LaunchMode.externalApplication,
-                          );
-                        }
-                      },
+                  ]),
+                  _settingsGroup('Preferences', [
+                    if (!_isGuest)
+                      _settingTile(
+                        Icons.cloud_upload_outlined,
+                        'Back up meal photos',
+                        '',
+                        () => unawaited(_toggleMealPhotoBackup()),
+                        isDark,
+                        switchValue: _backUpMealPhotos,
+                      ),
+                    _settingTile(
+                      Icons.dark_mode_outlined,
+                      'Theme',
+                      'Obsidian dark',
+                      null,
                       isDark,
                     ),
-                  ),
-                  const Divider(height: 24),
-                  AnimatedEntrance(
-                    delayMs: 300,
-                    child: _settingTile(
-                      Icons.feedback_rounded,
-                      'Send Feedback',
-                      'Help us improve MacroSnap',
-                      () => _sendFeedback(isDark),
+                    _settingTile(
+                      Icons.notifications_outlined,
+                      'Meal & habit reminders',
+                      _notificationsBlocked
+                          ? 'Notifications are blocked'
+                          : 'Manage notification access',
+                      () => unawaited(openAppSettings()),
                       isDark,
                     ),
-                  ),
-                  const Divider(height: 24),
-                  AnimatedEntrance(
-                    delayMs: 320,
-                    child: _settingTile(
+                    _settingTile(
+                      Icons.tune_rounded,
+                      'Diet & calorie targets',
+                      'Manage your nutrition goals',
+                      () => Navigator.push(
+                        context,
+                        habitFlowRoute(const DietPlanScreen()),
+                      ),
+                      isDark,
+                    ),
+                  ]),
+                  const SizedBox(height: StitchTokens.gutterSm),
+                  _settingsGroup('', [
+                    _settingTile(
                       Icons.logout_rounded,
-                      'Log Out',
-                      'Sign out and return to login',
+                      'Sign out',
+                      '',
                       () => _logout(context, isDark),
                       isDark,
                     ),
-                  ),
+                    _settingTile(
+                      Icons.delete_forever_outlined,
+                      'Delete account',
+                      '',
+                      () => _deleteAccount(context, isDark),
+                      isDark,
+                    ),
+                  ]),
                 ],
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'Made with ❤️ in India',
-              style: TextStyle(
-                fontSize: 12,
-                color: MacroSnapTheme.textQuaternary(context),
               ),
             ),
           ],
@@ -583,116 +955,127 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// Quick toggle: flips between light and dark based on the CURRENT
-  /// effective brightness (so System mode resolves to whichever it's showing).
-  /// Full Light/Dark/System picker lives in [_showThemeDialog] (long-press).
-  Future<void> _toggleTheme(bool isDark) async {
-    final current = themeModeNotifier.value;
-    final effectiveDark =
-        current == ThemeMode.dark || (current == ThemeMode.system && isDark);
-    final next = effectiveDark ? ThemeMode.light : ThemeMode.dark;
-    if (next == current) return;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('theme_mode', next.name);
-    themeModeNotifier.value = next;
-    HapticFeedback.selectionClick();
-    // Auto-sync theme to cloud.
-    MealSyncService.syncPreferences({'themeMode': next.name});
+  Future<void> _handleMoreAction(String action) async {
+    switch (action) {
+      case 'support':
+        final uri = Uri.parse('mailto:macrosnap7@gmail.com');
+        if (await canLaunchUrl(uri)) await launchUrl(uri);
+      case 'rate':
+        final opened = await RateUsService.rateNowFromSettings();
+        if (!opened && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not open Google Play.')),
+          );
+        }
+      case 'privacy':
+        final uri = Uri.parse(SiteLinks.privacyPolicy);
+        if (await canLaunchUrl(uri)) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        }
+      case 'export':
+        await _showExportOptions();
+    }
   }
 
-  Future<void> _showThemeDialog(bool isDark) async {
-    final current = themeModeNotifier.value;
-    final result = await showDialog<ThemeMode>(
+  Future<void> _showExportOptions() async {
+    final format = await showModalBottomSheet<AccountExportFormat>(
       context: context,
-      builder: (ctx) {
-        ThemeMode selected = current;
-        return StatefulBuilder(
-          builder: (ctx, setDialogState) => AlertDialog(
-            backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          children: [
+            const Text('Export your data', style: StitchTokens.headlineMd),
+            const SizedBox(height: StitchTokens.gutterMd),
+            ListTile(
+              leading: const Icon(Icons.table_chart_outlined),
+              title: const Text('Export CSV'),
+              subtitle: const Text('Meal log and nutrition'),
+              onTap: () => Navigator.pop(sheetContext, AccountExportFormat.csv),
             ),
-            title: Text(
-              'Choose Theme',
-              style: TextStyle(
-                color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+            ListTile(
+              leading: const Icon(Icons.code_rounded),
+              title: const Text('Export JSON'),
+              subtitle: const Text(
+                'Meals, habits, water, weight and diet profile stored on this device',
               ),
+              onTap: () =>
+                  Navigator.pop(sheetContext, AccountExportFormat.json),
             ),
-            content: RadioGroup<ThemeMode>(
-              groupValue: selected,
-              onChanged: (v) {
-                setDialogState(() {
-                  selected = v!;
-                });
-              },
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final mode in ThemeMode.values)
-                    RadioListTile<ThemeMode>(
-                      value: mode,
-                      title: Text(
-                        _themeModeLabel(mode),
-                        style: TextStyle(
-                          color: isDark
-                              ? Colors.white
-                              : const Color(0xFF1A1A1A),
-                        ),
-                      ),
-                      subtitle: Text(
-                        _themeModeSubtitle(mode),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: MacroSnapTheme.textTertiary(context),
-                        ),
-                      ),
-                      activeColor: MacroSnapTheme.neonGreen,
-                    ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(ctx, selected),
-                child: const Text('Apply'),
-              ),
-            ],
+          ],
+        ),
+      ),
+    );
+    if (!mounted || format == null) return;
+    try {
+      await shareAccountExport(format);
+    } catch (error, stack) {
+      logError('Settings.export', error, stack);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not export your data. Try again.'),
           ),
         );
-      },
+      }
+    }
+  }
+
+  Widget _settingsGroup(String title, List<Widget> rows) {
+    return Padding(
+      padding: EdgeInsets.only(
+        top: title.isEmpty ? StitchTokens.gutterSm : StitchTokens.gutterXl,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (title.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.only(left: StitchTokens.gutterXs),
+              child: Text(
+                title.toUpperCase(),
+                style: StitchTokens.labelSm.copyWith(
+                  color: StitchTokens.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const SizedBox(height: StitchTokens.gutterSm),
+          ],
+          StitchSurface.interactive(
+            padding: const EdgeInsets.symmetric(
+              horizontal: StitchTokens.gutterMd,
+            ),
+            child: Column(
+              children: [
+                for (var index = 0; index < rows.length; index++) ...[
+                  if (index > 0)
+                    const Divider(
+                      height: 1,
+                      color: StitchTokens.outlineVariant,
+                    ),
+                  rows[index],
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
-    if (result != null && result != current) {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('theme_mode', result.name);
-      themeModeNotifier.value = result;
-      // Auto-sync theme to cloud.
-      MealSyncService.syncPreferences({'themeMode': result.name});
-    }
   }
 
-  String _themeModeLabel(ThemeMode mode) {
-    switch (mode) {
-      case ThemeMode.system:
-        return 'System default';
-      case ThemeMode.light:
-        return 'Light';
-      case ThemeMode.dark:
-        return 'Dark';
-    }
-  }
-
-  String _themeModeSubtitle(ThemeMode mode) {
-    switch (mode) {
-      case ThemeMode.system:
-        return 'Follow your device setting';
-      case ThemeMode.light:
-        return 'Always light background';
-      case ThemeMode.dark:
-        return 'Always dark background';
+  /// Reads the notification permission so a blocked app can say so.
+  ///
+  /// Launch deliberately stays silent on a permanent denial (no dialog, no
+  /// nag), which left reminders failing with nothing on screen to explain it.
+  Future<void> _loadNotificationState() async {
+    try {
+      final status = await Permission.notification.status;
+      if (!mounted) return;
+      setState(() => _notificationsBlocked = status.isPermanentlyDenied);
+    } catch (_) {
+      // No permission plugin (tests, a build without it): keep the row hidden.
     }
   }
 
@@ -701,79 +1084,91 @@ class _SettingsScreenState extends State<SettingsScreen> {
     String title,
     String subtitle,
     VoidCallback? onTap,
-    bool isDark,
-    {bool showBadge = false}
-  ) {
+    bool isDark, {
+    bool showBadge = false,
+    bool? switchValue,
+  }) {
+    final destructive = title == 'Delete account';
+    final notifications = title == 'Meal & habit reminders';
+    final iconColor = destructive
+        ? StitchTokens.error
+        : title == 'Invite friends'
+        ? StitchTokens.secondary
+        : title == 'Upgrade to Pro' ||
+              title == 'Manage subscription' ||
+              title == 'My subscription'
+        ? StitchTokens.emberOrange
+        : title.startsWith('What’s new')
+        ? StitchTokens.primary
+        : StitchTokens.onSurfaceVariant;
     return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Row(
-        children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: MacroSnapTheme.neonGreen.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: Icon(icon, color: MacroSnapTheme.neonGreen, size: 20),
-              ),
-              if (showBadge)
-                Positioned(
-                  right: -1,
-                  top: -1,
-                  child: Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: MacroSnapTheme.macroFiber,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: isDark
-                            ? MacroSnapTheme.cardDark
-                            : Colors.white,
-                        width: 2,
+      onTap: onTap == null
+          ? null
+          : () {
+              Haptics.tap();
+              onTap();
+            },
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 52),
+        child: Row(
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(icon, size: 20, color: iconColor),
+                if (showBadge)
+                  Positioned(
+                    right: -2,
+                    top: -3,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: StitchTokens.success,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: StitchTokens.surfaceContainerLow,
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                  ),
-                ),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: MacroSnapTheme.textTertiary(context),
-                  ),
-                ),
               ],
             ),
-          ),
-          if (onTap != null)
-            Icon(
-              Icons.chevron_right_rounded,
-              color: MacroSnapTheme.textQuaternary(context),
-              size: 20,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                title,
+                style: StitchTokens.titleMd.copyWith(
+                  color: destructive
+                      ? StitchTokens.error
+                      : StitchTokens.onSurface,
+                ),
+              ),
             ),
-        ],
+            if (onTap == null)
+              Text(
+                subtitle,
+                style: StitchTokens.labelSm.copyWith(
+                  color: StitchTokens.primary,
+                ),
+              )
+            else if (notifications || switchValue != null)
+              Switch(
+                value: switchValue ?? !_notificationsBlocked,
+                onChanged: (_) => onTap(),
+                activeThumbColor: StitchTokens.onPrimaryContainer,
+                activeTrackColor: StitchTokens.primaryContainer,
+                inactiveThumbColor: StitchTokens.onSurfaceVariant,
+                inactiveTrackColor: StitchTokens.surfaceContainerHigh,
+              )
+            else
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: StitchTokens.onSurfaceVariant,
+              ),
+          ],
+        ),
       ),
     );
   }

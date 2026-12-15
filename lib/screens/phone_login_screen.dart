@@ -4,20 +4,34 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
-import 'package:http/http.dart' as http;
+import 'package:flutter/services.dart';
+import '../services/auth_http.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
 import '../models/diet_profile.dart';
 import '../services/gemini_service.dart';
+import '../services/badge_service.dart';
 import '../services/meal_store.dart';
+import '../services/meal_sync_service.dart';
+import '../services/account_preferences_backup.dart';
+import '../services/step_goal_service.dart';
 import '../services/habit_store.dart';
-import '../services/rate_us_service.dart';
+import '../services/leaderboard_remote.dart';
+import '../services/leaderboard_service.dart';
+import '../services/recent_food_service.dart';
+import '../services/step_counter_service.dart';
+import '../services/weight_store.dart';
 import '../services/subscription_service.dart';
+import '../services/account_partition.dart';
+import '../services/meal_streak_service.dart';
+import '../services/pending_sync_queue.dart';
 import '../widgets/nickname_prompt.dart';
 import 'main_shell.dart';
+import '../services/crash_reporting.dart';
 
 class PhoneLoginScreen extends StatefulWidget {
   final String? returnRoute;
@@ -36,6 +50,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
   bool _loading = false;
   String _error = '';
   late AnimationController _shakeController;
+  late final TapGestureRecognizer _privacyRecognizer;
 
   @override
   void initState() {
@@ -44,6 +59,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
       vsync: this,
       duration: const Duration(milliseconds: 400),
     );
+    _privacyRecognizer = TapGestureRecognizer()..onTap = _openPrivacyPolicy;
     // Load the saved character profile
     // their own look (gender, skin tone, build).
     _loadProfile();
@@ -57,7 +73,158 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
   @override
   void dispose() {
     _shakeController.dispose();
+    _privacyRecognizer.dispose();
     super.dispose();
+  }
+
+  Future<void> _openPrivacyPolicy() async {
+    final uri = Uri.parse(
+      'https://raw.githubusercontent.com/prabhasaaho213-rgb/macro-snap/master/PRIVACY_POLICY.md',
+    );
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  Future<SharedPreferences> _prepareAccountIdentity(String email) async {
+    final prefs = await SharedPreferences.getInstance();
+
+    // Clear the previous account's identity before any account-scoped store
+    // reloads. This is the boundary that keeps a shared phone from showing
+    // one person's name or data to another account.
+    await AccountPartition.migrateLegacyAccountIdentifierPreference(prefs);
+    final previousAccount = AccountPartition.activeFromPrefs(prefs);
+    if (previousAccount.isNotEmpty && previousAccount != email) {
+      await prefs.remove('name');
+      await prefs.remove('nickname');
+      await prefs.remove('photo_url');
+    }
+
+    if (!await prefs.setString(
+          AccountPartition.accountIdentifierPreferenceKey,
+          email,
+        ) ||
+        !await prefs.setString('email', email) ||
+        !await prefs.setBool('onboarding_v2_done', true)) {
+      throw StateError('Could not save the signed-in account on this device');
+    }
+    await AccountPartition.ensureCurrent(prefs);
+    return prefs;
+  }
+
+  Future<void> _bestEffortRestore(
+    String task,
+    Future<void> Function() restore,
+  ) async {
+    try {
+      await restore().timeout(const Duration(seconds: 12));
+    } catch (error, stack) {
+      logError('PhoneLoginScreen.restore.$task', error, stack);
+    }
+  }
+
+  void _launchBackgroundRestore<T>(String task, Future<T> Function() restore) {
+    unawaited(
+      Future<T>.sync(restore).then<void>(
+        (_) {},
+        onError: (Object error, StackTrace stack) {
+          logError('PhoneLoginScreen.backgroundRestore.$task', error, stack);
+        },
+      ),
+    );
+  }
+
+  Future<void> _recoverAfterSignedInRestoreError({
+    required String email,
+    required String name,
+    String? photoUrl,
+  }) async {
+    final prefs = await _prepareAccountIdentity(email);
+
+    // Reload the local account partitions before opening the shell. Each
+    // operation is isolated so one failed cloud or plugin read cannot turn a
+    // successful Firebase sign-in into a misleading authentication failure.
+    await _bestEffortRestore('leaderboard', LeaderboardService.instance.reload);
+    await Future.wait<void>([
+      _bestEffortRestore('weight history', WeightStore.instance.reload),
+      _bestEffortRestore('recent foods', RecentFoodService.instance.reload),
+      _bestEffortRestore(
+        'subscription',
+        () => SubscriptionService.instance.load(resolveAdmin: false),
+      ),
+      _bestEffortRestore(
+        'diet profile',
+        () => DietPlanService.instance.load(restoreCloud: false),
+      ),
+      _bestEffortRestore('meals', MealStore.instance.reload),
+      _bestEffortRestore('habits', HabitStore.instance.reload),
+      _bestEffortRestore('step goal', StepGoalService.instance.reload),
+      _bestEffortRestore('meal streak', MealStreakService.reload),
+    ]);
+    await _bestEffortRestore(
+      'step counter',
+      StepCounterService.instance.resetForNewAccount,
+    );
+
+    final localName =
+        (prefs.getString('nickname') ?? prefs.getString('name') ?? name).trim();
+    userNameNotifier.value = localName;
+    if (photoUrl != null) await prefs.setString('photo_url', photoUrl);
+
+    // Cloud hydration and account backups continue after the shell opens.
+    _launchBackgroundRestore(
+      'diet profile',
+      () => DietPlanService.instance.load(preferCloud: true),
+    );
+    _launchBackgroundRestore(
+      'subscription',
+      SubscriptionService.instance.verifyServerSubscription,
+    );
+    _launchBackgroundRestore(
+      'step history',
+      LeaderboardRemote.instance.restoreSteps,
+    );
+    _launchBackgroundRestore('account preferences', () async {
+      final backup = await MealSyncService.fetchPreferencesBackup(
+        account: email,
+      );
+      if (!backup.available) return;
+      final currentPrefs = await SharedPreferences.getInstance();
+      await restoreAccountPreferences(currentPrefs, email, backup.data);
+    });
+    _launchBackgroundRestore('nickname', () async {
+      final serverNickname = await NicknameStore.restoreFromServer(email);
+      if (serverNickname == null) return;
+      final currentPrefs = await SharedPreferences.getInstance();
+      final localNickname = currentPrefs.getString('nickname')?.trim() ?? '';
+      if (localNickname.isNotEmpty) return;
+      await currentPrefs.setString('nickname', serverNickname);
+      await currentPrefs.setString('name', serverNickname);
+      userNameNotifier.value = serverNickname;
+    });
+    _launchBackgroundRestore(
+      'leaderboard',
+      LeaderboardRemote.instance.restoreFromServer,
+    );
+    _launchBackgroundRestore('pending sync', PendingSyncQueue.instance.drain);
+    _launchBackgroundRestore(
+      'badges',
+      () => BadgeService.instance.reload().then(
+        (_) => BadgeService.instance.restoreFromCloud(),
+      ),
+    );
+  }
+
+  void _openSignedInShell(String email) {
+    if (!mounted) return;
+    if (Navigator.of(context).canPop()) {
+      Navigator.pop(context, email);
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const MainShell()),
+      );
+    }
   }
 
   Future<void> _signInWithGoogle() async {
@@ -65,12 +232,18 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
       _loading = true;
       _error = '';
     });
+    var firebaseAuthenticated = false;
+    String? authenticatedEmail;
+    String? authenticatedName;
+    String? authenticatedPhotoUrl;
     try {
       // Clear any cached Google session first so the account chooser ALWAYS
       // appears — never silently reuse the last signed-in account.
       try {
         await _googleSignIn.signOut();
-      } catch (e) { debugPrint("Error: $e"); }
+      } catch (e, st) {
+        logError('PhoneLoginScreen._signInWithGoogle', e, st);
+      }
       final googleUser = await _googleSignIn.signIn();
       if (googleUser == null) {
         if (mounted) setState(() => _loading = false);
@@ -87,44 +260,86 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
         idToken: googleAuth.idToken,
       );
 
-      await FirebaseAuth.instance.signInWithCredential(credential);
+      final signIn = await FirebaseAuth.instance.signInWithCredential(
+        credential,
+      );
+      firebaseAuthenticated = true;
+      final isNewUser = signIn.additionalUserInfo?.isNewUser == true;
       if (!mounted) return;
 
-      final user = FirebaseAuth.instance.currentUser;
+      final user = signIn.user ?? FirebaseAuth.instance.currentUser;
       if (user == null) throw Exception('No user after sign in');
 
       final email = user.email ?? googleUser.email;
       final name = user.displayName ?? googleUser.displayName ?? 'User';
       final photoUrl = user.photoURL ?? googleUser.photoUrl;
+      authenticatedEmail = email;
+      authenticatedName = name;
+      authenticatedPhotoUrl = photoUrl;
 
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await _prepareAccountIdentity(email);
+      final restoreProfile = DietPlanService.instance.load(preferCloud: true);
+      final restorePreferences = MealSyncService.fetchPreferencesBackup(
+        account: email,
+      );
+      final restoreNickname = NicknameStore.restoreFromServer(email);
 
-      // Returning user? A saved nickname marks them — they are never asked
-      // again. When local prefs are empty (reinstall / new device), try to
-      // restore the nickname saved on the server during a previous
-      // registration so an existing user isn't re-asked on a fresh install.
+      // EVERY per-account store has to be re-read here, not just the ones that
+      // happened to be wired up. Weight history, recent foods and the
+      // leaderboard kept the guest's (or the previous account's) copy in
+      // memory until the next cold start — which also meant a reinstall showed
+      // an empty weight trend and no recents right after signing in.
+      // The leaderboard goes FIRST: its sync listens to the weight store, so
+      // clearing its week before the other stores reload means no notification
+      // can score the new account with the old one's points.
+      await LeaderboardService.instance.reload();
+      await WeightStore.instance.reload();
+      await RecentFoodService.instance.reload();
+      // The Pro flag belongs to an account too. Without this read the new
+      // account inherits the previous one's Pro badge until some screen
+      // happens to reload it.
+      await SubscriptionService.instance.load();
+      await Future.wait([
+        restoreProfile,
+        MealStore.instance.reload(),
+        HabitStore.instance.reload(),
+      ]);
+      final backup = await restorePreferences;
+      final cloudPrefs = backup.data;
+      if (backup.available) {
+        await restoreAccountPreferences(prefs, email, cloudPrefs);
+      }
+      await StepGoalService.instance.reload();
+      final serverNickname = await restoreNickname;
+      final cloudName = cloudPrefs?['name'];
       var nickname = prefs.getString('nickname');
       if (nickname == null || nickname.trim().isEmpty) {
-        final restored = await NicknameStore.restoreFromServer(email);
-        if (restored != null && restored.trim().isNotEmpty) {
-          nickname = restored.trim();
-          await prefs.setString('nickname', nickname);
-        }
+        nickname =
+            serverNickname ?? (cloudName is String ? cloudName.trim() : null);
       }
-
-      await prefs.setString('phone', email);
-      await prefs.setString('email', email);
+      final onboardingName = prefs.getString('name')?.trim() ?? '';
+      if ((nickname == null || nickname.isEmpty) && onboardingName.isNotEmpty) {
+        nickname = onboardingName;
+      }
+      if (nickname != null && nickname.isNotEmpty) {
+        await prefs.setString('nickname', nickname);
+      }
+      // The sensor measures the PHONE; the steps and the points belong to the
+      // ACCOUNT. Rebasing here means this account starts counting from this
+      // moment instead of inheriting the previous account's total into its
+      // partition — and it is what [resetForNewAccount] was written for.
+      unawaited(StepCounterService.instance.resetForNewAccount());
+      // The calorie-goal streak is cached per process and keyed per account.
+      // Re-read it here, or a second account on this phone keeps showing the
+      // streak the previous one banked.
+      await MealStreakService.reload();
       // A saved nickname must NEVER be overwritten by the Google display
       // name — the greeting keeps the user's chosen nickname forever.
       await NicknameStore.persistLoginName(prefs, name);
       if (photoUrl != null) await prefs.setString('photo_url', photoUrl);
 
-      // Brand-new users (no nickname anywhere) pick one once (limited to 15
-      // characters). Skipping never blocks login — they get asked again on
-      // a future login until they set one. A restored server nickname marks
-      // a returning user, so isNewUser stays false for them.
-      final isNewUser = NicknameStore.shouldAskNickname(prefs);
-      if (NicknameStore.shouldAskNickname(prefs)) {
+      // A failed nickname lookup does not make a returning account new.
+      if (isNewUser && NicknameStore.shouldAskNickname(prefs)) {
         final chosen = mounted ? await showNicknamePrompt(context) : null;
         if (chosen != null && chosen.trim().isNotEmpty && mounted) {
           nickname = chosen.trim();
@@ -132,274 +347,347 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
           await prefs.setString('name', nickname);
         }
       }
+      // The greeting reads this synchronously. Without it, the shell's first
+      // Home build after signing in could paint the previous account's name
+      // and then swap to this one.
+      userNameNotifier.value = (prefs.getString('name') ?? nickname ?? name)
+          .trim();
       try {
-        await http.post(
+        // The token identifies the account — only the chosen nickname travels.
+        await AuthHttp.post(
           Uri.parse('${GeminiService.serverUrl}/register'),
           headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            'phone': email,
-            'email': email,
-            'name': nickname ?? name,
-          }),
-        );
-      } catch (e) { debugPrint("Error: $e"); }
-
-      // Brand-new users get a one-shot Play Store rating button right after
-      // their first login. Shown before navigating so the context is valid.
-      if (isNewUser && mounted) {
-        await RateUsService.showNewUserRatingButton(context);
+          body: jsonEncode({'name': nickname ?? name}),
+        ).timeout(const Duration(seconds: 15));
+      } catch (e, st) {
+        logError('PhoneLoginScreen._signInWithGoogle (register)', e, st);
       }
 
+      if (nickname != null && nickname.isNotEmpty) {
+        unawaited(MealSyncService.syncPreferences({'name': nickname}));
+      }
       if (mounted) {
-        if (Navigator.of(context).canPop()) {
-          Navigator.pop(context, email);
-        } else {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (_) => const MainShell()),
-          );
-        }
+        _openSignedInShell(email);
       }
       // Pull in cloud backup for the newly active account in the background
       // (non-blocking so sign-in isn't stalled by the cloud fetch).
-      // Hand this account its one-time 30-day free plan — this call is
-      // also what existing users get right after updating + logging in.
+      // Pull this account's verified subscription state from the server.
       unawaited(SubscriptionService.instance.verifyServerSubscription());
-      unawaited(MealStore.instance.reload());
-      unawaited(HabitStore.instance.reload().catchError((e) { debugPrint('HabitStore reload error: $e'); }));
-    } catch (e) {
+      // Bring back THIS account's step history and name immediately: a fresh
+      // install has neither locally, and waiting for the next launch showed an
+      // empty week after signing in.
+      unawaited(LeaderboardRemote.instance.restoreSteps());
+      unawaited(LeaderboardRemote.instance.restoreFromServer());
+      // Anything this account logged offline can upload now that it is active.
+      unawaited(PendingSyncQueue.instance.drain());
+      // Badges are partitioned per account too — without this the previous
+      // account's trophy case stays on screen after a switch. The cloud copy is
+      // merged back afterwards: a reinstall has no local trophies, and the ones
+      // earned before it live on the account.
+      unawaited(
+        BadgeService.instance.reload().then(
+          (_) => BadgeService.instance.restoreFromCloud(),
+        ),
+      );
+    } catch (e, st) {
+      final signedInEmail = authenticatedEmail;
+      if (firebaseAuthenticated && signedInEmail != null) {
+        // Firebase has already accepted the Google credential. Errors below
+        // that boundary are account restoration/setup failures, not sign-in
+        // failures. Repair the local account boundary, reload its stores, and
+        // let cloud restores retry in the background.
+        logError('PhoneLoginScreen.postSignInRestore', e, st);
+        try {
+          await _recoverAfterSignedInRestoreError(
+            email: signedInEmail,
+            name: authenticatedName ?? 'User',
+            photoUrl: authenticatedPhotoUrl,
+          );
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Signed in. Some account data is still syncing and will retry.',
+                ),
+              ),
+            );
+            _openSignedInShell(signedInEmail);
+          }
+        } catch (restoreError, restoreStack) {
+          logError(
+            'PhoneLoginScreen.recoverSignedInAccount',
+            restoreError,
+            restoreStack,
+          );
+          if (mounted) {
+            setState(() {
+              _loading = false;
+              _error =
+                  'Google sign-in succeeded, but this device could not finish account setup. Please try again.';
+            });
+            _shakeController.forward(from: 0);
+          }
+        }
+        return;
+      }
+
+      logError('PhoneLoginScreen._signInWithGoogle', e, st);
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = 'Google sign in failed: ${e.toString()}';
+          _error = _googleSignInFailureMessage(e);
         });
         _shakeController.forward(from: 0);
       }
     }
   }
 
+  String _googleSignInFailureMessage(Object error) {
+    if (error is PlatformException &&
+        error.code == 'sign_in_failed' &&
+        (error.message?.contains('ApiException: 10') ?? false)) {
+      return 'Google sign-in is not configured for this app build. Use the Play Store version.';
+    }
+    if (error is FirebaseAuthException) {
+      return switch (error.code) {
+        'network-request-failed' =>
+          'Google sign-in could not connect. Check your internet and try again.',
+        'operation-not-allowed' =>
+          'Google sign-in is disabled for this app. Please contact support.',
+        'account-exists-with-different-credential' =>
+          'This Google account is already linked to a different sign-in method.',
+        _ => 'Could not sign in with Google. Please try again.',
+      };
+    }
+    return 'Could not sign in with Google. Please try again.';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Scaffold(
+      backgroundColor: StitchTokens.surface,
       body: SafeArea(
-        // Center the whole page vertically on every screen size: content
-        // sits at the screen center when it fits, and scrolls instead of
-        // overflowing when it doesn't (small phones / large system fonts).
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 24,
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                Container(
-                  width: 96,
-                  height: 96,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: MacroSnapTheme.neonGreen.withValues(alpha: 0.15),
-                  ),
-                  child: const Icon(
-                    Icons.restaurant_rounded,
-                    size: 48,
-                    color: MacroSnapTheme.neonGreen,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Welcome to MacroSnap',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                    color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Snap a photo, get your macros',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: MacroSnapTheme.textTertiary(context),
-                  ),
-                ),
-                const SizedBox(height: 24),
-
-                // Google Sign-In
-                SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: isDark ? MacroSnapTheme.cardDark : Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(
-                            alpha: isDark ? 0.3 : 0.06,
-                          ),
-                          blurRadius: 12,
-                          offset: const Offset(0, 3),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: StitchTokens.pageMargin,
+            vertical: StitchTokens.gutterXl,
+          ),
+          child: Column(
+            children: [
+              Expanded(
+                child: Center(
+                  child: SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 400),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: StitchTokens.gutterXl,
                         ),
-                      ],
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: _loading ? null : _signInWithGoogle,
-                        child: Center(
-                          child: _loading
-                              ? const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            // Stitch's camera brand mark, inset in a dark tile.
+                            Container(
+                              width: 96,
+                              height: 96,
+                              decoration: StitchTokens.cardDecoration(
+                                color: StitchTokens.surfaceContainer,
+                                borderRadius: StitchTokens.borderXl,
+                              ),
+                              child: Center(
+                                child: Container(
+                                  width: 64,
+                                  height: 64,
+                                  decoration: const BoxDecoration(
+                                    color: StitchTokens.primaryContainer,
+                                    borderRadius: StitchTokens.borderMd,
                                   ),
-                                )
-                              : Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Image.network(
-                                      'https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg',
-                                      width: 22,
-                                      height: 22,
-                                      errorBuilder: (_, _, _) => const Icon(
-                                        Icons.g_mobiledata,
-                                        size: 26,
+                                  child: const Icon(
+                                    Icons.photo_camera_rounded,
+                                    size: 34,
+                                    color: StitchTokens.onPrimaryContainer,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: StitchTokens.gutterXl),
+                            Text(
+                              'Welcome to MacroSnap',
+                              textAlign: TextAlign.center,
+                              style: StitchTokens.displayLgMobile.copyWith(
+                                color: StitchTokens.onSurface,
+                              ),
+                            ),
+                            const SizedBox(height: StitchTokens.gutterSm),
+                            Text(
+                              'Snap a photo, get your macros. Sync meals, streaks, and weight trends across your devices.',
+                              textAlign: TextAlign.center,
+                              style: StitchTokens.bodyMd.copyWith(
+                                color: StitchTokens.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: StitchTokens.gutterXl),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(
+                                StitchTokens.gutterXl,
+                              ),
+                              decoration: StitchTokens.cardDecoration(
+                                color: StitchTokens.cardSurface,
+                                borderRadius: StitchTokens.borderXl,
+                              ),
+                              child: Column(
+                                children: [
+                                  SizedBox(
+                                    width: double.infinity,
+                                    height: 52,
+                                    child: FilledButton.icon(
+                                      onPressed: _loading
+                                          ? null
+                                          : _signInWithGoogle,
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: StitchTokens.onSurface,
+                                        foregroundColor: StitchTokens.surface,
+                                        disabledBackgroundColor:
+                                            StitchTokens.surfaceContainerHigh,
+                                        disabledForegroundColor:
+                                            StitchTokens.onSurfaceVariant,
+                                        textStyle: StitchTokens.labelLg,
+                                        shape: const StadiumBorder(),
+                                      ),
+                                      icon: _loading
+                                          ? const SizedBox(
+                                              width: 18,
+                                              height: 18,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: StitchTokens.surface,
+                                              ),
+                                            )
+                                          : const Icon(
+                                              Icons.account_circle_rounded,
+                                            ),
+                                      label: Text(
+                                        _loading
+                                            ? 'Signing in…'
+                                            : 'Log in with Google',
                                       ),
                                     ),
-                                    const SizedBox(width: 12),
-                                    Flexible(
-                                      child: Text(
-                                        'Log in with Google',
-                                        maxLines: 1,
-                                        softWrap: false,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w600,
-                                          color: isDark
-                                              ? Colors.white
-                                              : const Color(0xFF1A1A1A),
+                                  ),
+                                  if (_error.isNotEmpty) ...[
+                                    const SizedBox(
+                                      height: StitchTokens.gutterMd,
+                                    ),
+                                    AnimatedBuilder(
+                                      animation: _shakeController,
+                                      builder: (context, child) =>
+                                          Transform.translate(
+                                            offset: Offset(
+                                              sin(
+                                                    _shakeController.value *
+                                                        4 *
+                                                        3.14,
+                                                  ) *
+                                                  6,
+                                              0,
+                                            ),
+                                            child: child,
+                                          ),
+                                      child: Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.all(
+                                          StitchTokens.gutterMd,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: StitchTokens.errorContainer
+                                              .withValues(alpha: .28),
+                                          borderRadius: StitchTokens.borderMd,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.error_outline_rounded,
+                                              size: 18,
+                                              color: StitchTokens.error,
+                                            ),
+                                            const SizedBox(
+                                              width: StitchTokens.gutterSm,
+                                            ),
+                                            Expanded(
+                                              child: Text(
+                                                _error,
+                                                style: StitchTokens.bodyMd
+                                                    .copyWith(
+                                                      color: StitchTokens.error,
+                                                    ),
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ),
                                   ],
-                                ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                // Error banner
-                if (_error.isNotEmpty) ...[
-                  const SizedBox(height: 20),
-                  AnimatedBuilder(
-                    animation: _shakeController,
-                    builder: (context, child) {
-                      return Transform.translate(
-                        offset: Offset(
-                          sin(_shakeController.value * 4 * 3.14) * 6,
-                          0,
-                        ),
-                        child: child,
-                      );
-                    },
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 12,
-                        horizontal: 16,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? MacroSnapTheme.neonPink.withValues(alpha: 0.15)
-                            : const Color(0xFFFEF2F2),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.error_outline,
-                            size: 18,
-                            color: isDark
-                                ? MacroSnapTheme.neonPink
-                                : const Color(0xFFDC2626),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              _error,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: isDark
-                                    ? MacroSnapTheme.neonPink
-                                    : const Color(0xFFDC2626),
+                                  const SizedBox(height: StitchTokens.gutterMd),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const Icon(
+                                        Icons.cloud_done_rounded,
+                                        size: 18,
+                                        color: StitchTokens.success,
+                                      ),
+                                      const SizedBox(
+                                        width: StitchTokens.gutterSm,
+                                      ),
+                                      Flexible(
+                                        child: Text(
+                                          'Automatic cloud backup & Pro restore',
+                                          textAlign: TextAlign.center,
+                                          style: StitchTokens.bodyMd.copyWith(
+                                            color:
+                                                StitchTokens.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
-
-                const SizedBox(height: 28),
-                Text(
-                  'Your meals, habits and progress are securely backed up to your Google account.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.4,
-                    color: MacroSnapTheme.textTertiary(context),
                   ),
                 ),
-
-                const SizedBox(height: 32),
-                RichText(
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: StitchTokens.gutterSm),
+                child: RichText(
                   textAlign: TextAlign.center,
                   text: TextSpan(
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: MacroSnapTheme.textQuaternary(context),
+                    style: StitchTokens.labelSm.copyWith(
+                      color: StitchTokens.onSurfaceVariant,
                     ),
                     children: [
-                      const TextSpan(text: 'By continuing, you agree to our '),
+                      const TextSpan(
+                        text: 'By continuing you agree to MacroSnap Terms & ',
+                      ),
                       TextSpan(
                         text: 'Privacy Policy',
-                        style: TextStyle(
-                          color: MacroSnapTheme.greenText(context),
+                        style: StitchTokens.labelSm.copyWith(
+                          color: StitchTokens.onSurfaceVariant,
                           decoration: TextDecoration.underline,
                         ),
-                        recognizer: TapGestureRecognizer()
-                          ..onTap = () async {
-                            final uri = Uri.parse(
-                              'https://raw.githubusercontent.com/prabhasaaho213-rgb/macro-snap-source-1.4.5/master/PRIVACY_POLICY.md',
-                            );
-                            if (await canLaunchUrl(uri)) {
-                              await launchUrl(
-                                uri,
-                                mode: LaunchMode.externalApplication,
-                              );
-                            }
-                          },
+                        recognizer: _privacyRecognizer,
                       ),
+                      const TextSpan(text: '.'),
                     ],
                   ),
                 ),
-                const SizedBox(height: 8),
-              ],
-                ),
               ),
-            ),
+            ],
           ),
         ),
       ),

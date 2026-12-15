@@ -1,0 +1,245 @@
+part of 'diet_plan_screen.dart';
+
+extension _DietPlanAiCards on _DietPlanScreenState {
+  Widget _buildAiSection(bool isDark, _AiPlanState ai) {
+    final plan = ai.plan;
+    return StitchSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: const BoxDecoration(
+                  color: StitchTokens.primaryContainer,
+                  borderRadius: StitchTokens.borderSm,
+                ),
+                child: const Text(
+                  'AI',
+                  style: TextStyle(
+                    color: StitchTokens.onPrimaryContainer,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Personalized Meal Plan',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: StitchTokens.onSurface,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (ai.generating) ...[
+            const LinearProgressIndicator(),
+            const SizedBox(height: 12),
+            const Text('Generating your plan…'),
+            const SizedBox(height: 4),
+            Text(
+              'Balancing protein and calories for your goal',
+              style: TextStyle(color: MacroSnapTheme.textSecondary(context)),
+            ),
+          ],
+          if (plan != null) ...[
+            _buildAiMeals(isDark, plan),
+            if (plan['plan'] is Map &&
+                (plan['plan'] as Map)['tips'] != null) ...[
+              const SizedBox(height: 12),
+              ...((plan['plan'] as Map)['tips'] as List).map(
+                (tip) => Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '💡 ',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: MacroSnapTheme.textTertiary(context),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          '$tip',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: MacroSnapTheme.textTertiary(context),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            if (plan['plan'] is Map &&
+                (plan['plan'] as Map)['water'] != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Icon(
+                      Icons.water_drop,
+                      size: 16,
+                      color: MacroSnapTheme.accentText(
+                        context,
+                        StitchTokens.macroFats,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${plan['plan']['water']}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: MacroSnapTheme.textTertiary(context),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ] else ...[
+            if (ai.error.isNotEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: StitchTokens.errorContainer.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  ai.error,
+                  style: TextStyle(
+                    color: MacroSnapTheme.accentText(
+                      context,
+                      StitchTokens.error,
+                    ),
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAiMeals(bool isDark, Map<String, dynamic> plan) {
+    if (plan['plan'] is! Map) return const SizedBox.shrink();
+    final meals = (plan['plan'] as Map)['meals'] as List? ?? [];
+    if (meals.isEmpty) return const SizedBox.shrink();
+    return Column(
+      children: meals.map((m) {
+        final meal = m as Map<String, dynamic>;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: StitchTokens.cardDecoration(
+              color: StitchTokens.cardSurface,
+              borderRadius: StitchTokens.borderMd,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        meal['time'] ?? '',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: StitchTokens.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${meal['calories'] ?? 0} kcal',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: StitchTokens.onSurface,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  meal['name'] ?? '',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: StitchTokens.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  meal['description'] ?? '',
+                  // Keep the full plain-English dish gloss visible.
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: MacroSnapTheme.textSecondary(context),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    _macroChip(
+                      'P ${meal['protein_g'] ?? 0}g',
+                      MacroSnapTheme.macroProtein,
+                    ),
+                    const SizedBox(width: 6),
+                    _macroChip(
+                      'C ${meal['carbs_g'] ?? 0}g',
+                      MacroSnapTheme.macroCalories,
+                    ),
+                    const SizedBox(width: 6),
+                    _macroChip(
+                      'F ${meal['fats_g'] ?? 0}g',
+                      MacroSnapTheme.macroFats,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _macroChip(String text, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: MacroSnapTheme.accentText(context, color),
+        ),
+      ),
+    );
+  }
+}

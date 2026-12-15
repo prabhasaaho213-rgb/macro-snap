@@ -1,10 +1,16 @@
+import 'dart:async';
+
 import 'dart:convert';
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:io';
 import '../services/account_partition.dart';
+import 'bmi.dart';
 import '../services/meal_sync_service.dart';
+import '../services/crash_reporting.dart';
 
 enum Goal { loseWeight, maintain, gainMuscle }
 
@@ -14,9 +20,41 @@ enum Gender { male, female }
 
 /// Food preference for the suggested meal plan. Vegetarian is the default, so
 /// a profile saved before this option existed keeps the plan it already had.
-enum DietPreference { vegetarian, nonVegetarian }
+enum DietPreference { vegetarian, nonVegetarian, vegan }
 
 class DietProfile {
+  /// Absolute daily-intake floors. A "deficit" that lands below these stops
+  /// being a diet: below roughly 1200 kcal (women) / 1500 kcal (men) it is very
+  /// hard to meet basic nutrient needs without medical supervision. A 45 kg,
+  /// 150 cm, 25-year-old woman on a plain TDEE − 500 deficit used to be given
+  /// 822 kcal a day; the target is now floored at the larger of BMR and these.
+  static const int safeMinimumCaloriesFemale = 1200;
+  static const int safeMinimumCaloriesMale = 1500;
+
+  /// Below this the "weight loss" goal is a health risk, not a plan.
+  ///
+  /// Taken from the BMI scale itself ([BmiCategory.normal] starts here) so the
+  /// gate can never drift from the band the BMI screen prints.
+  static double get underweightBmi => BmiCategory.normal.min;
+
+  /// Grams of protein per kg of body weight, by goal.
+  ///
+  /// A deficit sits at the high end of the 1.6–2.0 g/kg range because protein
+  /// is what keeps lean mass while calories are down; maintenance takes the
+  /// RDA-plus floor for adults who train; a surplus takes the top of the
+  /// evidence range.
+  static const double proteinPerKgLoss = 1.8;
+  static const double proteinPerKgMaintain = 1.6;
+  static const double proteinPerKgGain = 2.2;
+
+  /// Absolute ceiling for the daily target.
+  ///
+  /// Scaling grams by body weight alone gave a 110 kg user 242 g of protein a
+  /// day — a number nobody needs, that no plan can make appetising, and that
+  /// pushed carbohydrate out of the remaining calories. Above ~2 g/kg the
+  /// extra grams stop buying anything.
+  static const double maxProteinGrams = 180;
+
   final double weightKg;
   final double heightCm;
   final int age;
@@ -37,21 +75,6 @@ class DietProfile {
     this.avatar = '😎',
   });
 
-  static const List<String> avatars = [
-    '😎',
-    '🥳',
-    '🤠',
-    '🤓',
-    '🧐',
-    '😇',
-    '🤩',
-    '😋',
-    '🤪',
-    '🦊',
-    '🐼',
-    '🐱',
-  ];
-
   double get bmr {
     if (gender == Gender.male) {
       return 10 * weightKg + 6.25 * heightCm - 5 * age + 5;
@@ -71,31 +94,65 @@ class DietProfile {
     return bmr * (multipliers[activity] ?? 1.2);
   }
 
-  int get targetCalories {
-    switch (goal) {
-      case Goal.loseWeight:
-        return (tdee - 500).round();
-      case Goal.maintain:
-        return tdee.round();
-      case Goal.gainMuscle:
-        return (tdee + 300).round();
-    }
+  /// Body-mass index for this profile, or null when the numbers are unusable.
+  double? get bmi {
+    if (weightKg <= 0 || heightCm <= 0) return null;
+    final metres = heightCm / 100;
+    final value = weightKg / (metres * metres);
+    return value.isFinite ? value : null;
   }
 
-  double get targetProtein {
-    switch (goal) {
-      case Goal.loseWeight:
-        return (weightKg * 2.0);
-      case Goal.maintain:
-        return (weightKg * 1.6);
-      case Goal.gainMuscle:
-        return (weightKg * 2.2);
-    }
+  bool get isUnderweight {
+    // Compare the number the UI shows (one decimal) rather than the raw value:
+    // 18.47 prints as "18.5", and calling that underweight produced copy that
+    // read "Your BMI is 18.5, below the healthy range (18.5–24.9)".
+    final value = bmi;
+    return value != null && BmiCalculator.isUnderweight(value);
   }
+
+  int get safeMinimumCalories => gender == Gender.male
+      ? safeMinimumCaloriesMale
+      : safeMinimumCaloriesFemale;
+
+  int get targetCalories {
+    final raw = switch (goal) {
+      Goal.loseWeight => (tdee - 500).round(),
+      Goal.maintain => tdee.round(),
+      Goal.gainMuscle => (tdee + 300).round(),
+    };
+    // The safety floor exists for DEFICITS: never prescribe below BMR or the
+    // sex-specific safe minimum, whichever is higher.
+    //
+    // It is deliberately not applied to maintain/gain. For a small sedentary
+    // user whose TDEE is under 1,500, the floor used to RAISE a maintain target
+    // above maintenance — "Maintain" handing out a surplus is a worse error
+    // than a low-but-truthful maintenance figure, and gain already adds its
+    // own surplus on top.
+    if (goal != Goal.loseWeight) return raw;
+    final floor = math.max(bmr.round(), safeMinimumCalories);
+    return raw < floor ? floor : raw;
+  }
+
+  /// Protein per kg for this goal, before the ceiling is applied.
+  double get proteinPerKg => switch (goal) {
+    Goal.loseWeight => proteinPerKgLoss,
+    Goal.maintain => proteinPerKgMaintain,
+    Goal.gainMuscle => proteinPerKgGain,
+  };
+
+  double get targetProtein =>
+      math.min(weightKg * proteinPerKg, maxProteinGrams);
 
   double get targetFats => (targetCalories * 0.25 / 9);
-  double get targetCarbs =>
-      (targetCalories - (targetProtein * 4) - (targetFats * 9)) / 4;
+
+  /// Whatever the protein and fat targets leave, never a negative number.
+  ///
+  /// The protein ceiling makes this real: without it a very heavy user on a
+  /// small calorie budget could see a negative carbohydrate target.
+  double get targetCarbs => math.max(
+    0,
+    (targetCalories - (targetProtein * 4) - (targetFats * 9)) / 4,
+  );
 
   Map<String, dynamic> toJson() => {
     'weightKg': weightKg,
@@ -123,7 +180,9 @@ class DietProfile {
       ),
       goal: Goal.values.firstWhere(
         (g) => g.name == goalName,
-        orElse: () => Goal.loseWeight,
+        // A profile with no saved goal must never inherit "weight loss" by
+        // accident — maintain is the neutral default.
+        orElse: () => Goal.maintain,
       ),
       activity: ActivityLevel.values.firstWhere(
         (a) => a.name == activityName,
@@ -140,63 +199,392 @@ class DietProfile {
   }
 }
 
-class DietPlanService {
+class DietPlanService extends ChangeNotifier {
   static final DietPlanService _instance = DietPlanService._();
   static DietPlanService get instance => _instance;
   DietPlanService._();
 
+  @visibleForTesting
+  static Future<({bool available, Map<String, dynamic>? data})> Function({
+    required String account,
+  })?
+  testFetchCloudProfile;
+
+  Map<String, dynamic> _data = {};
   DietProfile? _profile;
   DietProfile? get profile => _profile;
-
-  Future<void> load() async {
-    // A stale in-memory profile from another account must never linger when
-    // this account has no profile file of its own.
-    _profile = null;
-    try {
-      final dir = await getApplicationDocumentsDirectory();
-      final prefs = await SharedPreferences.getInstance();
-      final suffix = AccountPartition.suffix(
-        AccountPartition.activeFromPrefs(prefs),
-      );
-      final file = File('${dir.path}/${AccountPartition.key('diet_profile', suffix)}.json');
-      if (!await file.exists() && suffix.isNotEmpty) {
-        // One-shot migration: attribute the legacy pre-partitioning file to
-        // this account; the move deletes the legacy file so a later
-        // different account can never inherit it.
-        final legacy = File('${dir.path}/diet_profile.json');
-        if (await legacy.exists()) {
-          await legacy.rename(file.path);
-        }
-      }
-      if (await file.exists()) {
-        _profile = DietProfile.fromJson(jsonDecode(await file.readAsString()));
-      }
-      // Cloud restore: if no local profile, try to fetch from Firestore
-      if (_profile == null) {
-        final cloudProfile = await MealSyncService.fetchDietProfile();
-        if (cloudProfile != null) {
-          _profile = DietProfile.fromJson(cloudProfile);
-          // Save locally for offline access
-          await file.writeAsString(jsonEncode(cloudProfile));
-        }
-      }
-    } catch (e) { debugPrint("Error: $e"); }
+  double? get weightKg => (_data['weightKg'] as num?)?.toDouble();
+  double? get heightCm => (_data['heightCm'] as num?)?.toDouble();
+  String? get avatar => _data['avatar'] as String?;
+  double? get bmi {
+    final weight = weightKg;
+    final height = heightCm;
+    if (weight == null || height == null) return null;
+    return BmiCalculator.value(weightKg: weight, heightCm: height);
   }
 
-  Future<void> save(DietProfile profile) async {
-    _profile = profile;
-    try {
-      final dir = await getApplicationDocumentsDirectory();
-      final prefs = await SharedPreferences.getInstance();
-      final suffix = AccountPartition.suffix(
-        AccountPartition.activeFromPrefs(prefs),
-      );
-      final file = File('${dir.path}/${AccountPartition.key('diet_profile', suffix)}.json');
-      await file.writeAsString(jsonEncode(profile.toJson()));
-      // Auto-sync to cloud (fire-and-forget)
-      MealSyncService.syncDietProfile(profile.toJson());
-    } catch (e) { debugPrint("Error: $e"); }
+  static const _profileKeys = {
+    'weightKg',
+    'heightCm',
+    'age',
+    'gender',
+    'goal',
+    'activity',
+    'diet',
+    'avatar',
+    'aiMealPlan',
+    'aiMealPlanProfileSignature',
+  };
+
+  static Map<String, dynamic> _profileData(Map<String, dynamic>? json) => {
+    if (json != null)
+      for (final key in _profileKeys)
+        if (switch (key) {
+          'weightKg' || 'heightCm' || 'age' => json[key] is num,
+          'aiMealPlan' => json[key] is Map,
+          _ => json[key] is String,
+        })
+          key: json[key],
+  };
+
+  /// Returns the last generated plan only when it was made for this exact
+  /// profile. Old plans remain harmlessly stored after a profile edit but are
+  /// never shown for a different goal, diet, or set of body measurements.
+  Map<String, dynamic>? aiMealPlanFor(DietProfile profile) {
+    if (_data['aiMealPlanProfileSignature'] != _profileSignature(profile)) {
+      return null;
+    }
+    final plan = _data['aiMealPlan'];
+    if (plan is! Map || !plan.keys.every((key) => key is String)) return null;
+    return Map<String, dynamic>.from(plan);
   }
+
+  /// Saves a generated plan into the same account-scoped local/cloud profile
+  /// record as the user's targets. This keeps reopening Diet Plan from
+  /// spending another AI request while preventing one account's plan from
+  /// appearing for another account on a shared device.
+  Future<bool> saveAiMealPlan(
+    Map<String, dynamic> plan, {
+    required DietProfile profile,
+  }) async {
+    if (plan.isEmpty) return false;
+    try {
+      // Diet plans are small JSON responses. Reject pathological data before
+      // placing it in SharedPreferences or the Firestore profile document.
+      if (jsonEncode(plan).length > 200000) return false;
+      return await _saveFields({
+        'aiMealPlan': Map<String, dynamic>.from(plan),
+        'aiMealPlanProfileSignature': _profileSignature(profile),
+      });
+    } catch (e, st) {
+      logError('DietPlanService.saveAiMealPlan', e, st);
+      return false;
+    }
+  }
+
+  static String _profileSignature(DietProfile profile) => jsonEncode([
+    profile.weightKg,
+    profile.heightCm,
+    profile.age,
+    profile.gender.name,
+    profile.goal.name,
+    profile.activity.name,
+    profile.diet.name,
+  ]);
+
+  void _apply(Map<String, dynamic> data) {
+    final changed = !mapEquals(_data, data);
+    _data = data;
+    // BMI and avatar edits can exist before the user creates a diet plan.
+    _profile = data['age'] is num ? DietProfile.fromJson(data) : null;
+    if (changed) notifyListeners();
+  }
+
+  Future<void>? _operations;
+  String? _loadedSuffix;
+  final Map<String, Future<void>> _restores = {};
+
+  Future<T> _serialize<T>(Future<T> Function() operation) {
+    final previous = _operations;
+    final result = previous == null
+        ? Future<T>.sync(operation)
+        : previous.then((_) => operation());
+    final tail = result.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    _operations = tail;
+    unawaited(
+      tail.then((_) {
+        if (identical(_operations, tail)) _operations = null;
+      }),
+    );
+    return result;
+  }
+
+  Future<File> _file(String suffix) async {
+    final dir = await getApplicationDocumentsDirectory();
+    return File(
+      '${dir.path}/${AccountPartition.key('diet_profile', suffix)}.json',
+    );
+  }
+
+  Future<void> _removeFileIfPresent(String suffix) async {
+    try {
+      final file = await _file(suffix);
+      if (await file.exists()) await file.delete();
+    } catch (e, st) {
+      logError('DietPlanService.removeLegacyFile', e, st);
+    }
+  }
+
+  Future<Map<String, dynamic>> _read(
+    SharedPreferences prefs,
+    String suffix,
+  ) async {
+    final key = AccountPartition.key('diet_profile', suffix);
+    final cached = prefs.getString(key);
+    if (cached != null) {
+      try {
+        final decoded = jsonDecode(cached);
+        if (decoded is Map<String, dynamic> && decoded.isNotEmpty) {
+          return decoded;
+        }
+      } catch (e, st) {
+        logError('DietPlanService.preferencesRead', e, st);
+      }
+    }
+
+    // Older releases stored the profile only as a file. Read and migrate that
+    // format when the account-scoped preferences copy is not available.
+    try {
+      final file = await _file(suffix);
+      if (!await file.exists()) return {};
+      final raw = await file.readAsString();
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return {};
+      try {
+        await prefs.setString(key, raw);
+      } catch (e, st) {
+        logError('DietPlanService.preferencesMigration', e, st);
+      }
+      return decoded;
+    } catch (e, st) {
+      logError('DietPlanService.fileRead', e, st);
+      return {};
+    }
+  }
+
+  Future<void> _cache(
+    SharedPreferences prefs,
+    String suffix,
+    Map<String, dynamic> data,
+    Map<String, dynamic> pending, {
+    required bool cloudChecked,
+  }) async {
+    final json = jsonEncode({
+      ...data,
+      if (cloudChecked) 'cloudProfileChecked': true,
+      if (pending.isNotEmpty) 'pendingCloud': pending,
+    });
+    final key = AccountPartition.key('diet_profile', suffix);
+
+    // The profile is small and account-scoped. Persist it in preferences first
+    // so path-provider or file-system failures cannot block onboarding saves.
+    if (!await prefs.setString(key, json)) {
+      throw StateError('Shared preferences rejected the diet profile save');
+    }
+
+    // Preserve the previous file representation as a best-effort mirror for
+    // rollback tools and older builds. It is no longer the only durable copy.
+    try {
+      final file = await _file(suffix);
+      final staged = File('${file.path}.tmp');
+      await staged.writeAsString(json, flush: true);
+      await staged.rename(file.path);
+    } catch (e, st) {
+      logError('DietPlanService.fileMirror', e, st);
+    }
+  }
+
+  Future<void> load({
+    bool preferCloud = false,
+    bool restoreCloud = true,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final account = AccountPartition.activeFromPrefs(prefs);
+      final suffix = AccountPartition.suffix(account);
+      final shouldRestore = await _serialize(() async {
+        if (AccountPartition.activeFromPrefs(prefs) != account) return false;
+        if (_loadedSuffix != suffix) _apply({});
+        _loadedSuffix = suffix;
+        var stored = await _read(prefs, suffix);
+        final legacySuffix = AccountPartition.legacySuffix(account);
+        if (stored.isEmpty &&
+            legacySuffix.isNotEmpty &&
+            legacySuffix != suffix) {
+          stored = await _read(prefs, legacySuffix);
+          if (stored.isNotEmpty) {
+            final rawPending = stored['pendingCloud'];
+            await _cache(
+              prefs,
+              suffix,
+              _profileData(stored),
+              _profileData(
+                rawPending is Map<String, dynamic> ? rawPending : null,
+              ),
+              cloudChecked: stored['cloudProfileChecked'] == true,
+            );
+            await prefs.remove(
+              AccountPartition.key('diet_profile', legacySuffix),
+            );
+            await _removeFileIfPresent(legacySuffix);
+          }
+        }
+        if (AccountPartition.activeFromPrefs(prefs) != account) return false;
+        _apply(_profileData(stored));
+        if (!restoreCloud || suffix.isEmpty) return false;
+        if (preferCloud || stored['cloudProfileChecked'] != true) return true;
+        if (stored.containsKey('pendingCloud')) unawaited(syncToCloud());
+        return false;
+      });
+      if (!shouldRestore) return;
+      await (_restores[account] ??= _restoreProfile(prefs, account, suffix)
+          .whenComplete(() {
+            _restores.remove(account);
+          })
+          .then((pending) {
+            if (pending && AccountPartition.activeFromPrefs(prefs) == account) {
+              unawaited(syncToCloud());
+            }
+          }));
+    } catch (e, st) {
+      logError('DietPlanService.load', e, st);
+    }
+  }
+
+  Future<bool> _restoreProfile(
+    SharedPreferences prefs,
+    String account,
+    String suffix,
+  ) async {
+    final fetch = testFetchCloudProfile ?? MealSyncService.fetchDietProfile;
+    final cloud = await fetch(account: account);
+    return _serialize(() async {
+      if (AccountPartition.activeFromPrefs(prefs) != account) return false;
+      // A local edit can finish during the fetch. Merge the latest pending
+      // fields so restoring an older server snapshot cannot undo that edit.
+      final stored = await _read(prefs, suffix);
+      var data = _profileData(stored);
+      final rawPending = stored['pendingCloud'];
+      var pending = _profileData(
+        rawPending is Map<String, dynamic> ? rawPending : null,
+      );
+      if (!cloud.available) {
+        if (stored['cloudProfileChecked'] == true) {
+          await _cache(prefs, suffix, data, pending, cloudChecked: false);
+        }
+        return false;
+      }
+      final restored = _profileData(cloud.data);
+      if (restored.isNotEmpty) {
+        data = {...restored, ...pending};
+      } else if (data.isEmpty) {
+        data = _profileData(await _read(prefs, ''));
+        if (data.isNotEmpty &&
+            AccountPartition.activeFromPrefs(prefs) == account) {
+          // Claim pre-login data once the server confirms no saved profile.
+          await _cache(prefs, suffix, data, data, cloudChecked: true);
+          await prefs.remove(AccountPartition.key('diet_profile', ''));
+          await _removeFileIfPresent('');
+        }
+        pending = data;
+      } else {
+        pending = data;
+      }
+      if (AccountPartition.activeFromPrefs(prefs) != account) return false;
+      await _cache(prefs, suffix, data, pending, cloudChecked: true);
+      if (AccountPartition.activeFromPrefs(prefs) != account) return false;
+      _apply(data);
+      return pending.isNotEmpty;
+    });
+  }
+
+  Future<bool> save(DietProfile profile) => _saveFields(profile.toJson());
+
+  Future<bool> saveMeasurement({double? weightKg, double? heightCm}) =>
+      _saveFields({'weightKg': ?weightKg, 'heightCm': ?heightCm});
+
+  Future<bool> saveAvatar(String avatar) => _saveFields({'avatar': avatar});
+
+  Future<bool> _saveFields(Map<String, dynamic> fields) async {
+    final prefs = await SharedPreferences.getInstance();
+    final account = AccountPartition.activeFromPrefs(prefs);
+    return _serialize(() async {
+      try {
+        if (AccountPartition.activeFromPrefs(prefs) != account) return false;
+        final suffix = AccountPartition.suffix(account);
+        final stored = await _read(prefs, suffix);
+        final data = {..._profileData(stored), ...fields};
+        final rawPending = stored['pendingCloud'];
+        final pending = {
+          ..._profileData(
+            rawPending is Map<String, dynamic> ? rawPending : null,
+          ),
+          if (suffix.isNotEmpty) ...fields,
+        };
+        final cloudChecked = stored['cloudProfileChecked'] == true;
+        await _cache(prefs, suffix, data, pending, cloudChecked: cloudChecked);
+        _loadedSuffix = suffix;
+        _apply(data);
+        if (pending.isNotEmpty) {
+          if (cloudChecked) {
+            unawaited(syncToCloud());
+          } else {
+            unawaited(load());
+          }
+        }
+        return true;
+      } catch (e, st) {
+        logError('DietPlanService.save', e, st);
+        return false;
+      }
+    });
+  }
+
+  Future<bool> syncToCloud() => _serialize(() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final account = AccountPartition.activeFromPrefs(prefs);
+      final suffix = AccountPartition.suffix(account);
+      if (suffix.isEmpty || _restores.containsKey(account)) return false;
+      final stored = await _read(prefs, suffix);
+      if (stored['cloudProfileChecked'] != true) return false;
+      final rawPending = stored['pendingCloud'];
+      final pending = _profileData(
+        rawPending is Map<String, dynamic> ? rawPending : null,
+      );
+      if (pending.isEmpty) return true;
+      final ok = await MealSyncService.syncDietProfile(
+        pending,
+        account: account,
+      ).timeout(const Duration(seconds: 10));
+      if (ok) {
+        await _cache(
+          prefs,
+          suffix,
+          _profileData(stored),
+          {},
+          cloudChecked: true,
+        );
+      }
+      return ok;
+    } catch (e, st) {
+      logError('DietPlanService.syncToCloud', e, st);
+      return false;
+    }
+  });
 
   static String goalLabel(Goal g) {
     switch (g) {
@@ -215,6 +603,8 @@ class DietPlanService {
         return 'Vegetarian';
       case DietPreference.nonVegetarian:
         return 'Non-Vegetarian';
+      case DietPreference.vegan:
+        return 'Vegan';
     }
   }
 
