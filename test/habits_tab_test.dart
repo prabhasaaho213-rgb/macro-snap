@@ -5,6 +5,7 @@ import 'package:macro_snap/screens/habits_tab.dart';
 import 'package:macro_snap/models/habit.dart';
 import 'package:macro_snap/services/habit_store.dart';
 import 'package:macro_snap/services/subscription_service.dart';
+import 'package:macro_snap/ui/stitch/stitch_tokens.dart';
 
 /// Pumps HabitsTab and waits for AnimatedEntrance+_checkSub to settle.
 Future<void> pumpHabitsTab(WidgetTester tester) async {
@@ -23,15 +24,63 @@ void main() {
     store.habits.clear();
   });
 
+  testWidgets('water drops and adjustment buttons update the same count', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final store = HabitStore.instance;
+    store.setWaterToday(0);
+    await pumpHabitsTab(tester);
+
+    final third = find.bySemanticsLabel('3 glasses of water');
+    await tester.ensureVisible(third);
+    await tester.tap(third);
+    await tester.pump();
+    expect(store.waterToday, 3);
+    await tester.tap(find.byTooltip('Decrease water by 1 glass'));
+    await tester.pump();
+    expect(store.waterToday, 2);
+    await tester.tap(find.byTooltip('Add 1 glass of water'));
+    await tester.pump();
+    expect(store.waterToday, 3);
+    await tester.tap(third);
+    await tester.pump();
+    expect(store.waterToday, 2);
+    semantics.dispose();
+  });
+
+  testWidgets('water tiles have visible borders in both states', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    HabitStore.instance.setWaterToday(1);
+    await pumpHabitsTab(tester);
+    BoxDecoration decoration(String label) {
+      final container = find.descendant(
+        of: find.bySemanticsLabel(label),
+        matching: find.byType(AnimatedContainer),
+      );
+      return tester.widget<AnimatedContainer>(container).decoration!
+          as BoxDecoration;
+    }
+
+    expect(
+      (decoration('1 glass of water').border! as Border).top.color,
+      StitchTokens.secondary,
+    );
+    expect(
+      (decoration('2 glasses of water').border! as Border).top.color,
+      StitchTokens.outlineVariant,
+    );
+    semantics.dispose();
+  });
+
   // ─── WIDGET TEST: empty state (no AnimatedEntrance issues) ──
   testWidgets('renders empty state without crashing', (tester) async {
     await pumpHabitsTab(tester);
 
     expect(find.text('No daily habits yet'), findsOneWidget);
-    expect(
-      find.text('Add hydration or protein goals'),
-      findsOneWidget,
-    );
+    expect(find.text('Add hydration or protein goals'), findsOneWidget);
     expect(find.text('Create'), findsOneWidget);
     expect(find.byType(ReorderableListView), findsNothing);
   });

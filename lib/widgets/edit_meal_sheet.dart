@@ -1,3 +1,4 @@
+import 'localized_text.dart' ;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -24,6 +25,7 @@ Future<MealRecord?> showEditMealSheet(BuildContext context, MealRecord meal) {
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
+    shape: const RoundedRectangleBorder(),
     builder: (ctx) => _EditMealSheet(meal: meal),
   );
 }
@@ -123,6 +125,7 @@ class _EditMealSheetState extends State<_EditMealSheet> {
       child: Container(
         decoration: BoxDecoration(
           color: isDark ? StitchTokens.surfaceContainer : Colors.white,
+          border: const Border.fromBorderSide(StitchTokens.popupBorder),
           borderRadius: const BorderRadius.vertical(
             top: Radius.circular(StitchTokens.radiusXl),
           ),
@@ -147,7 +150,7 @@ class _EditMealSheetState extends State<_EditMealSheet> {
               Row(
                 children: [
                   const Expanded(
-                    child: Text('Edit meal', style: StitchTokens.headlineMd),
+                    child: LocalizedText(AppText.uiEditMeal, style: StitchTokens.headlineMd),
                   ),
                   IconButton(
                     tooltip: 'Close',

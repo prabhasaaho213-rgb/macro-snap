@@ -1,3 +1,4 @@
+import '../widgets/localized_text.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -183,8 +184,7 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
                   Expanded(
-                    child: Text(
-                      'Activity analysis',
+                    child: LocalizedText(AppText.activityAnalysis,
                       textAlign: TextAlign.center,
                       style: StitchTokens.headlineMd.copyWith(
                         color: StitchTokens.onSurface,
@@ -275,7 +275,10 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
     EdgeInsets padding = const EdgeInsets.all(24),
   }) {
     final focused = section != null && widget.focus == section;
-    final decoration = BoxDecoration(color: color, borderRadius: borderRadius);
+    final decoration = StitchTokens.cardDecoration(
+      color: color,
+      borderRadius: borderRadius,
+    );
     return Container(
       key: key,
       width: double.infinity,
@@ -320,8 +323,7 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
-                'Nutrition',
+              child: LocalizedText(AppText.nutrition,
                 style: StitchTokens.titleLg.copyWith(
                   color: StitchTokens.onSurface,
                 ),
@@ -344,22 +346,24 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Flexible(
-              child: RichText(
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                text: TextSpan(
-                  style: StitchTokens.displayLgMobile.copyWith(
-                    color: StitchTokens.onSurface,
-                  ),
-                  children: [
-                    TextSpan(text: '$eaten '),
-                    TextSpan(
-                      text: 'kcal',
-                      style: StitchTokens.titleMd.copyWith(
-                        color: StitchTokens.onSurfaceVariant,
-                      ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: RichText(
+                  text: TextSpan(
+                    style: StitchTokens.displayLgMobile.copyWith(
+                      color: StitchTokens.onSurface,
                     ),
-                  ],
+                    children: [
+                      TextSpan(text: '$eaten '),
+                      TextSpan(
+                        text: 'kcal',
+                        style: StitchTokens.titleMd.copyWith(
+                          color: StitchTokens.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -423,8 +427,8 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
       width: width,
       child: Container(
         padding: const EdgeInsets.all(12),
-        decoration: const BoxDecoration(
-          color: StitchTokens.cardSurface,
+        decoration: StitchTokens.cardDecoration(
+          color: StitchTokens.macroTileSurface,
           borderRadius: StitchTokens.borderMd,
         ),
         child: Column(
@@ -440,7 +444,6 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
                 target == null
                     ? '${value.round()} g'
                     : '${value.round()} / ${target.round()} g',
-                maxLines: 1,
                 style: StitchTokens.monoSm.copyWith(
                   color: StitchTokens.onSurface,
                 ),
@@ -520,12 +523,7 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
           style: StitchTokens.monoLg.copyWith(color: StitchTokens.onSurface),
         ),
         const SizedBox(height: 4),
-        Text(
-          detail,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: StitchTokens.bodyMd.copyWith(color: detailColor),
-        ),
+        Text(detail, style: StitchTokens.bodyMd.copyWith(color: detailColor)),
       ],
     );
   }
@@ -603,8 +601,6 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
                 children: [
                   Text(
                     title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: StitchTokens.titleMd.copyWith(
                       color: StitchTokens.onSurface,
                     ),
@@ -612,8 +608,6 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
                   const SizedBox(height: 4),
                   Text(
                     subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: StitchTokens.bodyMd.copyWith(
                       color: StitchTokens.onSurfaceVariant,
                     ),
@@ -625,9 +619,7 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
             Flexible(
               child: Text(
                 trailing,
-                maxLines: 1,
                 textAlign: TextAlign.end,
-                overflow: TextOverflow.ellipsis,
                 style: StitchTokens.monoSm.copyWith(color: iconColor),
               ),
             ),

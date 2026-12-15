@@ -1,9 +1,11 @@
+import 'localized_text.dart' ;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 
 import '../core/haptics.dart';
 import '../ui/stitch/stitch_tokens.dart';
+import '../ui/stitch/stitch_widgets.dart';
 
 /// Stitch's four quick water goals, with the existing 1–20 glass custom range.
 Future<int?> showWaterGoalPicker(BuildContext context, {required int initial}) {
@@ -42,10 +44,9 @@ class _WaterGoalPickerState extends State<_WaterGoalPicker> {
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Container(
           padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
+          decoration: StitchTokens.cardDecoration(
             color: StitchTokens.surfaceContainer,
             borderRadius: StitchTokens.borderXl,
-            border: Border.all(color: StitchTokens.outlineVariant),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -58,10 +59,9 @@ class _WaterGoalPickerState extends State<_WaterGoalPicker> {
                   ),
                   const SizedBox(width: 8),
                   const Expanded(
-                    child: Text('Water goal', style: StitchTokens.headlineMd),
+                    child: LocalizedText(AppText.uiWaterGoal, style: StitchTokens.headlineMd),
                   ),
-                  Text(
-                    'Habits',
+                  LocalizedText(AppText.habits,
                     style: StitchTokens.labelSm.copyWith(
                       color: StitchTokens.secondary,
                     ),
@@ -89,7 +89,7 @@ class _WaterGoalPickerState extends State<_WaterGoalPicker> {
                     unawaited(Haptics.tap());
                     setState(() => _custom = true);
                   },
-                  child: const Text('Custom amount'),
+                  child: const LocalizedText(AppText.uiCustomAmount),
                 )
               else ...[
                 Row(
@@ -116,7 +116,7 @@ class _WaterGoalPickerState extends State<_WaterGoalPicker> {
                   child: FilledButton(
                     onPressed: () => _choose(_draft),
                     style: FilledButton.styleFrom(shape: const StadiumBorder()),
-                    child: const Text('Save goal'),
+                    child: const LocalizedText(AppText.uiSaveGoal),
                   ),
                 ),
               ],
@@ -134,7 +134,7 @@ class _WaterGoalPickerState extends State<_WaterGoalPicker> {
 
   Widget _option(int glasses) {
     final selected = _draft == glasses;
-    return Material(
+    return StitchCardMaterial(
       color: StitchTokens.cardSurface,
       shape: RoundedRectangleBorder(
         borderRadius: StitchTokens.borderLg,

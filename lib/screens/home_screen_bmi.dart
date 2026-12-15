@@ -44,7 +44,7 @@ extension _HomeBmi on _HomeScreenState {
         },
         child: Container(
           padding: const EdgeInsets.all(16),
-          decoration: const BoxDecoration(
+          decoration: StitchTokens.cardDecoration(
             color: StitchTokens.cardSurface,
             borderRadius: StitchTokens.borderLg,
           ),
@@ -59,8 +59,7 @@ extension _HomeBmi on _HomeScreenState {
                       children: [
                         Row(
                           children: [
-                            Text(
-                              'BMI & weight trend',
+                            LocalizedText(AppText.bmiWeightTrend,
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w900,
@@ -79,8 +78,7 @@ extension _HomeBmi on _HomeScreenState {
                                 color: StitchTokens.surfaceContainerHigh,
                                 borderRadius: StitchTokens.borderSm,
                               ),
-                              child: Text(
-                                'PRO',
+                              child: LocalizedText(AppText.uiPRO7821a0,
                                 style: StitchTokens.labelSm.copyWith(
                                   color: StitchTokens.success,
                                 ),
@@ -155,8 +153,6 @@ extension _HomeBmi on _HomeScreenState {
                   Flexible(
                     child: Text(
                       bmi == null ? 'Tap to calculate' : 'Open calculator',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,

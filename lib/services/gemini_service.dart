@@ -180,14 +180,48 @@ class NutritionResult {
     this.serverResetAt,
   });
 
+  // Distribute the selected total serving across dishes using their estimated
+  // weights. Unknown weights share the remainder, or use the known mean when
+  // the estimates already exceed the total.
+  double amountFor(int index) {
+    if (index < 0 || index >= dishes.length || grams <= 0) return 0;
+    final weights = [
+      for (final d in dishes)
+        (d.grams > 0 ? d.grams : d.volumeMl?.toDouble() ?? 0).clamp(
+          0.0,
+          5000.0,
+        ),
+    ];
+    final known = weights.where((w) => w > 0).toList();
+    final sum = known.fold<double>(0, (a, b) => a + b);
+    final missing = weights.length - known.length;
+    final fallback = known.isEmpty
+        ? grams / weights.length
+        : (missing > 0 && grams > sum
+              ? (grams - sum) / missing
+              : sum / known.length);
+    final filled = [for (final w in weights) w > 0 ? w : fallback];
+    final total = filled.fold<double>(0, (a, b) => a + b);
+    return total > 0 ? grams * filled[index] / total : 0;
+  }
+
+  double _totalFor(double Function(DishItem) valuePer100) {
+    var total = 0.0;
+    for (var i = 0; i < dishes.length; i++) {
+      total += valuePer100(dishes[i]) * amountFor(i) / 100;
+    }
+    return total;
+  }
+
+  double _per100(double Function(DishItem) value) =>
+      grams > 0 ? _totalFor(value) * 100 / grams : 0;
   int get caloriesPer100g =>
-      dishes.fold(0, (sum, d) => sum + d.caloriesPer100g);
-  double get proteinPer100g =>
-      dishes.fold(0.0, (sum, d) => sum + d.proteinPer100g);
-  double get carbsPer100g => dishes.fold(0.0, (sum, d) => sum + d.carbsPer100g);
-  double get fatsPer100g => dishes.fold(0.0, (sum, d) => sum + d.fatsPer100g);
-  double get fiberPer100g => dishes.fold(0.0, (sum, d) => sum + d.fiberPer100g);
-  double get sugarPer100g => dishes.fold(0.0, (sum, d) => sum + d.sugarPer100g);
+      _per100((d) => d.caloriesPer100g.toDouble()).round();
+  double get proteinPer100g => _per100((d) => d.proteinPer100g);
+  double get carbsPer100g => _per100((d) => d.carbsPer100g);
+  double get fatsPer100g => _per100((d) => d.fatsPer100g);
+  double get fiberPer100g => _per100((d) => d.fiberPer100g);
+  double get sugarPer100g => _per100((d) => d.sugarPer100g);
 
   String get suitableFor {
     final bulk = dishes.where((d) => d.suitableFor == 'bulk').length;
@@ -197,52 +231,42 @@ class NutritionResult {
     return 'both';
   }
 
-  bool get _hasItemSpecificAmounts => dishes.any((d) => d.volumeMl != null);
-
-  double _totalFor(
-    double Function(DishItem) valuePer100,
-    double legacyPer100Total,
-  ) {
-    if (!_hasItemSpecificAmounts) return legacyPer100Total * grams / 100;
-    final fallbackAmount = dishes.isEmpty ? 0.0 : grams / dishes.length;
-    return dishes.fold<double>(0, (sum, dish) {
-      final amount =
-          dish.volumeMl?.toDouble() ??
-          (dish.grams > 0 ? dish.grams : fallbackAmount);
-      return sum + valuePer100(dish) * amount / 100;
-    });
-  }
-
-  int get calories => _totalFor(
-    (d) => d.caloriesPer100g.toDouble(),
-    caloriesPer100g.toDouble(),
-  ).round();
-  double get protein => _totalFor((d) => d.proteinPer100g, proteinPer100g);
-  double get carbs => _totalFor((d) => d.carbsPer100g, carbsPer100g);
-  double get fats => _totalFor((d) => d.fatsPer100g, fatsPer100g);
-  double get fiber => _totalFor((d) => d.fiberPer100g, fiberPer100g);
-  double get sugar => _totalFor((d) => d.sugarPer100g, sugarPer100g);
+  int get calories => _totalFor((d) => d.caloriesPer100g.toDouble()).round();
+  double get protein => _totalFor((d) => d.proteinPer100g);
+  double get carbs => _totalFor((d) => d.carbsPer100g);
+  double get fats => _totalFor((d) => d.fatsPer100g);
+  double get fiber => _totalFor((d) => d.fiberPer100g);
+  double get sugar => _totalFor((d) => d.sugarPer100g);
 
   NutritionResult withGrams(int g) {
     return NutritionResult(
-      dishes: dishes
-          .map(
-            (d) => DishItem(
-              name: d.name,
-              portionDescription: d.portionDescription,
-              caloriesPer100g: d.caloriesPer100g,
-              proteinPer100g: d.proteinPer100g,
-              carbsPer100g: d.carbsPer100g,
-              fatsPer100g: d.fatsPer100g,
-              fiberPer100g: d.fiberPer100g,
-              sugarPer100g: d.sugarPer100g,
-              suitableFor: d.suitableFor,
-              grams: d.grams,
-              volumeMl: d.volumeMl,
-              ingredients: d.ingredients,
-            ),
-          )
-          .toList(),
+      dishes: dishes.indexed.map((entry) {
+        final (index, d) = entry;
+        final amount = grams > 0 ? amountFor(index) * g / grams : 0.0;
+        final original = d.grams > 0 ? d.grams : amountFor(index);
+        final scale = original > 0 ? amount / original : 1.0;
+        return DishItem(
+          name: d.name,
+          portionDescription: d.portionDescription,
+          caloriesPer100g: d.caloriesPer100g,
+          proteinPer100g: d.proteinPer100g,
+          carbsPer100g: d.carbsPer100g,
+          fatsPer100g: d.fatsPer100g,
+          fiberPer100g: d.fiberPer100g,
+          sugarPer100g: d.sugarPer100g,
+          suitableFor: d.suitableFor,
+          grams: amount,
+          volumeMl: d.volumeMl == null ? null : amount.round(),
+          ingredients: [
+            for (final i in d.ingredients)
+              DishIngredient(
+                name: i.name,
+                grams: i.grams * scale,
+                healthScore: i.healthScore,
+              ),
+          ],
+        );
+      }).toList(),
       description: description,
       confidence: confidence,
       scansUsed: scansUsed,
@@ -321,10 +345,19 @@ class GeminiService {
   @visibleForTesting
   static NutritionResult? mockResult;
 
+  @visibleForTesting
+  static Future<NutritionResult> Function(
+    String imagePath,
+    Map<String, dynamic>? correction,
+  )?
+  mockAnalyze;
+
   static Future<NutritionResult> analyzeFoodImage(
     String imagePath, {
     Map<String, dynamic>? itemNameCorrection,
   }) async {
+    final analyze = mockAnalyze;
+    if (analyze != null) return analyze(imagePath, itemNameCorrection);
     final mock = mockResult;
     if (mock != null) return mock;
     if (!hasServerUrl) {
@@ -403,6 +436,9 @@ class GeminiService {
       }
 
       final json = jsonDecode(response.body) as Map<String, dynamic>;
+      if (itemNameCorrection != null && json['correction_applied'] != true) {
+        throw Exception('The scan service could not apply the correction.');
+      }
       return NutritionResult.fromJson(json);
     } on TimeoutException {
       // Leave enough time for a compressed photo to upload over mobile data

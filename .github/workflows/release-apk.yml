@@ -22,7 +22,7 @@ jobs:
 
       - name: Fetch pinned backend source
         env:
-          BACKEND_SOURCE_REF: c977575462cf5b70a008cb2d1a7531e7d3bfdf43
+          BACKEND_SOURCE_REF: 9d41001aa711d3727432d7b252bdd55f4fdb0ecc
         run: |
           git init backend-source
           git -C backend-source remote add origin https://github.com/prabhasaaho213-rgb/macro-snap-backend.git
@@ -179,7 +179,7 @@ jobs:
       - name: Create full source ZIP
         env:
           APP_VERSION: ${{ steps.version.outputs.app_version }}
-          BACKEND_SOURCE_REF: c977575462cf5b70a008cb2d1a7531e7d3bfdf43
+          BACKEND_SOURCE_REF: 9d41001aa711d3727432d7b252bdd55f4fdb0ecc
         run: |
           SOURCE_PATH="MacroSnap-$APP_VERSION-source.zip"
           python3 tools/make_source_zip.py \
@@ -202,7 +202,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: MacroSnap ${{ steps.version.outputs.app_version }}
           body: |
-            MacroSnap 1.5.62 syncs meals, habits, and water safely across signed-in devices.
+            MacroSnap 1.5.66 updates localization, Play Billing support, and the worldwide leaderboard.
 
             Version code: ${{ steps.version.outputs.version_code }}
           files: |

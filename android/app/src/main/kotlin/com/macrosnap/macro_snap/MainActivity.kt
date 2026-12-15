@@ -43,7 +43,19 @@ import java.io.File
  * permissions — that API contract requires the FragmentActivity base.
  */
 class MainActivity : FlutterFragmentActivity() {
+    private var speechResult: MethodChannel.Result? = null
+    private val speechLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { response ->
+        val result = speechResult
+        speechResult = null
+        val words = response.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)
+        result?.success(words?.firstOrNull())
+    }
+
     private var playUpdateBridge: PlayUpdateBridge? = null
+    private var adminAlertsChannel: MethodChannel? = null
+    private var pendingNotificationDestination: String? = null
     private var stepSensorManager: SensorManager? = null
     private var stepListener: SensorEventListener? = null
     private var stepEventSink: EventChannel.EventSink? = null
@@ -52,15 +64,71 @@ class MainActivity : FlutterFragmentActivity() {
         // Draw under system bars on Android 15+ (SDK 35+).
         WindowCompat.setDecorFitsSystemWindows(window, false)
         super.onCreate(savedInstanceState)
+        captureNotificationDestination(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        captureNotificationDestination(intent)
+        pendingNotificationDestination?.let { destination ->
+            adminAlertsChannel?.invokeMethod(
+                "notificationTapped",
+                destination,
+                object : MethodChannel.Result {
+                    override fun success(result: Any?) {
+                        if (pendingNotificationDestination == destination) {
+                            pendingNotificationDestination = null
+                        }
+                    }
+
+                    override fun error(code: String, message: String?, details: Any?) = Unit
+
+                    override fun notImplemented() = Unit
+                },
+            )
+        }
+    }
+
+    private fun captureNotificationDestination(intent: Intent?) {
+        val destination = intent?.getStringExtra(AdminAlertService.EXTRA_DESTINATION)
+        if (destination == AdminAlertService.TARGET_ADMIN_DASHBOARD) {
+            pendingNotificationDestination = destination
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         playUpdateBridge = PlayUpdateBridge(this, flutterEngine.dartExecutor.binaryMessenger)
-        MethodChannel(
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "macrosnap/speech")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "recognize") {
+                    result.notImplemented()
+                } else if (speechResult != null) {
+                    result.error("busy", "Speech input is already open", null)
+                } else {
+                    try {
+                        speechResult = result
+                        val intent = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                                android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        call.argument<String>("language")?.let {
+                            intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, it)
+                        }
+                        speechLauncher.launch(intent)
+                    } catch (e: Exception) {
+                        speechResult = null
+                        result.error("unavailable", "Speech input is unavailable", null)
+                    }
+                }
+            }
+
+        val alertsChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "macrosnap/admin_alerts",
-        ).setMethodCallHandler { call, result ->
+        )
+        adminAlertsChannel = alertsChannel
+        alertsChannel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "token" -> FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
                     if (task.isSuccessful) result.success(task.result)
@@ -68,6 +136,11 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 "notificationsEnabled" -> result.success(AdminAlertService.notificationsEnabled(this))
                 "openNotificationSettings" -> result.success(openAdminAlertSettings())
+                "consumeNotificationDestination" -> {
+                    val destination = pendingNotificationDestination
+                    pendingNotificationDestination = null
+                    result.success(destination)
+                }
                 else -> result.notImplemented()
             }
         }

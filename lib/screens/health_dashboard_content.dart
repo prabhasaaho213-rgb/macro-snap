@@ -94,7 +94,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
                 child: OutlinedButton.icon(
                   onPressed: () => unawaited(openAppSettings()),
                   icon: const Icon(Icons.settings_rounded, size: 18),
-                  label: const Text('Open app permissions'),
+                  label: const LocalizedText(AppText.uiOpenAppPermissions),
                 ),
               ),
             ],
@@ -103,7 +103,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
               OutlinedButton.icon(
                 onPressed: _health._connectHealth,
                 icon: const Icon(Icons.link_rounded),
-                label: const Text('Connect Health Connect'),
+                label: const LocalizedText(AppText.connectHealthConnect),
               ),
             ],
             const SizedBox(height: 24),
@@ -166,7 +166,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
                 burned: cals,
                 eaten: eaten,
                 mealCount: MealStore.instance.todayMeals.length,
-                estimated: !connected,
+                estimated: _health._usesPhoneCalorieEstimate,
               ),
             ),
             const SizedBox(height: StitchTokens.gutterMd),
@@ -190,11 +190,11 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
               StitchSurface.hairline(
                 child: Row(
                   children: [
-                    const Expanded(child: Text('Health Connect sync failed')),
+                    const Expanded(child: LocalizedText(AppText.uiHealthConnectSyncFailed)),
                     TextButton.icon(
                       onPressed: _health._refresh,
                       icon: const Icon(Icons.refresh_rounded, size: 18),
-                      label: const Text('Retry'),
+                      label: const LocalizedText(AppText.uiRetry),
                     ),
                   ],
                 ),
@@ -248,10 +248,9 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Daily step target', style: StitchTokens.titleMd),
+                LocalizedText(AppText.dailyStepTarget, style: StitchTokens.titleMd),
                 const SizedBox(height: StitchTokens.gutterXs),
-                Text(
-                  '${_thousands(_stepGoal)} steps',
+                LocalizedPhrase(AppPhrase.uiPhrasebcc7ab3bb6a9, [(_thousands(_stepGoal)).toString()],
                   style: StitchTokens.monoSm.copyWith(
                     color: StitchTokens.onSurfaceVariant,
                   ),
@@ -276,7 +275,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Health Connect', style: StitchTokens.titleMd),
+                LocalizedText(AppText.uiHealthConnect, style: StitchTokens.titleMd),
                 Text(
                   _updatedLabel(),
                   style: StitchTokens.labelSm.copyWith(
@@ -295,8 +294,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
               color: StitchTokens.surfaceContainerHigh,
               borderRadius: BorderRadius.circular(StitchTokens.radiusFull),
             ),
-            child: Text(
-              'Active',
+            child: LocalizedText(AppText.uiActive923406,
               style: StitchTokens.labelSm.copyWith(color: StitchTokens.success),
             ),
           ),
@@ -339,8 +337,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Daily step limit reached',
+                    LocalizedText(AppText.uiDailyStepLimitReached,
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w900,
@@ -377,7 +374,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
                 ),
                 textStyle: const TextStyle(fontWeight: FontWeight.w800),
               ),
-              child: const Text('Unlock unlimited steps'),
+              child: const LocalizedText(AppText.uiUnlockUnlimitedSteps),
             ),
           ),
         ],
@@ -420,8 +417,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Add Health Connect',
+                    LocalizedText(AppText.uiAddHealthConnect,
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w900,
@@ -429,10 +425,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      'Optional. Includes a watch\'s steps and the calories '
-                      'you burn — your phone\'s own counter already works '
-                      'without it.',
+                    LocalizedText(AppText.uiOptionalIncludesAWatchSStepsAnde4da45,
                       style: TextStyle(
                         fontSize: 11,
                         height: 1.4,
@@ -450,7 +443,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
             child: OutlinedButton.icon(
               onPressed: _health._connectHealth,
               icon: const Icon(Icons.link_rounded, size: 18),
-              label: const Text('Connect Health Connect'),
+              label: const LocalizedText(AppText.connectHealthConnect),
               style: OutlinedButton.styleFrom(
                 foregroundColor: MacroSnapTheme.accentText(
                   context,

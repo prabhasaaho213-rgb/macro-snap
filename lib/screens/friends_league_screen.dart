@@ -1,3 +1,5 @@
+import '../widgets/localized_phrase.dart';
+import '../widgets/localized_text.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -223,7 +225,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
+              child: const LocalizedText(AppText.cancel),
             ),
             FilledButton(
               onPressed: () =>
@@ -294,7 +296,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Leave this league?'),
+        title: const LocalizedText(AppText.uiLeaveThisLeague),
         content: Text(
           'You will come off "${league.name}" and its board. The last member '
           'to leave deletes the league for good.',
@@ -302,11 +304,11 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Stay'),
+            child: const LocalizedText(AppText.uiStay),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Leave'),
+            child: const LocalizedText(AppText.leave),
           ),
         ],
       ),
@@ -368,7 +370,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: StitchTokens.surfaceContainer,
-        title: const Text('Scan to join'),
+        title: const LocalizedText(AppText.uiScanToJoin),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -399,7 +401,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Done'),
+            child: const LocalizedText(AppText.done),
           ),
         ],
       ),
@@ -432,8 +434,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Friends league',
+        title: const LocalizedText(AppText.friendsLeague,
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
         ),
         backgroundColor: Colors.transparent,
@@ -505,7 +506,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
         OutlinedButton.icon(
           onPressed: _busy ? null : _joinOpenSquad,
           icon: const Icon(Icons.public_rounded),
-          label: const Text('Join open district squad'),
+          label: const LocalizedText(AppText.uiJoinOpenDistrictSquad059bc8),
         ),
       ];
     }
@@ -526,7 +527,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
         child: TextButton.icon(
           onPressed: _busy ? null : () => _leave(league),
           icon: const Icon(Icons.logout_rounded, size: 16),
-          label: Text('Leave ${league.name}'),
+          label: LocalizedPhrase(AppPhrase.uiPhrase0c663c6bfddf, [league.name.toString()]),
           style: TextButton.styleFrom(
             foregroundColor: MacroSnapTheme.textTertiary(context),
             textStyle: const TextStyle(
@@ -552,8 +553,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
               color: StitchTokens.primaryContainer.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Text(
-              'PRO',
+            child: LocalizedText(AppText.uiPRO7821a0,
               style: TextStyle(
                 fontSize: 9.5,
                 letterSpacing: 0.8,
@@ -567,8 +567,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          Text(
-            'Friends league is a Pro feature',
+          LocalizedText(AppText.uiFriendsLeagueIsAProFeature,
             style: TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w900,
@@ -576,9 +575,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
-            'Create a private weekly board and invite the people you actually '
-            'compete with. Only members see the names and points on it.',
+          LocalizedText(AppText.uiCreateAPrivateWeeklyBoardAndInvite5012a3,
             style: TextStyle(
               fontSize: 12.5,
               height: 1.5,
@@ -598,8 +595,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
                 ),
                 padding: const EdgeInsets.symmetric(vertical: 13),
               ),
-              child: const Text(
-                'See Pro plans',
+              child: const LocalizedText(AppText.uiSeeProPlans,
                 style: TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
@@ -649,8 +645,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          Text(
-            'No active leagues',
+          LocalizedText(AppText.uiNoActiveLeagues,
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w900,
@@ -658,9 +653,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
-            'Create a private weekly league, join with an invite code, or '
-            'match into an open district squad. Only names and points are shared.',
+          LocalizedText(AppText.uiCreateAPrivateWeeklyLeagueJoinWith269eb9,
             style: TextStyle(
               fontSize: 12.5,
               height: 1.5,
@@ -683,23 +676,22 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           children: [
-            Text(
-              'Friends League',
+            LocalizedText(AppText.uiFriendsLeague,
               style: Theme.of(sheetContext).textTheme.headlineSmall,
             ),
             ListTile(
               leading: const Icon(Icons.key_rounded),
-              title: const Text('Join with code'),
+              title: const LocalizedText(AppText.joinWithCode),
               onTap: () => Navigator.pop(sheetContext, 0),
             ),
             ListTile(
               leading: const Icon(Icons.group_add_outlined),
-              title: const Text('Create league'),
+              title: const LocalizedText(AppText.createLeague),
               onTap: () => Navigator.pop(sheetContext, 1),
             ),
             ListTile(
               leading: const Icon(Icons.public_rounded),
-              title: const Text('Join open district squad'),
+              title: const LocalizedText(AppText.uiJoinOpenDistrictSquad059bc8),
               onTap: () => Navigator.pop(sheetContext, 2),
             ),
           ],
@@ -725,7 +717,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
           child: FilledButton.icon(
             onPressed: _busy ? null : _create,
             icon: const Icon(Icons.add_rounded, size: 18),
-            label: const Text('Create'),
+            label: const LocalizedText(AppText.create),
             style: FilledButton.styleFrom(
               backgroundColor: StitchTokens.primaryContainer,
               foregroundColor: StitchTokens.onPrimaryContainer,
@@ -742,7 +734,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
           child: OutlinedButton.icon(
             onPressed: _busy ? null : _join,
             icon: const Icon(Icons.key_rounded, size: 18),
-            label: const Text('Join'),
+            label: const LocalizedText(AppText.join),
             style: OutlinedButton.styleFrom(
               foregroundColor: MacroSnapTheme.textSecondary(context),
               padding: const EdgeInsets.symmetric(vertical: 13),
@@ -811,8 +803,6 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
               Expanded(
                 child: Text(
                   league.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w900,
@@ -830,8 +820,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
                     color: StitchTokens.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(7),
                   ),
-                  child: Text(
-                    'OWNER',
+                  child: LocalizedText(AppText.uiOWNER0559aa,
                     style: TextStyle(
                       fontSize: 8.5,
                       letterSpacing: 0.6,
@@ -868,7 +857,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-            decoration: BoxDecoration(
+            decoration: StitchTokens.cardDecoration(
               color: StitchTokens.cardSurface,
               borderRadius: StitchTokens.borderLg,
             ),
@@ -878,8 +867,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Invite code',
+                      LocalizedText(AppText.uiInviteCode,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -941,10 +929,9 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
       children: [
         Row(
           children: [
-            const Text('This week', style: StitchTokens.titleLg),
+            const LocalizedText(AppText.uiThisWeek, style: StitchTokens.titleLg),
             const Spacer(),
-            Text(
-              'Resets Monday',
+            LocalizedText(AppText.uiResetsMonday,
               style: StitchTokens.labelSm.copyWith(
                 color: StitchTokens.onSurfaceVariant,
               ),
@@ -954,7 +941,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
         const SizedBox(height: StitchTokens.gutterSm),
         if (league.rows.isEmpty)
           const StitchSurface.interactive(
-            child: Text('No points yet. Log meals or habits to start ranking.'),
+            child: LocalizedText(AppText.uiNoPointsYetLogMealsOrHabitsfd3acf),
           )
         else
           for (var i = 0; i < league.rows.length; i++)
@@ -963,8 +950,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
               child: _FriendRow(position: i + 1, row: league.rows[i]),
             ),
         const SizedBox(height: StitchTokens.gutterSm),
-        Text(
-          'Points use the same meal, habit, water, weigh-in and step rules as the public board.',
+        LocalizedText(AppText.uiPointsUseTheSameMealHabitWaterb77b7d,
           style: StitchTokens.labelSm.copyWith(
             color: StitchTokens.onSurfaceVariant,
           ),
@@ -1015,15 +1001,12 @@ class _FriendRow extends StatelessWidget {
               children: [
                 Text(
                   row.isMe ? '${row.name} (You)' : row.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: StitchTokens.titleMd.copyWith(
                     color: StitchTokens.onSurface,
                   ),
                 ),
                 if (row.mealStreakDays > 0)
-                  Text(
-                    '${row.mealStreakDays}-day meal streak',
+                  LocalizedPhrase(AppPhrase.uiPhrase6d3cc6e7c38d, [row.mealStreakDays.toString()],
                     style: StitchTokens.bodyMd.copyWith(
                       color: StitchTokens.onSurfaceVariant,
                     ),
@@ -1032,8 +1015,7 @@ class _FriendRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: StitchTokens.gutterSm),
-          Text(
-            '${row.points} pts',
+          LocalizedPhrase(AppPhrase.uiPhraseec5c88311eb9, [row.points.toString()],
             style: StitchTokens.monoSm.copyWith(
               color: row.isMe
                   ? StitchTokens.emberOrange

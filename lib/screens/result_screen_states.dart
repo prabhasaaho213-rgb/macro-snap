@@ -37,9 +37,10 @@ extension _ResultStates on _ResultScreenState {
             // Nutrition card skeleton
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
+              decoration: StitchTokens.cardDecoration(
                 color: isDark ? StitchTokens.surfaceContainer : Colors.white,
                 borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: MacroSnapTheme.borderSubtle(context)),
               ),
               child: Column(
                 children: [
@@ -87,9 +88,10 @@ extension _ResultStates on _ResultScreenState {
             // Nutrition details skeleton
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
+              decoration: StitchTokens.cardDecoration(
                 color: isDark ? StitchTokens.surfaceContainer : Colors.white,
                 borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: MacroSnapTheme.borderSubtle(context)),
               ),
               child: const Column(
                 children: [
@@ -216,8 +218,7 @@ extension _ResultStates on _ResultScreenState {
                     _analyze();
                   },
                   icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: const Text(
-                    'TRY AGAIN',
+                  label: const LocalizedText(AppText.uiTRYAGAINd31d3e,
                     style: TextStyle(fontWeight: FontWeight.w900),
                   ),
                   style: FilledButton.styleFrom(
@@ -237,7 +238,7 @@ extension _ResultStates on _ResultScreenState {
                 height: 50,
                 child: FilledButton(
                   onPressed: _openProPlans,
-                  child: const Text('View Pro plans'),
+                  child: const LocalizedText(AppText.uiViewProPlans04a50a),
                 ),
               ),
               const SizedBox(height: 12),
@@ -256,7 +257,7 @@ extension _ResultStates on _ResultScreenState {
                 _showManualEntryDialog(isDark);
               },
               icon: const Icon(Icons.edit_rounded, size: 18),
-              label: const Text('Enter Food Manually'),
+              label: const LocalizedText(AppText.uiEnterFoodManually1e1563),
             ),
           ],
         ),
@@ -364,8 +365,7 @@ extension _ResultStates on _ResultScreenState {
                         size: 16,
                       ),
                       SizedBox(width: 5),
-                      Text(
-                        'Save',
+                      LocalizedText(AppText.save,
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 12,

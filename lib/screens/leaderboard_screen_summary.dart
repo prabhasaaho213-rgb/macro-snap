@@ -47,7 +47,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
           ),
           const SizedBox(height: StitchTokens.gutterMd),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Column(
@@ -80,8 +80,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
                           : streak > 0
                           ? '$streak-day streak'
                           : 'Public rankings use weekly points.',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      softWrap: true,
                       style: joined
                           ? StitchTokens.bodyMd.copyWith(
                               color: StitchTokens.onSurfaceVariant,
@@ -112,8 +111,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
           ),
           if (points == 0) ...[
             const SizedBox(height: StitchTokens.gutterXs),
-            const Text(
-              'Log meals or habits to start earning points.',
+            const LocalizedText(AppText.uiLogMealsOrHabitsToStartEarning482964,
               style: StitchTokens.bodyMd,
             ),
           ],
@@ -134,15 +132,13 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  'Day-wise points',
+                child: LocalizedText(AppText.uiDayWisePointsa30077,
                   style: StitchTokens.titleLg.copyWith(
                     color: StitchTokens.onSurface,
                   ),
                 ),
               ),
-              Text(
-                'Mon–Sun',
+              LocalizedText(AppText.uiMonSun1c67f5,
                 style: StitchTokens.monoSm.copyWith(
                   color: StitchTokens.onSurfaceVariant,
                 ),
@@ -286,8 +282,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
         children: [
           Row(
             children: [
-              Text(
-                "Today's points",
+              LocalizedText(AppText.uiTodaySPoints6323e3,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w900,
@@ -341,8 +336,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
                             Expanded(
                               child: Text(
                                 row.hint,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                softWrap: true,
                                 style: TextStyle(
                                   fontSize: 10.5,
                                   color: MacroSnapTheme.textTertiary(context),
@@ -429,8 +423,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          'Friends league',
+                        LocalizedText(AppText.friendsLeague,
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w900,
@@ -449,8 +442,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
                             ),
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: Text(
-                            'PRO',
+                          child: LocalizedText(AppText.uiPRO7821a0,
                             style: TextStyle(
                               fontSize: 8.5,
                               letterSpacing: 0.6,
@@ -465,10 +457,8 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
                       ],
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      'A private weekly board for the people you invite',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    LocalizedText(AppText.uiAPrivateWeeklyBoardForThePeopleaa4da5,
+                      softWrap: true,
                       style: TextStyle(
                         fontSize: 11,
                         color: MacroSnapTheme.textTertiary(context),
@@ -534,8 +524,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'How points work',
+          LocalizedText(AppText.uiHowPointsWork22c0f1,
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w900,
@@ -543,9 +532,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            'Points are for doing the habits, not for eating less or losing '
-            'weight. Editing or deleting a logged action never pays twice.',
+          LocalizedText(AppText.uiPointsAreForDoingTheHabitsNotc3c420,
             style: TextStyle(
               fontSize: 11.5,
               height: 1.4,

@@ -1,3 +1,8 @@
+import '../widgets/localized_text.dart';
+import '../services/privacy_choices.dart';
+import '../widgets/email_auth_dialog.dart';
+import '../l10n/app_localizations.dart';
+import '../services/app_locale.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -66,7 +71,10 @@ Future<bool?> confirmAccountDeletion(
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(
+        side: StitchTokens.popupBorder,
+        borderRadius: BorderRadius.circular(20),
+      ),
       icon: const Icon(
         Icons.delete_forever_outlined,
         color: StitchTokens.error,
@@ -76,7 +84,7 @@ Future<bool?> confirmAccountDeletion(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Cancel'),
+          child: const LocalizedText(AppText.cancel),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(ctx, true),
@@ -84,7 +92,7 @@ Future<bool?> confirmAccountDeletion(
             backgroundColor: MacroSnapTheme.neonPink,
             foregroundColor: Colors.white,
           ),
-          child: const Text('Delete'),
+          child: const LocalizedText(AppText.delete),
         ),
       ],
     ),
@@ -274,7 +282,8 @@ Future<void> deleteAccountFlow(
     body:
         'This permanently deletes your account and ALL associated data: '
         'meals, habits, diet plans, subscription and personal info. '
-        'This cannot be undone.\n\n'
+        'This cannot be undone. Google Play renewals will be stopped where the subscription is linked. '
+        'Your current paid period may remain active in Play; check Google Play subscriptions for its status.\n\n'
         'Note: a one-way fingerprint of your sign-in email and deletion date '
         'stops counting after 24 months, but may remain stored until a later '
         'account deletion triggers cleanup. You can request earlier erasure.',
@@ -403,6 +412,19 @@ Future<void> deleteAccountFlow(
     return;
   }
 
+  if (serverStatus == 503 && reply != null && context.mounted) {
+    try {
+      final data = jsonDecode(reply.body);
+      if (data is Map && data['error'] == 'play_cancellation_failed') {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: LocalizedText(AppText.uiGooglePlayCancellationCouldNotBeConfirmed55fbf9,
+        )));
+        return;
+      }
+    } on FormatException {
+      // Fall through to the normal server error message.
+    }
+  }
+
   if (serverStatus != 200 || !context.mounted) {
     // Nothing was deleted — not the cloud account, not this device's copy — so
     // the user can retry or keep using the app.
@@ -462,7 +484,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// scheduled but can never be delivered.
   bool _notificationsBlocked = false;
   bool _profileOpen = false;
-  bool _backUpMealPhotos = true;
+  bool _backUpMealPhotos = false;
 
   String get _subscriptionSubtitle {
     if (_isAdmin) return 'Lifetime Pro · free forever';
@@ -550,6 +572,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  bool _hasProvider(String provider) {
+    try {
+      return FirebaseAuth.instance.currentUser?.providerData
+          .any((entry) => entry.providerId == provider) == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _linkGoogle() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    final signIn = GoogleSignIn(
+      serverClientId: '562037381-u8bkrnf1mcl7k7ed6njq7ag46fefrera.apps.googleusercontent.com',
+    );
+    try {
+      await signIn.signOut();
+      final google = await signIn.signIn();
+      if (google == null) return;
+      if (google.email.toLowerCase() != user.email?.toLowerCase()) {
+        throw StateError('Choose the Google account with the same email address.');
+      }
+      final auth = await google.authentication;
+      if (FirebaseAuth.instance.currentUser?.uid != user.uid) return;
+      await user.linkWithCredential(GoogleAuthProvider.credential(
+        accessToken: auth.accessToken, idToken: auth.idToken,
+      ));
+      if (mounted) {
+        setState(() {});
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: LocalizedText(AppText.uiGoogleSignInLinked96cd28)));
+      }
+    } catch (error) {
+      if (mounted) {
+        final message = error is StateError ? error.message : 'Could not link Google sign-in. Try again.';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      }
+    }
+  }
+
   Future<void> _openProfile() async {
     if (_profileOpen) return;
     _profileOpen = true;
@@ -611,8 +673,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text(
-              'Account upgraded! Your data is now linked to your Google account.',
+            content: LocalizedText(AppText.uiAccountUpgradedYourDataIsNowLinked74cef4,
             ),
           ),
         );
@@ -625,14 +686,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(
+          side: StitchTokens.popupBorder,
+          borderRadius: BorderRadius.circular(20),
+        ),
         icon: const Icon(Icons.logout_outlined, color: StitchTokens.primary),
-        title: const Text('Sign out of MacroSnap?'),
-        content: const Text('Sign in again to access your account.'),
+        title: const LocalizedText(AppText.uiSignOutOfMacroSnap),
+        content: const LocalizedText(AppText.uiSignInAgainToAccessYourAccount2d5e20),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: const LocalizedText(AppText.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -640,7 +704,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               backgroundColor: MacroSnapTheme.neonPink,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Sign out'),
+            child: const LocalizedText(AppText.signOut),
           ),
         ],
       ),
@@ -698,6 +762,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -720,8 +785,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     onTap: () => Navigator.of(context).maybePop(),
                   ),
                   const Expanded(
-                    child: Text(
-                      'Settings',
+                    child: LocalizedText(AppText.settings,
                       textAlign: TextAlign.center,
                       style: StitchTokens.headlineMd,
                     ),
@@ -732,16 +796,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     itemBuilder: (_) => const [
                       PopupMenuItem(
                         value: 'support',
-                        child: Text('Contact support'),
+                        child: LocalizedText(AppText.uiContactSupport),
                       ),
-                      PopupMenuItem(value: 'rate', child: Text('Rate us')),
+                      PopupMenuItem(value: 'rate', child: LocalizedText(AppText.uiRateUs)),
                       PopupMenuItem(
                         value: 'privacy',
-                        child: Text('Privacy policy'),
+                        child: LocalizedText(AppText.uiPrivacyPolicyba445c),
                       ),
                       PopupMenuItem(
                         value: 'export',
-                        child: Text('Export your data'),
+                        child: LocalizedText(AppText.exportYourData),
                       ),
                     ],
                     child: Container(
@@ -790,18 +854,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
+                                Wrap(
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: StitchTokens.gutterSm,
+                                  runSpacing: StitchTokens.gutterXs,
                                   children: [
-                                    Flexible(
-                                      child: Text(
-                                        _name.isEmpty ? 'Profile' : _name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: StitchTokens.titleLg,
-                                      ),
-                                    ),
-                                    const SizedBox(
-                                      width: StitchTokens.gutterSm,
+                                    Text(
+                                      _name.isEmpty ? 'Profile' : _name,
+                                      style: StitchTokens.titleLg,
                                     ),
                                     Container(
                                       padding: const EdgeInsets.symmetric(
@@ -831,8 +891,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 if (_phone.isNotEmpty || _email.isNotEmpty)
                                   Text(
                                     _phone.isNotEmpty ? _phone : _email,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                     style: StitchTokens.monoSm.copyWith(
                                       color: StitchTokens.onSurfaceVariant,
                                     ),
@@ -898,7 +956,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       isDark,
                     ),
                   ]),
+                  _settingsGroup('Account sign-in', [
+                    if (!_hasProvider('password')) _settingTile(
+                      Icons.alternate_email,
+                      'Link email sign-in',
+                      'Add a password to this account',
+                      () => showDialog<bool>(context: context, builder: (_) => const EmailAuthDialog(link: true)),
+                      isDark,
+                    ),
+                    if (!_hasProvider('google.com')) _settingTile(
+                      Icons.link,
+                      'Link Google sign-in',
+                      'Use the same email with Google sign-in',
+                      _linkGoogle,
+                      isDark,
+                    ),
+                  ]),
                   _settingsGroup('Preferences', [
+                    _settingTile(
+                      Icons.privacy_tip_outlined,
+                      strings.consent,
+                      'AI processing and privacy rights',
+                      () => Navigator.push(context, habitFlowRoute(const PrivacyChoicesScreen())),
+                      isDark,
+                    ),
                     if (!_isGuest)
                       _settingTile(
                         Icons.cloud_upload_outlined,
@@ -908,6 +989,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         isDark,
                         switchValue: _backUpMealPhotos,
                       ),
+                    _settingTile(
+                      Icons.language,
+                      strings.language,
+                      AppLocale.choices[AppLocale.instance.locale.value?.languageCode] ?? strings.systemDefault,
+                      () async {
+                        final selected = await showDialog<String>(
+                          context: context,
+                          builder: (dialogContext) => SimpleDialog(
+                            title: Text(strings.language),
+                            children: [
+                              SimpleDialogOption(onPressed: () => Navigator.pop(dialogContext, 'system'), child: Text(strings.systemDefault)),
+                              for (final entry in AppLocale.choices.entries)
+                                SimpleDialogOption(onPressed: () => Navigator.pop(dialogContext, entry.key), child: Text(entry.value)),
+                            ],
+                          ),
+                        );
+                        if (selected != null) {
+                          await AppLocale.instance.setLanguage(selected == 'system' ? null : selected);
+                          if (mounted) setState(() {});
+                        }
+                      },
+                      isDark,
+                    ),
                     _settingTile(
                       Icons.dark_mode_outlined,
                       'Theme',
@@ -970,7 +1074,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         final opened = await RateUsService.rateNowFromSettings();
         if (!opened && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Could not open Google Play.')),
+            const SnackBar(content: LocalizedText(AppText.uiCouldNotOpenGooglePlay)),
           );
         }
       case 'privacy':
@@ -993,19 +1097,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           children: [
-            const Text('Export your data', style: StitchTokens.headlineMd),
+            const LocalizedText(AppText.exportYourData, style: StitchTokens.headlineMd),
             const SizedBox(height: StitchTokens.gutterMd),
             ListTile(
               leading: const Icon(Icons.table_chart_outlined),
-              title: const Text('Export CSV'),
-              subtitle: const Text('Meal log and nutrition'),
+              title: const LocalizedText(AppText.uiExportCSV),
+              subtitle: const LocalizedText(AppText.uiMealLogAndNutritionfcc655),
               onTap: () => Navigator.pop(sheetContext, AccountExportFormat.csv),
             ),
             ListTile(
               leading: const Icon(Icons.code_rounded),
-              title: const Text('Export JSON'),
-              subtitle: const Text(
-                'Meals, habits, water, weight and diet profile stored on this device',
+              title: const LocalizedText(AppText.uiExportJSON),
+              subtitle: const LocalizedText(AppText.uiMealsHabitsWaterWeightAndDietProfileb197f6,
               ),
               onTap: () =>
                   Navigator.pop(sheetContext, AccountExportFormat.json),
@@ -1022,7 +1125,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Could not export your data. Try again.'),
+            content: LocalizedText(AppText.uiCouldNotExportYourDataTryAgain),
           ),
         );
       }
@@ -1144,8 +1247,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Expanded(
               child: Text(
                 title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
                 style: StitchTokens.titleMd.copyWith(
                   color: destructive
                       ? StitchTokens.error

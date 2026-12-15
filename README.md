@@ -3,7 +3,7 @@
 A Flutter (Android) calorie-tracking app: photograph or search a meal, get its
 nutrition, and keep a history, habits and streaks that survive a reinstall.
 
-A Google account is required. The login screen offers Google Sign-In only.
+Sign in with Google or email and password. Email accounts require verification.
 
 ## What's in it
 
@@ -12,17 +12,18 @@ A Google account is required. The login screen offers Google Sign-In only.
 - **History** — one document per meal in Cloud Firestore (`meals/{mealId}`),
   mirrored on device so the app works offline. Failed writes queue locally and
   replay on the next launch/resume (`lib/services/pending_sync_queue.dart`).
-  The cloud copy is a **backup**, not a live merge: meals added or deleted on
-  one device reach the others, but an edit to an existing meal stays local.
+  Meals merge by ID on launch and app resume. The latest `updatedAt` wins
+  when the same meal is edited on multiple devices. Independent meals are
+  retained and deletions use tombstones. Changes appear on the other device
+  at its next sync.
 - **Habits & water** — habit list, streaks and a daily water log, backed up as
   one `habitData/{uid}` document; reminders are re-armed after reboot.
 - **Guru** — an in-app nutrition assistant whose context is built from the
   user's own logged day, sent to Gemini.
-- **Pro** — Razorpay offers recurring plans at ₹99/month or ₹999/year. There is
-  no introductory ₹1 month. The backend validates the selected plan and owns
-  payment status and entitlements. Pro accounts can make up to 10 combined AI
+- **Pro** — new Android purchases use Google Play Billing monthly or yearly
+  plans with prices configured in Play Console. Existing Razorpay entitlements
+  remain supported. The backend verifies purchases and enforces 10 combined
   photo and barcode scans per IST day.
-
 ## Layout
 
 ```

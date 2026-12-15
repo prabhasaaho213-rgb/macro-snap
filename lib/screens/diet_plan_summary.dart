@@ -9,13 +9,12 @@ extension _DietPlanSummary on _DietPlanScreenState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Suggested day',
+        LocalizedText(AppText.suggestedDay,
           style: StitchTokens.titleLg.copyWith(color: StitchTokens.onSurface),
         ),
         const SizedBox(height: StitchTokens.gutterSm),
         Container(
-          decoration: const BoxDecoration(
+          decoration: StitchTokens.cardDecoration(
             color: StitchTokens.cardSurface,
             borderRadius: StitchTokens.borderLg,
           ),
@@ -90,9 +89,7 @@ extension _DietPlanSummary on _DietPlanScreenState {
             ),
           ),
           const SizedBox(width: StitchTokens.gutterMd),
-          Text(
-            '$calories kcal',
-            maxLines: 1,
+          LocalizedPhrase(AppPhrase.uiPhrasecadce213366e, [calories.toString()],
             style: StitchTokens.monoSm.copyWith(
               color: StitchTokens.onSurfaceVariant,
             ),

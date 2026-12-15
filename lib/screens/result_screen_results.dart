@@ -77,10 +77,7 @@ extension _ResultResults on _ResultScreenState {
                                     ),
                                     const SizedBox(width: 6),
                                     Flexible(
-                                      child: Text(
-                                        'AI confidence ${(r.confidence * 100).round()}%',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                      child: LocalizedPhrase(AppPhrase.uiPhrased5763cc0e2ce, [((r.confidence * 100).round()).toString()],
                                         style: StitchTokens.labelSm.copyWith(
                                           color: StitchTokens.onSurface,
                                         ),
@@ -114,10 +111,7 @@ extension _ResultResults on _ResultScreenState {
                                     color: StitchTokens.surfaceContainerLowest,
                                     borderRadius: BorderRadius.circular(999),
                                   ),
-                                  child: Text(
-                                    '✦ Score ${health.score}/${HealthScore.max}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                  child: LocalizedPhrase(AppPhrase.uiPhrase8adc75c2bba6, [health.score.toString(), HealthScore.max.toString()],
                                     style: StitchTokens.labelSm.copyWith(
                                       color: scoreColor,
                                     ),
@@ -143,13 +137,8 @@ extension _ResultResults on _ResultScreenState {
             child: Column(
               children: [
                 if (_showPerDish && hasMultiDish)
-                  ...r.dishes.map(
-                    (d) => _buildDishCard(
-                      isDark,
-                      d,
-                      d.volumeMl ?? (d.grams > 0 ? d.grams.round() : r.grams),
-                    ),
-                  ),
+                  for (var i = 0; i < r.dishes.length; i++)
+                    _buildDishCard(isDark, r.dishes[i], r.amountFor(i).round()),
                 if (_milkDrinkChoices.isNotEmpty) ...[
                   for (final entry in _milkDrinkChoices.entries) ...[
                     _buildMilkDrinkChoiceCard(entry.key, entry.value),
@@ -201,8 +190,7 @@ extension _ResultResults on _ResultScreenState {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Nutrition Details',
+                        LocalizedText(AppText.uiNutritionDetailsf5f30b,
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
@@ -322,7 +310,7 @@ extension _ResultResults on _ResultScreenState {
   Widget _buildDetectedItems(List<DishItem> dishes) {
     return Container(
       width: double.infinity,
-      decoration: BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
       ),
@@ -334,10 +322,9 @@ extension _ResultResults on _ResultScreenState {
             child: Row(
               children: [
                 Expanded(
-                  child: Text('Detected items', style: StitchTokens.titleLg),
+                  child: LocalizedText(AppText.uiDetectedItems522cf6, style: StitchTokens.titleLg),
                 ),
-                Text(
-                  'Tap edit to fix',
+                LocalizedText(AppText.uiTapEditToFixbb4281,
                   style: StitchTokens.labelSm.copyWith(
                     color: StitchTokens.onSurfaceVariant,
                   ),
@@ -369,7 +356,7 @@ extension _ResultResults on _ResultScreenState {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          '${dishes[index].volumeMl ?? (dishes[index].grams > 0 ? dishes[index].grams.round() : _result!.grams)} ${dishes[index].volumeMl == null ? 'g' : 'ml'} · ${(dishes[index].caloriesPer100g * (dishes[index].volumeMl ?? (dishes[index].grams > 0 ? dishes[index].grams.round() : _result!.grams)) / 100).round()} kcal',
+                          '${_result!.amountFor(index).round()} ${dishes[index].volumeMl == null ? 'g' : 'ml'} · ${(dishes[index].caloriesPer100g * _result!.amountFor(index) / 100).round()} kcal',
                           style: StitchTokens.monoSm.copyWith(
                             color: StitchTokens.onSurfaceVariant,
                           ),
@@ -414,17 +401,16 @@ extension _ResultResults on _ResultScreenState {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: const BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Which drink is it?', style: StitchTokens.titleLg),
+          LocalizedText(AppText.uiWhichDrinkIsIta18d4c, style: StitchTokens.titleLg),
           const SizedBox(height: 4),
-          Text(
-            'Hot milk drinks can look alike. Choose the closest match.',
+          LocalizedText(AppText.uiHotMilkDrinksCanLookAlikeChoosece0a24,
             style: StitchTokens.bodyMd.copyWith(
               color: StitchTokens.onSurfaceVariant,
             ),
@@ -461,8 +447,7 @@ extension _ResultResults on _ResultScreenState {
                       choice.withSugar ? 'With sugar' : 'Without added sugar',
                       style: StitchTokens.titleMd,
                     ),
-                    Text(
-                      'Added sugar changes the estimate',
+                    LocalizedText(AppText.uiAddedSugarChangesTheEstimate15e351,
                       style: StitchTokens.labelSm.copyWith(
                         color: StitchTokens.onSurfaceVariant,
                       ),
@@ -484,7 +469,7 @@ extension _ResultResults on _ResultScreenState {
           Row(
             children: [
               Expanded(
-                child: Text('Drink amount', style: StitchTokens.titleMd),
+                child: LocalizedText(AppText.uiDrinkAmounta651f7, style: StitchTokens.titleMd),
               ),
               _drinkVolumeButton(
                 label: 'Decrease drink amount',
@@ -524,8 +509,7 @@ extension _ResultResults on _ResultScreenState {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
-            'Estimated per 100 ml. Milk, recipes and Boost brands vary. This change uses no extra AI scan.',
+          LocalizedText(AppText.uiEstimatedPer100MlMilkRecipesAnd9373cc,
             style: StitchTokens.labelSm.copyWith(
               color: StitchTokens.onSurfaceVariant,
             ),
@@ -545,7 +529,7 @@ extension _ResultResults on _ResultScreenState {
       button: true,
       selected: selected,
       label: MilkDrinkEstimate.label(kind),
-      child: Material(
+      child: StitchCardMaterial(
         color: StitchTokens.cardSurface,
         shape: RoundedRectangleBorder(
           borderRadius: StitchTokens.borderMd,
@@ -643,7 +627,7 @@ extension _ResultResults on _ResultScreenState {
         label: 'Log meal to today',
         icon: Icons.check_circle_outline_rounded,
         loading: _loggingMeal,
-        onPressed: () => _logScannedMeal(result),
+        onPressed: _isRechecking ? null : () => _logScannedMeal(result),
       ),
     );
   }
@@ -711,11 +695,11 @@ extension _ResultResults on _ResultScreenState {
           // shows item names, gram weights and the
           // per-dish cards exactly as the scan did.
           items: [
-            for (final d in r.dishes)
+            for (final (index, d) in r.dishes.indexed)
               MealItem(
                 name: d.name,
                 serving: d.portionDescription,
-                grams: d.grams,
+                grams: r.amountFor(index),
                 calories: d.caloriesPer100g,
                 protein: d.proteinPer100g,
                 carbs: d.carbsPer100g,
@@ -723,22 +707,16 @@ extension _ResultResults on _ResultScreenState {
                 fiber: d.fiberPer100g,
                 ingredients: [
                   for (final i in d.ingredients)
-                    MealIngredient(name: i.name, grams: i.grams),
+                    MealIngredient(
+                      name: i.name,
+                      grams: d.grams > 0
+                          ? i.grams * r.amountFor(index) / d.grams
+                          : i.grams,
+                    ),
                 ],
               ),
           ],
-          servingGrams: r.dishes.any((d) => d.volumeMl != null)
-              ? r.dishes
-                    .fold<int>(
-                      0,
-                      (sum, dish) =>
-                          sum +
-                          (dish.volumeMl ??
-                              (dish.grams > 0 ? dish.grams.round() : 0)),
-                    )
-                    .clamp(5, 3000)
-                    .toInt()
-              : r.grams,
+          servingGrams: r.grams,
           tastiness: _cardTastiness?.id,
           imagePath: keptImage,
         ),
@@ -748,20 +726,21 @@ extension _ResultResults on _ResultScreenState {
       for (final dish in r.dishes) {
         final volume = dish.volumeMl;
         if (volume == null) continue;
-        await RecentFoodService.instance.add(
-          RecentFood(
-            id: id,
-            name: dish.name,
-            calories: (dish.caloriesPer100g * volume / 100).round(),
-            protein: dish.proteinPer100g * volume / 100,
-            carbs: dish.carbsPer100g * volume / 100,
-            fats: dish.fatsPer100g * volume / 100,
-            fiber: dish.fiberPer100g * volume / 100,
-            serving: dish.portionDescription,
-            scannedAt: loggedAt,
+        unawaited(
+          RecentFoodService.instance.add(
+            RecentFood(
+              id: const Uuid().v4(),
+              name: dish.name,
+              calories: (dish.caloriesPer100g * volume / 100).round(),
+              protein: dish.proteinPer100g * volume / 100,
+              carbs: dish.carbsPer100g * volume / 100,
+              fats: dish.fatsPer100g * volume / 100,
+              fiber: dish.fiberPer100g * volume / 100,
+              serving: dish.portionDescription,
+              scannedAt: loggedAt,
+            ),
           ),
         );
-        break;
       }
       if (mounted) {
         Navigator.of(context).popUntil((route) => route.isFirst);
@@ -815,8 +794,7 @@ extension _ResultResults on _ResultScreenState {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  'Food not identified clearly',
+                child: LocalizedText(AppText.uiFoodNotIdentifiedClearly8012ee,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
@@ -828,8 +806,7 @@ extension _ResultResults on _ResultScreenState {
           ),
           const SizedBox(height: 10),
           // Tips
-          Text(
-            'The AI couldn\'t identify this food clearly. It won\'t be added to your food log, but this AI attempt uses one of today\'s Pro scans.',
+          LocalizedText(AppText.uiTheAICouldnTIdentifyThisFood458dd8,
             style: TextStyle(
               fontSize: 13,
               color: MacroSnapTheme.textSecondary(context),
@@ -845,8 +822,7 @@ extension _ResultResults on _ResultScreenState {
                 child: OutlinedButton.icon(
                   onPressed: _retryScan,
                   icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: const Text(
-                    'Retry Photo',
+                  label: const LocalizedText(AppText.uiRetryPhotod703fb,
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   style: OutlinedButton.styleFrom(
@@ -870,8 +846,7 @@ extension _ResultResults on _ResultScreenState {
                 child: FilledButton.icon(
                   onPressed: () => _showManualEntryDialog(isDark),
                   icon: const Icon(Icons.edit_rounded, size: 18),
-                  label: const Text(
-                    'Enter Manually',
+                  label: const LocalizedText(AppText.uiEnterManuallye1dac6,
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   style: FilledButton.styleFrom(
@@ -908,8 +883,7 @@ extension _ResultResults on _ResultScreenState {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              'Serving weight',
+            child: LocalizedText(AppText.uiServingWeight710b69,
               style: StitchTokens.labelLg.copyWith(
                 color: StitchTokens.onSurfaceVariant,
               ),
@@ -975,13 +949,11 @@ extension _ResultResults on _ResultScreenState {
   /// On Enter, the new total is committed and every macro is recomputed from
   /// its per-100 g value, including the dish cards and the ingredients list.
   Future<void> _editTotalGrams(bool isDark) async {
-    final entered = await showDialog<int>(
+    final result = await showDialog<int>(
       context: context,
-      builder: (ctx) => _GramKeypadDialog(initial: _grams),
+      builder: (_) => ServingAmountDialog(initialGrams: _grams),
     );
-    if (entered == null || !mounted) return;
-    unawaited(HapticFeedback.mediumImpact());
-    _setGrams(entered);
+    if (result != null && mounted) _setGrams(result);
   }
 }
 
@@ -1111,7 +1083,10 @@ class _GramKeypadDialogState extends State<_GramKeypadDialog> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return AlertDialog(
       backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(
+        side: StitchTokens.popupBorder,
+        borderRadius: BorderRadius.circular(24),
+      ),
       title: Row(
         children: [
           Container(
@@ -1155,15 +1130,16 @@ class _GramKeypadDialogState extends State<_GramKeypadDialog> {
                 color: MacroSnapTheme.neonGreen.withValues(alpha: 0.25),
               ),
             ),
-            child: Text(
-              _ctrl.text.isEmpty ? '0' : _ctrl.text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 40,
-                fontWeight: FontWeight.w800,
-                color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                letterSpacing: -1.2,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                _ctrl.text.isEmpty ? '0' : _ctrl.text,
+                style: TextStyle(
+                  fontSize: 40,
+                  fontWeight: FontWeight.w800,
+                  color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                  letterSpacing: -1.2,
+                ),
               ),
             ),
           ),
@@ -1242,7 +1218,7 @@ class _GramKeypadDialogState extends State<_GramKeypadDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: const LocalizedText(AppText.cancel),
         ),
         FilledButton(
           onPressed: () {
@@ -1260,7 +1236,7 @@ class _GramKeypadDialogState extends State<_GramKeypadDialog> {
             HapticFeedback.mediumImpact();
             Navigator.pop(context, value);
           },
-          child: const Text('Save'),
+          child: const LocalizedText(AppText.save),
         ),
       ],
     );

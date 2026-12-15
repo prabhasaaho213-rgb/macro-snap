@@ -1,3 +1,4 @@
+import '../widgets/localized_text.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -51,11 +52,36 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   static const List<_UpdateEntry> _changelog = [
     _UpdateEntry(
       version: UpdatesScreen.latestVersion,
-      date: '2026-12-13',
+      date: '2026-12-15',
       isLatest: true,
       notes: [
-        'Your meals, habits, and water now merge across signed-in devices, preserving independent updates and deletions.',
-        'Improved account restore and background sync so recent changes retry safely after reconnecting.',
+        'Leaderboard location selection now includes cities worldwide.',
+        'Language resources use stable identifiers and release checks cover the updated setup.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.65',
+      date: '2026-12-15',
+      notes: [
+        'Onboarding now uses the illustrated profile avatars, with improved image loading and fallback handling.',
+        'Cards have more consistent borders across the app.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.64',
+      date: '2026-12-15',
+      notes: [
+        'Meal result names stay stable while calories animate. Rechecking a corrected item keeps the result visible.',
+        'Multi-item nutrition, serving adjustments and saved meal breakdowns now use consistent quantities.',
+        'Generated AI meal plans stay available when you leave and reopen the Diet Plan page.',
+        'Clearer health calorie reporting, more consistent nutrition cards, and improved navigation and notification handling.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.63',
+      date: '2026-12-14',
+      notes: [
+        'Saved meal plans and improved health reporting, nutrition cards and navigation.',
       ],
     ),
     _UpdateEntry(
@@ -678,7 +704,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
             ),
           ),
         ),
-        title: Text("What's new", style: StitchTokens.headlineMd),
+        title: LocalizedText(AppText.uiWhatSNew135e91, style: StitchTokens.headlineMd),
         actions: const [SizedBox(width: 56)],
       ),
       body: ListView(
@@ -686,7 +712,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
         children: [
           Container(
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-            decoration: const BoxDecoration(
+            decoration: StitchTokens.cardDecoration(
               color: StitchTokens.cardSurface,
               borderRadius: StitchTokens.borderXl,
             ),
@@ -710,8 +736,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
                         color: StitchTokens.surfaceContainerHigh,
                         borderRadius: BorderRadius.all(Radius.circular(999)),
                       ),
-                      child: Text(
-                        'Latest',
+                      child: LocalizedText(AppText.uiLatest8730d3,
                         style: StitchTokens.labelSm.copyWith(
                           color: StitchTokens.success,
                         ),
@@ -736,16 +761,14 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
                         size: 15,
                         color: StitchTokens.emberOrange,
                       ),
-                      label: const Text(
-                        'Play Store',
+                      label: const LocalizedText(AppText.uiPlayStore36da3a,
                         style: StitchTokens.labelSm,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  'MacroSnap is up to date',
+                LocalizedText(AppText.uiMacroSnapIsUpToDateb00a01,
                   style: StitchTokens.bodyMd.copyWith(
                     color: StitchTokens.onSurfaceVariant,
                   ),
@@ -767,7 +790,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
-      decoration: const BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
       ),

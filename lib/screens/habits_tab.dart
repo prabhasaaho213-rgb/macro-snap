@@ -1,3 +1,5 @@
+import '../widgets/localized_phrase.dart';
+import '../widgets/localized_text.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -132,25 +134,19 @@ class _HabitsTabState extends State<HabitsTab> {
                 title: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'DAILY MISSIONS',
+                    LocalizedText(AppText.uiDAILYMISSIONSd0b610,
                       style: StitchTokens.labelSm.copyWith(
                         color: StitchTokens.onSurfaceVariant,
                       ),
                     ),
-                    Text(
-                      'Habits',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: StitchTokens.headlineLg,
-                    ),
+                    LocalizedText(AppText.habits, style: StitchTokens.headlineLg),
                   ],
                 ),
                 actions: [
                   FilledButton.icon(
                     onPressed: () => _onCreateTap(context),
                     icon: const Icon(Icons.add_rounded, size: 16),
-                    label: Text('New habit', style: StitchTokens.labelLg),
+                    label: LocalizedText(AppText.newHabit, style: StitchTokens.labelLg),
                     style: FilledButton.styleFrom(
                       backgroundColor: StitchTokens.emberOrange,
                       foregroundColor: StitchTokens.onPrimaryContainer,
@@ -194,7 +190,9 @@ class _HabitsTabState extends State<HabitsTab> {
               ),
               // ─── ─── NO HABITS YET ─── SHOW INLINE CREATE ─────
               if (!hasHabits) ...[
-                const SizedBox(height: 40),
+                const SizedBox(height: 14),
+                AnimatedEntrance(delayMs: 150, child: _waterCard()),
+                const SizedBox(height: 24),
                 _emptyState(),
               ]
               // ─── ─── HAS HABITS ─── FULL LAYOUT ──────────────
@@ -221,7 +219,7 @@ class _HabitsTabState extends State<HabitsTab> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Missions', style: StitchTokens.titleLg),
+                      LocalizedText(AppText.uiMissions, style: StitchTokens.titleLg),
                       const SizedBox(height: StitchTokens.gutterSm),
                       if (active.isEmpty)
                         _emptyState()

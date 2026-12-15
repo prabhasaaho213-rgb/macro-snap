@@ -1,9 +1,12 @@
+import '../widgets/localized_phrase.dart';
+import '../widgets/localized_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../ui/stitch/stitch_widgets.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../services/barcode_db.dart';
+import '../services/food_catalog.dart';
 
 /// Manual nutrition entry for a scanned barcode no database knows.
 ///
@@ -27,6 +30,8 @@ class ManualBarcodeEntryScreen extends StatefulWidget {
 }
 
 class _ManualBarcodeEntryScreenState extends State<ManualBarcodeEntryScreen> {
+  bool _contribute = false;
+  bool _saving = false;
   final _formKey = GlobalKey<FormState>();
   final _nameCtrl = TextEditingController();
   final _calCtrl = TextEditingController();
@@ -46,7 +51,7 @@ class _ManualBarcodeEntryScreenState extends State<ManualBarcodeEntryScreen> {
     super.dispose();
   }
 
-  void _save() {
+  Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final food = BarcodeFood(
       barcode: widget.barcode,
@@ -60,7 +65,17 @@ class _ManualBarcodeEntryScreenState extends State<ManualBarcodeEntryScreen> {
       fatsPer100g: double.tryParse(_fatsCtrl.text.trim()) ?? 0,
       fiberPer100g: double.tryParse(_fiberCtrl.text.trim()) ?? 0,
     );
-    Navigator.pop(context, food);
+    if (_contribute) {
+      setState(() => _saving = true);
+      final submitted = await FoodCatalog.submit(food);
+      if (!mounted) return;
+      setState(() => _saving = false);
+      if (!submitted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: LocalizedText(AppText.uiSubmissionFailedRetryOrTurnOffSharing220544)));
+        return;
+      }
+    }
+    if (mounted) Navigator.pop(context, food);
   }
 
   @override
@@ -70,7 +85,7 @@ class _ManualBarcodeEntryScreenState extends State<ManualBarcodeEntryScreen> {
       appBar: AppBar(
         backgroundColor: StitchTokens.surface,
         titleTextStyle: StitchTokens.headlineMd,
-        title: const Text('Add this product'),
+        title: const LocalizedText(AppText.uiAddThisProduct285d2d),
       ),
       body: SafeArea(
         child: Form(
@@ -82,10 +97,9 @@ class _ManualBarcodeEntryScreenState extends State<ManualBarcodeEntryScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Unknown barcode', style: StitchTokens.titleLg),
+                    const LocalizedText(AppText.uiUnknownBarcode4c9c86, style: StitchTokens.titleLg),
                     const SizedBox(height: StitchTokens.gutterSm),
-                    Text(
-                      'Barcode ${widget.barcode}. Enter the nutrition values per 100 g from the product label.',
+                    LocalizedPhrase(AppPhrase.uiPhrasef4e5ff6db72d, [widget.barcode.toString()],
                       style: StitchTokens.bodyMd.copyWith(
                         color: StitchTokens.onSurfaceVariant,
                       ),
@@ -161,18 +175,24 @@ class _ManualBarcodeEntryScreenState extends State<ManualBarcodeEntryScreen> {
                 hint: 'e.g. 2',
                 formKey: _formKey,
               ),
-              const SizedBox(height: 26),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const LocalizedText(AppText.uiSubmitProductForReviewb947b4),
+                subtitle: const LocalizedText(AppText.uiShareTheBarcodeNameAndNutritionValues7ef7f5),
+                value: _contribute,
+                onChanged: _saving ? null : (value) => setState(() => _contribute = value ?? false),
+              ),
+              const SizedBox(height: 14),
               SizedBox(
                 height: 54,
                 child: FilledButton(
-                  onPressed: _save,
+                  onPressed: _saving ? null : _save,
                   style: FilledButton.styleFrom(
                     backgroundColor: StitchTokens.emberOrange,
                     foregroundColor: StitchTokens.onPrimaryContainer,
                     shape: const StadiumBorder(),
                   ),
-                  child: const Text(
-                    'Use these values',
+                  child: const LocalizedText(AppText.uiUseTheseValuesba1740,
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -180,7 +200,7 @@ class _ManualBarcodeEntryScreenState extends State<ManualBarcodeEntryScreen> {
               Center(
                 child: TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancel'),
+                  child: const LocalizedText(AppText.cancel),
                 ),
               ),
             ],

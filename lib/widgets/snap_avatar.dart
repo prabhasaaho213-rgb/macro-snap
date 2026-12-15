@@ -1,3 +1,4 @@
+import 'localized_text.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -19,7 +20,9 @@ class SnapAvatarStyle {
   const SnapAvatarStyle({
     required this.id,
     required this.label,
-    required this.asset,
+    this.asset,
+    this.icon,
+    this.iconColor,
   });
 
   /// Stable id stored on the profile (`art:panda`). Never rename one: it is
@@ -31,7 +34,11 @@ class SnapAvatarStyle {
   final String label;
 
   /// Bundled image for this avatar.
-  final String asset;
+  final String? asset;
+
+  /// Material symbols supplied by the onboarding design.
+  final IconData? icon;
+  final Color? iconColor;
 }
 
 /// The avatar set, in picker order (the order of the approved sheet).
@@ -43,6 +50,57 @@ class SnapAvatars {
   /// Profiles saved before this existed hold an emoji (`😎`), and the app has
   /// to keep rendering those instead of showing a blank disc.
   static const String prefix = 'art:';
+
+  static const List<SnapAvatarStyle> setup = [
+    SnapAvatarStyle(
+      id: 'sprinter',
+      label: 'Sprinter',
+      icon: Icons.face_6,
+      iconColor: StitchTokens.emberOrange,
+    ),
+    SnapAvatarStyle(
+      id: 'runner',
+      label: 'Runner',
+      icon: Icons.face_3,
+      iconColor: StitchTokens.secondary,
+    ),
+    SnapAvatarStyle(
+      id: 'lifter',
+      label: 'Lifter',
+      icon: Icons.face_2,
+      iconColor: StitchTokens.success,
+    ),
+    SnapAvatarStyle(
+      id: 'cyclist',
+      label: 'Cyclist',
+      icon: Icons.face_4,
+      iconColor: StitchTokens.macroCarbs,
+    ),
+    SnapAvatarStyle(
+      id: 'yogi',
+      label: 'Yogi',
+      icon: Icons.face_5,
+      iconColor: StitchTokens.macroProtein,
+    ),
+    SnapAvatarStyle(
+      id: 'chef',
+      label: 'Chef',
+      icon: Icons.face,
+      iconColor: StitchTokens.primary,
+    ),
+    SnapAvatarStyle(
+      id: 'zen',
+      label: 'Zen',
+      icon: Icons.sentiment_satisfied,
+      iconColor: StitchTokens.macroFats,
+    ),
+    SnapAvatarStyle(
+      id: 'bolt',
+      label: 'Bolt',
+      icon: Icons.bolt,
+      iconColor: StitchTokens.emberOrange,
+    ),
+  ];
 
   static const List<SnapAvatarStyle> all = [
     SnapAvatarStyle(
@@ -158,6 +216,9 @@ class SnapAvatars {
     for (final style in all) {
       if (style.id == id) return style;
     }
+    for (final style in setup) {
+      if (style.id == id) return style;
+    }
     return null;
   }
 }
@@ -190,10 +251,12 @@ class SnapAvatar extends StatelessWidget {
     final badge = showEditBadge ? _EditBadge(size: size) : null;
 
     if (style == null) {
-      final letter = fallbackInitial?.trim();
-      final text = (avatar == null || avatar!.isEmpty)
-          ? (letter == null || letter.isEmpty ? 'U' : letter[0].toUpperCase())
-          : avatar!;
+      final stored = avatar?.trim() ?? '';
+      // An ID from a newer app version must never be drawn as a long string
+      // inside the circle. Preserve legacy emoji as a single grapheme.
+      final text = stored.isEmpty || stored.startsWith(SnapAvatars.prefix)
+          ? _initial(fallbackInitial)
+          : stored.characters.first;
       return SizedBox(
         width: size,
         height: size,
@@ -208,12 +271,47 @@ class SnapAvatar extends StatelessWidget {
                 gradient: MacroSnapTheme.accentGradient,
                 shape: BoxShape.circle,
               ),
-              child: Text(
-                text,
-                style: TextStyle(
-                  fontSize: size * 0.42,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.black,
+              child: Padding(
+                padding: EdgeInsets.all(size * 0.1),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    text,
+                    style: TextStyle(
+                      fontSize: size * 0.42,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.black,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            ?badge,
+          ],
+        ),
+      );
+    }
+
+    if (style.icon != null) {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Semantics(
+              label: '${style.label} avatar',
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: StitchTokens.surfaceContainerHigh,
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: Icon(
+                    style.icon,
+                    color: style.iconColor,
+                    size: size * 0.60,
+                  ),
                 ),
               ),
             ),
@@ -231,11 +329,19 @@ class SnapAvatar extends StatelessWidget {
         children: [
           ClipOval(
             child: Image.asset(
-              style.asset,
+              style.asset!,
               width: size,
               height: size,
               fit: BoxFit.cover,
               filterQuality: FilterQuality.medium,
+              cacheWidth: math.min(
+                512,
+                math.max(
+                  1,
+                  (size * (MediaQuery.maybeDevicePixelRatioOf(context) ?? 1))
+                      .ceil(),
+                ),
+              ),
               // A missing asset must not paint Flutter's error glyph into a
               // leaderboard row: fall back to the initial the row would have
               // shown without an avatar.
@@ -268,7 +374,7 @@ class SnapAvatar extends StatelessWidget {
 
   static String _initial(String? name) {
     final trimmed = name?.trim() ?? '';
-    return trimmed.isEmpty ? 'U' : trimmed[0].toUpperCase();
+    return trimmed.isEmpty ? 'U' : trimmed.characters.first.toUpperCase();
   }
 }
 
@@ -314,6 +420,7 @@ Future<String?> showSnapAvatarPicker(BuildContext context, {String? current}) {
   return showModalBottomSheet<String>(
     context: context,
     backgroundColor: Colors.transparent,
+    shape: const RoundedRectangleBorder(),
     isScrollControlled: true,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setSheetState) {
@@ -324,6 +431,7 @@ Future<String?> showSnapAvatarPicker(BuildContext context, {String? current}) {
         return Container(
           decoration: BoxDecoration(
             color: isDark ? StitchTokens.surfaceContainer : Colors.white,
+            border: const Border.fromBorderSide(StitchTokens.popupBorder),
             borderRadius: const BorderRadius.vertical(
               top: Radius.circular(StitchTokens.radiusXl),
             ),
@@ -356,8 +464,7 @@ Future<String?> showSnapAvatarPicker(BuildContext context, {String? current}) {
                 Row(
                   children: [
                     const Expanded(
-                      child: Text(
-                        'Choose your avatar',
+                      child: LocalizedText(AppText.chooseYourAvatar,
                         style: StitchTokens.headlineMd,
                       ),
                     ),
@@ -499,7 +606,7 @@ class _AvatarChoice extends StatelessWidget {
                     color: Theme.of(context).colorScheme.onSurface,
                     width: 2,
                   )
-                : null,
+                : Border.all(color: StitchTokens.outlineVariant),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

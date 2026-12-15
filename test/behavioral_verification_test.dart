@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:macro_snap/services/meal_store.dart';
+import 'package:macro_snap/services/pending_sync_queue.dart';
 import 'package:macro_snap/models/meal_record.dart';
 import 'package:macro_snap/models/habit.dart';
 import 'package:macro_snap/services/habit_store.dart';
@@ -80,6 +81,32 @@ void main() {
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       await MealStore.instance.reload();
+    });
+
+    test('editing an existing meal queues its new version', () async {
+      final future = DateTime.now().add(const Duration(hours: 1));
+      final original = MealRecord(
+        id: 'edited-meal',
+        date: DateTime.now(),
+        updatedAt: future,
+        name: 'Original',
+        category: 'Lunch',
+        calories: 300,
+        protein: 10,
+        carbs: 40,
+        fats: 10,
+        fiber: 3,
+        serving: '1',
+      );
+      await MealStore.instance.add(original);
+      await PendingSyncQueue.instance.forget(original.id);
+      await MealStore.instance.update(original.copyWith(name: 'Corrected'));
+      final edited = MealStore.instance.allMeals.singleWhere(
+        (meal) => meal.id == original.id,
+      );
+      expect(edited.name, 'Corrected');
+      expect(edited.updatedAt.isAfter(future), isTrue);
+      expect(await PendingSyncQueue.instance.ids(), contains(original.id));
     });
 
     test('add → appears in todayMeals', () async {

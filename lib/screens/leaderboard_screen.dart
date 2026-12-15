@@ -1,3 +1,5 @@
+import '../widgets/localized_phrase.dart';
+import '../widgets/localized_text.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -251,6 +253,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       // underneath repaint through the sheet while it opened, closed or made
       // room for the keyboard — the two screens blended for a moment.
       backgroundColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(),
       barrierColor: Colors.black54,
       useSafeArea: true,
       builder: (_) => _JoinSheet(
@@ -283,9 +286,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     if (synced == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Joined on this device. Your score will appear on the board once '
-            'you are back online.',
+          content: LocalizedText(AppText.uiJoinedOnThisDeviceYourScoreWill67d11e,
           ),
         ),
       );
@@ -302,9 +303,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     if (!left) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Could not leave the leaderboard. Check your connection and try '
-            'again.',
+          content: LocalizedText(AppText.uiCouldNotLeaveTheLeaderboardCheckYourf48d31,
           ),
         ),
       );
@@ -357,7 +356,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             child: TextButton.icon(
               onPressed: _openFriendsLeague,
               icon: const Icon(Icons.groups_rounded, size: 16),
-              label: const Text('League'),
+              label: const LocalizedText(AppText.uiLeague7f06ea),
               style: TextButton.styleFrom(
                 foregroundColor: StitchTokens.primary,
                 backgroundColor: StitchTokens.surfaceContainer,
@@ -371,7 +370,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             ),
           ),
         ],
-        title: const Text('Leaderboard', style: StitchTokens.headlineMd),
+        title: const LocalizedText(AppText.leaderboard, style: StitchTokens.headlineMd),
         backgroundColor: StitchTokens.surface,
         elevation: 0,
       ),

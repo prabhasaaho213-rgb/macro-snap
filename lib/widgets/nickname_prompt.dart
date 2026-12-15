@@ -1,3 +1,4 @@
+import 'localized_text.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../services/auth_http.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/theme.dart';
+import '../ui/stitch/stitch_tokens.dart';
 import '../services/gemini_service.dart';
 
 /// Maximum nickname length (limited characters).
@@ -83,8 +85,11 @@ Future<String?> showNicknamePrompt(BuildContext context) async {
       backgroundColor: Theme.of(ctx).brightness == Brightness.dark
           ? MacroSnapTheme.cardDark
           : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      title: const Text('Pick a nickname'),
+      shape: RoundedRectangleBorder(
+        side: StitchTokens.popupBorder,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      title: const LocalizedText(AppText.uiPickANickname),
       content: TextField(
         controller: controller,
         autofocus: true,
@@ -108,7 +113,7 @@ Future<String?> showNicknamePrompt(BuildContext context) async {
             FocusManager.instance.primaryFocus?.unfocus();
             Navigator.pop(ctx);
           },
-          child: const Text('Skip'),
+          child: const LocalizedText(AppText.skip),
         ),
         FilledButton(
           onPressed: () {
@@ -119,7 +124,7 @@ Future<String?> showNicknamePrompt(BuildContext context) async {
             backgroundColor: MacroSnapTheme.neonGreen,
             foregroundColor: Colors.black,
           ),
-          child: const Text('Save'),
+          child: const LocalizedText(AppText.save),
         ),
       ],
     ),

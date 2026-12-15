@@ -1,3 +1,4 @@
+import '../../widgets/localized_text.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -262,6 +263,30 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
     required double progress,
     required DietProfile? profile,
   }) {
+    final macroMeters = [
+      StitchMacroMeter(
+        label: 'Protein',
+        value: MealStore.instance.todayProtein,
+        target: profile?.targetProtein ?? 150,
+        color: StitchTokens.macroProtein,
+      ),
+      StitchMacroMeter(
+        label: 'Carbs',
+        value: MealStore.instance.todayCarbs,
+        target: profile?.targetCarbs ?? 250,
+        color: StitchTokens.macroCarbs,
+      ),
+      StitchMacroMeter(
+        label: 'Fats',
+        value: MealStore.instance.todayFats,
+        target: profile?.targetFats ?? 67,
+        color: StitchTokens.macroFats,
+      ),
+    ];
+    final stackMacroMeters =
+        MediaQuery.textScalerOf(context).scale(1) > 1.25 ||
+        MediaQuery.sizeOf(context).width < 350;
+
     return StitchSurface.hero(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -286,13 +311,15 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         Flexible(
-                          child: Text(
-                            _thousands(consumed),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: StitchTokens.displayLgMobile.copyWith(
-                              color: StitchTokens.onSurface,
-                              fontFeatures: StitchTokens.tabular,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              _thousands(consumed),
+                              style: StitchTokens.displayLgMobile.copyWith(
+                                color: StitchTokens.onSurface,
+                                fontFeatures: StitchTokens.tabular,
+                              ),
                             ),
                           ),
                         ),
@@ -333,37 +360,26 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
             color: StitchTokens.outlineVariant,
           ),
           const SizedBox(height: StitchTokens.gutterLg),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: StitchMacroMeter(
-                  label: 'Protein',
-                  value: MealStore.instance.todayProtein,
-                  target: profile?.targetProtein ?? 150,
-                  color: StitchTokens.macroProtein,
-                ),
-              ),
-              const SizedBox(width: StitchTokens.gutterMd),
-              Expanded(
-                child: StitchMacroMeter(
-                  label: 'Carbs',
-                  value: MealStore.instance.todayCarbs,
-                  target: profile?.targetCarbs ?? 250,
-                  color: StitchTokens.macroCarbs,
-                ),
-              ),
-              const SizedBox(width: StitchTokens.gutterMd),
-              Expanded(
-                child: StitchMacroMeter(
-                  label: 'Fats',
-                  value: MealStore.instance.todayFats,
-                  target: profile?.targetFats ?? 67,
-                  color: StitchTokens.macroFats,
-                ),
-              ),
-            ],
-          ),
+          if (stackMacroMeters)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < macroMeters.length; i++) ...[
+                  if (i > 0) const SizedBox(height: StitchTokens.gutterSm),
+                  macroMeters[i],
+                ],
+              ],
+            )
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < macroMeters.length; i++) ...[
+                  if (i > 0) const SizedBox(width: StitchTokens.gutterMd),
+                  Expanded(child: macroMeters[i]),
+                ],
+              ],
+            ),
         ],
       ),
     );
@@ -491,10 +507,7 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
                     Row(
                       children: [
                         Flexible(
-                          child: Text(
-                            'BMI & weight trend',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          child: LocalizedText(AppText.bmiWeightTrend,
                             style: StitchTokens.titleLg.copyWith(
                               color: StitchTokens.onSurface,
                             ),
@@ -564,8 +577,6 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
               Flexible(
                 child: Text(
                   bmi == null ? 'Tap to calculate' : 'Open calculator',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: StitchTokens.labelSm.copyWith(
                     color: StitchTokens.onSurfaceVariant,
                   ),
@@ -598,10 +609,10 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
     final label = delta == null
         ? 'No change'
         : '${delta > 0
-                  ? '+'
-                  : delta < 0
-                  ? '−'
-                  : ''}${MeasurementUnits.instance.formatWeightDelta(delta.abs(), decimals: 1)}';
+              ? '+'
+              : delta < 0
+              ? '−'
+              : ''}${MeasurementUnits.instance.formatWeightDelta(delta.abs(), decimals: 1)}';
     final period = trend.spanDays > 0 ? ' · ${trend.spanDays}d' : '';
 
     return Row(

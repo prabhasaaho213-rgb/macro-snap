@@ -1,3 +1,5 @@
+import '../widgets/localized_phrase.dart';
+import '../widgets/localized_text.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -221,7 +223,7 @@ class _HomeScreenState extends State<HomeScreen>
     unawaited(ConfettiCelebration.show(context, particleCount: 45));
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('First meal logged today — nice start 🔥'),
+        content: LocalizedText(AppText.uiFirstMealLoggedTodayNiceStart830d9d),
         behavior: SnackBarBehavior.floating,
       ),
     );

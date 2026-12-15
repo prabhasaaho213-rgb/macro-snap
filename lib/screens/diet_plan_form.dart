@@ -6,8 +6,7 @@ extension _DietPlanForm on _DietPlanScreenState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Your Details',
+          LocalizedText(AppText.yourDetails,
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
@@ -22,8 +21,7 @@ extension _DietPlanForm on _DietPlanScreenState {
                   label: 'Weight unit',
                   options: const ['kg', 'lb'],
                   selected: MeasurementUnits.instance.weightIsKg ? 'kg' : 'lb',
-                  onSelected: (unit) =>
-                      _changeWeightUnit(unit == 'kg'),
+                  onSelected: (unit) => _changeWeightUnit(unit == 'kg'),
                 ),
               ),
               const SizedBox(width: 12),
@@ -32,8 +30,7 @@ extension _DietPlanForm on _DietPlanScreenState {
                   label: 'Height unit',
                   options: const ['cm', 'in'],
                   selected: MeasurementUnits.instance.heightIsCm ? 'cm' : 'in',
-                  onSelected: (unit) =>
-                      _changeHeightUnit(unit == 'cm'),
+                  onSelected: (unit) => _changeHeightUnit(unit == 'cm'),
                 ),
               ),
             ],
@@ -93,8 +90,8 @@ extension _DietPlanForm on _DietPlanScreenState {
             // the form at large system font scales.
             isExpanded: true,
             items: const [
-              DropdownMenuItem(value: Gender.male, child: Text('Male')),
-              DropdownMenuItem(value: Gender.female, child: Text('Female')),
+              DropdownMenuItem(value: Gender.male, child: LocalizedText(AppText.male)),
+              DropdownMenuItem(value: Gender.female, child: LocalizedText(AppText.female)),
             ],
             onChanged: (v) => _updateForm(() => _gender = v!),
           ),
@@ -168,8 +165,7 @@ extension _DietPlanForm on _DietPlanScreenState {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Food Preference',
+              LocalizedText(AppText.foodPreference,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -205,7 +201,7 @@ extension _DietPlanForm on _DietPlanScreenState {
                 shape: const StadiumBorder(),
                 textStyle: StitchTokens.labelLg,
               ),
-              child: const Text('Calculate & Save'),
+              child: const LocalizedText(AppText.calculateSave),
             ),
           ),
         ],
@@ -221,7 +217,12 @@ extension _DietPlanForm on _DietPlanScreenState {
   }) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label, style: StitchTokens.labelSm.copyWith(color: StitchTokens.onSurfaceVariant)),
+      Text(
+        label,
+        style: StitchTokens.labelSm.copyWith(
+          color: StitchTokens.onSurfaceVariant,
+        ),
+      ),
       const SizedBox(height: 4),
       Wrap(
         spacing: 6,
@@ -253,8 +254,7 @@ extension _DietPlanForm on _DietPlanScreenState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'DAILY TARGET',
+          LocalizedText(AppText.uiDAILYTARGET65da7b,
             style: StitchTokens.labelSm.copyWith(
               letterSpacing: 1.1,
               color: StitchTokens.onSurfaceVariant,
@@ -335,8 +335,8 @@ extension _DietPlanForm on _DietPlanScreenState {
       width: width,
       child: Container(
         padding: const EdgeInsets.all(StitchTokens.gutterMd),
-        decoration: const BoxDecoration(
-          color: StitchTokens.cardSurface,
+        decoration: StitchTokens.cardDecoration(
+          color: StitchTokens.macroTileSurface,
           borderRadius: StitchTokens.borderMd,
         ),
         child: Column(
@@ -376,7 +376,7 @@ extension _DietPlanForm on _DietPlanScreenState {
           Expanded(
             child: Container(
               padding: const EdgeInsets.all(StitchTokens.gutterMd),
-              decoration: const BoxDecoration(
+              decoration: StitchTokens.cardDecoration(
                 color: StitchTokens.cardSurface,
                 borderRadius: StitchTokens.borderMd,
               ),

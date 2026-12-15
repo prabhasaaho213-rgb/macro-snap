@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../screens/subscription_screen.dart';
 
 /// Global navigator key attached to the app so notification taps and other
 /// non-widget code can navigate when no BuildContext is available.
@@ -15,9 +14,30 @@ final GlobalKey<ScaffoldMessengerState> appMessengerKey =
 
 /// Shared index of the active tab in [MainShell]:
 /// 0 = Home, 1 = Scan, 2 = Habits, 3 = Health, 4 = Admin (when authorized).
-/// Notification taps set this so the shell switches to the Habits tab;
-/// [MainShell] reads it in initState and listens for changes.
+/// Bottom navigation and gesture handlers update this; [MainShell] reads it
+/// in initState and listens for changes.
 final ValueNotifier<int> shellTabIndex = ValueNotifier<int>(0);
+
+/// A notification destination waiting for the authenticated shell to become
+/// available. Notification taps can start the app from a terminated state,
+/// while Firebase restore and the sign-in gate are still running; keeping the
+/// request here prevents navigation from being silently dropped.
+enum AppNotificationDestination { home, habits, subscription, admin }
+
+final ValueNotifier<AppNotificationDestination?>
+pendingNotificationDestination = ValueNotifier<AppNotificationDestination?>(
+  null,
+);
+
+void requestNotificationNavigation(AppNotificationDestination destination) {
+  pendingNotificationDestination.value = destination;
+}
+
+void clearNotificationNavigation(AppNotificationDestination destination) {
+  if (pendingNotificationDestination.value == destination) {
+    pendingNotificationDestination.value = null;
+  }
+}
 
 /// True while the Scan tab is the one on screen in [MainShell].
 ///
@@ -43,14 +63,4 @@ final ValueNotifier<bool> healthTabVisible = ValueNotifier<bool>(false);
 /// simply lands the user on the normal login flow instead of bypassing it.
 void openShellTab(int index) {
   shellTabIndex.value = index;
-}
-
-/// Opens the Subscription (Pro) screen from notification taps and other
-/// non-widget code where no BuildContext is available. Pushes through the
-/// global navigator key; a no-op when the navigator isn't mounted (e.g. the
-/// app is still on the login/onboarding gate).
-void openSubscriptionScreen() {
-  appNavigatorKey.currentState?.push(
-    MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
-  );
 }

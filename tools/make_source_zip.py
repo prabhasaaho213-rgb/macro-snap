@@ -13,6 +13,7 @@ from pathlib import Path
 SKIP_DIRS = {
     ".git",
     ".dart_tool",
+    ".cxx",
     ".gradle",
     ".idea",
     ".kotlin",
@@ -34,16 +35,21 @@ SKIP_NAMES = {
     "local.properties",
     "upload-keystore.jks",
 }
-SKIP_SUFFIXES = (".aab", ".apk", ".gservices", ".jks", ".keystore", ".p12", ".pem", ".pfx", ".zip")
+SKIP_SUFFIXES = (".aab", ".apk", ".gservices", ".jks", ".keystore", ".p12", ".pem", ".pfx", ".zip", ".log")
 
 
-def tracked_files(repository: Path):
+def tracked_files(repository: Path, include_working_tree: bool = False):
+    args = ["git", "-C", str(repository), "ls-files", "-z", "--cached"]
+    if include_working_tree:
+        args.extend(["--others", "--exclude-standard"])
     output = subprocess.check_output(
-        ["git", "-C", str(repository), "ls-files", "-z"],
+        args,
     )
+    seen = set()
     for raw_path in output.split(b"\0"):
-        if not raw_path:
+        if not raw_path or raw_path in seen:
             continue
+        seen.add(raw_path)
         relative = raw_path.decode("utf-8", errors="surrogateescape")
         parts = relative.replace("\\", "/").split("/")
         name = parts[-1]
@@ -76,6 +82,8 @@ def main() -> None:
     parser.add_argument("--source-commit", default="unknown")
     parser.add_argument("--backend-commit", default="unknown")
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--include-working-tree", action="store_true",
+                        help="Include non-ignored untracked source files in a local snapshot")
     args = parser.parse_args()
 
     app_root = Path(__file__).resolve().parents[1]
@@ -83,11 +91,11 @@ def main() -> None:
     package_name = f"MacroSnap-{args.version}"
     files = [
         (path, f"{package_name}/app/{relative}")
-        for path, relative in tracked_files(app_root)
+        for path, relative in tracked_files(app_root, args.include_working_tree)
     ]
     files.extend(
         (path, f"{package_name}/backend/{relative}")
-        for path, relative in tracked_files(backend_root)
+        for path, relative in tracked_files(backend_root, args.include_working_tree)
     )
 
     app_commit = args.source_commit if args.source_commit != "unknown" else git_revision(app_root)
@@ -100,7 +108,10 @@ def main() -> None:
         f"MacroSnap source snapshot {args.version}\n\n"
         f"App source commit: {app_commit}\n"
         f"Backend source commit: {backend_commit}\n"
-        "This archive contains the tracked app and backend source trees.\n"
+        "This archive contains the app and backend source trees.\n"
+        + ("Local working-tree changes are included; commit IDs identify the base revisions.\n"
+           if args.include_working_tree else "Only tracked files are included.\n")
+        +
         "Build outputs, signing material, local environment files, caches, and Git metadata are excluded.\n"
     )
 

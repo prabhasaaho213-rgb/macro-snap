@@ -37,12 +37,51 @@ class StitchTokens {
   static const Color surfaceContainerHigh = Color(0xFF1C1C1C);
   static const Color surfaceContainerHighest = Color(0xFF262626);
   // All card shells share one surface. The container levels above remain for
-  // controls, chips and other intentionally nested UI surfaces.
+  // controls, chips and intentionally nested UI surfaces. Macro tiles use a
+  // lower surface so they remain visibly inset inside their parent card.
   static const Color cardSurface = surfaceContainer;
+  static const Color macroTileSurface = surfaceContainerLow;
   static const Color onSurface = Color(0xFFFFFFFF);
   static const Color onSurfaceVariant = Color(0xFFD9D9D9);
   static const Color outline = Color(0xFFA6A6A6);
   static const Color outlineVariant = Color(0xFF333333);
+
+  // Popup edges need more separation than the quieter borders on cards.
+  static const BorderSide popupBorder = BorderSide(color: Color(0xFF505050));
+  static const RoundedRectangleBorder dialogShape = RoundedRectangleBorder(
+    borderRadius: borderXl,
+    side: popupBorder,
+  );
+  static const RoundedRectangleBorder sheetShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(radiusXl)),
+    side: popupBorder,
+  );
+
+  /// A quiet edge and a short highlight inside the top of each card.
+  /// The highlight stays within the rounded surface and has no outer glow.
+  static BoxDecoration cardDecoration({
+    Color color = cardSurface,
+    BorderRadiusGeometry? borderRadius = borderLg,
+    BoxBorder? border,
+    bool showBorder = true,
+  }) {
+    return BoxDecoration(
+      color: color,
+      borderRadius: borderRadius,
+      border: showBorder ? (border ?? Border.all(color: outlineVariant)) : null,
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color.alphaBlend(const Color(0x14FFFFFF), color),
+          Color.alphaBlend(const Color(0x08FFFFFF), color),
+          color,
+          color,
+        ],
+        stops: const [0, 0.035, 0.16, 1],
+      ),
+    );
+  }
 
   // ─── Radii (`theme.extend.borderRadius`) ──────────────────────────────
   static const double radiusSm = 8;

@@ -29,10 +29,7 @@ extension _DietPlanAiCards on _DietPlanScreenState {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  'Personalized Meal Plan',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                child: LocalizedText(AppText.uiPersonalizedMealPlan,
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -46,10 +43,9 @@ extension _DietPlanAiCards on _DietPlanScreenState {
           if (ai.generating) ...[
             const LinearProgressIndicator(),
             const SizedBox(height: 12),
-            const Text('Generating your plan…'),
+            const LocalizedText(AppText.uiGeneratingYourPlan),
             const SizedBox(height: 4),
-            Text(
-              'Balancing protein and calories for your goal',
+            LocalizedText(AppText.uiBalancingProteinAndCaloriesForYourGoal,
               style: TextStyle(color: MacroSnapTheme.textSecondary(context)),
             ),
           ],
@@ -152,7 +148,7 @@ extension _DietPlanAiCards on _DietPlanScreenState {
           padding: const EdgeInsets.only(bottom: 12),
           child: Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
+            decoration: StitchTokens.cardDecoration(
               color: StitchTokens.cardSurface,
               borderRadius: StitchTokens.borderMd,
             ),
@@ -164,8 +160,6 @@ extension _DietPlanAiCards on _DietPlanScreenState {
                     Flexible(
                       child: Text(
                         meal['time'] ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -196,10 +190,7 @@ extension _DietPlanAiCards on _DietPlanScreenState {
                 const SizedBox(height: 4),
                 Text(
                   meal['description'] ?? '',
-                  // 4 lines so the inline plain-English glosses the backend
-                  // now appends to Indian dish names stay visible.
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
+                  // Keep the full plain-English dish gloss visible.
                   style: TextStyle(
                     fontSize: 12,
                     color: MacroSnapTheme.textSecondary(context),

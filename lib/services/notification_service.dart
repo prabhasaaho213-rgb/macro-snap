@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/services.dart'
+    show MethodCall, MethodChannel, MissingPluginException;
 import 'package:flutter/widgets.dart'
     show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -22,7 +24,7 @@ import 'subscription_service.dart';
 import 'crash_reporting.dart';
 
 /// Where a built-in (non-habit) notification tap should take the user.
-enum NotificationTapDestination { home, subscription, none }
+enum NotificationTapDestination { home, habits, subscription, admin, none }
 
 /// Facade over [ReminderRegistry]: owns plugin init, tap handling, the
 /// resume self-heal and the public reminder API. All scheduling logic lives
@@ -54,6 +56,9 @@ class NotificationService with WidgetsBindingObserver {
   /// background isolate (which re-creates everything from scratch) can set
   /// `tz.local` correctly for snooze scheduling.
   static const _keyTz = 'device_timezone_name';
+  static const MethodChannel _adminAlertChannel = MethodChannel(
+    'macrosnap/admin_alerts',
+  );
 
   Future<void> init() async {
     if (_initialized) return;
@@ -104,6 +109,29 @@ class NotificationService with WidgetsBindingObserver {
         onDidReceiveBackgroundNotificationResponse:
             handleHabitReminderActionBackground,
       );
+      _adminAlertChannel.setMethodCallHandler(
+        _handleNativeNotificationMethodCall,
+      );
+
+      // `onDidReceiveNotificationResponse` handles taps while the process is
+      // alive. Android does not invoke that callback when a local reminder
+      // launches a terminated process; the plugin exposes that tap separately
+      // through launch details. Without this read, cold-start taps silently
+      // opened Home instead of the reminder's destination.
+      try {
+        final launchDetails = await _plugin.getNotificationAppLaunchDetails();
+        if (launchDetails?.didNotificationLaunchApp ?? false) {
+          final response = launchDetails?.notificationResponse;
+          if (response != null) _onNotificationTap(response);
+        }
+      } catch (e, st) {
+        logError('NotificationService.initialNotificationTap', e, st);
+      }
+
+      // Admin alerts are rendered natively by FirebaseMessagingService, so
+      // their PendingIntent destination is handed across a small method
+      // channel instead of flutter_local_notifications launch details.
+      await _consumeNativeNotificationDestination();
 
       // No exact-alarm permission is requested any more: `SCHEDULE_EXACT_ALARM`
       // is restricted on Google Play to alarm/calendar apps, so reminders are
@@ -151,6 +179,9 @@ class NotificationService with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
+    // Handles an admin push tapped while MainActivity was already alive
+    // (Android delivers that PendingIntent through onNewIntent).
+    unawaited(_consumeNativeNotificationDestination());
     final now = DateTime.now();
     if (_lastResumeRearm != null &&
         now.difference(_lastResumeRearm!) < _resumeRearmCooldown) {
@@ -234,24 +265,59 @@ class NotificationService with WidgetsBindingObserver {
     if (habitId != null && habitId.isNotEmpty) {
       if (actionId == HabitReminderService.snoozeAction) {
         _snoozeHabit(habitId);
+        return;
       } else if (actionId == HabitReminderService.doneAction) {
         _completeHabit(habitId);
-      } else {
-        // Plain tap on the habit reminder -> open the Habits tab.
-        openShellTab(2);
+        return;
       }
-      return;
     }
 
-    switch (notificationTapDestination(response.id)) {
+    _routeNotificationTapDestination(notificationResponseDestination(response));
+  }
+
+  void _routeNotificationTapDestination(
+    NotificationTapDestination destination,
+  ) {
+    switch (destination) {
       case NotificationTapDestination.home:
         // "Time to log your meals" / streak / weekly summary -> Home.
-        openShellTab(0);
+        requestNotificationNavigation(AppNotificationDestination.home);
+      case NotificationTapDestination.habits:
+        requestNotificationNavigation(AppNotificationDestination.habits);
       case NotificationTapDestination.subscription:
         // "Pro expires / expired" -> the Subscription screen.
-        openSubscriptionScreen();
+        requestNotificationNavigation(AppNotificationDestination.subscription);
+      case NotificationTapDestination.admin:
+        // New install / subscription alerts belong on the Admin dashboard.
+        requestNotificationNavigation(AppNotificationDestination.admin);
       case NotificationTapDestination.none:
         break;
+    }
+  }
+
+  Future<void> _consumeNativeNotificationDestination() async {
+    try {
+      final target = await _adminAlertChannel.invokeMethod<String>(
+        'consumeNotificationDestination',
+      );
+      _routeNativeNotificationDestination(target);
+    } on MissingPluginException {
+      // iOS and test environments have no Android admin-alert bridge.
+    } catch (e, st) {
+      logError('NotificationService.nativeNotificationTap', e, st);
+    }
+  }
+
+  Future<void> _handleNativeNotificationMethodCall(MethodCall call) async {
+    if (call.method == 'notificationTapped' && call.arguments is String) {
+      _routeNativeNotificationDestination(call.arguments as String);
+    }
+  }
+
+  void _routeNativeNotificationDestination(String? target) {
+    if (nativeNotificationDestination(target) ==
+        NotificationTapDestination.admin) {
+      requestNotificationNavigation(AppNotificationDestination.admin);
     }
   }
 
@@ -270,6 +336,34 @@ class NotificationService with WidgetsBindingObserver {
         return NotificationTapDestination.none;
     }
   }
+
+  /// Destination for a plain notification tap. Habit action buttons are
+  /// deliberately excluded: they perform snooze/complete actions without
+  /// navigating away from the notification shade.
+  @visibleForTesting
+  static NotificationTapDestination notificationResponseDestination(
+    NotificationResponse response,
+  ) {
+    final habitId = response.payload;
+    if (habitId != null && habitId.isNotEmpty) {
+      if (response.actionId == HabitReminderService.snoozeAction ||
+          response.actionId == HabitReminderService.doneAction) {
+        return NotificationTapDestination.none;
+      }
+      return NotificationTapDestination.habits;
+    }
+    return notificationTapDestination(response.id);
+  }
+
+  /// Destination emitted by AdminAlertService's Android PendingIntent.
+  /// Kept pure so the native handoff contract can be pinned in tests.
+  @visibleForTesting
+  static NotificationTapDestination nativeNotificationDestination(
+    String? target,
+  ) => switch (target) {
+    'admin_dashboard' => NotificationTapDestination.admin,
+    _ => NotificationTapDestination.none,
+  };
 
   Habit? _findHabit(String habitId) {
     for (final h in HabitStore.instance.habits) {

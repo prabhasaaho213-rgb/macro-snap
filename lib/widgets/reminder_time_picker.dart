@@ -1,3 +1,4 @@
+import 'localized_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
@@ -63,10 +64,9 @@ class _ReminderTimeSheetState extends State<_ReminderTimeSheet> {
             Row(
               children: [
                 const Expanded(
-                  child: Text('Reminder time', style: StitchTokens.headlineMd),
+                  child: LocalizedText(AppText.uiReminderTime, style: StitchTokens.headlineMd),
                 ),
-                Text(
-                  'Daily',
+                LocalizedText(AppText.uiDaily,
                   style: StitchTokens.numberSm.copyWith(
                     color: scheme.secondary,
                   ),
@@ -125,7 +125,7 @@ class _ReminderTimeSheetState extends State<_ReminderTimeSheet> {
                       minimumSize: const Size.fromHeight(40),
                       shape: const StadiumBorder(),
                     ),
-                    child: const Text('Cancel'),
+                    child: const LocalizedText(AppText.cancel),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -147,7 +147,7 @@ class _ReminderTimeSheetState extends State<_ReminderTimeSheet> {
                         ),
                       );
                     },
-                    child: const Text('Set time'),
+                    child: const LocalizedText(AppText.uiSetTime),
                   ),
                 ),
               ],
@@ -229,8 +229,7 @@ class _ReminderTimeSheetState extends State<_ReminderTimeSheet> {
       width: 76,
       child: Column(
         children: [
-          Text(
-            'Period',
+          LocalizedText(AppText.uiPeriod,
             style: StitchTokens.labelSm.copyWith(
               color: scheme.onSurfaceVariant,
             ),

@@ -1,3 +1,5 @@
+import '../widgets/localized_phrase.dart';
+import '../widgets/localized_text.dart';
 import 'package:flutter/material.dart';
 
 import '../models/meal_record.dart';
@@ -54,14 +56,14 @@ class _ScanHistoryState extends State<ScanHistoryScreen> {
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${meal.name} logged for today')),
+          SnackBar(content: LocalizedPhrase(AppPhrase.uiPhrasecda46eabe3b7, [meal.name.toString()])),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Could not save meal. Please try again.'),
+            content: LocalizedText(AppText.uiCouldNotSaveMealPleaseTryAgainbee054),
           ),
         );
       }
@@ -74,13 +76,12 @@ class _ScanHistoryState extends State<ScanHistoryScreen> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: StitchTokens.surface,
     appBar: AppBar(
-      title: const Text('Scan history', style: StitchTokens.headlineMd),
+      title: const LocalizedText(AppText.uiScanHistoryfdd344, style: StitchTokens.headlineMd),
       actions: [
         ListenableBuilder(
           listenable: _store.changeNotifier,
           builder: (context, _) => Center(
-            child: Text(
-              '${_store.allMeals.where(isScanHistoryMeal).length} scans',
+            child: LocalizedPhrase(AppPhrase.uiPhrase421c5425cb21, [(_store.allMeals.where(isScanHistoryMeal).length).toString()],
               style: StitchTokens.numberSm.copyWith(
                 color: StitchTokens.onSurfaceVariant,
               ),
@@ -104,7 +105,7 @@ class _ScanHistoryState extends State<ScanHistoryScreen> {
           return const Center(child: CircularProgressIndicator());
         }
         if (snapshot.hasError) {
-          return const Center(child: Text('Could not load history'));
+          return const Center(child: LocalizedText(AppText.uiCouldNotLoadHistoryc4dfa2));
         }
         return ListenableBuilder(
           listenable: _store.changeNotifier,
@@ -113,7 +114,7 @@ class _ScanHistoryState extends State<ScanHistoryScreen> {
               ..sort((a, b) => b.date.compareTo(a.date));
             if (meals.isEmpty) {
               return const Center(
-                child: Text('Your logged scans will appear here'),
+                child: LocalizedText(AppText.uiYourLoggedScansWillAppearHere678b5e),
               );
             }
             final today = DateUtils.dateOnly(DateTime.now());
@@ -171,8 +172,7 @@ class _ScanHistoryState extends State<ScanHistoryScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(meal.name, style: StitchTokens.titleMd),
-                                Text(
-                                  '${labels.formatTimeOfDay(TimeOfDay.fromDateTime(time))} · ${meal.calories} kcal · ${meal.protein.round()}g P',
+                                LocalizedPhrase(AppPhrase.uiPhrasebb11f0797dcb, [(labels.formatTimeOfDay(TimeOfDay.fromDateTime(time))).toString(), meal.calories.toString(), (meal.protein.round()).toString()],
                                   style: StitchTokens.numberSm.copyWith(
                                     color: StitchTokens.onSurfaceVariant,
                                   ),
@@ -192,7 +192,7 @@ class _ScanHistoryState extends State<ScanHistoryScreen> {
                               ),
                               textStyle: StitchTokens.labelSm,
                             ),
-                            child: const Text('Re-log'),
+                            child: const LocalizedText(AppText.uiReLogc33535),
                           ),
                         ],
                       ),

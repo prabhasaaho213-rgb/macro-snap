@@ -1,3 +1,5 @@
+import '../services/privacy_choices.dart';
+import '../widgets/localized_text.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -108,6 +110,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _send(String raw, {bool retry = false}) async {
     final text = raw.trim();
     if (text.isEmpty || _busy || !_restored) return;
+    if (!await PrivacyChoices.ensureAssistantConsent(context) || !mounted || _busy) return;
     unawaited(HapticFeedback.lightImpact());
     if (!retry) _input.clear();
     setState(() {
@@ -238,7 +241,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 child: TextButton.icon(
                   onPressed: () => _send(failed, retry: true),
                   icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Resend'),
+                  label: const LocalizedText(AppText.uiResend1f9484),
                 ),
               ),
             ),
@@ -297,16 +300,14 @@ class _ChatScreenState extends State<ChatScreen> {
                         color: StitchTokens.emberOrange,
                       ),
                       const SizedBox(width: 4),
-                      Text(
-                        'Guru',
+                      LocalizedText(AppText.uiGuru061d8a,
                         style: StitchTokens.headlineMd.copyWith(
                           color: StitchTokens.onSurface,
                         ),
                       ),
                     ],
                   ),
-                  Text(
-                    'Nutrition assistant',
+                  LocalizedText(AppText.nutritionAssistant,
                     style: StitchTokens.labelSm.copyWith(
                       color: StitchTokens.secondary,
                     ),
@@ -322,8 +323,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   Radius.circular(StitchTokens.radiusFull),
                 ),
               ),
-              child: Text(
-                'PRO',
+              child: LocalizedText(AppText.uiPRO7821a0,
                 style: StitchTokens.labelSm.copyWith(
                   color: StitchTokens.success,
                 ),
@@ -358,8 +358,6 @@ class _ChatScreenState extends State<ChatScreen> {
           child: Text(
             summary,
             textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: StitchTokens.monoSm.copyWith(
               color: StitchTokens.onSurfaceVariant,
             ),
@@ -393,8 +391,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    'Guru is a Pro feature. Upgrade to keep chatting.',
+                  child: LocalizedText(AppText.uiGuruIsAProFeatureUpgradeToKeepChatting,
                     style: StitchTokens.bodyMd.copyWith(
                       color: StitchTokens.onSurfaceVariant,
                     ),
@@ -416,7 +413,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   shape: const StadiumBorder(),
                   textStyle: StitchTokens.labelLg,
                 ),
-                child: const Text('See plans'),
+                child: const LocalizedText(AppText.seePlans),
               ),
             ),
           ],

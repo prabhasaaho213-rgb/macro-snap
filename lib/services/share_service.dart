@@ -303,8 +303,6 @@ class WeeklyShareCard extends StatelessWidget {
                   children: [
                     const Text(
                       'MacroSnap',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w900,
@@ -314,8 +312,6 @@ class WeeklyShareCard extends StatelessWidget {
                     ),
                     Text(
                       'Weekly Summary · $range',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
@@ -480,8 +476,6 @@ class _StatBlock extends StatelessWidget {
           children: [
             Text(
               label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 9,
                 fontWeight: FontWeight.w800,

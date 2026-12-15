@@ -1,0 +1,783 @@
+{
+  "@@locale": "fr",
+  "home": "Accueil",
+  "scan": "Scanner",
+  "habits": "Habitudes",
+  "health": "Santé",
+  "admin": "Admin",
+  "settings": "Paramètres",
+  "profile": "Profil",
+  "language": "Langue",
+  "systemDefault": "Par défaut du système",
+  "save": "Enregistrer",
+  "cancel": "Annuler",
+  "back": "Retour",
+  "continueLabel": "Continuer",
+  "signOut": "Déconnexion",
+  "googleLogin": "Se connecter avec Google",
+  "emailLogin": "Continuer par e-mail",
+  "email": "E-mail",
+  "password": "Mot de passe",
+  "signIn": "Connexion",
+  "createAccount": "Créer un compte",
+  "resetPassword": "Réinitialiser le mot de passe",
+  "restorePurchases": "Restaurer les achats",
+  "monthly": "Mensuel",
+  "yearly": "Annuel",
+  "cancelAnytime": "Annulez à tout moment",
+  "nutrition": "Nutrition",
+  "analysis": "Analyse",
+  "diet": "Régime",
+  "protein": "Protéines",
+  "carbs": "Glucides",
+  "fats": "Lipides",
+  "water": "Eau",
+  "steps": "Pas",
+  "weight": "Poids",
+  "height": "Taille",
+  "age": "Âge",
+  "edit": "Modifier",
+  "newHabit": "Nouvelle habitude",
+  "inviteFriends": "Inviter des amis",
+  "privacy": "Politique de confidentialité",
+  "terms": "Conditions",
+  "leaderboard": "Classement",
+  "dietPlan": "Plan alimentaire",
+  "logMeal": "Enregistrer un repas",
+  "today": "Aujourd’hui",
+  "monthlyPlan": "Forfait mensuel",
+  "yearlyPlan": "Forfait annuel",
+  "textLog": "Saisir un repas",
+  "speakLog": "Dicter un repas",
+  "consent": "Choix de confidentialité",
+  "exportData": "Exporter les données",
+  "maybeLater": "Plus tard",
+  "delete": "Supprimer",
+  "leave": "Quitter",
+  "done": "Terminé",
+  "create": "Créer",
+  "skip": "Ignorer",
+  "apply": "Appliquer",
+  "dashboard": "Tableau de bord",
+  "activityAnalysis": "Analyse d’activité",
+  "subscriptions": "Abonnements",
+  "tryAgain": "Réessayer",
+  "dailyStepTarget": "Objectif quotidien de pas",
+  "bmiWeightTrend": "IMC et évolution du poids",
+  "chooseYourAvatar": "Choisissez votre avatar",
+  "activityLevel": "Niveau d’activité",
+  "exportYourData": "Exporter vos données",
+  "friendsLeague": "Ligue entre amis",
+  "connectHealthConnect": "Connecter Health Connect",
+  "scanBarcode": "Scanner un code-barres",
+  "pointCameraAtBarcode": "Pointez la caméra vers le code",
+  "enterItManually": "Saisir manuellement",
+  "productMatched": "Produit trouvé",
+  "portionEaten": "Portion consommée",
+  "customPortion": "Portion personnalisée",
+  "applyPortion": "Appliquer la portion",
+  "bmiCalculator": "Calculateur d’IMC",
+  "yourBmi": "Votre IMC",
+  "bodyMassIndex": "Indice de masse corporelle",
+  "yourTrend": "Votre évolution",
+  "yourNumbers": "Vos chiffres",
+  "nutritionAssistant": "Assistant nutritionnel",
+  "seePlans": "Voir les offres",
+  "yourDetails": "Vos informations",
+  "male": "Masculin",
+  "female": "Féminin",
+  "foodPreference": "Préférence alimentaire",
+  "calculateSave": "Calculer et enregistrer",
+  "suggestedDay": "Journée suggérée",
+  "join": "Rejoindre",
+  "joinWithCode": "Rejoindre avec un code",
+  "createLeague": "Créer une ligue",
+  "privacyRequests": "Demandes de confidentialité",
+  "aiNutritionProcessing": "Traitement nutritionnel par IA",
+  "toEstimateNutritionMacrosnapSendsTheMealPhotoOrDescriptionToItsServerAndGoogleGeminiYouCanDeclineAndLogNutritionManuallyChangeThisChoiceInSettingsPrivacyChoices": "Pour estimer la nutrition, MacroSnap envoie la photo ou la description à son serveur et à Google Gemini. Vous pouvez refuser et saisir les données manuellement. Modifiez ce choix dans Paramètres → Choix de confidentialité.",
+  "decline": "Refuser",
+  "allowAiProcessing": "Autoriser le traitement par IA",
+  "allowAiNutritionProcessing": "Autoriser l’analyse nutritionnelle par IA",
+  "sendMealPhotosOrDescriptionsToGoogleGeminiForEstimates": "Envoyer les photos ou descriptions à Google Gemini pour estimation.",
+  "whatDidYouEat": "Qu’avez-vous mangé ?",
+  "estimateNutrition": "Estimer les nutriments",
+  "servingUnits": "Unités de portion",
+  "grams": "Grammes",
+  "ouncesWeight": "Onces (poids)",
+  "cups": "Tasses",
+  "slices": "Tranches",
+  "amount": "Quantité",
+  "aiCoachingAndMealPlans": "Coaching et plans par IA",
+  "guruAndAiMealPlansSendYourMessagesAndRelevantNutritionActivityAndProfileDetailsThroughMacrosnapToGoogleGeminiYouCanDeclineOrChangeThisChoiceInSettingsPrivacyChoices": "Guru et les plans IA transmettent vos messages et les données pertinentes de nutrition, activité et profil à Google Gemini via MacroSnap. Vous pouvez refuser ou modifier ce choix dans Paramètres → Choix de confidentialité.",
+  "allowAiCoachingAndMealPlans": "Autoriser le coaching et les plans IA",
+  "shareRelevantProfileAndNutritionDataWithGoogleGemini": "Partager les données pertinentes du profil et de nutrition avec Google Gemini.",
+  "uiRequestAccess": "Demander l’accès",
+  "uiRequestCorrection": "Demander une correction",
+  "uiRequestDeletion": "Demander la suppression",
+  "uiOptOutOfSaleOrSharing": "Refuser la vente ou le partage",
+  "uiLimitUseOfSensitiveData": "Limiter l’usage des données sensibles",
+  "uiRequestDataPortability": "Demander la portabilité des données",
+  "uiRequestRestriction": "Demander une limitation",
+  "uiOpenEmailApp": "Ouvrir l’application e-mail",
+  "uiCopyEmailAddress": "Copier l’adresse e-mail",
+  "uiChooseARequest": "Choisir une demande",
+  "uiEmailAppUnavailableYouCanCopyTheAddressInstead": "Application e-mail indisponible. Vous pouvez copier l’adresse.",
+  "uiDailyEstimateLimitReached": "Limite quotidienne d’estimations atteinte.",
+  "uiAProSubscriptionIsRequiredForEstimates": "Un abonnement Pro est nécessaire pour les estimations.",
+  "uiCouldNotEstimateThisMealCheckYourConnectionOrRetry": "Estimation impossible. Vérifiez la connexion ou réessayez.",
+  "uiSignInWithEmail": "Se connecter par e-mail",
+  "uiLinkEmailSignIn": "Associer la connexion par e-mail",
+  "uiVerifyYourEmailUsingTheLinkWeSentThenSignIn": "Vérifiez votre e-mail avec le lien envoyé, puis connectez-vous.",
+  "uiEnterYourEmailFirst": "Saisissez d’abord votre e-mail.",
+  "uiEnterTheNutritionTotalsForTheWholeMeal": "Saisissez les valeurs nutritionnelles du repas entier.",
+  "uiReviewAndEditTheEstimatedTotalsBeforeLogging": "Vérifiez et modifiez les totaux estimés avant l’enregistrement.",
+  "uiVoiceInput": "Saisie vocale",
+  "uiYourDeviceSpeechServiceMayProcessAudioOnlineContinueToTheSystemSpeechScreen": "Le service vocal peut traiter l’audio en ligne. Ouvrir la saisie vocale ?",
+  "uiWhatShouldWeCallYou": "Comment vous appeler ?",
+  "uiFirstNameOrNickname": "Prénom ou surnom",
+  "ui60SecSetup": "Configuration en 60 secondes",
+  "uiPersonalized": "Personnalisé",
+  "uiYourBodyGoal": "Votre corps et objectif",
+  "uiPrimaryGoal": "Objectif principal",
+  "uiActivityDiet": "Activité et alimentation",
+  "uiDietPreference": "Préférence alimentaire",
+  "uiMoreOptions": "Plus d’options",
+  "uiMoreDetails": "Plus de détails",
+  "uiSexForCalorieEstimates": "Sexe pour estimer les calories",
+  "uiEverythingInPro": "Tout ce que propose Pro",
+  "uiNothingLoggedYetToday": "Rien enregistré aujourd’hui",
+  "uiWaterIntake": "Hydratation",
+  "uiNoDailyHabitsYet": "Aucune habitude quotidienne",
+  "uiMissionName": "Nom de la mission",
+  "uiChooseAnIcon": "Choisir une icône",
+  "uiFrequency": "Fréquence",
+  "uiWeeklyDay": "Jour de la semaine",
+  "uiDailyReminder": "Rappel quotidien",
+  "uiHealthConnect": "Health Connect",
+  "uiHealthConnectSyncFailed": "Échec de la synchronisation Health Connect",
+  "uiOpenAppPermissions": "Ouvrir les autorisations de l’application",
+  "uiDailyStepLimitReached": "Limite quotidienne de pas atteinte",
+  "uiContactSupport": "Contacter l’assistance",
+  "uiRateUs": "Évaluer l’application",
+  "uiExportCSV": "Exporter en CSV",
+  "uiExportJSON": "Exporter en JSON",
+  "uiSignOutOfMacroSnap": "Se déconnecter de MacroSnap ?",
+  "uiKeepTheBarcodeInsideTheFrame": "Gardez le code-barres dans le cadre",
+  "uiTheCameraIsNotAvailable": "La caméra est indisponible",
+  "uiEnterNutritionLabelManually": "Saisir manuellement les valeurs nutritionnelles",
+  "uiPersonalizedMealPlan": "Plan de repas personnalisé",
+  "uiGeneratingYourPlan": "Création de votre plan…",
+  "uiEnterValidWeightHeightAge": "Saisissez un poids, une taille et un âge valides",
+  "uiFriendsLeague": "Ligue des amis",
+  "uiInviteCode": "Code d’invitation",
+  "uiChooseARequestToPrepareAnEmailToOurPrivacyContactYouCanAlsoEmailUsDirectlyWithoutSigningIn": "Choisissez une demande pour préparer un e-mail au contact confidentialité. Vous pouvez aussi nous écrire sans connexion.",
+  "uiDashboardUnavailable": "Tableau de bord indisponible",
+  "uiNoRevenueDataForThisRange": "Aucune donnée de revenus pour cette période",
+  "uiGooglePlayUsers": "Utilisateurs Google Play",
+  "uiAdminTools": "Outils d’administration",
+  "uiManageLeaderboardUsers": "Gérer les utilisateurs du classement",
+  "uiNoAlertsYet": "Aucune alerte pour le moment",
+  "uiAcknowledge": "Accuser réception",
+  "uiConfirmModeration": "Confirmer la modération",
+  "uiWeeklyPointsReset": "Points hebdomadaires réinitialisés",
+  "uiSuspendedFromLeaderboard": "Suspendu du classement",
+  "uiResetWeeklyPoints": "Réinitialiser les points hebdomadaires",
+  "uiRetry": "Réessayer",
+  "uiConfirm": "Confirmer",
+  "uiLeaveThisLeague": "Quitter cette ligue ?",
+  "uiStay": "Rester",
+  "uiScanToJoin": "Scanner pour rejoindre",
+  "uiFriendsLeagueIsAProFeature": "La ligue des amis est réservée à Pro",
+  "uiSeeProPlans": "Voir les offres Pro",
+  "uiNoActiveLeagues": "Aucune ligue active",
+  "uiThisWeek": "Cette semaine",
+  "uiResetsMonday": "Réinitialisé lundi",
+  "uiMissions": "Missions",
+  "uiStepsToday": "Pas aujourd’hui",
+  "uiFreeLimit": "Limite gratuite",
+  "uiUnlockUnlimitedSteps": "Débloquer les pas illimités",
+  "uiAddHealthConnect": "Ajouter Health Connect",
+  "uiAddHydrationOrProteinGoals": "Ajouter des objectifs d’eau ou de protéines",
+  "uiNothingLoggedThisDay": "Rien enregistré ce jour",
+  "uiHabitLimitReached": "Limite d’habitudes atteinte",
+  "uiColor": "Couleur",
+  "uiSetTime": "Régler l’heure",
+  "uiReminderTime": "Heure du rappel",
+  "uiDaily": "Quotidien",
+  "uiPeriod": "Période",
+  "uiEditMeal": "Modifier le repas",
+  "uiPickANickname": "Choisir un surnom",
+  "uiWaterGoal": "Objectif d’eau",
+  "uiCustomAmount": "Quantité personnalisée",
+  "uiSaveGoal": "Enregistrer l’objectif",
+  "uiWeightLossIsNotSafeAtThisWeight": "Perdre du poids à ce poids n’est pas sûr",
+  "uiUseMaintain": "Choisir le maintien",
+  "uiFormClearedYourSavedPlanIsUnchanged": "Formulaire effacé, votre plan reste inchangé",
+  "uiBalancingProteinAndCaloriesForYourGoal": "Équilibrage des protéines et calories pour votre objectif",
+  "uiGuruIsAProFeatureUpgradeToKeepChatting": "Guru est réservé à Pro. Passez à Pro pour continuer.",
+  "uiCouldNotExportYourDataTryAgain": "Export impossible. Réessayez.",
+  "uiCouldNotOpenGooglePlay": "Impossible d’ouvrir Google Play.",
+  "uiSignOutAgain": "Se déconnecter à nouveau",
+  "uiOWNERCONSOLEa80af8": "CONSOLE DU PROPRIÉTAIRE",
+  "uiAdminNotificationsAreOff115960": "Les notifications de l'administrateur sont désactivées",
+  "uiOpenAndroidNotificationSettingsToEnableAdmin2c1e68": "Ouvrez les paramètres de notification Android pour activer les alertes d'administrateur.",
+  "uiRECORDEDGROSSREVENUE725aa3": "CHIFFRE D'AFFAIRES BRUT ENREGISTRÉ",
+  "uiPlayInstallTotalsArriveInGoogleReports47284b": "Les totaux d'installations Play arrivent dans les rapports Google avec un certain retard. Nombre d'utilisateurs Play connectés actifs, gratuits et professionnels. Les alertes d'installation se déclenchent au premier lancement de l'application.",
+  "uiAdminAlerts1db2f2": "Alertes d'administrateur",
+  "uiCouldNotAcknowledgeTheAlerte496e7": "Impossible d'accuser réception de l'alerte.",
+  "uiAcknowledgedd87cdf": "Reconnu",
+  "uiCouldnTLoadAlertsRetrybd4bae": "Impossible de charger les alertes. Réessayer",
+  "uiAlertsModerationcebfe7": "Alertes et modération",
+  "uiViewProPlans04a50a": "Voir les forfaits Pro",
+  "uiEnterHowManyGramsYouAte1e4e24c": "Entrez combien de grammes vous avez mangé (1 à 2 000)",
+  "uiKcaladda11": "kilocalories",
+  "uiEnterYourWeightAndHeightToReplaceede34b": "Entrez votre poids et votre taille pour remplacer les exemples de valeurs.",
+  "uiResend1f9484": "Renvoyer",
+  "uiGuru061d8a": "Gourou",
+  "uiPRO7821a0": "PRO",
+  "uiDAILYTARGET65da7b": "CIBLE QUOTIDIENNE",
+  "uiOWNER0559aa": "PROPRIÉTAIRE",
+  "uiJoinOpenDistrictSquad059bc8": "Rejoignez l'équipe de district ouverte",
+  "uiNoPointsYetLogMealsOrHabitsfd3acf": "Aucun point pour l'instant. Enregistrez vos repas ou vos habitudes pour commencer le classement.",
+  "uiPointsUseTheSameMealHabitWaterb77b7d": "Les points utilisent les mêmes règles en matière de repas, d'habitudes, d'eau, de pesée et de pas que le tableau public.",
+  "uiDAILYMISSIONSd0b610": "MISSIONS QUOTIDIENNES",
+  "uiTODAYSPROGRESS48284b": "LES PROGRÈS D’AUJOURD’HUI",
+  "uiHabitLimit33125a": "Limite d'habitude",
+  "uiActive923406": "Actif",
+  "uiMoreTargetsce9b6d": "Plus de cibles",
+  "uiACTIVITYENERGYd3083b": "ACTIVITÉ & ÉNERGIE",
+  "uiTODAYea4171": "AUJOURD'HUI",
+  "uiFirstMealLoggedTodayNiceStart830d9d": "Premier repas enregistré aujourd'hui — bon début 🔥",
+  "uiTodaySMealse42a6c": "Les repas d'aujourd'hui",
+  "uiYou08b041": "Toi",
+  "uiLeague7f06ea": "Ligue",
+  "uiNobodyHasScoredOnThisBoardThis0a0d93": "Personne n’a encore marqué sur ce tableau cette semaine.",
+  "uiChooseYourArea46a483": "Choisissez votre région",
+  "uiRankOnYourLocalStateAndCountry467cb6": "Classez-vous sur vos tableaux locaux, étatiques et nationaux.",
+  "uiSaveAreadf702d": "Enregistrer la zone",
+  "uiChangeAreaac0223": "Changer de zone",
+  "uiViewMore267e55": "Voir plus",
+  "uiChangec0bf75": "Changement",
+  "uiChooseMyAreac9ac8f": "Choisir ma région",
+  "uiLogMealsOrHabitsToStartEarning482964": "Enregistrez vos repas ou vos habitudes pour commencer à gagner des points.",
+  "uiDayWisePointsa30077": "Points du jour",
+  "uiMonSun1c67f5": "Lun-dim",
+  "uiTodaySPoints6323e3": "Les points du jour",
+  "uiHowPointsWork22c0f1": "Comment fonctionnent les points",
+  "uiAPrivateWeeklyBoardForThePeopleaa4da5": "Un forum hebdomadaire privé pour les personnes que vous invitez",
+  "uiUnlockMacroSnapPro83edbf": "Déverrouiller MacroSnap Pro",
+  "uiNotNowa0e63d": "Pas maintenant",
+  "uiSubmissionFailedRetryOrTurnOffSharing220544": "La soumission a échoué. Réessayez ou désactivez le partage pour utiliser ces valeurs localement.",
+  "uiAddThisProduct285d2d": "Ajouter ce produit",
+  "uiUnknownBarcode4c9c86": "Code-barres inconnu",
+  "uiSubmitProductForReviewb947b4": "Soumettre le produit pour examen",
+  "uiShareTheBarcodeNameAndNutritionValues7ef7f5": "Partagez le code-barres, le nom et les valeurs nutritionnelles avec MacroSnap.",
+  "uiUseTheseValuesba1740": "Utilisez ces valeurs",
+  "uiWeUseYourNameForDailyCheck727e45": "Nous utilisons votre nom pour les enregistrements quotidiens et vos objectifs caloriques personnalisés.",
+  "uiMACROSNAPeb2be1": "MACROSNAP",
+  "uiUsedToCalculateYourDailyCalorieAnd1a4a75": "Utilisé pour calculer vos objectifs quotidiens en calories et en protéines.",
+  "uiFinalStepToTailorYourDailyCaloriee2bcc5": "Dernière étape pour adapter vos objectifs quotidiens en calories et en macro.",
+  "uiYOURDAILYTARGET089b55": "VOTRE OBJECTIF QUOTIDIEN",
+  "uiGoBackb8d99d": "Retourner",
+  "uiLoseWeightIsNotSafeAtThis40f43b": "Perdre du poids n'est pas sûr avec cet IMC",
+  "uiUseMaintainWeight5a1e51": "Utiliser Maintenir le poids",
+  "uiSavingSetup0e97f9": "Sauvegarde de la configuration",
+  "uiYouRePro154efe": "Vous êtes pro",
+  "uiUnlockedFeaturesf05f79": "Fonctionnalités débloquées",
+  "uiPaymentDidNotGoThrough13214e": "Le paiement n'a pas été effectué",
+  "uiNotConfirmedYetThisCanTakeA8c919d": "Pas encore confirmé – cela peut prendre quelques minutes.",
+  "uiILlCheckLater29b8bf": "je vérifierai plus tard",
+  "uiConfirmingYourPayment0c78a0": "Confirmation de votre paiement",
+  "uiWelcomeToMacroSnap86bd20": "Bienvenue sur MacroSnap",
+  "uiSignedInSomeAccountDataIsStillb2cb26": "Connecté. Certaines données du compte sont toujours en cours de synchronisation et nous réessayerons.",
+  "uiSnapAPhotoGetYourMacrosSync61a300": "Prenez une photo, récupérez vos macros. Synchronisez les repas, les séries et les tendances de poids sur vos appareils.",
+  "uiAutomaticCloudBackupProRestoree9ac83": "Sauvegarde automatique dans le cloud et restauration Pro",
+  "uiEditName28c6cb": "Modifier le nom",
+  "uiBodyMetrics3cedee": "Mesures corporelles",
+  "uiPlanMetricsdec78c": "Plan et mesures",
+  "uiTrophies8a925d": "Trophées",
+  "uiClearAllRecentFoods5cac91": "Effacer tous les aliments récents",
+  "uiClear83b12c": "Clair",
+  "uiThisWillRemoveAllSavedFoodsAre234a7b": "Cela supprimera tous les aliments enregistrés. Es-tu sûr?",
+  "uiRecentFoodsb2686b": "Aliments récents",
+  "uiRemovec3812f": "Retirer",
+  "uiRemoveFood38f5f4": "Retirer de la nourriture ?",
+  "uiCouldNotCopyTheAppLink06f6b8": "Impossible de copier le lien de l'application.",
+  "uiCouldNotOpenTheShareSheetf73521": "Impossible d'ouvrir la feuille de partage.",
+  "uiINVITE96bfc8": "INVITER",
+  "uiInviteFriendsToMacroSnapdf30aa": "Invitez des amis à MacroSnap",
+  "uiShareMacroSnapWithFriendsToTrackMealsd4fad0": "Partagez MacroSnap avec vos amis pour suivre ensemble vos repas, vos habitudes et vos pas.",
+  "uiAPPDOWNLOADLINK1bc2df": "LIEN DE TÉLÉCHARGEMENT DE L'APPLICATION",
+  "uiPlayGoogleCom8e08d6": "play.google.com",
+  "uiCorrectItemNameb69516": "Corriger le nom de l'article",
+  "uiCouldNotRecheckThePhotoYourPrevious66f25a": "Impossible de revérifier la photo. Votre résultat précédent est toujours là. Veuillez réessayer.",
+  "uiRecheckPhoto361614": "Revérifier la photo",
+  "uiDeleteThisMeal9999cb": "Supprimer ce repas ?",
+  "uiHowDidItTaste991947": "Quel goût avait-il ?",
+  "uiDishName26d227": "Nom du plat",
+  "uiHealthScore8263ae": "Score de santé",
+  "uiWhatIsTastiness6fd274": "Qu’est-ce que le goût ?",
+  "uiGotIt5ad3db": "J'ai compris",
+  "uiManualEntry167125": "Saisie manuelle",
+  "uiEnterTheFoodDetailsYourself42cc1e": "Saisissez vous-même les détails de l'aliment",
+  "uiAdd9fd728": "Ajouter",
+  "uiEditNutritiona6918a": "Modifier la nutrition",
+  "uiPortionbb8a7d": "Partie",
+  "uiNutritionDetailsf5f30b": "Détails nutritionnels",
+  "uiDetectedItems522cf6": "Éléments détectés",
+  "uiTapEditToFixbb4281": "Appuyez sur Modifier pour corriger",
+  "uiWhichDrinkIsIta18d4c": "De quelle boisson s'agit-il ?",
+  "uiHotMilkDrinksCanLookAlikeChoosece0a24": "Les boissons au lait chaud peuvent se ressembler. Choisissez la correspondance la plus proche.",
+  "uiAddedSugarChangesTheEstimate15e351": "Le sucre ajouté modifie l'estimation",
+  "uiDrinkAmounta651f7": "Quantité de boisson",
+  "uiEstimatedPer100MlMilkRecipesAnd9373cc": "Estimé pour 100 ml. Le lait, les recettes et les marques Boost varient. Ce changement n’utilise aucune analyse IA supplémentaire.",
+  "uiFoodNotIdentifiedClearly8012ee": "Aliments non clairement identifiés",
+  "uiTheAICouldnTIdentifyThisFood458dd8": "L'IA n'a pas pu identifier clairement cet aliment. Il ne sera pas ajouté à votre journal alimentaire, mais cette tentative d'IA utilise l'un des scans Pro actuels.",
+  "uiRetryPhotod703fb": "Réessayer la photo",
+  "uiEnterManuallye1dac6": "Entrer manuellement",
+  "uiServingWeight710b69": "Poids de portion",
+  "uiTRYAGAINd31d3e": "ESSAYER À NOUVEAU",
+  "uiEnterFoodManually1e1563": "Saisir les aliments manuellement",
+  "uiCouldNotSaveMealPleaseTryAgainbee054": "Impossible de sauvegarder le repas. Veuillez réessayer.",
+  "uiCouldNotLoadHistoryc4dfa2": "Impossible de charger l'historique",
+  "uiScanHistoryfdd344": "Historique des analyses",
+  "uiReLogc33535": "Se reconnecter",
+  "uiYourLoggedScansWillAppearHere678b5e": "Vos analyses enregistrées apparaîtront ici",
+  "uiCouldNotPrepareThatPhotoTryAnother407b7a": "Je n'ai pas pu préparer cette photo. Essayez une autre image.",
+  "uiCameraUnavailable06cc3b": "Caméra indisponible",
+  "uiScanningRequiresPro9c6fda": "La numérisation nécessite Pro",
+  "uiAllowCameraAccessToScanYourMealscd7fb6": "Autorisez l'accès à la caméra pour numériser vos repas.",
+  "uiOpenSettings3f9401": "Ouvrir les paramètres",
+  "uiChooseFromGalleryaa682b": "Choisissez dans la galerie",
+  "uiGrantCameraAccessfb2304": "Accorder l'accès à la caméra",
+  "uiTapAnywhereToContinueb069fb": "Appuyez n'importe où pour continuer",
+  "uiBarcodea401f3": "Code à barres",
+  "uiChooseFromGallery763abb": "Choisissez dans la galerie",
+  "uiMealPhoto457d40": "Photo de repas",
+  "uiCenterYourPlateInFrameForInstant80ba24": "Centrez votre plaque dans le cadre pour des estimations macro instantanées",
+  "uiGoogleSignInLinked96cd28": "Connexion à Google liée.",
+  "uiAccountUpgradedYourDataIsNowLinked74cef4": "Compte mis à jour ! Vos données sont désormais liées à votre compte Google.",
+  "uiPrivacyPolicyba445c": "Politique de confidentialité",
+  "uiSignInAgainToAccessYourAccount2d5e20": "Connectez-vous à nouveau pour accéder à votre compte.",
+  "uiMealLogAndNutritionfcc655": "Journal de repas et nutrition",
+  "uiMealsHabitsWaterWeightAndDietProfileb197f6": "Repas, habitudes, eau, poids et profil alimentaire stockés sur cet appareil",
+  "uiMacroSnapProa3d4b3": "MacroSnapPro",
+  "uiWhatSNew135e91": "Quoi de neuf",
+  "uiLatest8730d3": "Dernier",
+  "uiPlayStore36da3a": "Jouer au magasin",
+  "uiMacroSnapIsUpToDateb00a01": "MacroSnap est à jour",
+  "uiCreateAPrivateWeeklyBoardAndInvite5012a3": "Créez un tableau hebdomadaire privé et invitez les personnes avec lesquelles vous êtes réellement en compétition. Seuls les membres voient les noms et les points qui y figurent.",
+  "uiAllowCameraAccessInSettingsToScan1a1608": "Autorisez l'accès à la caméra dans Paramètres pour scanner un code-barres, ou utilisez le bouton ci-dessous pour saisir les numéros d'étiquette à la place.",
+  "uiCreateAPrivateWeeklyLeagueJoinWith269eb9": "Créez une ligue hebdomadaire privée, rejoignez-la avec un code d'invitation ou faites partie d'une équipe de district ouverte. Seuls les noms et les points sont partagés.",
+  "uiOptionalIncludesAWatchSStepsAnde4da45": "Facultatif. Comprend les pas d'une montre et les calories que vous brûlez – le compteur de votre téléphone fonctionne déjà sans lui.",
+  "uiPointTheCameraAtYourPlateCalories076a35": "Pointez l'appareil photo vers votre assiette : les calories et les macros atterrissent ici en quelques secondes.",
+  "uiJoinedOnThisDeviceYourScoreWill67d11e": "Inscrit sur cet appareil. Votre score apparaîtra sur le tableau une fois que vous serez de nouveau en ligne.",
+  "uiCouldNotLeaveTheLeaderboardCheckYourf48d31": "Impossible de quitter le classement. Vérifiez votre connexion et réessayez.",
+  "uiYouCanLeaveAnyTimeLeavingRemovesc71577": "Vous pouvez partir à tout moment ; quitter supprime votre entrée des tableaux de la semaine en cours.",
+  "uiSignInWithGoogleToSeeThe23d8d1": "Connectez-vous avec Google pour voir le forum et le rejoindre. En attendant, vos points restent privés sur ce téléphone.",
+  "uiOnlyYourNameAndWeeklyPointsAre7376e5": "Seuls votre nom et vos points hebdomadaires sont partagés – jamais vos repas, vos données de santé ou vos coordonnées.",
+  "uiScoresAreCalculatedOnTheServerFromc49420": "Les scores sont calculés sur le serveur à partir de vos repas, habitudes et pas enregistrés.",
+  "uiPointsAreForDoingTheHabitsNotc3c420": "Les points servent à adopter ces habitudes, pas à manger moins ou à perdre du poids. La modification ou la suppression d'une action enregistrée ne rapporte jamais deux fois.",
+  "uiNothingIsChargedTwiceIfMoneyWase81f2f": "Rien n'est facturé deux fois. Si de l'argent a été déduit, Pro s'allume tout seul en quelques minutes.",
+  "uiCouldNotTakeThePhotoTryAgain50079f": "Impossible de prendre la photo. Réessayez ou choisissez-en un dans votre galerie.",
+  "uiGooglePlayCancellationCouldNotBeConfirmed55fbf9": "L'annulation de Google Play n'a pas pu être confirmée. Aucune donnée du compte n'a été supprimée. Vérifiez vos abonnements Play et réessayez.",
+  "uiPhrasee8ec4298ce42": "{value0} mis à jour à {value1}",
+  "uiPhrasedef5b03d7ffb": "Semaine {value0}",
+  "uiPhrase39a571af2db2": "Impossible de démarrer l'analyse : {value0}",
+  "uiPhrase9bd3036c459d": "{value0} a enregistré les paiements Razorpay pour toutes les installations",
+  "uiPhrasefe6d1aea6c87": "Recherche de {value0}",
+  "uiPhrase79331dfbc132": "{value0} kcal / 100g",
+  "uiPhrasea005a12dd6e3": "Enregistrer {value0}g · {value1} kilocalories",
+  "uiPhraseed485dc06a19": "Gamme saine : {value0}",
+  "uiPhrasecadce213366e": "{value0} kilocalories",
+  "uiPhrase0c663c6bfddf": "Quitter {value0}",
+  "uiPhrase6d3cc6e7c38d": "{value0} jours consécutifs de repas",
+  "uiPhraseec5c88311eb9": "{value0} points",
+  "uiPhrase12dde4ad71ab": "{value0} jours consécutifs",
+  "uiPhrase1cea6ca47555": "Objectif eau fixé aux verres {value0}",
+  "uiPhrase3de2977c8ba3": "Lunettes {value0}/{value1}",
+  "uiPhrase9d2b3f47428e": "Réinitialisation des séquences pour {value0}",
+  "uiPhrase42355b98ccb3": "Habitudes {value0}/{value1} terminées",
+  "uiPhrase083d964f8448": "Meilleur {value0}",
+  "uiPhrasebcc7ab3bb6a9": "Étapes {value0}",
+  "uiPhrase23beaa633f97": "Enregistre gratuitement jusqu'à {value0} pas par jour.",
+  "uiPhrase0cc16fbf9fc1": "{value0} à gauche de l'objectif {value1} kcal",
+  "uiPhrase8632d180d8ca": "{value0} enregistré",
+  "uiPhraseffd34ade9168": "{value0} supprimé",
+  "uiPhrase511947233965": "{value0} mis à jour",
+  "uiPhrase1ba9257aa74f": "Top {value0} · classement hebdomadaire",
+  "uiPhrase547e826c07cf": "Aucune correspondance pour \"{value0}\".",
+  "uiPhrase3150f360a075": "Votre rang : {value0}",
+  "uiPhrasef4e5ff6db72d": "Code-barres {value0}. Saisissez les valeurs nutritionnelles pour 100 g indiquées sur l'étiquette du produit.",
+  "uiPhrase22825b28ba3c": "{value0} ans",
+  "uiPhrasedbb5d421ffd3": "ABONNEZ-VOUS · {value0}/mois · {value1}/an",
+  "uiPhrase1e4158c6b01c": "Changer l'unité ({value0})",
+  "uiPhraseeb0fea7e437e": "Étape {value0} de {value1}",
+  "uiPhrase260ba924defd": "{value0} débloqué",
+  "uiPhrasef37d7a67b7cc": "✅ \"{value0}\" enregistré ({value1} kcal)",
+  "uiPhrasec87b383232c9": "Supprimé \"{value0}\"",
+  "uiPhrase48bed1f501ae": "Supprimer \"{value0}\" des aliments récents ?",
+  "uiPhrase2c12ff06bb4a": "{value0} {value1} · par 100 valeurs {value2}",
+  "uiPhrased5763cc0e2ce": "Confiance de l'IA {value0}%",
+  "uiPhrase8adc75c2bba6": "✦ Score {value0}/{value1}",
+  "uiPhrasecda46eabe3b7": "{value0} connecté pour aujourd'hui",
+  "uiPhrase421c5425cb21": "Analyses {value0}",
+  "uiPhrase8142d5e91a58": "Scannez les repas et les codes-barres avec jusqu'à {value0} Pro scanne chaque jour.",
+  "uiPhrase2e46d8960f35": "Accédez chaque jour aux analyses de repas et de codes-barres {value0} AI, au coaching nutritionnel Guru et au suivi de la santé. Annulez à tout moment.",
+  "uiPhrase7aeb0b235730": "Portion : {value0} g",
+  "uiPhrasebb11f0797dcb": "{value0} · {value1} calories · {value2}gP",
+  "@uiPhrase9bd3036c459d": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasee8ec4298ce42": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasedef5b03d7ffb": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase39a571af2db2": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase79331dfbc132": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasea005a12dd6e3": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasefe6d1aea6c87": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhraseed485dc06a19": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasecadce213366e": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase0c663c6bfddf": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase6d3cc6e7c38d": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhraseec5c88311eb9": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase12dde4ad71ab": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase1cea6ca47555": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase3de2977c8ba3": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase9d2b3f47428e": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase42355b98ccb3": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase083d964f8448": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasebcc7ab3bb6a9": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase23beaa633f97": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase0cc16fbf9fc1": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase8632d180d8ca": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhraseffd34ade9168": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase511947233965": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase1ba9257aa74f": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase547e826c07cf": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase3150f360a075": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasedbb5d421ffd3": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasef4e5ff6db72d": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase22825b28ba3c": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase1e4158c6b01c": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhraseeb0fea7e437e": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase260ba924defd": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasef37d7a67b7cc": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasec87b383232c9": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase48bed1f501ae": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase2c12ff06bb4a": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrased5763cc0e2ce": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase8adc75c2bba6": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasecda46eabe3b7": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase421c5425cb21": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasebb11f0797dcb": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase8142d5e91a58": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase2e46d8960f35": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase7aeb0b235730": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  }
+}

@@ -54,14 +54,22 @@ class _HealthDashboardController extends ChangeNotifier
     return sensor == null || health >= sensor;
   }
 
-  /// Calories burned today.
+  /// Whether the displayed calorie value is estimated from phone steps.
   ///
-  /// Connected: Health Connect's own figure (total, falling back to active
-  /// energy), the same source as the steps above. Not connected: estimated
-  /// inside the app from the steps the phone counted and the profile weight,
-  /// because there is no platform to ask.
+  /// A Health Connect connection can grant steps but have no calorie records.
+  /// In that case, the estimate is still useful and its source must be labeled
+  /// as an estimate instead of showing a misleading empty Health Connect value.
+  bool get _usesPhoneCalorieEstimate =>
+      !_hasReadPermission || _caloriesBurned == null;
+
+  /// Calories burned today. Prefer Health Connect's total (which may include
+  /// resting energy) or active-energy fallback. If it has no calorie reading,
+  /// estimate active walking energy from the displayed steps and profile
+  /// weight, even when Health Connect is connected for steps only.
   double? get _caloriesShown {
-    if (_hasReadPermission) return _caloriesBurned;
+    if (_hasReadPermission && _caloriesBurned != null) {
+      return _caloriesBurned;
+    }
     return CalorieEstimate.activeKcal(
       steps: _stepsNow,
       weightKg: DietPlanService.instance.profile?.weightKg,

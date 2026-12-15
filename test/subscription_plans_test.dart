@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macro_snap/screens/subscription_screen.dart';
-import 'package:macro_snap/services/currency_service.dart';
 import 'package:macro_snap/services/subscription_service.dart';
+import 'package:macro_snap/ui/stitch/stitch_tokens.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The Stitch paywall presents the current Pro offer instead of a Free/Pro
-/// comparison card. The amounts are quoted in the buyer's own currency, so
-/// assert against [CurrencyService] rather than a fixed rupee symbol.
+/// comparison card. Prices come from Google Play. The test environment has
+/// no Play Store connection, so the offer must show an unavailable price.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -33,20 +33,7 @@ void main() {
     expect(find.text('Everything in Pro'), findsOneWidget);
     expect(find.text('MONTHLY'), findsOneWidget);
     expect(find.text('YEARLY'), findsOneWidget);
-    expect(
-      find.textContaining(
-        '${CurrencyService.instance.monthlyLabel} /month',
-        findRichText: true,
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.textContaining(
-        '${CurrencyService.instance.yearlyLabel} /year',
-        findRichText: true,
-      ),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Unavailable', findRichText: true), findsWidgets);
     expect(find.text('10 meal and barcode scans daily'), findsOneWidget);
     expect(find.text('Unlimited habits & private leagues'), findsOneWidget);
     expect(find.text('CURRENT PLAN'), findsNothing);
@@ -71,5 +58,20 @@ void main() {
     expect(find.textContaining('Lifetime'), findsWidgets);
     expect(find.text('Everything in Pro'), findsOneWidget);
     expect(find.text('Free'), findsNothing);
+  });
+
+  testWidgets('selected plan text stays readable on the dark card', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await pumpPaywall(tester);
+    Color? labelColor(String text) =>
+        tester.widget<Text>(find.text(text)).style?.color;
+    expect(labelColor('MONTHLY'), StitchTokens.primary);
+    expect(labelColor('YEARLY'), StitchTokens.onSurfaceVariant);
+    await tester.tap(find.text('YEARLY'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(labelColor('YEARLY'), StitchTokens.primary);
+    expect(labelColor('MONTHLY'), StitchTokens.onSurfaceVariant);
   });
 }

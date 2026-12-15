@@ -1,3 +1,6 @@
+import '../widgets/localized_phrase.dart';
+import '../services/privacy_choices.dart';
+import '../widgets/localized_text.dart';
 import '../ui/stitch/stitch_widgets.dart';
 
 import 'dart:async';
@@ -90,15 +93,11 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
         _avatar = plan.avatar ?? _avatar;
         if (_weightCtrl.text.isEmpty) {
           final kg = plan.weightKg;
-          _weightCtrl.text = kg == null
-              ? ''
-              : _weightInput(kg);
+          _weightCtrl.text = kg == null ? '' : _weightInput(kg);
         }
         if (_heightCtrl.text.isEmpty) {
           final cm = plan.heightCm;
-          _heightCtrl.text = cm == null
-              ? ''
-              : _heightInput(cm);
+          _heightCtrl.text = cm == null ? '' : _heightInput(cm);
         }
       }
       if (p != null) {
@@ -113,6 +112,7 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
           _activity = p.activity;
           _diet = p.diet;
         });
+        _ai.value = (generating: false, plan: plan.aiMealPlanFor(p), error: '');
       }
     }
   }
@@ -255,7 +255,7 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-        decoration: BoxDecoration(
+        decoration: StitchTokens.cardDecoration(
           color: StitchTokens.cardSurface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
@@ -269,8 +269,6 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
               ? 'Non-veg'
               : DietPlanService.dietLabel(d),
           textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
@@ -295,7 +293,7 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
         a <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Enter valid weight, height & age'),
+          content: const LocalizedText(AppText.uiEnterValidWeightHeightAge),
           backgroundColor: MacroSnapTheme.macroProtein,
         ),
       );
@@ -315,9 +313,10 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
           context: context,
           builder: (ctx) => AlertDialog(
             shape: RoundedRectangleBorder(
+              side: StitchTokens.popupBorder,
               borderRadius: BorderRadius.circular(24),
             ),
-            title: const Text('Weight loss is not safe at this weight'),
+            title: const LocalizedText(AppText.uiWeightLossIsNotSafeAtThisWeight),
             content: Text(
               'Your BMI is ${BmiCalculator.displayValue(bmi).toStringAsFixed(1)}, '
               'below the healthy range (18.5–24.9). A calorie deficit can do more '
@@ -327,11 +326,11 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancel'),
+                child: const LocalizedText(AppText.cancel),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Use Maintain'),
+                child: const LocalizedText(AppText.uiUseMaintain),
               ),
             ],
           ),
@@ -385,6 +384,10 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
         );
         return;
       }
+      if (!await PrivacyChoices.ensureAssistantConsent(context) || !current()) {
+        if (current()) _ai.value = (generating: false, plan: null, error: '');
+        return;
+      }
       final resp = await AuthHttp.post(
         Uri.parse('${GeminiService.serverUrl}/generate-diet-plan'),
         headers: {'Content-Type': 'application/json'},
@@ -423,7 +426,9 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
           _ai.value = (
             generating: false,
             plan: null,
-            error: serverMessage ?? 'The AI meal plan is a Pro feature. Upgrade to build your plan.',
+            error:
+                serverMessage ??
+                'The AI meal plan is a Pro feature. Upgrade to build your plan.',
           );
           Navigator.push(
             context,
@@ -446,6 +451,18 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
       }
       if (data == null) {
         throw Exception('The server sent an unexpected response. Try again.');
+      }
+      final saved = await DietPlanService.instance.saveAiMealPlan(
+        data,
+        profile: profile,
+      );
+      if (!current()) return;
+      if (!saved) {
+        logError(
+          'DietPlanScreen.saveGeneratedPlan',
+          StateError('The generated plan could not be saved locally'),
+          StackTrace.current,
+        );
       }
       _ai.value = (generating: false, plan: data, error: '');
     } on TimeoutException {
@@ -504,7 +521,7 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
     _resetAiPlan();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Form cleared — your saved plan is unchanged'),
+        content: LocalizedText(AppText.uiFormClearedYourSavedPlanIsUnchanged),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -571,8 +588,6 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
                                   : _subscribed
                                   ? 'Generate AI meal plan'
                                   : 'Unlock AI meal plans',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ),
@@ -597,8 +612,6 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
                           ? 'Personal details & goals'
                           : 'Diet plan',
                       textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: StitchTokens.headlineMd.copyWith(
                         color: StitchTokens.onSurface,
                       ),

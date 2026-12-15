@@ -1,3 +1,5 @@
+import '../widgets/localized_phrase.dart';
+import '../widgets/localized_text.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -12,7 +14,7 @@ import '../services/meal_sync_service.dart';
 import '../services/measurement_units.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../ui/stitch/stitch_widgets.dart';
-import '../widgets/nickname_prompt.dart' show kNicknameMaxLength;
+import '../widgets/snap_avatar.dart';
 
 part 'onboarding_pages.dart';
 part 'onboarding_measurements.dart';
@@ -34,6 +36,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   // Focus node for the name field, held explicitly so the keyboard can be
   // dismissed the moment the user leaves this step (see _dismissKeyboard).
   final _nameFocus = FocusNode();
+  final _avatarSectionKey = GlobalKey();
   final ValueNotifier<int> _page = ValueNotifier(0);
 
   // Page entrance animation
@@ -49,6 +52,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   bool _isKg = true;
   bool _isCm = true;
   bool _isFinishing = false;
+  String _selectedAvatar = SnapAvatars.encode(SnapAvatars.all.first.id);
+  bool _avatarChanged = false;
   // Neutral default — see diet_plan_screen: a deficit is never pre-selected.
   Goal _goal = Goal.maintain;
   ActivityLevel _activity = ActivityLevel.moderate;
@@ -59,6 +64,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   @override
   void initState() {
     super.initState();
+    _selectedAvatar = DietPlanService.instance.avatar ?? _selectedAvatar;
     _isKg = MeasurementUnits.instance.weightIsKg;
     _isCm = MeasurementUnits.instance.heightIsCm;
     _entranceAnim = AnimationController(
@@ -122,7 +128,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     final keep = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Lose Weight is not safe at this BMI'),
+        title: const LocalizedText(AppText.uiLoseWeightIsNotSafeAtThis40f43b),
         content: Text(
           'Your BMI is ${BmiCalculator.displayValue(bmi).toStringAsFixed(1)}, '
           'below the healthy range (18.5–24.9). A calorie deficit can do more '
@@ -132,11 +138,11 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Go Back'),
+            child: const LocalizedText(AppText.uiGoBackb8d99d),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Use Maintain Weight'),
+            child: const LocalizedText(AppText.uiUseMaintainWeight5a1e51),
           ),
         ],
       ),
@@ -192,6 +198,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         goal: _goal,
         activity: _activity,
         diet: _diet,
+        avatar: _selectedAvatar,
       );
       final profileSaved = await DietPlanService.instance
           .save(profile)
@@ -230,19 +237,30 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     _dismissKeyboard();
     unawaited(HapticFeedback.lightImpact());
     setState(() => _isFinishing = true);
+    var saved = false;
     try {
+      if (_avatarChanged &&
+          !await DietPlanService.instance.saveAvatar(_selectedAvatar)) {
+        throw StateError('Could not save the selected avatar');
+      }
       await _finish().timeout(const Duration(seconds: 10));
+      saved = true;
     } catch (error, stack) {
       logError('OnboardingScreen.skip', error, stack);
       if (mounted) {
         showSaveFailed(
           context,
-          message:
-              'Setup could not be saved. You can continue and finish it later.',
+          message: 'Setup could not be saved. Please try again.',
         );
       }
     } finally {
-      _leave();
+      if (mounted) {
+        if (saved) {
+          _leave();
+        } else {
+          setState(() => _isFinishing = false);
+        }
+      }
     }
   }
 
@@ -314,8 +332,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           )
                         else
                           Expanded(
-                            child: Text(
-                              'Step ${page + 1} of $_totalSteps',
+                            child: LocalizedPhrase(AppPhrase.uiPhraseeb0fea7e437e, [(page + 1).toString(), _totalSteps.toString()],
                               style: StitchTokens.numberSm.copyWith(
                                 color: StitchTokens.onSurfaceVariant,
                               ),
@@ -324,8 +341,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         if (page > 0)
                           Expanded(
                             child: Center(
-                              child: Text(
-                                'Step ${page + 1} of $_totalSteps',
+                              child: LocalizedPhrase(AppPhrase.uiPhraseeb0fea7e437e, [(page + 1).toString(), _totalSteps.toString()],
                                 textAlign: TextAlign.center,
                                 style: StitchTokens.numberSm.copyWith(
                                   color: StitchTokens.onSurfaceVariant,
@@ -347,7 +363,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : const Text('Skip', style: StitchTokens.labelLg),
+                              : const LocalizedText(AppText.skip, style: StitchTokens.labelLg),
                         ),
                       ],
                     ),
@@ -418,7 +434,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                 ),
                               ),
                               SizedBox(width: StitchTokens.gutterSm),
-                              Text('Saving setup', style: StitchTokens.labelLg),
+                              LocalizedText(AppText.uiSavingSetup0e97f9, style: StitchTokens.labelLg),
                             ],
                           )
                         : Text(
@@ -442,4 +458,3 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   void _editDraft(VoidCallback apply) => setState(apply);
 }
-

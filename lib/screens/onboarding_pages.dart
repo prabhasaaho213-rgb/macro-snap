@@ -13,70 +13,354 @@ extension _OnboardingPages on _OnboardingScreenState {
     );
   }
 
-  Widget _welcome() => LayoutBuilder(
-    builder: (context, constraints) => SingleChildScrollView(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: constraints.maxHeight),
-        child: Padding(
-          padding: const EdgeInsets.all(StitchTokens.pageMargin),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: SizedBox.square(
-                  dimension: 48,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: StitchTokens.surfaceContainer,
-                      borderRadius: StitchTokens.borderLg,
-                    ),
-                    child: Icon(
-                      Icons.local_fire_department_rounded,
-                      color: StitchTokens.emberOrange,
-                      size: 28,
+  Widget _welcome() => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 448),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(
+          horizontal: StitchTokens.pageMargin,
+          vertical: StitchTokens.gutterXl,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(StitchTokens.gutterXl),
+              decoration: StitchTokens.cardDecoration(
+                color: StitchTokens.cardSurface,
+                borderRadius: StitchTokens.borderXl,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _setupBrandHeader(),
+                  const SizedBox(height: StitchTokens.gutterLg),
+                  LocalizedText(AppText.uiWhatShouldWeCallYou,
+                    style: StitchTokens.displayLgMobile.copyWith(
+                      color: StitchTokens.onSurface,
                     ),
                   ),
+                  const SizedBox(height: StitchTokens.gutterSm),
+                  const LocalizedText(AppText.uiWeUseYourNameForDailyCheck727e45,
+                    style: TextStyle(
+                      fontFamily: StitchTokens.fontBody,
+                      fontSize: 14,
+                      height: 20 / 14,
+                      color: StitchTokens.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: StitchTokens.gutterLg),
+                  const Row(
+                    children: [
+                      _SetupFeature(
+                        icon: Icons.photo_camera,
+                        label: 'AI scans',
+                        color: StitchTokens.emberOrange,
+                      ),
+                      SizedBox(width: 8),
+                      _SetupFeature(
+                        icon: Icons.local_fire_department,
+                        label: 'Targets',
+                        color: StitchTokens.secondary,
+                      ),
+                      SizedBox(width: 8),
+                      _SetupFeature(
+                        icon: Icons.directions_walk,
+                        label: 'Habits',
+                        color: StitchTokens.success,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: StitchTokens.gutterLg),
+            Container(
+              padding: const EdgeInsets.all(StitchTokens.gutterXl),
+              decoration: StitchTokens.cardDecoration(
+                color: StitchTokens.cardSurface,
+                borderRadius: StitchTokens.borderXl,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _nameController,
+                    builder: (context, value, _) {
+                      final name = value.text.trim();
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Flexible(
+                                child: LocalizedText(AppText.uiFirstNameOrNickname,
+                                  style: StitchTokens.labelLg,
+                                ),
+                              ),
+                              Text(
+                                '${value.text.characters.length}/20',
+                                style: StitchTokens.monoSm.copyWith(
+                                  color: StitchTokens.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: StitchTokens.gutterSm),
+                          TextField(
+                            controller: _nameController,
+                            focusNode: _nameFocus,
+                            textCapitalization: TextCapitalization.words,
+                            maxLength: 20,
+                            textInputAction: TextInputAction.next,
+                            onSubmitted: (_) {
+                              _dismissKeyboard();
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                final avatarContext =
+                                    _avatarSectionKey.currentContext;
+                                if (avatarContext != null) {
+                                  Scrollable.ensureVisible(
+                                    avatarContext,
+                                    duration: const Duration(milliseconds: 250),
+                                    alignment: 0.1,
+                                  );
+                                }
+                              });
+                            },
+                            onTapOutside: (_) => _dismissKeyboard(),
+                            style: StitchTokens.titleMd.copyWith(
+                              color: StitchTokens.onSurface,
+                            ),
+                            decoration: const InputDecoration(
+                              hintText: 'Enter your name',
+                              counterText: '',
+                              filled: true,
+                              fillColor: StitchTokens.surfaceContainer,
+                              isDense: true,
+                              contentPadding: EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: StitchTokens.borderLg,
+                                borderSide: BorderSide(
+                                  color: StitchTokens.outlineVariant,
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: StitchTokens.borderLg,
+                                borderSide: BorderSide(
+                                  color: StitchTokens.primary,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: StitchTokens.gutterSm),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.person_outline_rounded,
+                                size: 24,
+                                color: StitchTokens.primary,
+                              ),
+                              const SizedBox(width: StitchTokens.gutterSm),
+                              Expanded(
+                                child: Text(
+                                  name.isEmpty
+                                      ? 'Enter a name to personalize your check-ins.'
+                                      : "Hey $name, let's build your plan.",
+                                  style: StitchTokens.bodyMd.copyWith(
+                                    color: StitchTokens.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: StitchTokens.gutterLg),
+                  Row(
+                    key: _avatarSectionKey,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Flexible(
+                        child: LocalizedText(AppText.chooseYourAvatar,
+                          style: TextStyle(
+                            fontFamily: StitchTokens.fontBody,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: StitchTokens.onSurface,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          SnapAvatars.byStored(_selectedAvatar)?.label ??
+                              'Current avatar',
+                          textAlign: TextAlign.end,
+                          style: StitchTokens.monoSm.copyWith(
+                            color: StitchTokens.emberOrange,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: StitchTokens.gutterSm),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      const gap = 8.0;
+                      final tile = (constraints.maxWidth - gap * 3) / 4;
+                      return Wrap(
+                        spacing: gap,
+                        runSpacing: gap,
+                        children: [
+                          for (final avatar in SnapAvatars.all)
+                            Semantics(
+                              button: true,
+                              selected:
+                                  _selectedAvatar ==
+                                  SnapAvatars.encode(avatar.id),
+                              label: '${avatar.label} avatar',
+                              child: SizedBox.square(
+                                dimension: tile,
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    borderRadius: StitchTokens.borderXl,
+                                    onTap: () {
+                                      HapticFeedback.selectionClick();
+                                      _editDraft(() {
+                                        _selectedAvatar = SnapAvatars.encode(
+                                          avatar.id,
+                                        );
+                                        _avatarChanged = true;
+                                      });
+                                    },
+                                    child: AnimatedContainer(
+                                      duration: const Duration(
+                                        milliseconds: 180,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color:
+                                            _selectedAvatar ==
+                                                SnapAvatars.encode(avatar.id)
+                                            ? StitchTokens.primaryContainer
+                                            : StitchTokens.surfaceContainer,
+                                        borderRadius: StitchTokens.borderXl,
+                                        border: Border.all(
+                                          color:
+                                              _selectedAvatar ==
+                                                  SnapAvatars.encode(avatar.id)
+                                              ? StitchTokens.onSurface
+                                              : StitchTokens.outlineVariant,
+                                          width:
+                                              _selectedAvatar ==
+                                                  SnapAvatars.encode(avatar.id)
+                                              ? 2
+                                              : 1,
+                                        ),
+                                      ),
+                                      child: Center(
+                                        child: ExcludeSemantics(
+                                          child: SnapAvatar(
+                                            avatar: SnapAvatars.encode(
+                                              avatar.id,
+                                            ),
+                                            size: tile * 0.76,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _setupBrandHeader() => SizedBox(
+    width: double.infinity,
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: StitchTokens.gutterMd,
+          runSpacing: 8,
+          children: [
+            const Icon(
+              Icons.photo_camera_rounded,
+              size: 40,
+              color: StitchTokens.emberOrange,
+            ),
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                LocalizedText(AppText.uiMACROSNAPeb2be1,
+                  style: TextStyle(
+                    fontFamily: StitchTokens.fontBody,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1,
+                    color: StitchTokens.emberOrange,
+                  ),
                 ),
-              ),
-              const SizedBox(height: StitchTokens.gutterXl),
-              const Text(
-                'What should we call you?',
-                style: StitchTokens.displayLgMobile,
-              ),
-              const SizedBox(height: StitchTokens.gutterSm),
-              Text(
-                'We use your name for daily check-ins and your personalized calorie targets.',
-                style: StitchTokens.bodyMd.copyWith(
-                  color: StitchTokens.onSurfaceVariant,
+                SizedBox(height: 4),
+                LocalizedText(AppText.ui60SecSetup,
+                  style: TextStyle(
+                    fontFamily: StitchTokens.fontMono,
+                    fontSize: 12,
+                    color: StitchTokens.onSurfaceVariant,
+                  ),
                 ),
+              ],
+            ),
+          ],
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: const BoxDecoration(
+            color: StitchTokens.surfaceContainerHigh,
+            borderRadius: BorderRadius.all(Radius.circular(999)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.auto_awesome,
+                size: 14,
+                color: StitchTokens.primary,
               ),
-              const SizedBox(height: StitchTokens.gutterXl),
-              const Text('First name or nickname', style: StitchTokens.labelLg),
-              const SizedBox(height: StitchTokens.gutterSm),
-              TextField(
-                controller: _nameController,
-                focusNode: _nameFocus,
-                textCapitalization: TextCapitalization.words,
-                maxLength: kNicknameMaxLength,
-                textInputAction: TextInputAction.next,
-                onSubmitted: (_) => _next(),
-                onTapOutside: (_) => _dismissKeyboard(),
-                decoration: const InputDecoration(
-                  hintText: 'Enter your name',
-                  counterText: '',
-                  isDense: true,
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: StitchTokens.gutterLg,
-                    vertical: StitchTokens.gutterMd,
+              const SizedBox(width: 4),
+              Flexible(
+                child: LocalizedText(AppText.uiPersonalized,
+                  style: StitchTokens.labelSm.copyWith(
+                    color: StitchTokens.primary,
                   ),
                 ),
               ),
             ],
           ),
         ),
-      ),
+      ],
     ),
   );
 
@@ -100,7 +384,7 @@ extension _OnboardingPages on _OnboardingScreenState {
             backgroundColor: StitchTokens.surfaceContainer,
             shape: const RoundedRectangleBorder(
               borderRadius: StitchTokens.borderXl,
-              side: BorderSide(color: StitchTokens.outlineVariant),
+              side: StitchTokens.popupBorder,
             ),
             title: Text(
               weight ? 'Weight' : 'Height',
@@ -113,19 +397,20 @@ extension _OnboardingPages on _OnboardingScreenState {
                   : (metricUnits ? 'cm' : 'in'),
               min: min,
               max: max,
-              value: (metricUnits
-                      ? metric
-                      : weight
+              value:
+                  (metricUnits
+                          ? metric
+                          : weight
                           ? units.weightForDisplay(metric, metric: false)
                           : units.heightForDisplay(metric, metric: false))
-                  .round(),
+                      .round(),
               onToggle: () => update(() => metricUnits = !metricUnits),
               onSelected: (value) => update(
                 () => metric = metricUnits
                     ? value.toDouble()
                     : weight
-                        ? units.weightToKg(value.toDouble(), metric: false)
-                        : units.heightToCm(value.toDouble(), metric: false),
+                    ? units.weightToKg(value.toDouble(), metric: false)
+                    : units.heightToCm(value.toDouble(), metric: false),
               ),
             ),
             actions: [
@@ -136,7 +421,7 @@ extension _OnboardingPages on _OnboardingScreenState {
                   foregroundColor: StitchTokens.onSurface,
                 ),
                 onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Cancel'),
+                child: const LocalizedText(AppText.cancel),
               ),
               FilledButton(
                 style: FilledButton.styleFrom(
@@ -148,7 +433,7 @@ extension _OnboardingPages on _OnboardingScreenState {
                   value: metric,
                   metricUnits: metricUnits,
                 )),
-                child: const Text('Save'),
+                child: const LocalizedText(AppText.save),
               ),
             ],
           );
@@ -177,10 +462,9 @@ extension _OnboardingPages on _OnboardingScreenState {
     return ListView(
       padding: const EdgeInsets.all(StitchTokens.pageMargin),
       children: [
-        const Text('Your body & goal', style: StitchTokens.headlineLg),
+        const LocalizedText(AppText.uiYourBodyGoal, style: StitchTokens.headlineLg),
         const SizedBox(height: StitchTokens.gutterXs),
-        Text(
-          'Used to calculate your daily calorie and protein targets.',
+        LocalizedText(AppText.uiUsedToCalculateYourDailyCalorieAnd1a4a75,
           style: StitchTokens.bodyMd.copyWith(
             color: StitchTokens.onSurfaceVariant,
           ),
@@ -192,13 +476,14 @@ extension _OnboardingPages on _OnboardingScreenState {
             Expanded(
               child: _measurementCard(
                 label: 'Weight',
-                value: (_isKg
-                        ? _weight
-                        : MeasurementUnits.instance.weightForDisplay(
-                            _weight,
-                            metric: false,
-                          ))
-                    .round(),
+                value:
+                    (_isKg
+                            ? _weight
+                            : MeasurementUnits.instance.weightForDisplay(
+                                _weight,
+                                metric: false,
+                              ))
+                        .round(),
                 unit: _isKg ? 'kg' : 'lb',
                 accent: StitchTokens.primary,
                 onTap: () => _editMetric(weight: true),
@@ -208,13 +493,14 @@ extension _OnboardingPages on _OnboardingScreenState {
             Expanded(
               child: _measurementCard(
                 label: 'Height',
-                value: (_isCm
-                        ? _height
-                        : MeasurementUnits.instance.heightForDisplay(
-                            _height,
-                            metric: false,
-                          ))
-                    .round(),
+                value:
+                    (_isCm
+                            ? _height
+                            : MeasurementUnits.instance.heightForDisplay(
+                                _height,
+                                metric: false,
+                              ))
+                        .round(),
                 unit: _isCm ? 'cm' : 'in',
                 accent: StitchTokens.secondary,
                 onTap: () => _editMetric(weight: false),
@@ -223,7 +509,7 @@ extension _OnboardingPages on _OnboardingScreenState {
           ],
         ),
         const SizedBox(height: StitchTokens.gutterXl),
-        const Text('Primary goal', style: StitchTokens.titleLg),
+        const LocalizedText(AppText.uiPrimaryGoal, style: StitchTokens.titleLg),
         const SizedBox(height: StitchTokens.gutterSm),
         _goalCard(
           Goal.loseWeight,
@@ -341,10 +627,9 @@ extension _OnboardingPages on _OnboardingScreenState {
     return ListView(
       padding: const EdgeInsets.all(StitchTokens.pageMargin),
       children: [
-        const Text('Activity & diet', style: StitchTokens.headlineLg),
+        const LocalizedText(AppText.uiActivityDiet, style: StitchTokens.headlineLg),
         const SizedBox(height: StitchTokens.gutterXs),
-        Text(
-          'Final step to tailor your daily calorie and macro targets.',
+        LocalizedText(AppText.uiFinalStepToTailorYourDailyCaloriee2bcc5,
           style: StitchTokens.bodyMd.copyWith(
             color: StitchTokens.onSurfaceVariant,
           ),
@@ -353,7 +638,7 @@ extension _OnboardingPages on _OnboardingScreenState {
         Row(
           children: [
             const Expanded(
-              child: Text('Activity level', style: StitchTokens.titleLg),
+              child: LocalizedText(AppText.activityLevel, style: StitchTokens.titleLg),
             ),
             TextButton(
               onPressed: _showOnboardingDetails,
@@ -363,7 +648,7 @@ extension _OnboardingPages on _OnboardingScreenState {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 padding: EdgeInsets.zero,
               ),
-              child: const Text('More options', style: StitchTokens.labelLg),
+              child: const LocalizedText(AppText.uiMoreOptions, style: StitchTokens.labelLg),
             ),
           ],
         ),
@@ -399,7 +684,7 @@ extension _OnboardingPages on _OnboardingScreenState {
           ),
         ],
         const SizedBox(height: StitchTokens.gutterXl),
-        const Text('Diet preference', style: StitchTokens.titleLg),
+        const LocalizedText(AppText.uiDietPreference, style: StitchTokens.titleLg),
         const SizedBox(height: StitchTokens.gutterSm),
         Row(
           children: [
@@ -424,15 +709,13 @@ extension _OnboardingPages on _OnboardingScreenState {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'YOUR DAILY TARGET',
+                      LocalizedText(AppText.uiYOURDAILYTARGET089b55,
                         style: StitchTokens.labelSm.copyWith(
                           color: StitchTokens.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(height: StitchTokens.gutterXs),
-                      Text(
-                        '$calories kcal',
+                      LocalizedPhrase(AppPhrase.uiPhrasecadce213366e, [calories.toString()],
                         style: StitchTokens.numberLg.copyWith(
                           color: StitchTokens.emberOrange,
                         ),
@@ -523,7 +806,6 @@ extension _OnboardingPages on _OnboardingScreenState {
         child: Center(
           child: Text(
             label,
-            maxLines: 1,
             style: StitchTokens.labelLg.copyWith(
               color: selected
                   ? StitchTokens.onSurface
@@ -540,6 +822,7 @@ extension _OnboardingPages on _OnboardingScreenState {
     isScrollControlled: true,
     backgroundColor: StitchTokens.surface,
     shape: const RoundedRectangleBorder(
+      side: StitchTokens.popupBorder,
       borderRadius: BorderRadius.vertical(
         top: Radius.circular(StitchTokens.radiusXl),
       ),
@@ -560,9 +843,9 @@ extension _OnboardingPages on _OnboardingScreenState {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('More details', style: StitchTokens.headlineLg),
+                const LocalizedText(AppText.uiMoreDetails, style: StitchTokens.headlineLg),
                 const SizedBox(height: StitchTokens.gutterXl),
-                const Text('Activity level', style: StitchTokens.titleLg),
+                const LocalizedText(AppText.activityLevel, style: StitchTokens.titleLg),
                 const SizedBox(height: StitchTokens.gutterSm),
                 for (final level in ActivityLevel.values) ...[
                   _activityCard(
@@ -600,7 +883,7 @@ extension _OnboardingPages on _OnboardingScreenState {
                   decoration: const InputDecoration(labelText: 'Age'),
                   items: [
                     for (var age = 18; age <= 100; age++)
-                      DropdownMenuItem(value: age, child: Text('$age years')),
+                      DropdownMenuItem(value: age, child: LocalizedPhrase(AppPhrase.uiPhrase22825b28ba3c, [age.toString()])),
                   ],
                   onChanged: (value) {
                     if (value == null) return;
@@ -609,8 +892,7 @@ extension _OnboardingPages on _OnboardingScreenState {
                   },
                 ),
                 const SizedBox(height: StitchTokens.gutterLg),
-                const Text(
-                  'Sex for calorie estimates',
+                const LocalizedText(AppText.uiSexForCalorieEstimates,
                   style: StitchTokens.titleLg,
                 ),
                 const SizedBox(height: StitchTokens.gutterSm),
@@ -645,7 +927,7 @@ extension _OnboardingPages on _OnboardingScreenState {
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: () => Navigator.pop(sheetContext),
-                    child: const Text('Done'),
+                    child: const LocalizedText(AppText.done),
                   ),
                 ),
               ],
@@ -675,7 +957,41 @@ extension _OnboardingPages on _OnboardingScreenState {
         labelBuilder: (index) => '${index + min} $unit',
       ),
       const SizedBox(height: StitchTokens.gutterSm),
-      TextButton(onPressed: onToggle, child: Text('Change unit ($unit)')),
+      TextButton(onPressed: onToggle, child: LocalizedPhrase(AppPhrase.uiPhrase1e4158c6b01c, [unit.toString()])),
     ],
+  );
+}
+
+class _SetupFeature extends StatelessWidget {
+  const _SetupFeature({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Container(
+      padding: const EdgeInsets.all(12),
+      decoration: StitchTokens.cardDecoration(
+        color: StitchTokens.cardSurface,
+        borderRadius: StitchTokens.borderLg,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color, size: 22),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: StitchTokens.labelSm.copyWith(color: StitchTokens.onSurface),
+          ),
+        ],
+      ),
+    ),
   );
 }

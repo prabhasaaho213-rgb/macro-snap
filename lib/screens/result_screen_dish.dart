@@ -57,8 +57,7 @@ extension _ResultDish on _ResultScreenState {
                       color: badgeColor.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Text(
-                      '${(dish.caloriesPer100g * ratio).round()} kcal',
+                    child: LocalizedPhrase(AppPhrase.uiPhrasecadce213366e, [((dish.caloriesPer100g * ratio).round()).toString()],
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -110,8 +109,7 @@ extension _ResultDish on _ResultScreenState {
                 ],
               ),
               const SizedBox(height: 4),
-              Text(
-                '${dish.volumeMl ?? (dish.grams > 0 ? dish.grams.round() : totalGrams)} $amountUnit · per 100 $amountUnit values',
+              LocalizedPhrase(AppPhrase.uiPhrase2c12ff06bb4a, [totalGrams.toString(), amountUnit.toString(), amountUnit.toString()],
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,

@@ -1,3 +1,5 @@
+import '../widgets/localized_phrase.dart';
+import '../widgets/localized_text.dart';
 import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import '../ui/stitch/stitch_tokens.dart';
@@ -65,7 +67,7 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('✅ Logged "${food.name}" (${food.calories} kcal)'),
+          content: LocalizedPhrase(AppPhrase.uiPhrasef37d7a67b7cc, [food.name.toString(), food.calories.toString()]),
           behavior: SnackBarBehavior.floating,
           backgroundColor: MacroSnapTheme.neonGreen,
           shape: RoundedRectangleBorder(
@@ -83,7 +85,7 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
       setState(() {});
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Removed "${food.name}"'),
+          content: LocalizedPhrase(AppPhrase.uiPhrasec87b383232c9, [food.name.toString()]),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -101,13 +103,16 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
         backgroundColor: Theme.of(context).brightness == Brightness.dark
             ? MacroSnapTheme.cardDark
             : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Clear All Recent Foods'),
-        content: const Text('This will remove all saved foods. Are you sure?'),
+        shape: RoundedRectangleBorder(
+          side: StitchTokens.popupBorder,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        title: const LocalizedText(AppText.uiClearAllRecentFoods5cac91),
+        content: const LocalizedText(AppText.uiThisWillRemoveAllSavedFoodsAre234a7b),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: const LocalizedText(AppText.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -115,7 +120,7 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
               backgroundColor: MacroSnapTheme.neonPink,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Clear'),
+            child: const LocalizedText(AppText.uiClear83b12c),
           ),
         ],
       ),
@@ -136,8 +141,7 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
           ? MacroSnapTheme.surfaceDark
           : MacroSnapTheme.surfaceLight,
       appBar: AppBar(
-        title: Text(
-          'Recent Foods',
+        title: LocalizedText(AppText.uiRecentFoodsb2686b,
           style: TextStyle(
             fontWeight: FontWeight.w800,
             color: isDark ? Colors.white : const Color(0xFF1A1A1A),
@@ -303,16 +307,16 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
         confirmDismiss: (_) => showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
-            title: const Text('Remove food?'),
-            content: Text('Remove "${food.name}" from recent foods?'),
+            title: const LocalizedText(AppText.uiRemoveFood38f5f4),
+            content: LocalizedPhrase(AppPhrase.uiPhrase48bed1f501ae, [food.name.toString()]),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('Cancel'),
+                child: const LocalizedText(AppText.cancel),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(dialogContext, true),
-                child: const Text('Remove'),
+                child: const LocalizedText(AppText.uiRemovec3812f),
               ),
             ],
           ),
@@ -332,7 +336,7 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
         ),
         child: Container(
           padding: const EdgeInsets.all(StitchTokens.gutterMd),
-          decoration: const BoxDecoration(
+          decoration: StitchTokens.cardDecoration(
             color: StitchTokens.surfaceContainer,
             borderRadius: StitchTokens.borderLg,
           ),
@@ -355,8 +359,6 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
                   children: [
                     Text(
                       food.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: StitchTokens.titleMd.copyWith(
                         color: StitchTokens.onSurface,
                       ),
@@ -364,8 +366,6 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
                     const SizedBox(height: StitchTokens.gutterXs),
                     Text(
                       '${food.protein.round()}g P · ${food.carbs.round()}g C · ${food.fats.round()}g F',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: StitchTokens.bodyMd.copyWith(
                         color: StitchTokens.onSurfaceVariant,
                       ),
@@ -378,8 +378,7 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
-                    '${food.calories} kcal',
+                  LocalizedPhrase(AppPhrase.uiPhrasecadce213366e, [food.calories.toString()],
                     style: StitchTokens.monoSm.copyWith(
                       color: StitchTokens.primary,
                     ),

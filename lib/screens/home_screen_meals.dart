@@ -120,7 +120,7 @@ extension _HomeMeals on _HomeScreenState {
       child: Container(
         width: width,
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-        decoration: const BoxDecoration(
+        decoration: StitchTokens.cardDecoration(
           color: StitchTokens.cardSurface,
           borderRadius: StitchTokens.borderMd,
         ),
@@ -131,8 +131,6 @@ extension _HomeMeals on _HomeScreenState {
             const SizedBox(height: 6),
             Text(
               label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: StitchTokens.labelSm.copyWith(
                 color: label == 'Snap'
@@ -159,9 +157,8 @@ extension _HomeMeals on _HomeScreenState {
             alignment: MainAxisAlignment.spaceBetween,
             overflowSpacing: 4,
             children: [
-              Text("Today's meals", style: StitchTokens.titleLg),
-              Text(
-                '${meals.length} logged',
+              LocalizedText(AppText.uiTodaySMealse42a6c, style: StitchTokens.titleLg),
+              LocalizedPhrase(AppPhrase.uiPhrase8632d180d8ca, [meals.length.toString()],
                 style: StitchTokens.labelSm.copyWith(
                   color: StitchTokens.onSurfaceVariant,
                 ),
@@ -187,7 +184,7 @@ extension _HomeMeals on _HomeScreenState {
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(
+        decoration: StitchTokens.cardDecoration(
           color: StitchTokens.cardSurface,
           borderRadius: StitchTokens.borderLg,
         ),
@@ -209,8 +206,7 @@ extension _HomeMeals on _HomeScreenState {
               ),
             ),
             const SizedBox(height: 12),
-            Text(
-              'Nothing logged yet today',
+            LocalizedText(AppText.uiNothingLoggedYetToday,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 16,
@@ -219,9 +215,7 @@ extension _HomeMeals on _HomeScreenState {
               ),
             ),
             const SizedBox(height: 4),
-            Text(
-              'Point the camera at your plate — calories and macros land here '
-              'in a few seconds.',
+            LocalizedText(AppText.uiPointTheCameraAtYourPlateCalories076a35,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
@@ -244,7 +238,7 @@ extension _HomeMeals on _HomeScreenState {
       padding: const EdgeInsets.only(bottom: 8),
       child: GestureDetector(
         onLongPress: () => _showMealActions(m),
-        child: Material(
+        child: StitchCardMaterial(
           color: StitchTokens.cardSurface,
           borderRadius: StitchTokens.borderLg,
           child: InkWell(
@@ -273,8 +267,6 @@ extension _HomeMeals on _HomeScreenState {
                       children: [
                         Text(
                           m.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: StitchTokens.titleMd.copyWith(
                             color: StitchTokens.onSurface,
                           ),
@@ -282,8 +274,6 @@ extension _HomeMeals on _HomeScreenState {
                         const SizedBox(height: 4),
                         Text(
                           '${m.protein.round()}g P · ${m.carbs.round()}g C · ${m.fats.round()}g F',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: StitchTokens.labelSm.copyWith(
                             color: StitchTokens.onSurfaceVariant,
                           ),
@@ -302,8 +292,7 @@ extension _HomeMeals on _HomeScreenState {
                           color: StitchTokens.emberOrange,
                         ),
                       ),
-                      Text(
-                        'kcal',
+                      LocalizedText(AppText.uiKcaladda11,
                         style: StitchTokens.labelSm.copyWith(
                           color: StitchTokens.onSurfaceVariant,
                         ),
@@ -328,14 +317,10 @@ extension _HomeMeals on _HomeScreenState {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: StitchTokens.surfaceContainer,
         shape: const RoundedRectangleBorder(
+          side: StitchTokens.popupBorder,
           borderRadius: StitchTokens.borderXl,
         ),
-        title: Text(
-          meal.name,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: StitchTokens.titleLg,
-        ),
+        title: Text(meal.name, style: StitchTokens.titleLg),
         content: Text(
           '${meal.calories} kcal'
           ' · ${meal.protein.round()}g protein',
@@ -346,11 +331,11 @@ extension _HomeMeals on _HomeScreenState {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+            child: const LocalizedText(AppText.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, 'edit'),
-            child: const Text('Edit'),
+            child: const LocalizedText(AppText.edit),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, 'delete'),
@@ -358,7 +343,7 @@ extension _HomeMeals on _HomeScreenState {
               backgroundColor: StitchTokens.emberOrange,
               foregroundColor: StitchTokens.onPrimaryContainer,
             ),
-            child: const Text('Delete'),
+            child: const LocalizedText(AppText.delete),
           ),
         ],
       ),
@@ -384,7 +369,7 @@ extension _HomeMeals on _HomeScreenState {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Removed ${meal.name}'),
+        content: LocalizedPhrase(AppPhrase.uiPhraseffd34ade9168, [meal.name.toString()]),
         behavior: SnackBarBehavior.floating,
         action: SnackBarAction(
           label: 'Undo',
@@ -405,7 +390,7 @@ extension _HomeMeals on _HomeScreenState {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Updated ${edited.name}'),
+        content: LocalizedPhrase(AppPhrase.uiPhrase511947233965, [edited.name.toString()]),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
       ),

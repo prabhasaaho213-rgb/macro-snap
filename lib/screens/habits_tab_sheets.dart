@@ -9,10 +9,12 @@ extension _HabitsSheets on _HabitsTabState {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(),
       builder: (ctx) => Container(
         padding: const EdgeInsets.fromLTRB(22, 22, 22, 36),
         decoration: BoxDecoration(
           color: isDark ? MacroSnapTheme.cardDark : Colors.white,
+          border: const Border.fromBorderSide(StitchTokens.popupBorder),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
         ),
         child: Column(
@@ -49,8 +51,6 @@ extension _HabitsSheets on _HabitsTabState {
                     children: [
                       Text(
                         h.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
@@ -130,7 +130,7 @@ extension _HabitsSheets on _HabitsTabState {
                 unawaited(store.update(h, syncReminder: false));
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Streak reset for ${h.name}'),
+                    content: LocalizedPhrase(AppPhrase.uiPhrase9d2b3f47428e, [h.name.toString()]),
                     behavior: SnackBarBehavior.floating,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -184,13 +184,16 @@ extension _HabitsSheets on _HabitsTabState {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(
+          side: StitchTokens.popupBorder,
+          borderRadius: BorderRadius.circular(20),
+        ),
         title: Text(title),
         content: Text(body),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: const LocalizedText(AppText.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -226,10 +229,12 @@ extension _HabitsSheets on _HabitsTabState {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(),
       builder: (ctx) => Container(
         padding: const EdgeInsets.fromLTRB(22, 22, 22, 36),
         decoration: BoxDecoration(
           color: isDark ? MacroSnapTheme.cardDark : Colors.white,
+          border: const Border.fromBorderSide(StitchTokens.popupBorder),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
         ),
         child: Column(
@@ -281,8 +286,7 @@ extension _HabitsSheets on _HabitsTabState {
                               : const Color(0xFF1A1A1A),
                         ),
                       ),
-                      Text(
-                        '$count/${store.habits.length} habits completed',
+                      LocalizedPhrase(AppPhrase.uiPhrase42355b98ccb3, [count.toString(), store.habits.length.toString()],
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -303,8 +307,7 @@ extension _HabitsSheets on _HabitsTabState {
                     children: [
                       Text('😴', style: const TextStyle(fontSize: 36)),
                       const SizedBox(height: 8),
-                      Text(
-                        'Nothing logged this day',
+                      LocalizedText(AppText.uiNothingLoggedThisDay,
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
@@ -343,8 +346,6 @@ extension _HabitsSheets on _HabitsTabState {
                       Expanded(
                         child: Text(
                           name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
@@ -371,7 +372,10 @@ extension _HabitsSheets on _HabitsTabState {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(
+          side: StitchTokens.popupBorder,
+          borderRadius: BorderRadius.circular(16),
+        ),
         content: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Column(
@@ -397,8 +401,7 @@ extension _HabitsSheets on _HabitsTabState {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    'Habit limit reached',
+                  LocalizedText(AppText.uiHabitLimitReached,
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
@@ -437,8 +440,7 @@ extension _HabitsSheets on _HabitsTabState {
               const SizedBox(height: 10),
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(),
-                child: Text(
-                  'Maybe later',
+                child: LocalizedText(AppText.maybeLater,
                   style: TextStyle(
                     fontSize: 14,
                     color: MacroSnapTheme.textTertiary(context),

@@ -104,9 +104,10 @@ extension _HabitsMission on _HabitsTabState {
                   // as a lavender seam line. The square reveal sits flush behind,
                   // the base layer catches sub-pixel gaps, and the static outline
                   // (in the Stack above) owns the at-rest border.
-                  decoration: const BoxDecoration(
+                  decoration: StitchTokens.cardDecoration(
                     color: StitchTokens.cardSurface,
                     borderRadius: StitchTokens.borderLg,
+                    showBorder: false,
                   ),
                   child: Row(
                     children: [
@@ -134,8 +135,6 @@ extension _HabitsMission on _HabitsTabState {
                           children: [
                             Text(
                               h.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontFamily: StitchTokens.fontBody,
                                 fontSize: 15,
@@ -208,6 +207,18 @@ extension _HabitsMission on _HabitsTabState {
                         ),
                       ),
                     ],
+                  ),
+                ),
+              ),
+            ),
+            const Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: StitchTokens.borderLg,
+                    border: Border.fromBorderSide(
+                      BorderSide(color: StitchTokens.outlineVariant),
+                    ),
                   ),
                 ),
               ),

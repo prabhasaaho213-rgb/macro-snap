@@ -12,9 +12,10 @@ extension _HealthDashboardCards on _HealthDashboardScreenState {
     final remaining = (goal - steps).clamp(0, goal);
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: isDark ? MacroSnapTheme.cardDark : theme.colorScheme.surface,
+      decoration: StitchTokens.cardDecoration(
+        color: isDark ? StitchTokens.cardSurface : theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: MacroSnapTheme.borderSubtle(context)),
       ),
       child: Row(
         children: [
@@ -22,7 +23,7 @@ extension _HealthDashboardCards on _HealthDashboardScreenState {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Steps today', style: theme.textTheme.labelMedium),
+                LocalizedText(AppText.uiStepsToday, style: theme.textTheme.labelMedium),
                 const SizedBox(height: 4),
                 AnimatedValue(
                   target: steps.toDouble(),
@@ -49,7 +50,7 @@ extension _HealthDashboardCards on _HealthDashboardScreenState {
                   ),
                 ),
                 if (StepLimit.reached(steps))
-                  Text('Free limit', style: theme.textTheme.labelMedium),
+                  LocalizedText(AppText.uiFreeLimit, style: theme.textTheme.labelMedium),
               ],
             ),
           ),
@@ -147,8 +148,7 @@ extension _HealthDashboardCards on _HealthDashboardScreenState {
                 color: MacroSnapTheme.neonOrange.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Text(
-                'Best $best',
+              child: LocalizedPhrase(AppPhrase.uiPhrase083d964f8448, [best.toString()],
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w800,
@@ -188,7 +188,7 @@ extension _HealthDashboardCards on _HealthDashboardScreenState {
         Expanded(
           child: _energyTile(
             context,
-            label: 'Active burn',
+            label: estimated ? 'Est. active burn' : 'Calories burned',
             value: burned == null ? '—' : '${_thousands(burned.round())} kcal',
             detail: estimated ? 'Phone step estimate' : 'Health Connect',
             color: StitchTokens.secondary,
@@ -208,11 +208,12 @@ extension _HealthDashboardCards on _HealthDashboardScreenState {
     final muted = MacroSnapTheme.textSecondary(context);
     return Container(
       padding: const EdgeInsets.all(StitchTokens.gutterLg),
-      decoration: BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: Theme.of(context).brightness == Brightness.dark
             ? StitchTokens.cardSurface
             : Theme.of(context).colorScheme.surface,
         borderRadius: StitchTokens.borderLg,
+        border: Border.all(color: MacroSnapTheme.borderSubtle(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -276,5 +277,4 @@ extension _HealthDashboardCards on _HealthDashboardScreenState {
       ),
     );
   }
-
 }

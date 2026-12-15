@@ -48,8 +48,6 @@ class MacroBar extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -66,15 +64,17 @@ class MacroBar extends StatelessWidget {
             // Expanded gives it the right half and textAlign.end puts the
             // number flush against the card's edge.
             Expanded(
-              child: Text(
-                '${value.toStringAsFixed(0)} / ${target.toStringAsFixed(0)}$unit',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.end,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: MacroSnapTheme.textTertiary(context),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  '${value.toStringAsFixed(0)} / ${target.toStringAsFixed(0)}$unit',
+                  textAlign: TextAlign.end,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: MacroSnapTheme.textTertiary(context),
+                  ),
                 ),
               ),
             ),

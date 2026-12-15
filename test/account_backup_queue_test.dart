@@ -88,7 +88,10 @@ void main() {
     expect(await GuruService.loadChatHistory(), isEmpty);
   });
 
-  test('meal photos default to backup for a signed-in account', () async {
+  test('meal photos require explicit backup opt-in', () async {
+    expect(await MealPhotoSyncService.enabled(account: account), isFalse);
+    final initialPrefs = await SharedPreferences.getInstance();
+    await initialPrefs.setBool(AccountPartition.key(MealPhotoSyncService.prefKey, AccountPartition.suffix(account)), true);
     expect(await MealPhotoSyncService.enabled(account: account), isTrue);
     expect(await MealPhotoSyncService.enabled(account: other), isFalse);
     expect(await MealPhotoSyncService.enabled(account: 'guest_1'), isFalse);

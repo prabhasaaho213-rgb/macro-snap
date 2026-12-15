@@ -1,3 +1,4 @@
+import '../widgets/localized_text.dart';
 import 'package:flutter/material.dart';
 import '../core/haptics.dart';
 import '../core/theme.dart';
@@ -149,8 +150,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen>
                 ),
               ),
               const SizedBox(height: 28),
-              Text(
-                "You're Pro",
+              LocalizedText(AppText.uiYouRePro154efe,
                 textAlign: TextAlign.center,
                 style: StitchTokens.displayLgMobile,
               ),
@@ -171,7 +171,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Unlocked features', style: StitchTokens.titleLg),
+                    LocalizedText(AppText.uiUnlockedFeaturesf05f79, style: StitchTokens.titleLg),
                     SizedBox(height: StitchTokens.gutterSm),
                     _SuccessRow(
                       icon: Icons.photo_camera_rounded,
@@ -332,8 +332,7 @@ class _PaymentFailureScreenState extends State<PaymentFailureScreen>
             const SizedBox(height: 6),
             TextButton(
               onPressed: () => Navigator.of(context).pop(PaymentAction.done),
-              child: Text(
-                'Maybe later',
+              child: LocalizedText(AppText.maybeLater,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -374,8 +373,7 @@ class _PaymentFailureScreenState extends State<PaymentFailureScreen>
                 ),
               ),
               const SizedBox(height: 26),
-              Text(
-                'Payment did not go through',
+              LocalizedText(AppText.uiPaymentDidNotGoThrough13214e,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 24,
@@ -422,9 +420,7 @@ class _PaymentFailureScreenState extends State<PaymentFailureScreen>
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
-                        'Nothing is charged twice. If money was deducted, Pro '
-                        'switches on by itself within a few minutes.',
+                      child: LocalizedText(AppText.uiNothingIsChargedTwiceIfMoneyWase81f2f,
                         style: TextStyle(
                           fontSize: 12,
                           height: 1.45,
@@ -496,7 +492,7 @@ class _PaymentPendingScreenState extends State<PaymentPendingScreen>
     setState(() => _checking = false);
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Not confirmed yet — this can take a few minutes.'),
+        content: LocalizedText(AppText.uiNotConfirmedYetThisCanTakeA8c919d),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -525,8 +521,7 @@ class _PaymentPendingScreenState extends State<PaymentPendingScreen>
             const SizedBox(height: 6),
             TextButton(
               onPressed: () => Navigator.of(context).pop(PaymentAction.done),
-              child: Text(
-                "I'll check later",
+              child: LocalizedText(AppText.uiILlCheckLater29b8bf,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -570,8 +565,7 @@ class _PaymentPendingScreenState extends State<PaymentPendingScreen>
                 ),
               ),
               const SizedBox(height: 26),
-              Text(
-                'Confirming your payment',
+              LocalizedText(AppText.uiConfirmingYourPayment0c78a0,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 24,

@@ -1,3 +1,5 @@
+import '../widgets/localized_phrase.dart';
+import '../widgets/localized_text.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -193,9 +195,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         return AlertDialog(
           backgroundColor: StitchTokens.surfaceContainerHigh,
           shape: RoundedRectangleBorder(
+            side: StitchTokens.popupBorder,
             borderRadius: BorderRadius.circular(20),
           ),
-          title: const Text('Edit Name'),
+          title: const LocalizedText(AppText.uiEditName28c6cb),
           content: TextField(
             controller: ctrl,
             autofocus: true,
@@ -209,11 +212,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: const LocalizedText(AppText.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-              child: const Text('Save'),
+              child: const LocalizedText(AppText.save),
             ),
           ],
         );
@@ -359,8 +362,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         const SizedBox(width: StitchTokens.gutterMd),
         Flexible(
-          child: Text(
-            'Profile',
+          child: LocalizedText(AppText.profile,
             textAlign: TextAlign.center,
             style: StitchTypography.headlineMd.copyWith(
               color: StitchTokens.onSurface,
@@ -392,7 +394,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final hasAvatar = avatar != null && avatar.isNotEmpty && avatar != '😎';
 
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: StitchTokens.surfaceContainer,
         borderRadius: StitchTokens.borderXl,
       ),
@@ -481,21 +483,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: StitchTokens.gutterSm,
+                    runSpacing: StitchTokens.gutterXs,
                     children: [
-                      Flexible(
-                        child: GestureDetector(
-                          onTap: () => unawaited(_editName()),
-                          child: Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: _sectionStyle,
-                          ),
-                        ),
+                      GestureDetector(
+                        onTap: () => unawaited(_editName()),
+                        child: Text(name, style: _sectionStyle),
                       ),
                       if (_subscribed || _isAdmin) ...[
-                        const SizedBox(width: StitchTokens.gutterSm),
                         DecoratedBox(
                           decoration: const ShapeDecoration(
                             color: StitchTokens.surfaceContainerHigh,
@@ -506,8 +503,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               vertical: StitchTokens.gutterXs,
                               horizontal: StitchTokens.gutterSm,
                             ),
-                            child: Text(
-                              'PRO',
+                            child: LocalizedText(AppText.uiPRO7821a0,
                               style: StitchTypography.labelSm.copyWith(
                                 color: StitchTokens.success,
                               ),
@@ -522,8 +518,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _email.isNotEmpty
                         ? _email
                         : (_isGuest ? 'Guest account' : _phone),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: _secondaryText,
                   ),
                 ],
@@ -565,11 +559,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       children: [
         Row(
           children: [
-            Expanded(child: Text('Body metrics', style: _sectionStyle)),
+            Expanded(child: LocalizedText(AppText.uiBodyMetrics3cedee, style: _sectionStyle)),
             TextButton.icon(
               onPressed: () => unawaited(_openDietPlan(editDetails: true)),
               icon: const Icon(_ProfileSymbols.edit, size: 16),
-              label: const Text('Edit'),
+              label: const LocalizedText(AppText.edit),
               style: TextButton.styleFrom(
                 foregroundColor: StitchTokens.primary,
                 padding: EdgeInsets.zero,
@@ -607,7 +601,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     String value, {
     Color valueColor = StitchTokens.onSurface,
   }) => DecoratedBox(
-    decoration: const BoxDecoration(
+    decoration: StitchTokens.cardDecoration(
       color: StitchTokens.cardSurface,
       borderRadius: StitchTokens.borderLg,
     ),
@@ -686,7 +680,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       children: [
         Row(
           children: [
-            Expanded(child: Text('Trophies', style: _sectionStyle)),
+            Expanded(child: LocalizedText(AppText.uiTrophies8a925d, style: _sectionStyle)),
             TextButton(
               style: TextButton.styleFrom(
                 padding: EdgeInsets.zero,
@@ -697,7 +691,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 textStyle: StitchTypography.numberSm,
               ),
               onPressed: () => unawaited(_openTrophyCase()),
-              child: Text('$count unlocked'),
+              child: LocalizedPhrase(AppPhrase.uiPhrase260ba924defd, [count.toString()]),
             ),
           ],
         ),
@@ -707,7 +701,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Tooltip(
               message: trophy.requirement,
               child: DecoratedBox(
-                decoration: BoxDecoration(
+                decoration: StitchTokens.cardDecoration(
                   color: StitchTokens.cardSurface,
                   borderRadius: StitchTokens.borderLg,
                 ),
@@ -791,9 +785,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Plan & metrics', style: _sectionStyle),
+        LocalizedText(AppText.uiPlanMetricsdec78c, style: _sectionStyle),
         const SizedBox(height: StitchTokens.gutterSm),
-        Material(
+        StitchCardMaterial(
           color: StitchTokens.cardSurface,
           shape: const RoundedRectangleBorder(
             borderRadius: StitchTokens.borderLg,

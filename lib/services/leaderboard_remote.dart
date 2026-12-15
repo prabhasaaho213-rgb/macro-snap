@@ -1,3 +1,4 @@
+import 'package:crypto/crypto.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -220,6 +221,9 @@ class LeaderboardRemote {
       }
     }
     final result = buffer.toString().replaceAll(RegExp(r'-+$'), '');
+    if (result.isEmpty && RegExp(r'\p{L}', unicode: true).hasMatch(lowered)) {
+      return 'u-${sha256.convert(utf8.encode(lowered)).toString().substring(0, 24)}';
+    }
     return result.length > 40 ? result.substring(0, 40) : result;
   }
 

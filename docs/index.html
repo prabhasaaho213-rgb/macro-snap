@@ -64,7 +64,7 @@
 <body>
     <div class="container">
         <h1>Privacy Policy</h1>
-        <p class="date">Last updated: December 9, 2026</p>
+        <p class="date">Last updated: December 15, 2026</p>
 
         <p>MacroSnap ("we", "our", or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, and safeguard your information when you use our mobile application.</p>
 
@@ -73,23 +73,23 @@
         <div class="card">
             <strong>Photos & Images</strong>
             <p>A photo you take or pick while logging a meal is sent through our backend to Google Gemini AI for analysis — we keep the analysis result, not the photo. A local copy of a logged meal's photo is kept for 24 hours by default; a longer preference saved by an older app version may remain active on an existing install.</p>
-            <p><strong>Cloud photo backup:</strong> for signed-in accounts, logged meal photos are backed up to Cloud Firestore by default. This backup is available to free and Pro accounts; it is not a Pro entitlement. Turn it off at any time in Settings → Back up meal photos. Deleting a meal deletes its cloud photo, and deleting your account deletes all of them. We never use your photos for advertising or model training.</p>
+            <p><strong>Cloud photo backup:</strong> for signed-in accounts, logged meal photos are backed up to Cloud Firestore when you enable photo backup. This backup is available to free and Pro accounts; it is not a Pro entitlement. Change this preference at any time in Settings → Back up meal photos. Deleting a meal deletes its cloud photo, and deleting your account deletes all of them. Photos are sent to Google for analysis under the applicable service terms.</p>
         </div>
 
         <div class="card">
             <strong>Account Information</strong>
-            <p>You sign in with Google. The app has no guest or phone-number sign-in. We collect the email address of your Google account and the display name you choose to identify your account through Firebase Authentication.</p>
+            <p>You can sign in with Google or with an email address and password. Email accounts must verify their address. Firebase Authentication manages credentials, and MacroSnap uses your email and chosen display name to identify your account. There is no guest entry point.</p>
         </div>
 
         <div class="card">
             <strong>Meal, Habit & Diet Data</strong>
             <p>Your logged meals, nutrition targets, habit trackers, water logs and diet preferences are stored on your device and backed up to the cloud automatically whenever you are signed in. There is nothing you need to press — every change is backed up in the background so your data survives reinstalls and device changes.</p>
-            <p>The cloud copy is a <strong>backup</strong>, not a live two-way merge: meals you add or delete reach your other devices, but an edit made to an existing meal on one device is not merged into the copy on another, and habits and the water log are stored as one document per account, so the most recent save wins.</p>
+            <p>Sync runs on app launch and resume. Independent meals and habits are merged, and the latest recorded edit wins for the same record. Water entries merge by day. Changes can take until the next sync to appear on another device.</p>
         </div>
 
         <div class="card">
             <strong>Leaderboard (optional)</strong>
-            <p>If you join the Weekly Leaderboard, your chosen display name, your area (state and district) and your weekly points are visible to other signed-in MacroSnap users in the same area. Your meals, weight, photos and habits are never shown there. Weekly points are derived from activity you already log — meals, habits, water, weigh-ins and your step totals — and are stored per week.</p>
+            <p>If you join the Weekly Leaderboard, your chosen display name, your area (country and local area) and your weekly points are visible to other signed-in MacroSnap users in the same area. Your meals, weight, photos and habits are never shown there. Weekly points are derived from activity you already log — meals, habits, water, weigh-ins and your step totals — and are stored per week.</p>
         </div>
 
         <div class="card">
@@ -104,7 +104,7 @@
 
         <div class="card">
             <strong>Subscription Information</strong>
-            <p>Subscriptions are handled by Razorpay. Pro is ₹99/month or ₹999/year, with no introductory ₹1 month. Razorpay processes the payment; MacroSnap stores subscription status and billing dates, not card or UPI credentials.</p>
+            <p>Google Play handles new Android subscriptions. MacroSnap receives purchase tokens, product and subscription status to verify access. Existing Razorpay subscriptions may still be managed through Razorpay. We do not receive card or banking credentials.</p>
         </div>
 
         <h2>2. How We Use Your Information</h2>
@@ -132,7 +132,8 @@
         <ul>
             <li><strong>Google Firebase</strong> – Authentication, cloud data storage and Crashlytics crash reports (technical data only, release builds, retained 90 days)</li>
             <li><strong>Google Gemini AI</strong> – Food recognition, diet plans and Guru, the nutrition assistant</li>
-            <li><strong>Razorpay</strong> – Subscription payments (UPI, cards and other supported methods)</li>
+            <li><strong>Google Play</strong> – New subscription billing</li>
+            <li><strong>Razorpay</strong> – Existing Razorpay subscriptions</li>
         </ul>
 
         <h2>5. Data Security</h2>

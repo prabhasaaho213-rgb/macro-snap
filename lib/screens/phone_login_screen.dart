@@ -1,3 +1,7 @@
+import '../widgets/localized_text.dart';
+import 'privacy_request_screen.dart';
+import '../widgets/email_auth_dialog.dart';
+import '../l10n/app_localizations.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
@@ -51,6 +55,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
   String _error = '';
   late AnimationController _shakeController;
   late final TapGestureRecognizer _privacyRecognizer;
+  late final TapGestureRecognizer _requestsRecognizer;
 
   @override
   void initState() {
@@ -60,6 +65,9 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
       duration: const Duration(milliseconds: 400),
     );
     _privacyRecognizer = TapGestureRecognizer()..onTap = _openPrivacyPolicy;
+    _requestsRecognizer = TapGestureRecognizer()..onTap = () {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PrivacyRequestScreen()));
+    };
     // Load the saved character profile
     // their own look (gender, skin tone, build).
     _loadProfile();
@@ -74,6 +82,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
   void dispose() {
     _shakeController.dispose();
     _privacyRecognizer.dispose();
+    _requestsRecognizer.dispose();
     super.dispose();
   }
 
@@ -224,6 +233,42 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
         context,
         MaterialPageRoute(builder: (_) => const MainShell()),
       );
+    }
+  }
+
+  Future<void> _signInWithEmail() async {
+    final signedIn = await showDialog<bool>(context: context, builder: (_) => const EmailAuthDialog());
+    if (signedIn != true || !mounted) return;
+    final user = FirebaseAuth.instance.currentUser;
+    final email = user?.email;
+    if (user == null || email == null) return;
+    setState(() { _loading = true; _error = ''; });
+    try {
+      await _recoverAfterSignedInRestoreError(
+        email: email, name: user.displayName ?? email.split('@').first, photoUrl: user.photoURL,
+      );
+      if (!mounted) return;
+      final prefs = await SharedPreferences.getInstance();
+      final name = prefs.getString('nickname') ?? prefs.getString('name') ?? user.displayName;
+      if (name != null && name.trim().isNotEmpty) {
+        _launchBackgroundRestore('register', () async {
+          final response = await AuthHttp.post(
+            Uri.parse('${GeminiService.serverUrl}/register'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'name': name.trim()}),
+            expectedUid: user.uid,
+          );
+          if (response.statusCode != 200 && response.statusCode != 201) {
+            throw StateError('Account registration failed');
+          }
+        });
+      }
+      if (mounted) _openSignedInShell(email);
+    } catch (e, st) {
+      logError('PhoneLoginScreen.emailRestore', e, st);
+      if (mounted) setState(() => _error = 'Signed in, but local setup failed. Please retry.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -406,8 +451,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                content: Text(
-                  'Signed in. Some account data is still syncing and will retry.',
+                content: LocalizedText(AppText.uiSignedInSomeAccountDataIsStillb2cb26,
                 ),
               ),
             );
@@ -480,8 +524,10 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 400),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: StitchTokens.gutterXl,
+                        padding: EdgeInsets.only(
+                          top: StitchTokens.gutterXl +
+                              (MediaQuery.sizeOf(context).height > 700 ? 40 : 0),
+                          bottom: StitchTokens.gutterXl,
                         ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -491,7 +537,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                             Container(
                               width: 96,
                               height: 96,
-                              decoration: const BoxDecoration(
+                              decoration: StitchTokens.cardDecoration(
                                 color: StitchTokens.surfaceContainer,
                                 borderRadius: StitchTokens.borderXl,
                               ),
@@ -512,16 +558,14 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                               ),
                             ),
                             const SizedBox(height: StitchTokens.gutterXl),
-                            Text(
-                              'Welcome to MacroSnap',
+                            LocalizedText(AppText.uiWelcomeToMacroSnap86bd20,
                               textAlign: TextAlign.center,
                               style: StitchTokens.displayLgMobile.copyWith(
                                 color: StitchTokens.onSurface,
                               ),
                             ),
                             const SizedBox(height: StitchTokens.gutterSm),
-                            Text(
-                              'Snap a photo, get your macros. Sync meals, streaks, and weight trends across your devices.',
+                            LocalizedText(AppText.uiSnapAPhotoGetYourMacrosSync61a300,
                               textAlign: TextAlign.center,
                               style: StitchTokens.bodyMd.copyWith(
                                 color: StitchTokens.onSurfaceVariant,
@@ -533,8 +577,8 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                               padding: const EdgeInsets.all(
                                 StitchTokens.gutterXl,
                               ),
-                              decoration: const BoxDecoration(
-                                color: StitchTokens.surfaceContainer,
+                              decoration: StitchTokens.cardDecoration(
+                                color: StitchTokens.cardSurface,
                                 borderRadius: StitchTokens.borderXl,
                               ),
                               child: Column(
@@ -571,11 +615,13 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                                       label: Text(
                                         _loading
                                             ? 'Signing in…'
-                                            : 'Log in with Google',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                            : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).googleLogin,
                                       ),
                                     ),
+                                  ),
+                                  TextButton(
+                                    onPressed: _loading ? null : _signInWithEmail,
+                                    child: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).emailLogin),
                                   ),
                                   if (_error.isNotEmpty) ...[
                                     const SizedBox(
@@ -643,8 +689,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                                         width: StitchTokens.gutterSm,
                                       ),
                                       Flexible(
-                                        child: Text(
-                                          'Automatic cloud backup & Pro restore',
+                                        child: LocalizedText(AppText.uiAutomaticCloudBackupProRestoree9ac83,
                                           textAlign: TextAlign.center,
                                           style: StitchTokens.bodyMd.copyWith(
                                             color:
@@ -684,7 +729,15 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                         ),
                         recognizer: _privacyRecognizer,
                       ),
-                      const TextSpan(text: '.'),
+                      const TextSpan(text: ' · '),
+                      TextSpan(
+                        text: AppLocalizations.of(context)?.privacyRequests ?? 'Privacy requests',
+                        style: StitchTokens.labelSm.copyWith(
+                          color: StitchTokens.onSurfaceVariant,
+                          decoration: TextDecoration.underline,
+                        ),
+                        recognizer: _requestsRecognizer,
+                      ),
                     ],
                   ),
                 ),

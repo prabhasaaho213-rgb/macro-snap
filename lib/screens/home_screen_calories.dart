@@ -69,7 +69,7 @@ extension _HomeCalories on _HomeScreenState {
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       child: Container(
         padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
+        decoration: StitchTokens.cardDecoration(
           color: StitchTokens.surfaceContainer,
           borderRadius: StitchTokens.borderXl,
         ),
@@ -83,8 +83,7 @@ extension _HomeCalories on _HomeScreenState {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'TODAY',
+                      LocalizedText(AppText.uiTODAYea4171,
                         style: StitchTokens.labelSm.copyWith(
                           color: StitchTokens.onSurfaceVariant,
                           letterSpacing: 1,
@@ -110,8 +109,7 @@ extension _HomeCalories on _HomeScreenState {
                           ],
                         ),
                       ),
-                      Text(
-                        '${formatCount((targetCal - consumed).round())} left of ${formatCount(targetCal.toInt())} kcal goal',
+                      LocalizedPhrase(AppPhrase.uiPhrase0cc16fbf9fc1, [(formatCount((targetCal - consumed).round())).toString(), (formatCount(targetCal.toInt())).toString()],
                         style: StitchTokens.bodyMd.copyWith(
                           color: StitchTokens.onSurfaceVariant,
                         ),
@@ -190,47 +188,53 @@ extension _HomeCalories on _HomeScreenState {
     Color color,
   ) {
     final fraction = target <= 0 ? 0.0 : (value / target).clamp(0.0, 1.0);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
+    return Container(
+      padding: const EdgeInsets.all(StitchTokens.gutterMd),
+      decoration: StitchTokens.cardDecoration(
+        color: StitchTokens.macroTileSurface,
+        borderRadius: StitchTokens.borderMd,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 4,
+            runSpacing: 2,
+            children: [
+              Text(
                 label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: StitchTokens.labelSm.copyWith(
                   color: StitchTokens.onSurfaceVariant,
                 ),
               ),
-            ),
-            Text(
-              '${value.round()}g',
-              style: StitchTokens.monoSm.copyWith(
-                color: StitchTokens.onSurface,
+              Text(
+                '${value.round()}g',
+                style: StitchTokens.monoSm.copyWith(
+                  color: StitchTokens.onSurface,
+                ),
               ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: fraction,
+              minHeight: 6,
+              backgroundColor: StitchTokens.surfaceContainerHighest,
+              color: color,
             ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: fraction,
-            minHeight: 6,
-            backgroundColor: StitchTokens.surfaceContainerHighest,
-            color: color,
           ),
-        ),
-        const SizedBox(height: 5),
-        Text(
-          '/ ${target.round()}g',
-          style: StitchTokens.labelSm.copyWith(
-            color: StitchTokens.onSurfaceVariant,
+          const SizedBox(height: 5),
+          Text(
+            '/ ${target.round()}g',
+            style: StitchTokens.labelSm.copyWith(
+              color: StitchTokens.onSurfaceVariant,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

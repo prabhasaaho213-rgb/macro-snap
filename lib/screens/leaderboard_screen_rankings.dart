@@ -23,12 +23,12 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                 horizontal: StitchTokens.gutterXs,
               ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: Text(
                       _locationLabel(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      softWrap: true,
                       style: StitchTokens.bodyMd.copyWith(
                         color: StitchTokens.onSurfaceVariant,
                       ),
@@ -37,7 +37,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                   TextButton.icon(
                     onPressed: _openJoinSheet,
                     icon: const Icon(Icons.edit_location_alt_rounded, size: 14),
-                    label: const Text('Change area'),
+                    label: const LocalizedText(AppText.uiChangeAreaac0223),
                     style: TextButton.styleFrom(
                       foregroundColor: StitchTokens.primary,
                       padding: EdgeInsets.zero,
@@ -55,13 +55,11 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(StitchTokens.gutterLg),
-              decoration: const BoxDecoration(
+              decoration: StitchTokens.cardDecoration(
                 color: StitchTokens.cardSurface,
                 borderRadius: StitchTokens.borderLg,
               ),
-              child: Text(
-                'Sign in with Google to see the board and join it. Until then '
-                'your points stay private on this phone.',
+              child: LocalizedText(AppText.uiSignInWithGoogleToSeeThe23d8d1,
                 style: StitchTokens.bodyMd.copyWith(color: subtle),
               ),
             ),
@@ -84,8 +82,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                   shape: const StadiumBorder(),
                   padding: const EdgeInsets.symmetric(vertical: 13),
                 ),
-                child: const Text(
-                  'Choose my area',
+                child: const LocalizedText(AppText.uiChooseMyAreac9ac8f,
                   style: TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),
@@ -165,8 +162,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                     icon: const Icon(Icons.arrow_forward_rounded, size: 15),
-                    label: const Text(
-                      'View more',
+                    label: const LocalizedText(AppText.uiViewMore267e55,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
@@ -199,9 +195,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                 ),
               ),
               const SizedBox(height: 10),
-              Text(
-                'Only your name and weekly points are shared — never your '
-                'meals, health data or contact details.',
+              LocalizedText(AppText.uiOnlyYourNameAndWeeklyPointsAre7376e5,
                 style: TextStyle(fontSize: 10.5, height: 1.4, color: subtle),
               ),
             ] else if (joined) ...[
@@ -209,15 +203,13 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'Your rank: ${_myRankLabel()}',
+                    child: LocalizedPhrase(AppPhrase.uiPhrase3150f360a075, [(_myRankLabel()).toString()],
                       style: StitchTokens.titleMd.copyWith(
                         color: StitchTokens.onSurface,
                       ),
                     ),
                   ),
-                  Text(
-                    '${_service.weekPoints} pts',
+                  LocalizedPhrase(AppPhrase.uiPhraseec5c88311eb9, [_service.weekPoints.toString()],
                     style: StitchTokens.monoSm.copyWith(
                       color: StitchTokens.onSurface,
                     ),
@@ -228,9 +220,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'Scores are calculated on the server from your logged '
-                      'meals, habits and steps.',
+                    child: LocalizedText(AppText.uiScoresAreCalculatedOnTheServerFromc49420,
                       style: TextStyle(fontSize: 10.5, color: subtle),
                     ),
                   ),
@@ -241,8 +231,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                       minimumSize: const Size(0, 0),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    child: Text(
-                      'Change',
+                    child: LocalizedText(AppText.uiChangec0bf75,
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
@@ -261,8 +250,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                       minimumSize: const Size(0, 0),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    child: Text(
-                      'Leave',
+                    child: LocalizedText(AppText.leave,
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -331,8 +319,8 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                       child: Center(
                         child: Text(
                           switch (scope) {
-                            LeaderboardScope.district => 'District',
-                            LeaderboardScope.state => 'State',
+                            LeaderboardScope.district => 'City / district',
+                            LeaderboardScope.state => 'Region',
                             LeaderboardScope.india => 'Country',
                           },
                           style: TextStyle(
@@ -374,7 +362,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
     return Container(
       margin: const EdgeInsets.only(bottom: StitchTokens.gutterSm),
       padding: const EdgeInsets.all(StitchTokens.gutterLg),
-      decoration: BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
         border: row.isMe ? Border.all(color: StitchTokens.emberOrange) : null,
@@ -398,14 +386,12 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
           Expanded(
             child: Text(
               row.isMe ? '${row.name} (You)' : row.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              softWrap: true,
               style: StitchTokens.titleMd.copyWith(color: textColor),
             ),
           ),
           const SizedBox(width: StitchTokens.gutterSm),
-          Text(
-            '$formattedPoints pts',
+          LocalizedPhrase(AppPhrase.uiPhraseec5c88311eb9, [formattedPoints.toString()],
             style: StitchTokens.monoSm.copyWith(color: textColor),
           ),
         ],

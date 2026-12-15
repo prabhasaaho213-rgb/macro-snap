@@ -12,6 +12,7 @@ import 'account_partition.dart';
 import 'badge_service.dart';
 import 'in_app_review_service.dart';
 import 'meal_image_store.dart';
+import 'meal_merge.dart';
 import 'meal_photo_sync.dart';
 import 'meal_sync_service.dart';
 import 'pending_sync_queue.dart';
@@ -31,6 +32,7 @@ class MealStore {
   final ValueNotifier<int> mealAddedNotifier = ValueNotifier(0);
 
   List<MealRecord> _meals = [];
+  final Set<String> _locallyRemoved = {};
   bool _loaded = false;
 
   /// The account whose local partition is loaded. Null until [load] runs
@@ -135,6 +137,7 @@ class MealStore {
     await _syncFuture;
     _loaded = false;
     _meals = [];
+    _locallyRemoved.clear();
     await load();
     changeNotifier.value++;
   }
@@ -176,48 +179,38 @@ class MealStore {
       final prefs = await SharedPreferences.getInstance();
       if (AccountPartition.activeFromPrefs(prefs) != _activeAccount) return;
 
-      final localById = {for (final meal in _meals) meal.id: meal};
       final account = _activeAccount ?? '';
       final deleted = await PendingSyncQueue.instance.pendingDeletes(account);
-      bool added = false;
-      var localWins = false;
-      final mergedIds = <String>[];
-      for (final meal in cloud.meals) {
-        final local = localById[meal.id];
-        if (local == null && !deleted.contains(meal.id)) {
-          _meals.add(meal);
-          localById[meal.id] = meal;
-          mergedIds.add(meal.id);
-          added = true;
-        } else if (local != null && !local.updatedAt.isAfter(meal.updatedAt)) {
-          final index = _meals.indexWhere((entry) => entry.id == meal.id);
-          if (index >= 0) {
-            _meals[index] = meal.withImagePath(local.imagePath);
-            localById[meal.id] = _meals[index];
-            added = true;
-          }
-        } else if (local != null && local.updatedAt.isAfter(meal.updatedAt)) {
-          await PendingSyncQueue.instance.enqueueUpsert(
-            meal.id,
-            account: account,
-          );
-          localWins = true;
-        }
-      }
-      if (added) {
+      if (AccountPartition.activeFromPrefs(prefs) != _activeAccount) return;
+      // Read the current list after the await and merge without yielding.
+      // An edit made during the cloud read must participate in the merge.
+      final merged = mergeMealRecords(
+        local: _meals,
+        cloud: cloud.meals,
+        pendingDeletes: {...deleted, ..._locallyRemoved},
+      );
+      if (merged.changed) {
+        _meals = merged.meals;
         await _save();
         changeNotifier.value++;
+      }
+      for (final id in merged.localNewer) {
+        await PendingSyncQueue.instance.enqueueUpsert(id, account: account);
       }
 
       if (cloud.complete) {
         await _applyRemoteDeletions(cloud.meals, beforeFetch);
+        // Once a complete read no longer contains a deleted meal, a later
+        // intentional restore of that ID may be accepted from another device.
+        final cloudIds = cloud.meals.map((meal) => meal.id).toSet();
+        _locallyRemoved.removeWhere((id) => !cloudIds.contains(id));
       }
       // A cloud edit can lose to a newer offline edit on this device. Upload
       // that winner now; merely queuing it would leave the cloud stale until a
       // later launch or unrelated meal write.
-      if (localWins) await PendingSyncQueue.instance.drain();
+      if (merged.localNewer.isNotEmpty) await PendingSyncQueue.instance.drain();
       final photoCandidates = {
-        ...mergedIds,
+        ...merged.added,
         for (final meal in _meals)
           if (meal.imagePath == null &&
               DateTime.now().difference(meal.date) < MealImageStore.retention)
@@ -318,6 +311,7 @@ class MealStore {
 
   Future<void> add(MealRecord meal) async {
     final account = _activeAccount ?? '';
+    _locallyRemoved.remove(meal.id);
     _meals.add(meal);
     // Announce before persisting: the list is the source of truth for the UI,
     // and a slow (or wedged) disk write must not delay the calorie ring, the
@@ -340,6 +334,7 @@ class MealStore {
     final account = _activeAccount ?? '';
     final index = _meals.indexWhere((m) => m.id == id);
     final imagePath = index >= 0 ? _meals[index].imagePath : null;
+    if (index >= 0) _locallyRemoved.add(id);
     _meals.removeWhere((m) => m.id == id);
     // Same rule as add(): the row leaves the screen now, the write follows.
     changeNotifier.value++;
@@ -362,7 +357,9 @@ class MealStore {
     final index = _meals.indexWhere((m) => m.id == meal.id);
     if (index < 0) return;
     final account = _activeAccount ?? '';
-    final updated = meal.copyWith(updatedAt: DateTime.now());
+    final updated = meal.copyWith(
+      updatedAt: nextMealEditTime(_meals[index].updatedAt, DateTime.now()),
+    );
     _meals[index] = updated;
     changeNotifier.value++;
     await _save();

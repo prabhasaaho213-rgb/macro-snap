@@ -1,3 +1,4 @@
+import '../widgets/localized_text.dart' ;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -225,7 +226,7 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
                   children: [
                     Row(
                       children: [
-                        Text('Mission name', style: StitchTokens.labelLg),
+                        LocalizedText(AppText.uiMissionName, style: StitchTokens.labelLg),
                         const Spacer(),
                         Text(
                           '${_name.length} / 40',
@@ -266,7 +267,7 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
                     const SizedBox(height: 16),
                     Row(
                       children: [
-                        Text('Choose an icon', style: StitchTokens.titleMd),
+                        LocalizedText(AppText.uiChooseAnIcon, style: StitchTokens.titleMd),
                         const Spacer(),
                         Tooltip(
                           message: 'Paste a custom emoji',
@@ -342,7 +343,7 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
                       },
                     ),
                     const SizedBox(height: 20),
-                    Text('Frequency', style: StitchTokens.titleMd),
+                    LocalizedText(AppText.uiFrequency, style: StitchTokens.titleMd),
                     const SizedBox(height: 8),
                     Row(
                       children: [
@@ -364,7 +365,7 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
                     ),
                     if (_frequency == 'Weekly') ...[
                       const SizedBox(height: 12),
-                      Text('Weekly day', style: StitchTokens.titleMd),
+                      LocalizedText(AppText.uiWeeklyDay, style: StitchTokens.titleMd),
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
@@ -380,7 +381,7 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
                       ),
                     ],
                     const SizedBox(height: 20),
-                    Text('Color', style: StitchTokens.titleMd),
+                    LocalizedText(AppText.uiColor, style: StitchTokens.titleMd),
                     const SizedBox(height: 8),
                     Row(
                       children: [
@@ -419,7 +420,7 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
                     const SizedBox(height: 20),
                     Container(
                       padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
+                      decoration: StitchTokens.cardDecoration(
                         color: StitchTokens.cardSurface,
                         borderRadius: StitchTokens.borderLg,
                       ),
@@ -444,8 +445,7 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  'Daily reminder',
+                                LocalizedText(AppText.uiDailyReminder,
                                   style: StitchTokens.titleMd,
                                 ),
                                 InkWell(
