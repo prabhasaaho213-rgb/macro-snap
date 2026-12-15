@@ -1,4 +1,4 @@
-import '../widgets/localized_text.dart' ;
+import '../widgets/localized_text.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -192,7 +192,7 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
                     width: 40,
                     height: 40,
                     child: IconButton(
-                      tooltip: 'Close',
+                      tooltip: appLabel(context, AppText.uiLabel7d9eb7acb13e),
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(Icons.close_rounded, size: 22),
                       color: StitchTokens.onSurfaceVariant,
@@ -247,7 +247,7 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
                       }),
                       style: StitchTokens.bodyMd,
                       decoration: InputDecoration(
-                        hintText: 'What do you want to build?',
+                        hintText: appLabel(context, AppText.uiLabeled3198efc923),
                         errorText: _nameError,
                         counterText: '',
                         filled: true,

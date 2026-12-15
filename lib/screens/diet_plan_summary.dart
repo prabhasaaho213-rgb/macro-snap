@@ -21,25 +21,25 @@ extension _DietPlanSummary on _DietPlanScreenState {
           child: Column(
             children: [
               _mealItem(
-                'Breakfast',
+                appLabel(context, AppText.uiLabel913d33c7fd39),
                 _breakfastSuggestion(p),
                 breakfastCalories,
                 StitchTokens.emberOrange,
               ),
               _mealItem(
-                'Lunch',
+                appLabel(context, AppText.uiLabel74b7de10d879),
                 _lunchSuggestion(p),
                 lunchCalories,
                 StitchTokens.macroCarbs,
               ),
               _mealItem(
-                'Evening snack',
+                appLabel(context, AppText.uiLabel92b105b5c8d9),
                 _snackSuggestion(p),
                 snackCalories,
                 StitchTokens.macroProtein,
               ),
               _mealItem(
-                'Dinner',
+                appLabel(context, AppText.uiLabel216713d08860),
                 _dinnerSuggestion(p),
                 p.targetCalories -
                     breakfastCalories -
@@ -102,78 +102,78 @@ extension _DietPlanSummary on _DietPlanScreenState {
   String _breakfastSuggestion(DietProfile p) {
     if (p.diet == DietPreference.vegan) {
       return p.goal == Goal.loseWeight
-          ? 'Tofu scramble & mixed vegetables'
-          : 'Tofu scramble, roti & fruit';
+          ? appLabel(context, AppText.uiLabel27feb6873e6f)
+          : appLabel(context, AppText.uiLabel9b61b7d3ac93);
     }
     final nonVeg = p.diet == DietPreference.nonVegetarian;
     if (p.goal == Goal.loseWeight) {
       return nonVeg
-          ? 'Egg whites, roti & curd'
-          : 'Roti, curd & mixed vegetables';
+          ? appLabel(context, AppText.uiLabel1803786bc1ee)
+          : appLabel(context, AppText.uiLabel7d8019ba63cf);
     }
     if (p.goal == Goal.gainMuscle) {
       return nonVeg
-          ? 'Eggs, roti, sprouts & banana'
-          : 'Paneer, sprouts & banana';
+          ? appLabel(context, AppText.uiLabel48de044cf51a)
+          : appLabel(context, AppText.uiLabela4f6a5c0caca);
     }
     return nonVeg
-        ? 'Eggs, multigrain toast & fruit'
-        : 'Paneer bhurji & multigrain toast';
+        ? appLabel(context, AppText.uiLabelf7ae470b23df)
+        : appLabel(context, AppText.uiLabeld2741f1cd353);
   }
 
   String _lunchSuggestion(DietProfile p) {
     if (p.diet == DietPreference.vegan) {
       return p.goal == Goal.loseWeight
-          ? 'Dal, roti, green vegetables & salad'
-          : 'Lentil dal, tofu, rice & salad';
+          ? appLabel(context, AppText.uiLabel254a823ceded)
+          : appLabel(context, AppText.uiLabelaf02fc61f857);
     }
     final nonVeg = p.diet == DietPreference.nonVegetarian;
     if (p.goal == Goal.loseWeight) {
       return nonVeg
-          ? 'Grilled chicken, roti & greens'
-          : 'Dal, roti, green vegetables & salad';
+          ? appLabel(context, AppText.uiLabelfc48f66e6c6e)
+          : appLabel(context, AppText.uiLabel254a823ceded);
     }
     if (p.goal == Goal.gainMuscle) {
       return nonVeg
-          ? 'Chicken curry, rice, curd & salad'
-          : 'Paneer bhurji, dal & rice';
+          ? appLabel(context, AppText.uiLabelf6fb0365a02c)
+          : appLabel(context, AppText.uiLabel5d0dd5cb4186);
     }
     return nonVeg
-        ? 'Fish curry, brown rice & salad'
-        : 'Rajma, brown rice & cucumber raita';
+        ? appLabel(context, AppText.uiLabel054a56c447f9)
+        : appLabel(context, AppText.uiLabel55a14cf361ec);
   }
 
   String _dinnerSuggestion(DietProfile p) {
     if (p.diet == DietPreference.vegan) {
       return p.goal == Goal.loseWeight
-          ? 'Tofu, vegetables & lentil soup'
-          : 'Tofu, rice & vegetables';
+          ? appLabel(context, AppText.uiLabel767a60c9f8c1)
+          : appLabel(context, AppText.uiLabela658f22ce3d6);
     }
     final nonVeg = p.diet == DietPreference.nonVegetarian;
     if (p.goal == Goal.loseWeight) {
       return nonVeg
-          ? 'Grilled chicken, vegetables & soup'
-          : 'Paneer & stir-fried vegetables';
+          ? appLabel(context, AppText.uiLabel0f382f87683f)
+          : appLabel(context, AppText.uiLabel777a4432ce61);
     }
     if (p.goal == Goal.gainMuscle) {
       return nonVeg
-          ? 'Chicken, rice & roasted vegetables'
-          : 'Paneer, dal & rice';
+          ? appLabel(context, AppText.uiLabela9adfc6b3218)
+          : appLabel(context, AppText.uiLabel37bd0af3494e);
     }
     return nonVeg
-        ? 'Grilled fish, quinoa & vegetables'
+        ? appLabel(context, AppText.uiLabelb2c35f95ab2c)
         : 'Tofu stir-fry with quinoa';
   }
 
   String _snackSuggestion(DietProfile p) {
     if (p.diet == DietPreference.vegan) {
-      return 'Roasted chickpeas & green tea';
+      return appLabel(context, AppText.uiLabele36b89daa68a);
     }
     if (p.diet == DietPreference.nonVegetarian && p.goal == Goal.gainMuscle) {
-      return 'Boiled eggs & fruit';
+      return appLabel(context, AppText.uiLabel568bf59cd9b0);
     }
     return p.goal == Goal.gainMuscle
-        ? 'Greek yogurt, nuts & fruit'
-        : 'Roasted makhana & green tea';
+        ? appLabel(context, AppText.uiLabel900d2cf637d8)
+        : appLabel(context, AppText.uiLabel6567e3f7f458);
   }
 }

@@ -272,7 +272,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 color: StitchTokens.surfaceContainer,
                 borderRadius: StitchTokens.borderMd,
                 child: IconButton(
-                  tooltip: 'Back',
+                  tooltip: appLabel(context, AppText.back),
                   onPressed: () => Navigator.of(context).maybePop(),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints.tightFor(
@@ -500,7 +500,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     }) => null,
                 decoration: InputDecoration(
                   counterText: '',
-                  hintText: 'Ask Guru about food or macros…',
+                  hintText: appLabel(context, AppText.uiLabel925a8f6f8a36),
                   hintStyle: StitchTokens.bodyMd.copyWith(
                     color: StitchTokens.onSurfaceVariant,
                   ),
@@ -528,7 +528,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 shape: BoxShape.circle,
               ),
               child: IconButton(
-                tooltip: 'Send message',
+                tooltip: appLabel(context, AppText.uiLabel93a26b1eaff9),
                 onPressed: _busy || !_restored
                     ? null
                     : () => _send(_input.text),

@@ -336,7 +336,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         centerTitle: true,
         leadingWidth: 60,
         leading: IconButton(
-          tooltip: 'Back',
+          tooltip: appLabel(context, AppText.back),
           style: IconButton.styleFrom(
             minimumSize: const Size(40, 40),
             maximumSize: const Size(40, 40),

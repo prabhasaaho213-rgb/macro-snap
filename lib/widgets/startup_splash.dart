@@ -1,3 +1,4 @@
+import 'localized_text.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -96,7 +97,7 @@ class _StartupSplashState extends State<StartupSplash>
     return Scaffold(
       backgroundColor: background,
       body: Semantics(
-        label: 'MacroSnap is starting',
+        label: appLabel(context, AppText.uiLabel735518f9c9c4),
         child: Center(
           child: FadeTransition(
             opacity: _fade,
@@ -187,7 +188,7 @@ class _StartupSplashState extends State<StartupSplash>
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Snap your plate. Master your macros.',
+                    appLabel(context, AppText.uiLabelc318051f5660),
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,

@@ -178,7 +178,7 @@ extension _HealthDashboardCards on _HealthDashboardScreenState {
         Expanded(
           child: _energyTile(
             context,
-            label: 'Calories eaten',
+            label: appLabel(context, AppText.uiLabel230586b6013b),
             value: '${_thousands(eaten)} kcal',
             detail: 'From $mealCount logged $mealLabel',
             color: StitchTokens.emberOrange,

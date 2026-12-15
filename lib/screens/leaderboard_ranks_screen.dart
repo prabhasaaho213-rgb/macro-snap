@@ -77,7 +77,7 @@ class _LeaderboardRanksScreenState extends State<LeaderboardRanksScreen> {
       backgroundColor: StitchTokens.surface,
       appBar: AppBar(
         leading: IconButton(
-          tooltip: 'Back',
+          tooltip: appLabel(context, AppText.back),
           icon: Icon(
             Icons.arrow_back_ios_new_rounded,
             size: 20,

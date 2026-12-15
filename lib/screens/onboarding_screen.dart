@@ -327,7 +327,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         if (page > 0)
                           StitchIconButton(
                             icon: Icons.arrow_back_rounded,
-                            label: 'Previous step',
+                            label: appLabel(context, AppText.uiLabel318c1da8d9da),
                             onTap: _prev,
                           )
                         else

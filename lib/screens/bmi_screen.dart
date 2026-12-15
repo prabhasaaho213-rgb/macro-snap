@@ -190,7 +190,7 @@ class _BmiScreenState extends State<BmiScreen> {
           : SafeArea(
               minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
               child: GradientButton(
-                label: 'Save weigh-in',
+                label: appLabel(context, AppText.uiLabel2140495bf224),
                 icon: Icons.check_rounded,
                 onPressed: _saveToProfile,
               ),
@@ -822,7 +822,7 @@ class _MetricDialogState extends State<_MetricDialog> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: appLabel(context, AppText.uiLabel7d9eb7acb13e),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
                   ),

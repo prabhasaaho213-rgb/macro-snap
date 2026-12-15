@@ -138,7 +138,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         actions: [
           IconButton(
             onPressed: _refresh,
-            tooltip: 'Refresh dashboard',
+            tooltip: appLabel(context, AppText.uiLabeld612730f16f6),
             style: IconButton.styleFrom(
               foregroundColor: StitchTokens.onSurfaceVariant,
               backgroundColor: StitchTokens.surfaceContainer,
@@ -151,7 +151,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           IconButton(
             onPressed: () =>
                 Navigator.push(context, habitFlowRoute(const SettingsScreen())),
-            tooltip: 'Settings',
+            tooltip: appLabel(context, AppText.settings),
             style: IconButton.styleFrom(
               foregroundColor: StitchTokens.onSurfaceVariant,
               backgroundColor: StitchTokens.surfaceContainer,
@@ -214,7 +214,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     final metrics = [
       (
         icon: Icons.people_alt_outlined,
-        title: 'Total users',
+        title: appLabel(context, AppText.uiLabela002e72ab6bc),
         value: playTotal,
         detail: playTotal == null
             ? 'Play Console data unavailable for this period'
@@ -224,20 +224,20 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       ),
       (
         icon: Icons.insights_outlined,
-        title: 'Active users',
+        title: appLabel(context, AppText.uiLabeld8fc11b03820),
         value: data.activeUsers,
         detail:
             'Signed-in Play users active in the last ${data.activeDays} days',
       ),
       (
         icon: Icons.person_outline_rounded,
-        title: 'Free users',
+        title: appLabel(context, AppText.uiLabel053ff3c74e20),
         value: data.freeUsers,
         detail: 'Free tier',
       ),
       (
         icon: Icons.workspace_premium_outlined,
-        title: 'Pro on Google Play',
+        title: appLabel(context, AppText.uiLabel16047f055af4),
         value: data.proUsers,
         detail: 'Active Pro access',
       ),
@@ -245,14 +245,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     final subscriptions = [
       if (data.activeProUsers case final int count)
         (
-          title: 'Active Pro users',
-          subtitle: 'Paid or time-limited Pro access across all installs',
+          title: appLabel(context, AppText.uiLabel163f3464fb46),
+          subtitle: appLabel(context, AppText.uiLabel1124d8709e05),
           value: count,
         ),
       if (data.activeSubscribers case final int count)
         (
-          title: 'Active subscribers',
-          subtitle: 'Current subscriptions across all installs',
+          title: appLabel(context, AppText.uiLabel4cb867898cb2),
+          subtitle: appLabel(context, AppText.uiLabel635dfeab48e2),
           value: count,
         ),
     ];
@@ -717,7 +717,7 @@ class _AdminModerationSheetState extends State<_AdminModerationSheet> {
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              labelText: 'Find user by email',
+              labelText: appLabel(context, AppText.uiLabel294c5b578e26),
               suffixIcon: IconButton(
                 onPressed: _busy ? null : _search,
                 icon: const Icon(Icons.search),

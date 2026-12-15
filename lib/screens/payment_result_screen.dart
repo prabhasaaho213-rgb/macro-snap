@@ -90,7 +90,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen>
           mainAxisSize: MainAxisSize.min,
           children: [
             GradientButton(
-              label: 'Start using MacroSnap',
+              label: appLabel(context, AppText.uiLabelb34695e55127),
               icon: Icons.arrow_forward_rounded,
               onPressed: () => Navigator.of(context).pop(PaymentAction.done),
             ),
@@ -167,7 +167,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen>
                 ),
               ),
               const SizedBox(height: 28),
-              const StitchSurface.hero(
+              StitchSurface.hero(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -175,11 +175,11 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen>
                     SizedBox(height: StitchTokens.gutterSm),
                     _SuccessRow(
                       icon: Icons.photo_camera_rounded,
-                      label: 'Up to 10 AI meal and barcode scans per day',
+                      label: appLabel(context, AppText.uiLabel21c021cbc8a3),
                     ),
                     _SuccessRow(
                       icon: Icons.chat_bubble_rounded,
-                      label: 'Guru chat and AI meal plans',
+                      label: appLabel(context, AppText.uiLabel15e982cac19a),
                     ),
                   ],
                 ),
@@ -325,7 +325,7 @@ class _PaymentFailureScreenState extends State<PaymentFailureScreen>
           children: [
             if (widget.canRetry)
               GradientButton(
-                label: 'Try again',
+                label: appLabel(context, AppText.tryAgain),
                 icon: Icons.refresh_rounded,
                 onPressed: () => Navigator.of(context).pop(PaymentAction.retry),
               ),
@@ -513,7 +513,7 @@ class _PaymentPendingScreenState extends State<PaymentPendingScreen>
           mainAxisSize: MainAxisSize.min,
           children: [
             GradientButton(
-              label: 'Check again',
+              label: appLabel(context, AppText.uiLabelfb7099ad8e81),
               icon: Icons.refresh_rounded,
               loading: _checking,
               onPressed: _checking ? null : _check,

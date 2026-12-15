@@ -57,8 +57,8 @@ extension _ResultDialogs on _ResultScreenState {
                 const SizedBox(height: 16),
                 TextField(
                   controller: nameCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Food Name',
+                  decoration: InputDecoration(
+                    labelText: appLabel(context, AppText.uiLabel967bf691ba91),
                     border: OutlineInputBorder(),
                     isDense: true,
                   ),
@@ -68,8 +68,8 @@ extension _ResultDialogs on _ResultScreenState {
                 TextField(
                   controller: calCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Calories (kcal)',
+                  decoration: InputDecoration(
+                    labelText: appLabel(context, AppText.uiLabelbafda194dde3),
                     border: OutlineInputBorder(),
                     isDense: true,
                   ),
@@ -81,8 +81,8 @@ extension _ResultDialogs on _ResultScreenState {
                       child: TextField(
                         controller: proCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Protein (g)',
+                        decoration: InputDecoration(
+                          labelText: appLabel(context, AppText.uiLabel99ba4bd57b57),
                           border: OutlineInputBorder(),
                           isDense: true,
                         ),
@@ -93,8 +93,8 @@ extension _ResultDialogs on _ResultScreenState {
                       child: TextField(
                         controller: carbCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Carbs (g)',
+                        decoration: InputDecoration(
+                          labelText: appLabel(context, AppText.uiLabel693a2d91fa60),
                           border: OutlineInputBorder(),
                           isDense: true,
                         ),
@@ -105,8 +105,8 @@ extension _ResultDialogs on _ResultScreenState {
                       child: TextField(
                         controller: fatCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Fats (g)',
+                        decoration: InputDecoration(
+                          labelText: appLabel(context, AppText.uiLabelaf3545ae715c),
                           border: OutlineInputBorder(),
                           isDense: true,
                         ),
@@ -275,8 +275,8 @@ extension _ResultDialogs on _ResultScreenState {
                   TextField(
                     controller: calCtrl,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Calories (kcal)',
+                    decoration: InputDecoration(
+                      labelText: appLabel(context, AppText.uiLabelbafda194dde3),
                       border: OutlineInputBorder(),
                       isDense: true,
                     ),
@@ -288,8 +288,8 @@ extension _ResultDialogs on _ResultScreenState {
                         child: TextField(
                           controller: proCtrl,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Protein (g)',
+                          decoration: InputDecoration(
+                            labelText: appLabel(context, AppText.uiLabel99ba4bd57b57),
                             border: OutlineInputBorder(),
                             isDense: true,
                           ),
@@ -300,8 +300,8 @@ extension _ResultDialogs on _ResultScreenState {
                         child: TextField(
                           controller: carbCtrl,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Carbs (g)',
+                          decoration: InputDecoration(
+                            labelText: appLabel(context, AppText.uiLabel693a2d91fa60),
                             border: OutlineInputBorder(),
                             isDense: true,
                           ),
@@ -312,8 +312,8 @@ extension _ResultDialogs on _ResultScreenState {
                         child: TextField(
                           controller: fatCtrl,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Fats (g)',
+                          decoration: InputDecoration(
+                            labelText: appLabel(context, AppText.uiLabelaf3545ae715c),
                             border: OutlineInputBorder(),
                             isDense: true,
                           ),

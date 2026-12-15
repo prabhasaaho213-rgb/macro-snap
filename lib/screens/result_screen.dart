@@ -501,9 +501,9 @@ class _ResultScreenState extends State<ResultScreen>
               maxLength: 60,
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(
-                labelText: 'Food item',
-                hintText: 'Enter the correct food name',
+              decoration: InputDecoration(
+                labelText: appLabel(context, AppText.uiLabel0ca86defa1e7),
+                hintText: appLabel(context, AppText.uiLabel79d87b8f40e6),
               ),
               onSubmitted: (_) =>
                   Navigator.pop(dialogContext, controller.text.trim()),
@@ -747,7 +747,7 @@ class _ResultScreenState extends State<ResultScreen>
         leading: Padding(
           padding: const EdgeInsets.only(left: 20),
           child: IconButton(
-            tooltip: 'Back',
+            tooltip: appLabel(context, AppText.back),
             icon: const Icon(Icons.arrow_back_rounded, size: 22),
             style: IconButton.styleFrom(
               backgroundColor: StitchTokens.surfaceContainer,
@@ -781,7 +781,7 @@ class _ResultScreenState extends State<ResultScreen>
             Padding(
               padding: const EdgeInsets.only(right: 20),
               child: IconButton(
-                tooltip: 'Edit',
+                tooltip: appLabel(context, AppText.edit),
                 icon: const Icon(Icons.edit_outlined, size: 20),
                 style: IconButton.styleFrom(
                   backgroundColor: StitchTokens.surfaceContainer,
@@ -809,7 +809,7 @@ class _ResultScreenState extends State<ResultScreen>
             Padding(
               padding: const EdgeInsets.only(right: 20),
               child: IconButton(
-                tooltip: 'Delete meal',
+                tooltip: appLabel(context, AppText.uiLabela60475e6a3a8),
                 icon: const Icon(Icons.delete_outline_rounded, size: 22),
                 style: IconButton.styleFrom(
                   backgroundColor: StitchTokens.surfaceContainer,
@@ -854,7 +854,7 @@ class _ResultScreenState extends State<ResultScreen>
                             LinearProgressIndicator(),
                             Padding(
                               padding: EdgeInsets.all(8),
-                              child: Text('Rechecking your photo…'),
+                              child: Text(appLabel(context, AppText.uiLabel39bb61d568d5)),
                             ),
                           ],
                         ),

@@ -718,11 +718,11 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                       color: StitchTokens.onSurfaceVariant,
                     ),
                     children: [
-                      const TextSpan(
-                        text: 'By continuing you agree to MacroSnap Terms & ',
+                      TextSpan(
+                        text: appLabel(context, AppText.uiLabel44365ddf6a75),
                       ),
                       TextSpan(
-                        text: 'Privacy Policy',
+                        text: appLabel(context, AppText.privacy),
                         style: StitchTokens.labelSm.copyWith(
                           color: StitchTokens.onSurfaceVariant,
                           decoration: TextDecoration.underline,

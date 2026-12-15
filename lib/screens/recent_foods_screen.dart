@@ -154,7 +154,7 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
             IconButton(
               onPressed: _clearAll,
               icon: const Icon(Icons.delete_sweep_rounded, size: 22),
-              tooltip: 'Clear all',
+              tooltip: appLabel(context, AppText.uiLabel29a390f9237e),
             ),
         ],
       ),
@@ -167,11 +167,11 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
               controller: _searchController,
               onChanged: (v) => setState(() => _searchQuery = v),
               decoration: InputDecoration(
-                hintText: 'Search recent foods...',
+                hintText: appLabel(context, AppText.uiLabele455fd8ea084),
                 prefixIcon: const Icon(Icons.search_rounded, size: 20),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
-                        tooltip: 'Clear search',
+                        tooltip: appLabel(context, AppText.uiLabel3b7ea51793e9),
                         onPressed: () {
                           _searchController.clear();
                           setState(() => _searchQuery = '');

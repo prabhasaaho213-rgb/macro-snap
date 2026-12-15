@@ -1451,4 +1451,915 @@ class AppLocalizationsEn extends AppLocalizations {
   String uiPhrase7aeb0b235730(String value0) {
     return 'Serving: $value0 g';
   }
+
+  @override
+  String get playPriceLoading => 'Loading price…';
+
+  @override
+  String get playPriceUnavailable => 'Price unavailable';
+
+  @override
+  String get playRetryPrices => 'Retry Google Play';
+
+  @override
+  String get playStoreUnavailable =>
+      'Google Play Billing is unavailable on this device. Check the Play Store and try again.';
+
+  @override
+  String get playPlansUnavailable =>
+      'Google Play did not return an eligible plan. Check your Play account and try again.';
+
+  @override
+  String get playQueryFailed =>
+      'Could not load prices from Google Play. Check your connection and try again.';
+
+  @override
+  String get uiLabel1d9605ff4a17 => 'Hydration';
+
+  @override
+  String get uiLabel49ba63e89af6 => 'Movement';
+
+  @override
+  String get uiLabel8044eea3f80f => 'Weight trend';
+
+  @override
+  String get uiLabeld612730f16f6 => 'Refresh dashboard';
+
+  @override
+  String get uiLabela002e72ab6bc => 'Total users';
+
+  @override
+  String get uiLabeld8fc11b03820 => 'Active users';
+
+  @override
+  String get uiLabel053ff3c74e20 => 'Free users';
+
+  @override
+  String get uiLabel16047f055af4 => 'Pro on Google Play';
+
+  @override
+  String get uiLabel163f3464fb46 => 'Active Pro users';
+
+  @override
+  String get uiLabel1124d8709e05 =>
+      'Paid or time-limited Pro access across all installs';
+
+  @override
+  String get uiLabel4cb867898cb2 => 'Active subscribers';
+
+  @override
+  String get uiLabel635dfeab48e2 => 'Current subscriptions across all installs';
+
+  @override
+  String get uiLabel294c5b578e26 => 'Find user by email';
+
+  @override
+  String get uiLabel6aadac2f2b7a => 'Go back';
+
+  @override
+  String get uiLabel494ca78f7374 => 'Custom';
+
+  @override
+  String get uiLabelc23bdf1aff4d => 'Grams eaten';
+
+  @override
+  String get uiLabel2140495bf224 => 'Save weigh-in';
+
+  @override
+  String get uiLabel7d9eb7acb13e => 'Close';
+
+  @override
+  String get uiLabel925a8f6f8a36 => 'Ask Guru about food or macros…';
+
+  @override
+  String get uiLabel93a26b1eaff9 => 'Send message';
+
+  @override
+  String get uiLabeld9f321f3b33b => 'Weight unit';
+
+  @override
+  String get uiLabelf9182a8b076b => 'Height unit';
+
+  @override
+  String get uiLabela04630ef8bc3 => 'Gender';
+
+  @override
+  String get uiLabelcdbf6975e8a3 => 'Goal';
+
+  @override
+  String get uiLabeldf420dc736c0 => 'Activity Level';
+
+  @override
+  String get uiLabel4a20405c5308 => ' kcal / day';
+
+  @override
+  String get uiLabel0aec613d3e51 => 'Clear form';
+
+  @override
+  String get uiLabel94d182472b12 => 'Name your league';
+
+  @override
+  String get uiLabela676db9f1168 => 'Join a league';
+
+  @override
+  String get uiLabelb91e7fd2501e => 'Create or join a league';
+
+  @override
+  String get uiLabel0e9161011702 => 'Refresh';
+
+  @override
+  String get uiLabel49a0053f3b0d => 'Copy code';
+
+  @override
+  String get uiLabel08a1fcf27700 => 'Show invite QR';
+
+  @override
+  String get uiLabela8da10e56a1d => 'Share invite';
+
+  @override
+  String get uiLabel69eb49bbc19a => 'Decrease water by 1 glass';
+
+  @override
+  String get uiLabel4afc383e3544 => 'Add 1 glass of water';
+
+  @override
+  String get uiLabelc97808d81c0c => 'Edit Habit';
+
+  @override
+  String get uiLabel4a54dd5f70d7 => 'Change name, icon, schedule or reminder';
+
+  @override
+  String get uiLabeld64c471b2263 => 'Reset Streak';
+
+  @override
+  String get uiLabele525602ff3d3 => 'Clear all progress, keep the habit';
+
+  @override
+  String get uiLabel28ea1ed45a93 => 'Reset streak?';
+
+  @override
+  String get uiLabel708c43b1a13b => 'Delete Habit';
+
+  @override
+  String get uiLabeldade0ca42c20 => 'Remove this habit permanently';
+
+  @override
+  String get uiLabel318062f3d18b => 'Delete habit?';
+
+  @override
+  String get uiLabeled3198efc923 => 'What do you want to build?';
+
+  @override
+  String get uiLabel230586b6013b => 'Calories eaten';
+
+  @override
+  String get uiLabel8ae0bda7a85a => ' kcal';
+
+  @override
+  String get uiLabela8283ade3185 => 'Undo';
+
+  @override
+  String get uiLabel701d021d08c5 => 'Country';
+
+  @override
+  String get uiLabelc21e469a5d63 => 'State or region';
+
+  @override
+  String get uiLabel77ee0008acca => 'City or local area';
+
+  @override
+  String get uiLabel2dc20da43cf8 => 'City, district or county';
+
+  @override
+  String get uiLabel02931f30c24f => 'District or city';
+
+  @override
+  String get uiLabel9490c5172717 => 'Enter a district or city';
+
+  @override
+  String get uiLabel3b7ea51793e9 => 'Clear search';
+
+  @override
+  String get uiLabel8c32e612bdc2 => 'pts';
+
+  @override
+  String get uiLabel6ccaa6415b5e => 'Body';
+
+  @override
+  String get uiLabelb5fa534ee9f0 => 'Walk 5,000 steps';
+
+  @override
+  String get uiLabel286a326e6191 => 'Log a meal';
+
+  @override
+  String get uiLabela79fea5a62ad => 'Meet your calorie goal';
+
+  @override
+  String get uiLabelf233a7cd6b00 => 'Complete a habit';
+
+  @override
+  String get uiLabel5bef02a2aee3 => 'Record a weigh-in';
+
+  @override
+  String get uiLabel0171e180a043 => 'Reach your water goal';
+
+  @override
+  String get uiLabel5b0a10d3ce82 => 'Log a glass of water';
+
+  @override
+  String get uiLabel9a9269cb981f => 'Food name';
+
+  @override
+  String get uiLabel13aa30b185d5 => 'e.g. Masala oats';
+
+  @override
+  String get uiLabeldc2bd3b08313 => 'Calories (kcal per 100 g)';
+
+  @override
+  String get uiLabel127b293e30b2 => 'Protein (g per 100 g)';
+
+  @override
+  String get uiLabel03fd3bdab42c => 'Carbs (g per 100 g)';
+
+  @override
+  String get uiLabel638cc81d1c23 => 'Fats (g per 100 g)';
+
+  @override
+  String get uiLabel824f5a19f7fe => 'Fiber (g per 100 g) — optional';
+
+  @override
+  String get uiLabel321730892ca3 => 'AI scans';
+
+  @override
+  String get uiLabel27445f6ab61d => 'Targets';
+
+  @override
+  String get uiLabel0421de120444 => 'Enter your name';
+
+  @override
+  String get uiLabel5caef3292fa5 => 'Edit age and sex for calorie estimates';
+
+  @override
+  String get uiLabel318c1da8d9da => 'Previous step';
+
+  @override
+  String get uiLabelb34695e55127 => 'Start using MacroSnap';
+
+  @override
+  String get uiLabel21c021cbc8a3 =>
+      'Up to 10 AI meal and barcode scans per day';
+
+  @override
+  String get uiLabel15e982cac19a => 'Guru chat and AI meal plans';
+
+  @override
+  String get uiLabelfb7099ad8e81 => 'Check again';
+
+  @override
+  String get uiLabel44365ddf6a75 =>
+      'By continuing you agree to MacroSnap Terms & ';
+
+  @override
+  String get uiLabel69bf3d52abd7 => 'Your name (max 15 chars)';
+
+  @override
+  String get uiLabel15c4aa13037e => 'Edit profile';
+
+  @override
+  String get uiLabel732392eed462 => 'Change avatar';
+
+  @override
+  String get uiLabel8caa38b4f079 => '7d Streak';
+
+  @override
+  String get uiLabel866dcd98eca7 => 'Macros';
+
+  @override
+  String get uiLabel3d504833e213 => '10k Steps';
+
+  @override
+  String get uiLabeleeb72416b148 => '30d Club';
+
+  @override
+  String get uiLabel11d0c48ca814 => 'Personal details & goals';
+
+  @override
+  String get uiLabelebe65e37480d => 'Daily calorie & macro target';
+
+  @override
+  String get uiLabel5d1b60c6f30e => 'BMI & weight log';
+
+  @override
+  String get uiLabel29a390f9237e => 'Clear all';
+
+  @override
+  String get uiLabele455fd8ea084 => 'Search recent foods...';
+
+  @override
+  String get uiLabel0ca86defa1e7 => 'Food item';
+
+  @override
+  String get uiLabel79d87b8f40e6 => 'Enter the correct food name';
+
+  @override
+  String get uiLabela60475e6a3a8 => 'Delete meal';
+
+  @override
+  String get uiLabel39bb61d568d5 => 'Rechecking your photo…';
+
+  @override
+  String get uiLabelbf394d89c61d => 'Edit meal name';
+
+  @override
+  String get uiLabel42b7dd56746d => 'Calories';
+
+  @override
+  String get uiLabeldcd1d5223f73 => 'Name';
+
+  @override
+  String get uiLabel967bf691ba91 => 'Food Name';
+
+  @override
+  String get uiLabelbafda194dde3 => 'Calories (kcal)';
+
+  @override
+  String get uiLabel99ba4bd57b57 => 'Protein (g)';
+
+  @override
+  String get uiLabel693a2d91fa60 => 'Carbs (g)';
+
+  @override
+  String get uiLabelaf3545ae715c => 'Fats (g)';
+
+  @override
+  String get uiLabel2e3218eab1f5 => 'Decrease drink amount';
+
+  @override
+  String get uiLabel600596eef136 => 'Increase drink amount';
+
+  @override
+  String get uiLabel1b0a569b7d74 => 'Log meal to today';
+
+  @override
+  String get uiLabeld5a3b5aa3093 => 'Decrease serving size';
+
+  @override
+  String get uiLabel6a41f85ef3dd => 'Increase serving size';
+
+  @override
+  String get uiLabel3e72f51b3e9b => 'Edit total serving weight in grams';
+
+  @override
+  String get uiLabel3d6bd917e41a => 'Recent foods';
+
+  @override
+  String get uiLabelf02041fe47c6 => 'View monthly and yearly plans';
+
+  @override
+  String get uiLabel929d4aafa630 => 'Close scanner';
+
+  @override
+  String get uiLabel5a3a41d42914 => 'Starting camera...';
+
+  @override
+  String get uiLabel6347465d2a86 => 'Use this photo';
+
+  @override
+  String get uiLabelc5e00c629e92 => 'Analyzing your meal...';
+
+  @override
+  String get uiLabelb49a466690fd => 'AI CAMERA';
+
+  @override
+  String get uiLabele59fc2607a18 => 'Scan meal';
+
+  @override
+  String get uiLabelca381c1e76e6 => 'Open settings';
+
+  @override
+  String get uiLabel7100ac9979a6 => 'Take photo';
+
+  @override
+  String get uiLabel2d0a71427cbe => 'Clear All Data?';
+
+  @override
+  String get uiLabel2b349464ade6 => 'Delete Account?';
+
+  @override
+  String get uiLabelfb39125df6db => 'More settings';
+
+  @override
+  String get uiLabel4e45378ad62f => 'Account & Pro';
+
+  @override
+  String get uiLabeldcf5aff4a28c => 'Release notes and update history';
+
+  @override
+  String get uiLabel2dbf56d247fc => 'Save your account';
+
+  @override
+  String get uiLabelf3c67a5c5bca => 'Link Google to keep your data permanently';
+
+  @override
+  String get uiLabelbb501d7877eb => 'Community';
+
+  @override
+  String get uiLabel54dd172cf5e1 => 'Share MacroSnap with your friends';
+
+  @override
+  String get uiLabeleff3a08cf341 => 'Account sign-in';
+
+  @override
+  String get uiLabelaf623bffd693 => 'Add a password to this account';
+
+  @override
+  String get uiLabelc9b1c8715eba => 'Link Google sign-in';
+
+  @override
+  String get uiLabelee3ac85800d3 => 'Use the same email with Google sign-in';
+
+  @override
+  String get uiLabel66962f72a088 => 'Preferences';
+
+  @override
+  String get uiLabel867738361b77 => 'Back up meal photos';
+
+  @override
+  String get uiLabelefb52e7172b7 => 'Theme';
+
+  @override
+  String get uiLabel5aac96f20bd7 => 'Obsidian dark';
+
+  @override
+  String get uiLabel693f0c8eb905 => 'Diet & calorie targets';
+
+  @override
+  String get uiLabel8547c08a5dbe => 'Manage your nutrition goals';
+
+  @override
+  String get uiLabela2e20a335700 => 'Delete account';
+
+  @override
+  String get uiLabelb743932eb79d => '10 meal and barcode scans daily';
+
+  @override
+  String get uiLabel52c2241e1cf1 => 'Guru nutrition AI';
+
+  @override
+  String get uiLabel853f5b499b65 => 'BMI calculator & AI diet plans';
+
+  @override
+  String get uiLabelc9aa80d78edb => 'Unlimited habits & private leagues';
+
+  @override
+  String get uiLabele759385f69ea =>
+      'e.g. 2 slices of toast and 1 cup of coffee';
+
+  @override
+  String get uiLabel10dceb6abf4a => 'ACHIEVEMENTS';
+
+  @override
+  String get uiLabel458ce294b935 => 'Consistency map';
+
+  @override
+  String get uiLabel6a2769502a5d => 'Previous month';
+
+  @override
+  String get uiLabel74e53211fef4 => 'Next month';
+
+  @override
+  String get uiLabelc07c72fa7072 => 'Create habits to see your consistency map';
+
+  @override
+  String get uiLabelae5239ec63f2 => 'Less';
+
+  @override
+  String get uiLabeld47d7cb0e4f8 => 'More';
+
+  @override
+  String get uiLabelc50b756eb871 => 'Meal name';
+
+  @override
+  String get uiLabelf55e53f9f5d1 => 'Serving';
+
+  @override
+  String get uiLabeldd0ae7a5cbcf => 'Save changes';
+
+  @override
+  String get uiLabel2c0979e16cee => 'e.g. MacroChamp 💪';
+
+  @override
+  String get uiLabel6c00f2a268bd => 'Health Score: ';
+
+  @override
+  String get uiLabel73b6e48a1b55 => 'Later';
+
+  @override
+  String get uiLabel7569c02cadc2 => 'Pro feature';
+
+  @override
+  String get uiLabelf0063b808736 => 'Hour';
+
+  @override
+  String get uiLabel4b78665bec78 => 'Minute';
+
+  @override
+  String get uiLabel283eed2876c3 => 'Use the label or weigh one unit.';
+
+  @override
+  String get uiLabel735518f9c9c4 => 'MacroSnap is starting';
+
+  @override
+  String get uiLabelc318051f5660 => 'Snap your plate. Master your macros.';
+
+  @override
+  String get uiLabelc43553bab613 => 'Decrease water goal';
+
+  @override
+  String get uiLabel0c1130763027 => 'Increase water goal';
+
+  @override
+  String get uiLabel50bf8851c631 => 'No meals logged today';
+
+  @override
+  String get uiLabel98df9a59f064 => 'Snap';
+
+  @override
+  String get uiLabela4130d7d2c3a => 'Rank';
+
+  @override
+  String get uiLabel80c9a552aaf6 =>
+      'Could not verify scan access. Check your connection and try again.';
+
+  @override
+  String get uiLabelcb42314955f4 => 'Daily scan limit reached';
+
+  @override
+  String get uiLabelf354303f4cb8 => 'Barcode scanning is Pro';
+
+  @override
+  String get uiLabel5c785a4fc3d3 => 'Non-veg';
+
+  @override
+  String get uiLabel13ba7f842b23 =>
+      'The AI meal plan is a Pro feature. Upgrade to build your plan.';
+
+  @override
+  String get uiLabel6872d3a58b9d =>
+      'Too many plan requests. Wait a minute and try again.';
+
+  @override
+  String get uiLabel2c4ec8aa1b97 =>
+      'The plan service is down right now. Try again in a few minutes.';
+
+  @override
+  String get uiLabel37fc85c6fcdb => 'Upgrade to Pro for unlimited habits';
+
+  @override
+  String get uiLabelb44790761aa5 => 'Phone step sensor unavailable';
+
+  @override
+  String get uiLabelfc2068b143d4 => 'Enable step counting';
+
+  @override
+  String get uiLabelb234bb456806 => 'Waiting for the first reading…';
+
+  @override
+  String get uiLabelaab6f4ec0936 =>
+      'Enter a name to personalize your check-ins.';
+
+  @override
+  String get uiLabelad406f65c17b => 'Current avatar';
+
+  @override
+  String get uiLabel4ac602ecf289 => 'Lose weight';
+
+  @override
+  String get uiLabel09f27c4f1841 => 'Steady calorie deficit with high protein';
+
+  @override
+  String get uiLabelcbb096466f0b => 'Maintain weight';
+
+  @override
+  String get uiLabel2f9b6851399f => 'Balanced macros for daily energy';
+
+  @override
+  String get uiLabel442ea366393f => 'Build muscle';
+
+  @override
+  String get uiLabel3a116d2248c3 => 'Lean surplus focused on recovery';
+
+  @override
+  String get uiLabelc95965cac6c5 => 'Lightly active';
+
+  @override
+  String get uiLabel67c6ef3f6182 => 'Desk job with 1–2 light workouts a week';
+
+  @override
+  String get uiLabela6dd2e93f0b1 => 'Moderately active';
+
+  @override
+  String get uiLabelcc36b8d00739 => 'Training 3–5 days a week or 8k+ steps';
+
+  @override
+  String get uiLabel57c2aae3372d => 'Very active';
+
+  @override
+  String get uiLabela751bf1de34d => 'Daily intense training or physical work';
+
+  @override
+  String get uiLabel44caab438353 => 'Mostly seated';
+
+  @override
+  String get uiLabel29fdf7711d40 => 'Active job or training';
+
+  @override
+  String get uiLabelf0c23d4373c2 => 'Mostly seated with little exercise';
+
+  @override
+  String get uiLabel549ef76ed167 => 'Regular training or an active job';
+
+  @override
+  String get uiLabelacb320d7f3e3 => 'Upgrade to Pro';
+
+  @override
+  String get uiLabel59f15787398d => 'My subscription';
+
+  @override
+  String get uiLabel9041c6aa2c3d => 'Manage subscription';
+
+  @override
+  String get uiLabel1c1242097e7d => 'AI processing and privacy rights';
+
+  @override
+  String get uiLabel872fba086200 => 'Meal & habit reminders';
+
+  @override
+  String get uiLabel8276fc8f3d9a => 'Notifications are blocked';
+
+  @override
+  String get uiLabel34a3bb6f0e08 => 'Manage notification access';
+
+  @override
+  String get uiLabel81a99ae2146e => 'PRO MEMBERSHIP';
+
+  @override
+  String get uiLabelf9d1b47223ef => 'All Pro features, free forever.';
+
+  @override
+  String get uiLabel487c6132867e =>
+      'Your subscription is active and renews on its selected plan.';
+
+  @override
+  String get uiLabel99baa06a4554 => 'Enjoy all Pro features.';
+
+  @override
+  String get uiLabel90a90a48e23d => 'Good morning';
+
+  @override
+  String get uiLabeld325e1bbfd1c => 'Good afternoon';
+
+  @override
+  String get uiLabel15a421e4cf76 => 'Good evening';
+
+  @override
+  String get uiLabel52ec2049477e => 'Pro only';
+
+  @override
+  String get uiLabelc84c2f465c67 => 'MacroSnap Pro required to scan';
+
+  @override
+  String get uiLabel7aa4251e2563 => 'Add your height & weight';
+
+  @override
+  String get uiLabelb15bde49eba1 => 'Tap to calculate';
+
+  @override
+  String get uiLabel659929899c1c => 'Open calculator';
+
+  @override
+  String get uiLabel41f9d57c3c4a => 'No change';
+
+  @override
+  String homeCaloriesOver(String amount, String target) {
+    return '$amount over your $target kcal goal';
+  }
+
+  @override
+  String goalProgressPercent(String percent) {
+    return '$percent% of goal';
+  }
+
+  @override
+  String caloriesLeft(String amount) {
+    return '$amount kcal left';
+  }
+
+  @override
+  String homeScansRemaining(String count, String limit) {
+    return '$count of $limit scans left today';
+  }
+
+  @override
+  String settingsWhatsNew(String version) {
+    return 'What\'s new in v$version';
+  }
+
+  @override
+  String settingsProUntil(String date) {
+    return 'Pro until $date';
+  }
+
+  @override
+  String settingsSubscribedSince(String date) {
+    return 'Subscribed since $date';
+  }
+
+  @override
+  String get settingsLifetimePro => 'Lifetime Pro · free forever';
+
+  @override
+  String get settingsUnlockPro => 'Unlock AI meal plans & more';
+
+  @override
+  String get settingsProActive => 'Pro membership active';
+
+  @override
+  String subscribeMonthly(String price) {
+    return 'Subscribe for $price/month';
+  }
+
+  @override
+  String subscribeYearly(String price) {
+    return 'Subscribe for $price/year';
+  }
+
+  @override
+  String get renewsMonthly =>
+      'Renews monthly · Secured by Google Play · Cancel anytime';
+
+  @override
+  String get renewsYearly =>
+      'Renews yearly · Secured by Google Play · Cancel anytime';
+
+  @override
+  String get uiLabel913d33c7fd39 => 'Breakfast';
+
+  @override
+  String get uiLabel74b7de10d879 => 'Lunch';
+
+  @override
+  String get uiLabel92b105b5c8d9 => 'Evening snack';
+
+  @override
+  String get uiLabel216713d08860 => 'Dinner';
+
+  @override
+  String get uiLabel27feb6873e6f => 'Tofu scramble & mixed vegetables';
+
+  @override
+  String get uiLabel9b61b7d3ac93 => 'Tofu scramble, roti & fruit';
+
+  @override
+  String get uiLabel1803786bc1ee => 'Egg whites, roti & curd';
+
+  @override
+  String get uiLabel7d8019ba63cf => 'Roti, curd & mixed vegetables';
+
+  @override
+  String get uiLabel48de044cf51a => 'Eggs, roti, sprouts & banana';
+
+  @override
+  String get uiLabela4f6a5c0caca => 'Paneer, sprouts & banana';
+
+  @override
+  String get uiLabelf7ae470b23df => 'Eggs, multigrain toast & fruit';
+
+  @override
+  String get uiLabeld2741f1cd353 => 'Paneer bhurji & multigrain toast';
+
+  @override
+  String get uiLabel254a823ceded => 'Dal, roti, green vegetables & salad';
+
+  @override
+  String get uiLabelaf02fc61f857 => 'Lentil dal, tofu, rice & salad';
+
+  @override
+  String get uiLabelfc48f66e6c6e => 'Grilled chicken, roti & greens';
+
+  @override
+  String get uiLabelf6fb0365a02c => 'Chicken curry, rice, curd & salad';
+
+  @override
+  String get uiLabel5d0dd5cb4186 => 'Paneer bhurji, dal & rice';
+
+  @override
+  String get uiLabel054a56c447f9 => 'Fish curry, brown rice & salad';
+
+  @override
+  String get uiLabel55a14cf361ec => 'Rajma, brown rice & cucumber raita';
+
+  @override
+  String get uiLabel767a60c9f8c1 => 'Tofu, vegetables & lentil soup';
+
+  @override
+  String get uiLabela658f22ce3d6 => 'Tofu, rice & vegetables';
+
+  @override
+  String get uiLabel0f382f87683f => 'Grilled chicken, vegetables & soup';
+
+  @override
+  String get uiLabel777a4432ce61 => 'Paneer & stir-fried vegetables';
+
+  @override
+  String get uiLabela9adfc6b3218 => 'Chicken, rice & roasted vegetables';
+
+  @override
+  String get uiLabel37bd0af3494e => 'Paneer, dal & rice';
+
+  @override
+  String get uiLabelb2c35f95ab2c => 'Grilled fish, quinoa & vegetables';
+
+  @override
+  String get uiLabele36b89daa68a => 'Roasted chickpeas & green tea';
+
+  @override
+  String get uiLabel568bf59cd9b0 => 'Boiled eggs & fruit';
+
+  @override
+  String get uiLabel900d2cf637d8 => 'Greek yogurt, nuts & fruit';
+
+  @override
+  String get uiLabel6567e3f7f458 => 'Roasted makhana & green tea';
+
+  @override
+  String get uiLabelddcdda5ac2be => 'Fat';
+
+  @override
+  String get uiLabel7ed0a5e33e7b => 'Fiber';
+
+  @override
+  String get dietGoalLoss => 'Weight Loss';
+
+  @override
+  String get dietGoalMaintain => 'Maintain';
+
+  @override
+  String get dietGoalMuscle => 'Muscle Gain';
+
+  @override
+  String get dietVegetarian => 'Vegetarian';
+
+  @override
+  String get dietNonVegetarian => 'Non-Vegetarian';
+
+  @override
+  String get dietVegan => 'Vegan';
+
+  @override
+  String get activitySedentary => 'Sedentary (desk job)';
+
+  @override
+  String get activityLight => 'Light (1-2 days/week)';
+
+  @override
+  String get activityModerate => 'Moderate (3-5 days/week)';
+
+  @override
+  String get activityActive => 'Active (6-7 days/week)';
+
+  @override
+  String get activityVeryActive => 'Very Active (twice/day)';
+
+  @override
+  String get releaseCities =>
+      'Leaderboard location selection now includes cities worldwide.';
+
+  @override
+  String get releaseLanguages =>
+      'Language resources use stable identifiers and release checks cover the updated setup.';
+
+  @override
+  String get releaseAvatars =>
+      'Onboarding now uses the illustrated profile avatars, with improved image loading and fallback handling.';
+
+  @override
+  String get releaseBorders =>
+      'Cards have more consistent borders across the app.';
+
+  @override
+  String get releaseRecheck =>
+      'Meal result names stay stable while calories animate. Rechecking a corrected item keeps the result visible.';
+
+  @override
+  String get releaseQuantities =>
+      'Multi-item nutrition, serving adjustments and saved meal breakdowns now use consistent quantities.';
+
+  @override
+  String get releasePlans =>
+      'Generated AI meal plans stay available when you leave and reopen the Diet Plan page.';
+
+  @override
+  String get releaseHealth =>
+      'Clearer health calorie reporting, more consistent nutrition cards, and improved navigation and notification handling.';
 }

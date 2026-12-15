@@ -18,7 +18,7 @@ class _UpdateEntry {
 
   final String version;
   final String date;
-  final List<String> notes;
+  final List<Object> notes;
   final bool isLatest;
 }
 
@@ -55,26 +55,32 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       date: '2026-12-15',
       isLatest: true,
       notes: [
-        'Leaderboard location selection now includes cities worldwide.',
-        'Language resources use stable identifiers and release checks cover the updated setup.',
+        'Added support for Razorpay through Google Play billing choice where enabled.',
+        AppText.releaseCities,
+        AppText.releaseLanguages,
       ],
+    ),
+    _UpdateEntry(
+      version: '1.5.66',
+      date: '2026-12-15',
+      notes: [AppText.releaseCities, AppText.releaseLanguages],
     ),
     _UpdateEntry(
       version: '1.5.65',
       date: '2026-12-15',
       notes: [
-        'Onboarding now uses the illustrated profile avatars, with improved image loading and fallback handling.',
-        'Cards have more consistent borders across the app.',
+        AppText.releaseAvatars,
+        AppText.releaseBorders,
       ],
     ),
     _UpdateEntry(
       version: '1.5.64',
       date: '2026-12-15',
       notes: [
-        'Meal result names stay stable while calories animate. Rechecking a corrected item keeps the result visible.',
-        'Multi-item nutrition, serving adjustments and saved meal breakdowns now use consistent quantities.',
-        'Generated AI meal plans stay available when you leave and reopen the Diet Plan page.',
-        'Clearer health calorie reporting, more consistent nutrition cards, and improved navigation and notification handling.',
+        AppText.releaseRecheck,
+        AppText.releaseQuantities,
+        AppText.releasePlans,
+        AppText.releaseHealth,
       ],
     ),
     _UpdateEntry(
@@ -689,7 +695,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
         leading: Padding(
           padding: const EdgeInsets.only(left: 20),
           child: IconButton(
-            tooltip: 'Back',
+            tooltip: appLabel(context, AppText.back),
             onPressed: () => Navigator.maybePop(context),
             icon: const Icon(Icons.arrow_back_rounded),
             style: IconButton.styleFrom(
@@ -832,7 +838,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      note,
+                      note is AppText ? appLabel(context, note) : note as String,
                       style: StitchTokens.bodyMd.copyWith(
                         color: StitchTokens.onSurface,
                       ),
@@ -849,20 +855,6 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   String _displayDate(String value) {
     final parsed = DateTime.tryParse(value);
     if (parsed == null) return value;
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${parsed.day} ${months[parsed.month - 1]} ${parsed.year}';
+    return MaterialLocalizations.of(context).formatMediumDate(parsed);
   }
 }

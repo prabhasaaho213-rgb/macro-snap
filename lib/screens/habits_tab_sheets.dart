@@ -91,8 +91,8 @@ extension _HabitsSheets on _HabitsTabState {
             _actionTile(
               icon: Icons.edit_rounded,
               iconColor: MacroSnapTheme.neonCyan,
-              title: 'Edit Habit',
-              subtitle: 'Change name, icon, schedule or reminder',
+              title: appLabel(context, AppText.uiLabelc97808d81c0c),
+              subtitle: appLabel(context, AppText.uiLabel4a54dd5f70d7),
               isDark: isDark,
               onTap: () {
                 Navigator.pop(ctx);
@@ -105,13 +105,13 @@ extension _HabitsSheets on _HabitsTabState {
             _actionTile(
               icon: Icons.refresh_rounded,
               iconColor: MacroSnapTheme.neonOrange,
-              title: 'Reset Streak',
-              subtitle: 'Clear all progress, keep the habit',
+              title: appLabel(context, AppText.uiLabeld64c471b2263),
+              subtitle: appLabel(context, AppText.uiLabele525602ff3d3),
               isDark: isDark,
               onTap: () async {
                 Navigator.pop(ctx);
                 if (!await _confirmHabitAction(
-                  title: 'Reset streak?',
+                  title: appLabel(context, AppText.uiLabel28ea1ed45a93),
                   body:
                       'Every completed and skipped day for "${h.name}" is '
                       'cleared. The habit itself stays.',
@@ -146,13 +146,13 @@ extension _HabitsSheets on _HabitsTabState {
             _actionTile(
               icon: Icons.delete_rounded,
               iconColor: MacroSnapTheme.neonPink,
-              title: 'Delete Habit',
-              subtitle: 'Remove this habit permanently',
+              title: appLabel(context, AppText.uiLabel708c43b1a13b),
+              subtitle: appLabel(context, AppText.uiLabeldade0ca42c20),
               isDark: isDark,
               onTap: () async {
                 Navigator.pop(ctx);
                 if (!await _confirmHabitAction(
-                  title: 'Delete habit?',
+                  title: appLabel(context, AppText.uiLabel318062f3d18b),
                   body:
                       '"${h.name}" and its ${h.currentStreak()}-day history '
                       'are removed permanently.',

@@ -305,7 +305,7 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
           ),
         ),
         IconButton(
-          tooltip: 'Settings',
+          tooltip: appLabel(context, AppText.settings),
           icon: const Icon(Icons.settings_rounded, size: 22),
           onPressed: () =>
               Navigator.push(context, habitFlowRoute(const SettingsScreen())),

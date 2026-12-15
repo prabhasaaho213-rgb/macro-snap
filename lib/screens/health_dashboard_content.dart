@@ -26,7 +26,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
     // denied permission and a phone with no counter need different actions.
     final title = sensorSupported
         ? (denied ? 'Allow step access' : 'Count your steps')
-        : 'Phone step sensor unavailable';
+        : appLabel(context, AppText.uiLabelb44790761aa5);
     final body = sensorSupported
         ? (denied
               ? 'Android is blocking "Physical activity", so the phone\'s '
@@ -74,8 +74,8 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
                 ),
                 label: Text(
                   sensorSupported
-                      ? 'Enable step counting'
-                      : 'Connect Health Connect',
+                      ? appLabel(context, AppText.uiLabelfc2068b143d4)
+                      : appLabel(context, AppText.connectHealthConnect),
                 ),
                 style: FilledButton.styleFrom(
                   backgroundColor: MacroSnapTheme.neonGreen,
@@ -203,7 +203,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
             const SizedBox(height: StitchTokens.gutterMd),
             Text(
               _health._lastUpdated == null
-                  ? 'Waiting for the first reading…'
+                  ? appLabel(context, AppText.uiLabelb234bb456806)
                   : _updatedLabel(),
               textAlign: TextAlign.center,
               style: StitchTokens.labelSm.copyWith(

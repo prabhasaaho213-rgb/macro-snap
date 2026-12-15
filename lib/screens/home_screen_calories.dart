@@ -101,7 +101,7 @@ extension _HomeCalories on _HomeScreenState {
                               ),
                             ),
                             TextSpan(
-                              text: ' kcal',
+                              text: appLabel(context, AppText.uiLabel8ae0bda7a85a),
                               style: StitchTokens.titleMd.copyWith(
                                 color: StitchTokens.onSurfaceVariant,
                               ),

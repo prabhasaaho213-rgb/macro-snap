@@ -372,7 +372,7 @@ extension _HomeMeals on _HomeScreenState {
         content: LocalizedPhrase(AppPhrase.uiPhraseffd34ade9168, [meal.name.toString()]),
         behavior: SnackBarBehavior.floating,
         action: SnackBarAction(
-          label: 'Undo',
+          label: appLabel(context, AppText.uiLabela8283ade3185),
           onPressed: () => unawaited(MealStore.instance.add(meal)),
         ),
       ),

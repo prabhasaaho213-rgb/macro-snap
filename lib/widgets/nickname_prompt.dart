@@ -96,8 +96,8 @@ Future<String?> showNicknamePrompt(BuildContext context) async {
         maxLength: kNicknameMaxLength,
         maxLengthEnforcement: MaxLengthEnforcement.enforced,
         textCapitalization: TextCapitalization.words,
-        decoration: const InputDecoration(
-          hintText: 'e.g. MacroChamp 💪',
+        decoration: InputDecoration(
+          hintText: appLabel(context, AppText.uiLabel2c0979e16cee),
           counterText: '',
         ),
         onSubmitted: (v) {

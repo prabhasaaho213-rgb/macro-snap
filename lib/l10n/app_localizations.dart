@@ -2667,6 +2667,1746 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Serving: {value0} g'**
   String uiPhrase7aeb0b235730(String value0);
+
+  /// No description provided for @playPriceLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading price…'**
+  String get playPriceLoading;
+
+  /// No description provided for @playPriceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Price unavailable'**
+  String get playPriceUnavailable;
+
+  /// No description provided for @playRetryPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry Google Play'**
+  String get playRetryPrices;
+
+  /// No description provided for @playStoreUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Play Billing is unavailable on this device. Check the Play Store and try again.'**
+  String get playStoreUnavailable;
+
+  /// No description provided for @playPlansUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Play did not return an eligible plan. Check your Play account and try again.'**
+  String get playPlansUnavailable;
+
+  /// No description provided for @playQueryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load prices from Google Play. Check your connection and try again.'**
+  String get playQueryFailed;
+
+  /// No description provided for @uiLabel1d9605ff4a17.
+  ///
+  /// In en, this message translates to:
+  /// **'Hydration'**
+  String get uiLabel1d9605ff4a17;
+
+  /// No description provided for @uiLabel49ba63e89af6.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement'**
+  String get uiLabel49ba63e89af6;
+
+  /// No description provided for @uiLabel8044eea3f80f.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight trend'**
+  String get uiLabel8044eea3f80f;
+
+  /// No description provided for @uiLabeld612730f16f6.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh dashboard'**
+  String get uiLabeld612730f16f6;
+
+  /// No description provided for @uiLabela002e72ab6bc.
+  ///
+  /// In en, this message translates to:
+  /// **'Total users'**
+  String get uiLabela002e72ab6bc;
+
+  /// No description provided for @uiLabeld8fc11b03820.
+  ///
+  /// In en, this message translates to:
+  /// **'Active users'**
+  String get uiLabeld8fc11b03820;
+
+  /// No description provided for @uiLabel053ff3c74e20.
+  ///
+  /// In en, this message translates to:
+  /// **'Free users'**
+  String get uiLabel053ff3c74e20;
+
+  /// No description provided for @uiLabel16047f055af4.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro on Google Play'**
+  String get uiLabel16047f055af4;
+
+  /// No description provided for @uiLabel163f3464fb46.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Pro users'**
+  String get uiLabel163f3464fb46;
+
+  /// No description provided for @uiLabel1124d8709e05.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid or time-limited Pro access across all installs'**
+  String get uiLabel1124d8709e05;
+
+  /// No description provided for @uiLabel4cb867898cb2.
+  ///
+  /// In en, this message translates to:
+  /// **'Active subscribers'**
+  String get uiLabel4cb867898cb2;
+
+  /// No description provided for @uiLabel635dfeab48e2.
+  ///
+  /// In en, this message translates to:
+  /// **'Current subscriptions across all installs'**
+  String get uiLabel635dfeab48e2;
+
+  /// No description provided for @uiLabel294c5b578e26.
+  ///
+  /// In en, this message translates to:
+  /// **'Find user by email'**
+  String get uiLabel294c5b578e26;
+
+  /// No description provided for @uiLabel6aadac2f2b7a.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get uiLabel6aadac2f2b7a;
+
+  /// No description provided for @uiLabel494ca78f7374.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get uiLabel494ca78f7374;
+
+  /// No description provided for @uiLabelc23bdf1aff4d.
+  ///
+  /// In en, this message translates to:
+  /// **'Grams eaten'**
+  String get uiLabelc23bdf1aff4d;
+
+  /// No description provided for @uiLabel2140495bf224.
+  ///
+  /// In en, this message translates to:
+  /// **'Save weigh-in'**
+  String get uiLabel2140495bf224;
+
+  /// No description provided for @uiLabel7d9eb7acb13e.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get uiLabel7d9eb7acb13e;
+
+  /// No description provided for @uiLabel925a8f6f8a36.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask Guru about food or macros…'**
+  String get uiLabel925a8f6f8a36;
+
+  /// No description provided for @uiLabel93a26b1eaff9.
+  ///
+  /// In en, this message translates to:
+  /// **'Send message'**
+  String get uiLabel93a26b1eaff9;
+
+  /// No description provided for @uiLabeld9f321f3b33b.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight unit'**
+  String get uiLabeld9f321f3b33b;
+
+  /// No description provided for @uiLabelf9182a8b076b.
+  ///
+  /// In en, this message translates to:
+  /// **'Height unit'**
+  String get uiLabelf9182a8b076b;
+
+  /// No description provided for @uiLabela04630ef8bc3.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get uiLabela04630ef8bc3;
+
+  /// No description provided for @uiLabelcdbf6975e8a3.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get uiLabelcdbf6975e8a3;
+
+  /// No description provided for @uiLabeldf420dc736c0.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity Level'**
+  String get uiLabeldf420dc736c0;
+
+  /// No description provided for @uiLabel4a20405c5308.
+  ///
+  /// In en, this message translates to:
+  /// **' kcal / day'**
+  String get uiLabel4a20405c5308;
+
+  /// No description provided for @uiLabel0aec613d3e51.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear form'**
+  String get uiLabel0aec613d3e51;
+
+  /// No description provided for @uiLabel94d182472b12.
+  ///
+  /// In en, this message translates to:
+  /// **'Name your league'**
+  String get uiLabel94d182472b12;
+
+  /// No description provided for @uiLabela676db9f1168.
+  ///
+  /// In en, this message translates to:
+  /// **'Join a league'**
+  String get uiLabela676db9f1168;
+
+  /// No description provided for @uiLabelb91e7fd2501e.
+  ///
+  /// In en, this message translates to:
+  /// **'Create or join a league'**
+  String get uiLabelb91e7fd2501e;
+
+  /// No description provided for @uiLabel0e9161011702.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get uiLabel0e9161011702;
+
+  /// No description provided for @uiLabel49a0053f3b0d.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get uiLabel49a0053f3b0d;
+
+  /// No description provided for @uiLabel08a1fcf27700.
+  ///
+  /// In en, this message translates to:
+  /// **'Show invite QR'**
+  String get uiLabel08a1fcf27700;
+
+  /// No description provided for @uiLabela8da10e56a1d.
+  ///
+  /// In en, this message translates to:
+  /// **'Share invite'**
+  String get uiLabela8da10e56a1d;
+
+  /// No description provided for @uiLabel69eb49bbc19a.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease water by 1 glass'**
+  String get uiLabel69eb49bbc19a;
+
+  /// No description provided for @uiLabel4afc383e3544.
+  ///
+  /// In en, this message translates to:
+  /// **'Add 1 glass of water'**
+  String get uiLabel4afc383e3544;
+
+  /// No description provided for @uiLabelc97808d81c0c.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Habit'**
+  String get uiLabelc97808d81c0c;
+
+  /// No description provided for @uiLabel4a54dd5f70d7.
+  ///
+  /// In en, this message translates to:
+  /// **'Change name, icon, schedule or reminder'**
+  String get uiLabel4a54dd5f70d7;
+
+  /// No description provided for @uiLabeld64c471b2263.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Streak'**
+  String get uiLabeld64c471b2263;
+
+  /// No description provided for @uiLabele525602ff3d3.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all progress, keep the habit'**
+  String get uiLabele525602ff3d3;
+
+  /// No description provided for @uiLabel28ea1ed45a93.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset streak?'**
+  String get uiLabel28ea1ed45a93;
+
+  /// No description provided for @uiLabel708c43b1a13b.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Habit'**
+  String get uiLabel708c43b1a13b;
+
+  /// No description provided for @uiLabeldade0ca42c20.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this habit permanently'**
+  String get uiLabeldade0ca42c20;
+
+  /// No description provided for @uiLabel318062f3d18b.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete habit?'**
+  String get uiLabel318062f3d18b;
+
+  /// No description provided for @uiLabeled3198efc923.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you want to build?'**
+  String get uiLabeled3198efc923;
+
+  /// No description provided for @uiLabel230586b6013b.
+  ///
+  /// In en, this message translates to:
+  /// **'Calories eaten'**
+  String get uiLabel230586b6013b;
+
+  /// No description provided for @uiLabel8ae0bda7a85a.
+  ///
+  /// In en, this message translates to:
+  /// **' kcal'**
+  String get uiLabel8ae0bda7a85a;
+
+  /// No description provided for @uiLabela8283ade3185.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get uiLabela8283ade3185;
+
+  /// No description provided for @uiLabel701d021d08c5.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get uiLabel701d021d08c5;
+
+  /// No description provided for @uiLabelc21e469a5d63.
+  ///
+  /// In en, this message translates to:
+  /// **'State or region'**
+  String get uiLabelc21e469a5d63;
+
+  /// No description provided for @uiLabel77ee0008acca.
+  ///
+  /// In en, this message translates to:
+  /// **'City or local area'**
+  String get uiLabel77ee0008acca;
+
+  /// No description provided for @uiLabel2dc20da43cf8.
+  ///
+  /// In en, this message translates to:
+  /// **'City, district or county'**
+  String get uiLabel2dc20da43cf8;
+
+  /// No description provided for @uiLabel02931f30c24f.
+  ///
+  /// In en, this message translates to:
+  /// **'District or city'**
+  String get uiLabel02931f30c24f;
+
+  /// No description provided for @uiLabel9490c5172717.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a district or city'**
+  String get uiLabel9490c5172717;
+
+  /// No description provided for @uiLabel3b7ea51793e9.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get uiLabel3b7ea51793e9;
+
+  /// No description provided for @uiLabel8c32e612bdc2.
+  ///
+  /// In en, this message translates to:
+  /// **'pts'**
+  String get uiLabel8c32e612bdc2;
+
+  /// No description provided for @uiLabel6ccaa6415b5e.
+  ///
+  /// In en, this message translates to:
+  /// **'Body'**
+  String get uiLabel6ccaa6415b5e;
+
+  /// No description provided for @uiLabelb5fa534ee9f0.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk 5,000 steps'**
+  String get uiLabelb5fa534ee9f0;
+
+  /// No description provided for @uiLabel286a326e6191.
+  ///
+  /// In en, this message translates to:
+  /// **'Log a meal'**
+  String get uiLabel286a326e6191;
+
+  /// No description provided for @uiLabela79fea5a62ad.
+  ///
+  /// In en, this message translates to:
+  /// **'Meet your calorie goal'**
+  String get uiLabela79fea5a62ad;
+
+  /// No description provided for @uiLabelf233a7cd6b00.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete a habit'**
+  String get uiLabelf233a7cd6b00;
+
+  /// No description provided for @uiLabel5bef02a2aee3.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a weigh-in'**
+  String get uiLabel5bef02a2aee3;
+
+  /// No description provided for @uiLabel0171e180a043.
+  ///
+  /// In en, this message translates to:
+  /// **'Reach your water goal'**
+  String get uiLabel0171e180a043;
+
+  /// No description provided for @uiLabel5b0a10d3ce82.
+  ///
+  /// In en, this message translates to:
+  /// **'Log a glass of water'**
+  String get uiLabel5b0a10d3ce82;
+
+  /// No description provided for @uiLabel9a9269cb981f.
+  ///
+  /// In en, this message translates to:
+  /// **'Food name'**
+  String get uiLabel9a9269cb981f;
+
+  /// No description provided for @uiLabel13aa30b185d5.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Masala oats'**
+  String get uiLabel13aa30b185d5;
+
+  /// No description provided for @uiLabeldc2bd3b08313.
+  ///
+  /// In en, this message translates to:
+  /// **'Calories (kcal per 100 g)'**
+  String get uiLabeldc2bd3b08313;
+
+  /// No description provided for @uiLabel127b293e30b2.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein (g per 100 g)'**
+  String get uiLabel127b293e30b2;
+
+  /// No description provided for @uiLabel03fd3bdab42c.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs (g per 100 g)'**
+  String get uiLabel03fd3bdab42c;
+
+  /// No description provided for @uiLabel638cc81d1c23.
+  ///
+  /// In en, this message translates to:
+  /// **'Fats (g per 100 g)'**
+  String get uiLabel638cc81d1c23;
+
+  /// No description provided for @uiLabel824f5a19f7fe.
+  ///
+  /// In en, this message translates to:
+  /// **'Fiber (g per 100 g) — optional'**
+  String get uiLabel824f5a19f7fe;
+
+  /// No description provided for @uiLabel321730892ca3.
+  ///
+  /// In en, this message translates to:
+  /// **'AI scans'**
+  String get uiLabel321730892ca3;
+
+  /// No description provided for @uiLabel27445f6ab61d.
+  ///
+  /// In en, this message translates to:
+  /// **'Targets'**
+  String get uiLabel27445f6ab61d;
+
+  /// No description provided for @uiLabel0421de120444.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your name'**
+  String get uiLabel0421de120444;
+
+  /// No description provided for @uiLabel5caef3292fa5.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit age and sex for calorie estimates'**
+  String get uiLabel5caef3292fa5;
+
+  /// No description provided for @uiLabel318c1da8d9da.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous step'**
+  String get uiLabel318c1da8d9da;
+
+  /// No description provided for @uiLabelb34695e55127.
+  ///
+  /// In en, this message translates to:
+  /// **'Start using MacroSnap'**
+  String get uiLabelb34695e55127;
+
+  /// No description provided for @uiLabel21c021cbc8a3.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 10 AI meal and barcode scans per day'**
+  String get uiLabel21c021cbc8a3;
+
+  /// No description provided for @uiLabel15e982cac19a.
+  ///
+  /// In en, this message translates to:
+  /// **'Guru chat and AI meal plans'**
+  String get uiLabel15e982cac19a;
+
+  /// No description provided for @uiLabelfb7099ad8e81.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get uiLabelfb7099ad8e81;
+
+  /// No description provided for @uiLabel44365ddf6a75.
+  ///
+  /// In en, this message translates to:
+  /// **'By continuing you agree to MacroSnap Terms & '**
+  String get uiLabel44365ddf6a75;
+
+  /// No description provided for @uiLabel69bf3d52abd7.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name (max 15 chars)'**
+  String get uiLabel69bf3d52abd7;
+
+  /// No description provided for @uiLabel15c4aa13037e.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get uiLabel15c4aa13037e;
+
+  /// No description provided for @uiLabel732392eed462.
+  ///
+  /// In en, this message translates to:
+  /// **'Change avatar'**
+  String get uiLabel732392eed462;
+
+  /// No description provided for @uiLabel8caa38b4f079.
+  ///
+  /// In en, this message translates to:
+  /// **'7d Streak'**
+  String get uiLabel8caa38b4f079;
+
+  /// No description provided for @uiLabel866dcd98eca7.
+  ///
+  /// In en, this message translates to:
+  /// **'Macros'**
+  String get uiLabel866dcd98eca7;
+
+  /// No description provided for @uiLabel3d504833e213.
+  ///
+  /// In en, this message translates to:
+  /// **'10k Steps'**
+  String get uiLabel3d504833e213;
+
+  /// No description provided for @uiLabeleeb72416b148.
+  ///
+  /// In en, this message translates to:
+  /// **'30d Club'**
+  String get uiLabeleeb72416b148;
+
+  /// No description provided for @uiLabel11d0c48ca814.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal details & goals'**
+  String get uiLabel11d0c48ca814;
+
+  /// No description provided for @uiLabelebe65e37480d.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily calorie & macro target'**
+  String get uiLabelebe65e37480d;
+
+  /// No description provided for @uiLabel5d1b60c6f30e.
+  ///
+  /// In en, this message translates to:
+  /// **'BMI & weight log'**
+  String get uiLabel5d1b60c6f30e;
+
+  /// No description provided for @uiLabel29a390f9237e.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get uiLabel29a390f9237e;
+
+  /// No description provided for @uiLabele455fd8ea084.
+  ///
+  /// In en, this message translates to:
+  /// **'Search recent foods...'**
+  String get uiLabele455fd8ea084;
+
+  /// No description provided for @uiLabel0ca86defa1e7.
+  ///
+  /// In en, this message translates to:
+  /// **'Food item'**
+  String get uiLabel0ca86defa1e7;
+
+  /// No description provided for @uiLabel79d87b8f40e6.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the correct food name'**
+  String get uiLabel79d87b8f40e6;
+
+  /// No description provided for @uiLabela60475e6a3a8.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete meal'**
+  String get uiLabela60475e6a3a8;
+
+  /// No description provided for @uiLabel39bb61d568d5.
+  ///
+  /// In en, this message translates to:
+  /// **'Rechecking your photo…'**
+  String get uiLabel39bb61d568d5;
+
+  /// No description provided for @uiLabelbf394d89c61d.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit meal name'**
+  String get uiLabelbf394d89c61d;
+
+  /// No description provided for @uiLabel42b7dd56746d.
+  ///
+  /// In en, this message translates to:
+  /// **'Calories'**
+  String get uiLabel42b7dd56746d;
+
+  /// No description provided for @uiLabeldcd1d5223f73.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get uiLabeldcd1d5223f73;
+
+  /// No description provided for @uiLabel967bf691ba91.
+  ///
+  /// In en, this message translates to:
+  /// **'Food Name'**
+  String get uiLabel967bf691ba91;
+
+  /// No description provided for @uiLabelbafda194dde3.
+  ///
+  /// In en, this message translates to:
+  /// **'Calories (kcal)'**
+  String get uiLabelbafda194dde3;
+
+  /// No description provided for @uiLabel99ba4bd57b57.
+  ///
+  /// In en, this message translates to:
+  /// **'Protein (g)'**
+  String get uiLabel99ba4bd57b57;
+
+  /// No description provided for @uiLabel693a2d91fa60.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs (g)'**
+  String get uiLabel693a2d91fa60;
+
+  /// No description provided for @uiLabelaf3545ae715c.
+  ///
+  /// In en, this message translates to:
+  /// **'Fats (g)'**
+  String get uiLabelaf3545ae715c;
+
+  /// No description provided for @uiLabel2e3218eab1f5.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease drink amount'**
+  String get uiLabel2e3218eab1f5;
+
+  /// No description provided for @uiLabel600596eef136.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase drink amount'**
+  String get uiLabel600596eef136;
+
+  /// No description provided for @uiLabel1b0a569b7d74.
+  ///
+  /// In en, this message translates to:
+  /// **'Log meal to today'**
+  String get uiLabel1b0a569b7d74;
+
+  /// No description provided for @uiLabeld5a3b5aa3093.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease serving size'**
+  String get uiLabeld5a3b5aa3093;
+
+  /// No description provided for @uiLabel6a41f85ef3dd.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase serving size'**
+  String get uiLabel6a41f85ef3dd;
+
+  /// No description provided for @uiLabel3e72f51b3e9b.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit total serving weight in grams'**
+  String get uiLabel3e72f51b3e9b;
+
+  /// No description provided for @uiLabel3d6bd917e41a.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent foods'**
+  String get uiLabel3d6bd917e41a;
+
+  /// No description provided for @uiLabelf02041fe47c6.
+  ///
+  /// In en, this message translates to:
+  /// **'View monthly and yearly plans'**
+  String get uiLabelf02041fe47c6;
+
+  /// No description provided for @uiLabel929d4aafa630.
+  ///
+  /// In en, this message translates to:
+  /// **'Close scanner'**
+  String get uiLabel929d4aafa630;
+
+  /// No description provided for @uiLabel5a3a41d42914.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting camera...'**
+  String get uiLabel5a3a41d42914;
+
+  /// No description provided for @uiLabel6347465d2a86.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this photo'**
+  String get uiLabel6347465d2a86;
+
+  /// No description provided for @uiLabelc5e00c629e92.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyzing your meal...'**
+  String get uiLabelc5e00c629e92;
+
+  /// No description provided for @uiLabelb49a466690fd.
+  ///
+  /// In en, this message translates to:
+  /// **'AI CAMERA'**
+  String get uiLabelb49a466690fd;
+
+  /// No description provided for @uiLabele59fc2607a18.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan meal'**
+  String get uiLabele59fc2607a18;
+
+  /// No description provided for @uiLabelca381c1e76e6.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get uiLabelca381c1e76e6;
+
+  /// No description provided for @uiLabel7100ac9979a6.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get uiLabel7100ac9979a6;
+
+  /// No description provided for @uiLabel2d0a71427cbe.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear All Data?'**
+  String get uiLabel2d0a71427cbe;
+
+  /// No description provided for @uiLabel2b349464ade6.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Account?'**
+  String get uiLabel2b349464ade6;
+
+  /// No description provided for @uiLabelfb39125df6db.
+  ///
+  /// In en, this message translates to:
+  /// **'More settings'**
+  String get uiLabelfb39125df6db;
+
+  /// No description provided for @uiLabel4e45378ad62f.
+  ///
+  /// In en, this message translates to:
+  /// **'Account & Pro'**
+  String get uiLabel4e45378ad62f;
+
+  /// No description provided for @uiLabeldcf5aff4a28c.
+  ///
+  /// In en, this message translates to:
+  /// **'Release notes and update history'**
+  String get uiLabeldcf5aff4a28c;
+
+  /// No description provided for @uiLabel2dbf56d247fc.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your account'**
+  String get uiLabel2dbf56d247fc;
+
+  /// No description provided for @uiLabelf3c67a5c5bca.
+  ///
+  /// In en, this message translates to:
+  /// **'Link Google to keep your data permanently'**
+  String get uiLabelf3c67a5c5bca;
+
+  /// No description provided for @uiLabelbb501d7877eb.
+  ///
+  /// In en, this message translates to:
+  /// **'Community'**
+  String get uiLabelbb501d7877eb;
+
+  /// No description provided for @uiLabel54dd172cf5e1.
+  ///
+  /// In en, this message translates to:
+  /// **'Share MacroSnap with your friends'**
+  String get uiLabel54dd172cf5e1;
+
+  /// No description provided for @uiLabeleff3a08cf341.
+  ///
+  /// In en, this message translates to:
+  /// **'Account sign-in'**
+  String get uiLabeleff3a08cf341;
+
+  /// No description provided for @uiLabelaf623bffd693.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a password to this account'**
+  String get uiLabelaf623bffd693;
+
+  /// No description provided for @uiLabelc9b1c8715eba.
+  ///
+  /// In en, this message translates to:
+  /// **'Link Google sign-in'**
+  String get uiLabelc9b1c8715eba;
+
+  /// No description provided for @uiLabelee3ac85800d3.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the same email with Google sign-in'**
+  String get uiLabelee3ac85800d3;
+
+  /// No description provided for @uiLabel66962f72a088.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get uiLabel66962f72a088;
+
+  /// No description provided for @uiLabel867738361b77.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up meal photos'**
+  String get uiLabel867738361b77;
+
+  /// No description provided for @uiLabelefb52e7172b7.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get uiLabelefb52e7172b7;
+
+  /// No description provided for @uiLabel5aac96f20bd7.
+  ///
+  /// In en, this message translates to:
+  /// **'Obsidian dark'**
+  String get uiLabel5aac96f20bd7;
+
+  /// No description provided for @uiLabel693f0c8eb905.
+  ///
+  /// In en, this message translates to:
+  /// **'Diet & calorie targets'**
+  String get uiLabel693f0c8eb905;
+
+  /// No description provided for @uiLabel8547c08a5dbe.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your nutrition goals'**
+  String get uiLabel8547c08a5dbe;
+
+  /// No description provided for @uiLabela2e20a335700.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get uiLabela2e20a335700;
+
+  /// No description provided for @uiLabelb743932eb79d.
+  ///
+  /// In en, this message translates to:
+  /// **'10 meal and barcode scans daily'**
+  String get uiLabelb743932eb79d;
+
+  /// No description provided for @uiLabel52c2241e1cf1.
+  ///
+  /// In en, this message translates to:
+  /// **'Guru nutrition AI'**
+  String get uiLabel52c2241e1cf1;
+
+  /// No description provided for @uiLabel853f5b499b65.
+  ///
+  /// In en, this message translates to:
+  /// **'BMI calculator & AI diet plans'**
+  String get uiLabel853f5b499b65;
+
+  /// No description provided for @uiLabelc9aa80d78edb.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited habits & private leagues'**
+  String get uiLabelc9aa80d78edb;
+
+  /// No description provided for @uiLabele759385f69ea.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 2 slices of toast and 1 cup of coffee'**
+  String get uiLabele759385f69ea;
+
+  /// No description provided for @uiLabel10dceb6abf4a.
+  ///
+  /// In en, this message translates to:
+  /// **'ACHIEVEMENTS'**
+  String get uiLabel10dceb6abf4a;
+
+  /// No description provided for @uiLabel458ce294b935.
+  ///
+  /// In en, this message translates to:
+  /// **'Consistency map'**
+  String get uiLabel458ce294b935;
+
+  /// No description provided for @uiLabel6a2769502a5d.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get uiLabel6a2769502a5d;
+
+  /// No description provided for @uiLabel74e53211fef4.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get uiLabel74e53211fef4;
+
+  /// No description provided for @uiLabelc07c72fa7072.
+  ///
+  /// In en, this message translates to:
+  /// **'Create habits to see your consistency map'**
+  String get uiLabelc07c72fa7072;
+
+  /// No description provided for @uiLabelae5239ec63f2.
+  ///
+  /// In en, this message translates to:
+  /// **'Less'**
+  String get uiLabelae5239ec63f2;
+
+  /// No description provided for @uiLabeld47d7cb0e4f8.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get uiLabeld47d7cb0e4f8;
+
+  /// No description provided for @uiLabelc50b756eb871.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal name'**
+  String get uiLabelc50b756eb871;
+
+  /// No description provided for @uiLabelf55e53f9f5d1.
+  ///
+  /// In en, this message translates to:
+  /// **'Serving'**
+  String get uiLabelf55e53f9f5d1;
+
+  /// No description provided for @uiLabeldd0ae7a5cbcf.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get uiLabeldd0ae7a5cbcf;
+
+  /// No description provided for @uiLabel2c0979e16cee.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. MacroChamp 💪'**
+  String get uiLabel2c0979e16cee;
+
+  /// No description provided for @uiLabel6c00f2a268bd.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Score: '**
+  String get uiLabel6c00f2a268bd;
+
+  /// No description provided for @uiLabel73b6e48a1b55.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get uiLabel73b6e48a1b55;
+
+  /// No description provided for @uiLabel7569c02cadc2.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro feature'**
+  String get uiLabel7569c02cadc2;
+
+  /// No description provided for @uiLabelf0063b808736.
+  ///
+  /// In en, this message translates to:
+  /// **'Hour'**
+  String get uiLabelf0063b808736;
+
+  /// No description provided for @uiLabel4b78665bec78.
+  ///
+  /// In en, this message translates to:
+  /// **'Minute'**
+  String get uiLabel4b78665bec78;
+
+  /// No description provided for @uiLabel283eed2876c3.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the label or weigh one unit.'**
+  String get uiLabel283eed2876c3;
+
+  /// No description provided for @uiLabel735518f9c9c4.
+  ///
+  /// In en, this message translates to:
+  /// **'MacroSnap is starting'**
+  String get uiLabel735518f9c9c4;
+
+  /// No description provided for @uiLabelc318051f5660.
+  ///
+  /// In en, this message translates to:
+  /// **'Snap your plate. Master your macros.'**
+  String get uiLabelc318051f5660;
+
+  /// No description provided for @uiLabelc43553bab613.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease water goal'**
+  String get uiLabelc43553bab613;
+
+  /// No description provided for @uiLabel0c1130763027.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase water goal'**
+  String get uiLabel0c1130763027;
+
+  /// No description provided for @uiLabel50bf8851c631.
+  ///
+  /// In en, this message translates to:
+  /// **'No meals logged today'**
+  String get uiLabel50bf8851c631;
+
+  /// No description provided for @uiLabel98df9a59f064.
+  ///
+  /// In en, this message translates to:
+  /// **'Snap'**
+  String get uiLabel98df9a59f064;
+
+  /// No description provided for @uiLabela4130d7d2c3a.
+  ///
+  /// In en, this message translates to:
+  /// **'Rank'**
+  String get uiLabela4130d7d2c3a;
+
+  /// No description provided for @uiLabel80c9a552aaf6.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify scan access. Check your connection and try again.'**
+  String get uiLabel80c9a552aaf6;
+
+  /// No description provided for @uiLabelcb42314955f4.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily scan limit reached'**
+  String get uiLabelcb42314955f4;
+
+  /// No description provided for @uiLabelf354303f4cb8.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode scanning is Pro'**
+  String get uiLabelf354303f4cb8;
+
+  /// No description provided for @uiLabel5c785a4fc3d3.
+  ///
+  /// In en, this message translates to:
+  /// **'Non-veg'**
+  String get uiLabel5c785a4fc3d3;
+
+  /// No description provided for @uiLabel13ba7f842b23.
+  ///
+  /// In en, this message translates to:
+  /// **'The AI meal plan is a Pro feature. Upgrade to build your plan.'**
+  String get uiLabel13ba7f842b23;
+
+  /// No description provided for @uiLabel6872d3a58b9d.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many plan requests. Wait a minute and try again.'**
+  String get uiLabel6872d3a58b9d;
+
+  /// No description provided for @uiLabel2c4ec8aa1b97.
+  ///
+  /// In en, this message translates to:
+  /// **'The plan service is down right now. Try again in a few minutes.'**
+  String get uiLabel2c4ec8aa1b97;
+
+  /// No description provided for @uiLabel37fc85c6fcdb.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade to Pro for unlimited habits'**
+  String get uiLabel37fc85c6fcdb;
+
+  /// No description provided for @uiLabelb44790761aa5.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone step sensor unavailable'**
+  String get uiLabelb44790761aa5;
+
+  /// No description provided for @uiLabelfc2068b143d4.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable step counting'**
+  String get uiLabelfc2068b143d4;
+
+  /// No description provided for @uiLabelb234bb456806.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the first reading…'**
+  String get uiLabelb234bb456806;
+
+  /// No description provided for @uiLabelaab6f4ec0936.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name to personalize your check-ins.'**
+  String get uiLabelaab6f4ec0936;
+
+  /// No description provided for @uiLabelad406f65c17b.
+  ///
+  /// In en, this message translates to:
+  /// **'Current avatar'**
+  String get uiLabelad406f65c17b;
+
+  /// No description provided for @uiLabel4ac602ecf289.
+  ///
+  /// In en, this message translates to:
+  /// **'Lose weight'**
+  String get uiLabel4ac602ecf289;
+
+  /// No description provided for @uiLabel09f27c4f1841.
+  ///
+  /// In en, this message translates to:
+  /// **'Steady calorie deficit with high protein'**
+  String get uiLabel09f27c4f1841;
+
+  /// No description provided for @uiLabelcbb096466f0b.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintain weight'**
+  String get uiLabelcbb096466f0b;
+
+  /// No description provided for @uiLabel2f9b6851399f.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced macros for daily energy'**
+  String get uiLabel2f9b6851399f;
+
+  /// No description provided for @uiLabel442ea366393f.
+  ///
+  /// In en, this message translates to:
+  /// **'Build muscle'**
+  String get uiLabel442ea366393f;
+
+  /// No description provided for @uiLabel3a116d2248c3.
+  ///
+  /// In en, this message translates to:
+  /// **'Lean surplus focused on recovery'**
+  String get uiLabel3a116d2248c3;
+
+  /// No description provided for @uiLabelc95965cac6c5.
+  ///
+  /// In en, this message translates to:
+  /// **'Lightly active'**
+  String get uiLabelc95965cac6c5;
+
+  /// No description provided for @uiLabel67c6ef3f6182.
+  ///
+  /// In en, this message translates to:
+  /// **'Desk job with 1–2 light workouts a week'**
+  String get uiLabel67c6ef3f6182;
+
+  /// No description provided for @uiLabela6dd2e93f0b1.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderately active'**
+  String get uiLabela6dd2e93f0b1;
+
+  /// No description provided for @uiLabelcc36b8d00739.
+  ///
+  /// In en, this message translates to:
+  /// **'Training 3–5 days a week or 8k+ steps'**
+  String get uiLabelcc36b8d00739;
+
+  /// No description provided for @uiLabel57c2aae3372d.
+  ///
+  /// In en, this message translates to:
+  /// **'Very active'**
+  String get uiLabel57c2aae3372d;
+
+  /// No description provided for @uiLabela751bf1de34d.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily intense training or physical work'**
+  String get uiLabela751bf1de34d;
+
+  /// No description provided for @uiLabel44caab438353.
+  ///
+  /// In en, this message translates to:
+  /// **'Mostly seated'**
+  String get uiLabel44caab438353;
+
+  /// No description provided for @uiLabel29fdf7711d40.
+  ///
+  /// In en, this message translates to:
+  /// **'Active job or training'**
+  String get uiLabel29fdf7711d40;
+
+  /// No description provided for @uiLabelf0c23d4373c2.
+  ///
+  /// In en, this message translates to:
+  /// **'Mostly seated with little exercise'**
+  String get uiLabelf0c23d4373c2;
+
+  /// No description provided for @uiLabel549ef76ed167.
+  ///
+  /// In en, this message translates to:
+  /// **'Regular training or an active job'**
+  String get uiLabel549ef76ed167;
+
+  /// No description provided for @uiLabelacb320d7f3e3.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade to Pro'**
+  String get uiLabelacb320d7f3e3;
+
+  /// No description provided for @uiLabel59f15787398d.
+  ///
+  /// In en, this message translates to:
+  /// **'My subscription'**
+  String get uiLabel59f15787398d;
+
+  /// No description provided for @uiLabel9041c6aa2c3d.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage subscription'**
+  String get uiLabel9041c6aa2c3d;
+
+  /// No description provided for @uiLabel1c1242097e7d.
+  ///
+  /// In en, this message translates to:
+  /// **'AI processing and privacy rights'**
+  String get uiLabel1c1242097e7d;
+
+  /// No description provided for @uiLabel872fba086200.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal & habit reminders'**
+  String get uiLabel872fba086200;
+
+  /// No description provided for @uiLabel8276fc8f3d9a.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are blocked'**
+  String get uiLabel8276fc8f3d9a;
+
+  /// No description provided for @uiLabel34a3bb6f0e08.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage notification access'**
+  String get uiLabel34a3bb6f0e08;
+
+  /// No description provided for @uiLabel81a99ae2146e.
+  ///
+  /// In en, this message translates to:
+  /// **'PRO MEMBERSHIP'**
+  String get uiLabel81a99ae2146e;
+
+  /// No description provided for @uiLabelf9d1b47223ef.
+  ///
+  /// In en, this message translates to:
+  /// **'All Pro features, free forever.'**
+  String get uiLabelf9d1b47223ef;
+
+  /// No description provided for @uiLabel487c6132867e.
+  ///
+  /// In en, this message translates to:
+  /// **'Your subscription is active and renews on its selected plan.'**
+  String get uiLabel487c6132867e;
+
+  /// No description provided for @uiLabel99baa06a4554.
+  ///
+  /// In en, this message translates to:
+  /// **'Enjoy all Pro features.'**
+  String get uiLabel99baa06a4554;
+
+  /// No description provided for @uiLabel90a90a48e23d.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get uiLabel90a90a48e23d;
+
+  /// No description provided for @uiLabeld325e1bbfd1c.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get uiLabeld325e1bbfd1c;
+
+  /// No description provided for @uiLabel15a421e4cf76.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get uiLabel15a421e4cf76;
+
+  /// No description provided for @uiLabel52ec2049477e.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro only'**
+  String get uiLabel52ec2049477e;
+
+  /// No description provided for @uiLabelc84c2f465c67.
+  ///
+  /// In en, this message translates to:
+  /// **'MacroSnap Pro required to scan'**
+  String get uiLabelc84c2f465c67;
+
+  /// No description provided for @uiLabel7aa4251e2563.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your height & weight'**
+  String get uiLabel7aa4251e2563;
+
+  /// No description provided for @uiLabelb15bde49eba1.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to calculate'**
+  String get uiLabelb15bde49eba1;
+
+  /// No description provided for @uiLabel659929899c1c.
+  ///
+  /// In en, this message translates to:
+  /// **'Open calculator'**
+  String get uiLabel659929899c1c;
+
+  /// No description provided for @uiLabel41f9d57c3c4a.
+  ///
+  /// In en, this message translates to:
+  /// **'No change'**
+  String get uiLabel41f9d57c3c4a;
+
+  /// No description provided for @homeCaloriesOver.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} over your {target} kcal goal'**
+  String homeCaloriesOver(String amount, String target);
+
+  /// No description provided for @goalProgressPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of goal'**
+  String goalProgressPercent(String percent);
+
+  /// No description provided for @caloriesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} kcal left'**
+  String caloriesLeft(String amount);
+
+  /// No description provided for @homeScansRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {limit} scans left today'**
+  String homeScansRemaining(String count, String limit);
+
+  /// No description provided for @settingsWhatsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new in v{version}'**
+  String settingsWhatsNew(String version);
+
+  /// No description provided for @settingsProUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro until {date}'**
+  String settingsProUntil(String date);
+
+  /// No description provided for @settingsSubscribedSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribed since {date}'**
+  String settingsSubscribedSince(String date);
+
+  /// No description provided for @settingsLifetimePro.
+  ///
+  /// In en, this message translates to:
+  /// **'Lifetime Pro · free forever'**
+  String get settingsLifetimePro;
+
+  /// No description provided for @settingsUnlockPro.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock AI meal plans & more'**
+  String get settingsUnlockPro;
+
+  /// No description provided for @settingsProActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro membership active'**
+  String get settingsProActive;
+
+  /// No description provided for @subscribeMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe for {price}/month'**
+  String subscribeMonthly(String price);
+
+  /// No description provided for @subscribeYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe for {price}/year'**
+  String subscribeYearly(String price);
+
+  /// No description provided for @renewsMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Renews monthly · Secured by Google Play · Cancel anytime'**
+  String get renewsMonthly;
+
+  /// No description provided for @renewsYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Renews yearly · Secured by Google Play · Cancel anytime'**
+  String get renewsYearly;
+
+  /// No description provided for @uiLabel913d33c7fd39.
+  ///
+  /// In en, this message translates to:
+  /// **'Breakfast'**
+  String get uiLabel913d33c7fd39;
+
+  /// No description provided for @uiLabel74b7de10d879.
+  ///
+  /// In en, this message translates to:
+  /// **'Lunch'**
+  String get uiLabel74b7de10d879;
+
+  /// No description provided for @uiLabel92b105b5c8d9.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening snack'**
+  String get uiLabel92b105b5c8d9;
+
+  /// No description provided for @uiLabel216713d08860.
+  ///
+  /// In en, this message translates to:
+  /// **'Dinner'**
+  String get uiLabel216713d08860;
+
+  /// No description provided for @uiLabel27feb6873e6f.
+  ///
+  /// In en, this message translates to:
+  /// **'Tofu scramble & mixed vegetables'**
+  String get uiLabel27feb6873e6f;
+
+  /// No description provided for @uiLabel9b61b7d3ac93.
+  ///
+  /// In en, this message translates to:
+  /// **'Tofu scramble, roti & fruit'**
+  String get uiLabel9b61b7d3ac93;
+
+  /// No description provided for @uiLabel1803786bc1ee.
+  ///
+  /// In en, this message translates to:
+  /// **'Egg whites, roti & curd'**
+  String get uiLabel1803786bc1ee;
+
+  /// No description provided for @uiLabel7d8019ba63cf.
+  ///
+  /// In en, this message translates to:
+  /// **'Roti, curd & mixed vegetables'**
+  String get uiLabel7d8019ba63cf;
+
+  /// No description provided for @uiLabel48de044cf51a.
+  ///
+  /// In en, this message translates to:
+  /// **'Eggs, roti, sprouts & banana'**
+  String get uiLabel48de044cf51a;
+
+  /// No description provided for @uiLabela4f6a5c0caca.
+  ///
+  /// In en, this message translates to:
+  /// **'Paneer, sprouts & banana'**
+  String get uiLabela4f6a5c0caca;
+
+  /// No description provided for @uiLabelf7ae470b23df.
+  ///
+  /// In en, this message translates to:
+  /// **'Eggs, multigrain toast & fruit'**
+  String get uiLabelf7ae470b23df;
+
+  /// No description provided for @uiLabeld2741f1cd353.
+  ///
+  /// In en, this message translates to:
+  /// **'Paneer bhurji & multigrain toast'**
+  String get uiLabeld2741f1cd353;
+
+  /// No description provided for @uiLabel254a823ceded.
+  ///
+  /// In en, this message translates to:
+  /// **'Dal, roti, green vegetables & salad'**
+  String get uiLabel254a823ceded;
+
+  /// No description provided for @uiLabelaf02fc61f857.
+  ///
+  /// In en, this message translates to:
+  /// **'Lentil dal, tofu, rice & salad'**
+  String get uiLabelaf02fc61f857;
+
+  /// No description provided for @uiLabelfc48f66e6c6e.
+  ///
+  /// In en, this message translates to:
+  /// **'Grilled chicken, roti & greens'**
+  String get uiLabelfc48f66e6c6e;
+
+  /// No description provided for @uiLabelf6fb0365a02c.
+  ///
+  /// In en, this message translates to:
+  /// **'Chicken curry, rice, curd & salad'**
+  String get uiLabelf6fb0365a02c;
+
+  /// No description provided for @uiLabel5d0dd5cb4186.
+  ///
+  /// In en, this message translates to:
+  /// **'Paneer bhurji, dal & rice'**
+  String get uiLabel5d0dd5cb4186;
+
+  /// No description provided for @uiLabel054a56c447f9.
+  ///
+  /// In en, this message translates to:
+  /// **'Fish curry, brown rice & salad'**
+  String get uiLabel054a56c447f9;
+
+  /// No description provided for @uiLabel55a14cf361ec.
+  ///
+  /// In en, this message translates to:
+  /// **'Rajma, brown rice & cucumber raita'**
+  String get uiLabel55a14cf361ec;
+
+  /// No description provided for @uiLabel767a60c9f8c1.
+  ///
+  /// In en, this message translates to:
+  /// **'Tofu, vegetables & lentil soup'**
+  String get uiLabel767a60c9f8c1;
+
+  /// No description provided for @uiLabela658f22ce3d6.
+  ///
+  /// In en, this message translates to:
+  /// **'Tofu, rice & vegetables'**
+  String get uiLabela658f22ce3d6;
+
+  /// No description provided for @uiLabel0f382f87683f.
+  ///
+  /// In en, this message translates to:
+  /// **'Grilled chicken, vegetables & soup'**
+  String get uiLabel0f382f87683f;
+
+  /// No description provided for @uiLabel777a4432ce61.
+  ///
+  /// In en, this message translates to:
+  /// **'Paneer & stir-fried vegetables'**
+  String get uiLabel777a4432ce61;
+
+  /// No description provided for @uiLabela9adfc6b3218.
+  ///
+  /// In en, this message translates to:
+  /// **'Chicken, rice & roasted vegetables'**
+  String get uiLabela9adfc6b3218;
+
+  /// No description provided for @uiLabel37bd0af3494e.
+  ///
+  /// In en, this message translates to:
+  /// **'Paneer, dal & rice'**
+  String get uiLabel37bd0af3494e;
+
+  /// No description provided for @uiLabelb2c35f95ab2c.
+  ///
+  /// In en, this message translates to:
+  /// **'Grilled fish, quinoa & vegetables'**
+  String get uiLabelb2c35f95ab2c;
+
+  /// No description provided for @uiLabele36b89daa68a.
+  ///
+  /// In en, this message translates to:
+  /// **'Roasted chickpeas & green tea'**
+  String get uiLabele36b89daa68a;
+
+  /// No description provided for @uiLabel568bf59cd9b0.
+  ///
+  /// In en, this message translates to:
+  /// **'Boiled eggs & fruit'**
+  String get uiLabel568bf59cd9b0;
+
+  /// No description provided for @uiLabel900d2cf637d8.
+  ///
+  /// In en, this message translates to:
+  /// **'Greek yogurt, nuts & fruit'**
+  String get uiLabel900d2cf637d8;
+
+  /// No description provided for @uiLabel6567e3f7f458.
+  ///
+  /// In en, this message translates to:
+  /// **'Roasted makhana & green tea'**
+  String get uiLabel6567e3f7f458;
+
+  /// No description provided for @uiLabelddcdda5ac2be.
+  ///
+  /// In en, this message translates to:
+  /// **'Fat'**
+  String get uiLabelddcdda5ac2be;
+
+  /// No description provided for @uiLabel7ed0a5e33e7b.
+  ///
+  /// In en, this message translates to:
+  /// **'Fiber'**
+  String get uiLabel7ed0a5e33e7b;
+
+  /// No description provided for @dietGoalLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight Loss'**
+  String get dietGoalLoss;
+
+  /// No description provided for @dietGoalMaintain.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintain'**
+  String get dietGoalMaintain;
+
+  /// No description provided for @dietGoalMuscle.
+  ///
+  /// In en, this message translates to:
+  /// **'Muscle Gain'**
+  String get dietGoalMuscle;
+
+  /// No description provided for @dietVegetarian.
+  ///
+  /// In en, this message translates to:
+  /// **'Vegetarian'**
+  String get dietVegetarian;
+
+  /// No description provided for @dietNonVegetarian.
+  ///
+  /// In en, this message translates to:
+  /// **'Non-Vegetarian'**
+  String get dietNonVegetarian;
+
+  /// No description provided for @dietVegan.
+  ///
+  /// In en, this message translates to:
+  /// **'Vegan'**
+  String get dietVegan;
+
+  /// No description provided for @activitySedentary.
+  ///
+  /// In en, this message translates to:
+  /// **'Sedentary (desk job)'**
+  String get activitySedentary;
+
+  /// No description provided for @activityLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light (1-2 days/week)'**
+  String get activityLight;
+
+  /// No description provided for @activityModerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderate (3-5 days/week)'**
+  String get activityModerate;
+
+  /// No description provided for @activityActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active (6-7 days/week)'**
+  String get activityActive;
+
+  /// No description provided for @activityVeryActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Very Active (twice/day)'**
+  String get activityVeryActive;
+
+  /// No description provided for @releaseCities.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaderboard location selection now includes cities worldwide.'**
+  String get releaseCities;
+
+  /// No description provided for @releaseLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Language resources use stable identifiers and release checks cover the updated setup.'**
+  String get releaseLanguages;
+
+  /// No description provided for @releaseAvatars.
+  ///
+  /// In en, this message translates to:
+  /// **'Onboarding now uses the illustrated profile avatars, with improved image loading and fallback handling.'**
+  String get releaseAvatars;
+
+  /// No description provided for @releaseBorders.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards have more consistent borders across the app.'**
+  String get releaseBorders;
+
+  /// No description provided for @releaseRecheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal result names stay stable while calories animate. Rechecking a corrected item keeps the result visible.'**
+  String get releaseRecheck;
+
+  /// No description provided for @releaseQuantities.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi-item nutrition, serving adjustments and saved meal breakdowns now use consistent quantities.'**
+  String get releaseQuantities;
+
+  /// No description provided for @releasePlans.
+  ///
+  /// In en, this message translates to:
+  /// **'Generated AI meal plans stay available when you leave and reopen the Diet Plan page.'**
+  String get releasePlans;
+
+  /// No description provided for @releaseHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Clearer health calorie reporting, more consistent nutrition cards, and improved navigation and notification handling.'**
+  String get releaseHealth;
 }
 
 class _AppLocalizationsDelegate

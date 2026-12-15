@@ -13,6 +13,8 @@ import '../services/auth_http.dart';
 import '../services/gemini_service.dart';
 import '../services/meal_store.dart';
 import '../widgets/serving_amount_dialog.dart';
+import '../widgets/animations.dart';
+import 'subscription_screen.dart';
 
 class TextMealScreen extends StatefulWidget {
   const TextMealScreen({super.key});
@@ -59,6 +61,7 @@ class _TextMealScreenState extends State<TextMealScreen> {
   }
 
   Future<void> _estimate() async {
+    if (!SubscriptionService.instance.isPro) return;
     if (_description.text.trim().length < 3 || _busy) return;
     if (!await PrivacyChoices.ensureAiConsent(context) || !mounted) return;
     setState(() { _busy = true; _error = null; });
@@ -92,6 +95,10 @@ class _TextMealScreenState extends State<TextMealScreen> {
   }
 
   Future<void> _save() async {
+    if (!SubscriptionService.instance.isPro) {
+      setState(() => _error = 'A Pro subscription is required.');
+      return;
+    }
     final values = [_calories, _protein, _carbs, _fat]
         .map((c) => double.tryParse(c.text.trim())).toList();
     if (_description.text.trim().isEmpty || values.any((v) => v == null || !v.isFinite || v < 0 || v > 10000)) {
@@ -112,12 +119,41 @@ class _TextMealScreenState extends State<TextMealScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: SubscriptionService.instance,
+      builder: (context, _) => _buildContent(context),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
     final strings = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
+    if (!SubscriptionService.instance.isPro) {
+      return Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  LocalizedText(AppText.uiAProSubscriptionIsRequiredForEstimates),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: () => Navigator.push(context, habitFlowRoute(const SubscriptionScreen())),
+                    child: const LocalizedText(AppText.uiViewProPlans04a50a),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: Text(strings.textLog)),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         TextField(controller: _description, maxLength: 500, maxLines: 3,
-          decoration: const InputDecoration(labelText: 'What did you eat?', hintText: 'e.g. 2 slices of toast and 1 cup of coffee')),
+          decoration: InputDecoration(labelText: appLabel(context, AppText.whatDidYouEat), hintText: appLabel(context, AppText.uiLabele759385f69ea))),
         TextButton.icon(onPressed: _busy ? null : _speak, icon: const Icon(Icons.mic), label: Text(strings.speakLog)),
         if (SubscriptionService.instance.isPro)
           FilledButton(onPressed: _busy ? null : _estimate, child: const LocalizedText(AppText.estimateNutrition)),

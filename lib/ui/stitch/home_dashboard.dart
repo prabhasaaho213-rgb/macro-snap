@@ -167,8 +167,8 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
                       _quickActions(context),
                       const SizedBox(height: StitchTokens.gutterLg),
                       StitchSectionTitle(
-                        title: "Today's meals",
-                        trailing: '${meals.length} logged',
+                        title: appLabel(context, AppText.uiTodaySMealse42a6c),
+                        trailing: appStrings(context).uiPhrase8632d180d8ca(meals.length.toString()),
                       ),
                       if (meals.isEmpty)
                         StitchSurface.interactive(
@@ -179,15 +179,15 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
                                 color: StitchTokens.primary,
                               ),
                               const SizedBox(width: StitchTokens.gutterMd),
-                              const Expanded(
+                              Expanded(
                                 child: Text(
-                                  'No meals logged today',
+                                  appLabel(context, AppText.uiLabel50bf8851c631),
                                   style: StitchTokens.titleMd,
                                 ),
                               ),
                               TextButton(
                                 onPressed: () => openShellTab(1),
-                                child: const Text('Scan'),
+                                child: Text(appLabel(context, AppText.scan)),
                               ),
                             ],
                           ),
@@ -221,10 +221,10 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
   Widget _header(BuildContext context) {
     final hour = DateTime.now().hour;
     final greeting = hour < 12
-        ? 'Good morning'
+        ? appLabel(context, AppText.uiLabel90a90a48e23d)
         : hour < 18
-        ? 'Good afternoon'
-        : 'Good evening';
+        ? appLabel(context, AppText.uiLabeld325e1bbfd1c)
+        : appLabel(context, AppText.uiLabel15a421e4cf76);
     return StitchHeader(
       label: greeting,
       headline: _name.isNotEmpty ? _name : 'MacroSnap',
@@ -234,21 +234,21 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
           builder: (context, scans, _) {
             final pro = SubscriptionService.instance.isPro;
             final value = !pro
-                ? 'Pro only'
+                ? appLabel(context, AppText.uiLabel52ec2049477e)
                 : scans == null
                 ? '—'
                 : '$scans';
             return StitchBadge(
               value: value,
               label: pro
-                  ? '$value of ${ScanGate.dailyLimit} scans left today'
-                  : 'MacroSnap Pro required to scan',
+                  ? appStrings(context).homeScansRemaining(value, ScanGate.dailyLimit.toString())
+                  : appLabel(context, AppText.uiLabelc84c2f465c67),
             );
           },
         ),
         StitchIconButton(
           icon: Icons.settings_outlined,
-          label: 'Open settings',
+          label: appLabel(context, AppText.uiLabelca381c1e76e6),
           onTap: () =>
               Navigator.push(context, habitFlowRoute(const SettingsScreen())),
         ),
@@ -265,19 +265,19 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
   }) {
     final macroMeters = [
       StitchMacroMeter(
-        label: 'Protein',
+        label: appLabel(context, AppText.protein),
         value: MealStore.instance.todayProtein,
         target: profile?.targetProtein ?? 150,
         color: StitchTokens.macroProtein,
       ),
       StitchMacroMeter(
-        label: 'Carbs',
+        label: appLabel(context, AppText.carbs),
         value: MealStore.instance.todayCarbs,
         target: profile?.targetCarbs ?? 250,
         color: StitchTokens.macroCarbs,
       ),
       StitchMacroMeter(
-        label: 'Fats',
+        label: appLabel(context, AppText.fats),
         value: MealStore.instance.todayFats,
         target: profile?.targetFats ?? 67,
         color: StitchTokens.macroFats,
@@ -298,7 +298,7 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'TODAY',
+                      appLabel(context, AppText.uiTODAYea4171),
                       style: StitchTokens.labelSm.copyWith(
                         color: StitchTokens.onSurfaceVariant,
                         letterSpacing: 1.4,
@@ -335,10 +335,8 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
                     const SizedBox(height: StitchTokens.gutterXs),
                     Text(
                       left >= 0
-                          ? '${_thousands(left)} left of '
-                                '${_thousands(target)} kcal goal'
-                          : '${_thousands(-left)} over your '
-                                '${_thousands(target)} kcal goal',
+                          ? appStrings(context).uiPhrase0cc16fbf9fc1(_thousands(left), _thousands(target))
+                          : appStrings(context).homeCaloriesOver(_thousands(-left), _thousands(target)),
                       style: StitchTokens.bodyMd.copyWith(
                         color: StitchTokens.onSurfaceVariant,
                       ),
@@ -391,7 +389,7 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
         Expanded(
           child: StitchQuickAction(
             icon: Icons.photo_camera_rounded,
-            label: 'Snap',
+            label: appLabel(context, AppText.uiLabel98df9a59f064),
             color: StitchTokens.emberOrange,
             onTap: () => openShellTab(1),
           ),
@@ -400,7 +398,7 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
         Expanded(
           child: StitchQuickAction(
             icon: Icons.insights_rounded,
-            label: 'Analysis',
+            label: appLabel(context, AppText.analysis),
             color: StitchTokens.secondary,
             onTap: () => Navigator.push(
               context,
@@ -412,7 +410,7 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
         Expanded(
           child: StitchQuickAction(
             icon: Icons.restaurant_menu_rounded,
-            label: 'Diet',
+            label: appLabel(context, AppText.diet),
             color: StitchTokens.primary,
             onTap: () async {
               await DietPlanService.instance.load();
@@ -428,7 +426,7 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
         Expanded(
           child: StitchQuickAction(
             icon: Icons.emoji_events_rounded,
-            label: 'Rank',
+            label: appLabel(context, AppText.uiLabela4130d7d2c3a),
             color: StitchTokens.macroCarbs,
             onTap: () => Navigator.push(
               context,
@@ -523,7 +521,7 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
                     const SizedBox(height: StitchTokens.gutterXs),
                     Text(
                       height == null || weight == null
-                          ? 'Add your height & weight'
+                          ? appLabel(context, AppText.uiLabel7aa4251e2563)
                           : '${MeasurementUnits.instance.formatHeight(height)} · '
                                 '${MeasurementUnits.instance.formatWeight(weight)}',
                       style: StitchTokens.bodyMd.copyWith(
@@ -576,7 +574,7 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
             children: [
               Flexible(
                 child: Text(
-                  bmi == null ? 'Tap to calculate' : 'Open calculator',
+                  bmi == null ? appLabel(context, AppText.uiLabelb15bde49eba1) : appLabel(context, AppText.uiLabel659929899c1c),
                   style: StitchTokens.labelSm.copyWith(
                     color: StitchTokens.onSurfaceVariant,
                   ),
@@ -607,7 +605,7 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
       WeightTrend.holding => Icons.trending_flat_rounded,
     };
     final label = delta == null
-        ? 'No change'
+        ? appLabel(context, AppText.uiLabel41f9d57c3c4a)
         : '${delta > 0
               ? '+'
               : delta < 0

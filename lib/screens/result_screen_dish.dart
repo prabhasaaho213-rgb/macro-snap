@@ -83,25 +83,25 @@ extension _ResultDish on _ResultScreenState {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   _buildDishMacro(
-                    'Protein',
+                    appLabel(context, AppText.protein),
                     (dish.proteinPer100g * ratio),
                     MacroSnapTheme.macroProtein,
                     isDark,
                   ),
                   _buildDishMacro(
-                    'Carbs',
+                    appLabel(context, AppText.carbs),
                     (dish.carbsPer100g * ratio),
                     MacroSnapTheme.macroCalories,
                     isDark,
                   ),
                   _buildDishMacro(
-                    'Fat',
+                    appLabel(context, AppText.uiLabelddcdda5ac2be),
                     (dish.fatsPer100g * ratio),
                     MacroSnapTheme.macroFats,
                     isDark,
                   ),
                   _buildDishMacro(
-                    'Fiber',
+                    appLabel(context, AppText.uiLabel7ed0a5e33e7b),
                     (dish.fiberPer100g * ratio),
                     MacroSnapTheme.neonGreen,
                     isDark,

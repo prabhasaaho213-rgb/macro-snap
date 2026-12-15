@@ -163,7 +163,7 @@ class _HabitsTabState extends State<HabitsTab> {
                     children: [
                       Semantics(
                         button: true,
-                        label: 'Settings',
+                        label: appLabel(context, AppText.settings),
                         child: GestureDetector(
                           onTap: () => Navigator.push(
                             context,
@@ -326,21 +326,7 @@ class _HabitsTabState extends State<HabitsTab> {
 
   // ─── CREATE TAP HANDLER ────────────────────────────────────
   String _monthDay(DateTime d) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${months[d.month - 1]} ${d.day}';
+    return MaterialLocalizations.of(context).formatShortMonthDay(d);
   }
 
   void _onCreateTap(BuildContext context) {

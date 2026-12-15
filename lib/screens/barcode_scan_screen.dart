@@ -177,7 +177,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
           content: Text(
             accessEnded
                 ? 'Scanning requires Pro and is limited to ${ScanGate.dailyLimit} per day.'
-                : 'Could not verify scan access. Check your connection and try again.',
+                : appLabel(context, AppText.uiLabel80c9a552aaf6),
           ),
           behavior: SnackBarBehavior.floating,
         ),
@@ -256,7 +256,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
         children: [
           _headerButton(
             icon: Icons.arrow_back_rounded,
-            tooltip: 'Go back',
+            tooltip: appLabel(context, AppText.uiLabel6aadac2f2b7a),
             onPressed: () => Navigator.maybePop(context),
           ),
           Expanded(
@@ -572,8 +572,8 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
             const SizedBox(height: 16),
             Text(
               limitReached
-                  ? 'Daily scan limit reached'
-                  : 'Barcode scanning is Pro',
+                  ? appLabel(context, AppText.uiLabelcb42314955f4)
+                  : appLabel(context, AppText.uiLabelf354303f4cb8),
               style: StitchTokens.titleLg,
               textAlign: TextAlign.center,
             ),
@@ -671,7 +671,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
                     Expanded(
                       child: _macroPill(
                         '${(f.proteinPer100g * _ratio).toStringAsFixed(1)}g',
-                        'Protein',
+                        appLabel(context, AppText.protein),
                         StitchTokens.macroProtein,
                       ),
                     ),
@@ -679,7 +679,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
                     Expanded(
                       child: _macroPill(
                         '${(f.carbsPer100g * _ratio).toStringAsFixed(1)}g',
-                        'Carbs',
+                        appLabel(context, AppText.carbs),
                         StitchTokens.macroCarbs,
                       ),
                     ),
@@ -687,7 +687,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
                     Expanded(
                       child: _macroPill(
                         '${(f.fatsPer100g * _ratio).toStringAsFixed(1)}g',
-                        'Fats',
+                        appLabel(context, AppText.fats),
                         StitchTokens.macroFats,
                       ),
                     ),
@@ -725,7 +725,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
                     ],
                     Expanded(
                       child: _portionButton(
-                        label: 'Custom',
+                        label: appLabel(context, AppText.uiLabel494ca78f7374),
                         selected: !const [100, 200, 250].contains(_grams),
                         onTap: _showCustomGrams,
                         monospace: false,
@@ -851,8 +851,8 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
               autofocus: true,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(
-                labelText: 'Grams eaten',
+              decoration: InputDecoration(
+                labelText: appLabel(context, AppText.uiLabelc23bdf1aff4d),
                 suffixText: 'g',
               ),
             ),

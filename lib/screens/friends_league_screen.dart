@@ -244,7 +244,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
   Future<void> _create() async {
     unawaited(Haptics.light());
     final name = await _askForText(
-      title: 'Name your league',
+      title: appLabel(context, AppText.uiLabel94d182472b12),
       hint: 'Gym buddies',
       action: 'Create',
     );
@@ -263,7 +263,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
   Future<void> _join() async {
     unawaited(Haptics.light());
     final code = await _askForText(
-      title: 'Join a league',
+      title: appLabel(context, AppText.uiLabela676db9f1168),
       hint: 'ABC123',
       action: 'Join',
       maxLength: 6,
@@ -426,7 +426,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
           : MacroSnapTheme.surfaceLight,
       appBar: AppBar(
         leading: IconButton(
-          tooltip: 'Back',
+          tooltip: appLabel(context, AppText.back),
           icon: Icon(
             Icons.arrow_back_ios_new_rounded,
             size: 20,
@@ -442,12 +442,12 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
         actions: [
           if (_pro && _leagues.isNotEmpty)
             IconButton(
-              tooltip: 'Create or join a league',
+              tooltip: appLabel(context, AppText.uiLabelb91e7fd2501e),
               icon: const Icon(Icons.group_add_outlined),
               onPressed: _busy ? null : _showLeagueActions,
             ),
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: appLabel(context, AppText.uiLabel0e9161011702),
             icon: const Icon(Icons.refresh_rounded, size: 22),
             onPressed: _busy ? null : () => unawaited(_load()),
           ),
@@ -889,7 +889,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Copy code',
+                  tooltip: appLabel(context, AppText.uiLabel49a0053f3b0d),
                   onPressed: () => _copyCode(league),
                   icon: Icon(
                     Icons.copy_rounded,
@@ -898,7 +898,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Show invite QR',
+                  tooltip: appLabel(context, AppText.uiLabel08a1fcf27700),
                   onPressed: () => _showQr(league),
                   icon: Icon(
                     Icons.qr_code_2_rounded,
@@ -907,7 +907,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Share invite',
+                  tooltip: appLabel(context, AppText.uiLabela8da10e56a1d),
                   onPressed: () => _shareCode(league),
                   icon: Icon(
                     Icons.ios_share_rounded,

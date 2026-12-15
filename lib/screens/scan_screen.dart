@@ -1,7 +1,6 @@
 import '../widgets/localized_phrase.dart';
 import '../widgets/localized_text.dart';
 import 'text_meal_screen.dart';
-import '../l10n/app_localizations.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
@@ -463,7 +462,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
         ),
         actions: [
           GradientButton(
-            label: 'View monthly and yearly plans',
+            label: appLabel(context, AppText.uiLabelf02041fe47c6),
             onPressed: () {
               Navigator.pop(dialogContext);
               Navigator.push(
@@ -523,12 +522,8 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: StitchTokens.gutterLg),
-                      TextButton(
-                        onPressed: () => Navigator.push(context, habitFlowRoute(const TextMealScreen())),
-                        child: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).textLog),
-                      ),
                       GradientButton(
-                        label: 'View Pro plans',
+                        label: appLabel(context, AppText.uiViewProPlans04a50a),
                         onPressed: () => Navigator.push(
                           context,
                           habitFlowRoute(const SubscriptionScreen()),
@@ -553,7 +548,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
           backgroundColor: Colors.transparent,
           elevation: 0,
           leading: IconButton(
-            tooltip: 'Close scanner',
+            tooltip: appLabel(context, AppText.uiLabel929d4aafa630),
             icon: const Icon(
               Icons.close_rounded,
               color: Colors.white,
@@ -637,7 +632,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
               const CircularProgressIndicator(color: MacroSnapTheme.neonGreen),
               const SizedBox(height: 16),
               Text(
-                'Starting camera...',
+                appLabel(context, AppText.uiLabel5a3a41d42914),
                 style: TextStyle(color: MacroSnapTheme.textSecondary(context)),
               ),
             ],
@@ -657,7 +652,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
             Positioned.fill(
               child: Semantics(
                 button: true,
-                label: 'Use this photo',
+                label: appLabel(context, AppText.uiLabel6347465d2a86),
                 child: GestureDetector(
                   onTap: () {
                     _previewTimer?.cancel();
@@ -709,7 +704,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                                 color: Colors.black.withValues(alpha: 0.8),
                                 borderRadius: BorderRadius.circular(20),
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
@@ -719,7 +714,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                                   ),
                                   SizedBox(width: 8),
                                   Text(
-                                    'Analyzing your meal...',
+                                    appLabel(context, AppText.uiLabelc5e00c629e92),
                                     style: TextStyle(
                                       color: Colors.white,
                                       fontSize: 14,
@@ -762,13 +757,13 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
           padding: const EdgeInsets.only(bottom: StitchTokens.gutterMd),
           children: [
             StitchHeader(
-              label: 'AI CAMERA',
-              headline: 'Scan meal',
+              label: appLabel(context, AppText.uiLabelb49a466690fd),
+              headline: appLabel(context, AppText.uiLabele59fc2607a18),
               actions: [
                 StitchBadge(value: scans, label: scans),
                 StitchIconButton(
                   icon: Icons.settings_outlined,
-                  label: 'Open settings',
+                  label: appLabel(context, AppText.uiLabelca381c1e76e6),
                   onTap: () => Navigator.push(
                     context,
                     habitFlowRoute(const SettingsScreen()),
@@ -802,7 +797,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                       TextButton.icon(
                         onPressed: () => Navigator.push(context, habitFlowRoute(const TextMealScreen())),
                         icon: const Icon(Icons.edit_note_rounded),
-                        label: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).textLog),
+                        label: const LocalizedText(AppText.textLog),
                       ),
                       TextButton.icon(
                         onPressed: _openBarcode,
@@ -827,7 +822,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                         onPressed: _toggleTorch,
                       ),
                       IconButton(
-                        tooltip: 'Take photo',
+                        tooltip: appLabel(context, AppText.uiLabel7100ac9979a6),
                         onPressed: _capture,
                         style: IconButton.styleFrom(
                           fixedSize: const Size.square(80),
@@ -841,7 +836,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                         icon: const Icon(Icons.photo_camera_rounded, size: 28),
                       ),
                       IconButton.filledTonal(
-                        tooltip: 'Scan history',
+                        tooltip: appLabel(context, AppText.uiScanHistoryfdd344),
                         icon: const Icon(Icons.history_rounded),
                         onPressed: () => Navigator.push(
                           context,

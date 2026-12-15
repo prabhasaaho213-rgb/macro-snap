@@ -1,4 +1,4 @@
-import 'localized_text.dart' ;
+import 'localized_text.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -96,7 +96,7 @@ class _WaterGoalPickerState extends State<_WaterGoalPicker> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     IconButton(
-                      tooltip: 'Decrease water goal',
+                      tooltip: appLabel(context, AppText.uiLabelc43553bab613),
                       onPressed: _draft > 1 ? () => _step(-1) : null,
                       icon: const Icon(Icons.remove_rounded),
                     ),
@@ -105,7 +105,7 @@ class _WaterGoalPickerState extends State<_WaterGoalPicker> {
                       style: StitchTokens.monoLg,
                     ),
                     IconButton(
-                      tooltip: 'Increase water goal',
+                      tooltip: appLabel(context, AppText.uiLabel0c1130763027),
                       onPressed: _draft < 20 ? () => _step(1) : null,
                       icon: const Icon(Icons.add_rounded),
                     ),

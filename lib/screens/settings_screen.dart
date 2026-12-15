@@ -266,7 +266,7 @@ Future<void> deleteAccountFlow(
     final confirmed = await confirmAccountDeletion(
       context,
       isDark,
-      title: 'Clear All Data?',
+      title: appLabel(context, AppText.uiLabel2d0a71427cbe),
       body:
           'This removes all meals, habits and settings stored on this device. '
           'This cannot be undone.',
@@ -278,7 +278,7 @@ Future<void> deleteAccountFlow(
   final confirmed = await confirmAccountDeletion(
     context,
     isDark,
-    title: 'Delete Account?',
+    title: appLabel(context, AppText.uiLabel2b349464ade6),
     body:
         'This permanently deletes your account and ALL associated data: '
         'meals, habits, diet plans, subscription and personal info. '
@@ -469,7 +469,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String get _avatar => DietPlanService.instance.avatar ?? '';
 
   /// Seeded from the plan bootstrap already loaded, so the subscription row
-  /// does not paint "Upgrade to Pro" and then swap to "Manage Subscription".
+  /// does not paint appLabel(context, AppText.uiLabelacb320d7f3e3) and then swap to "Manage Subscription".
   bool _subscribed = SubscriptionService.instance.isSubscribed;
   bool _isAdmin = SubscriptionService.instance.adminKnown == true;
   String? _subscribedDate = SubscriptionService.instance.subscribedAt;
@@ -487,17 +487,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _backUpMealPhotos = false;
 
   String get _subscriptionSubtitle {
-    if (_isAdmin) return 'Lifetime Pro · free forever';
-    if (!_subscribed) return 'Unlock AI meal plans & more';
+    if (_isAdmin) return appStrings(context).settingsLifetimePro;
+    if (!_subscribed) return appStrings(context).settingsUnlockPro;
     final expiry = DateTime.tryParse(_proUntil ?? '');
     if (expiry != null) {
-      return 'Pro until ${expiry.toIso8601String().split('T').first}';
+      return appStrings(context).settingsProUntil(expiry.toIso8601String().split('T').first);
     }
     final started = DateTime.tryParse(_subscribedDate ?? '');
     if (started != null) {
-      return 'Subscribed since ${started.toIso8601String().split('T').first}';
+      return appStrings(context).settingsSubscribedSince(started.toIso8601String().split('T').first);
     }
-    return 'Pro membership active';
+    return appStrings(context).settingsProActive;
   }
 
   @override
@@ -781,7 +781,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   StitchIconButton(
                     icon: Icons.arrow_back_rounded,
-                    label: 'Go back',
+                    label: appLabel(context, AppText.uiLabel6aadac2f2b7a),
                     onTap: () => Navigator.of(context).maybePop(),
                   ),
                   const Expanded(
@@ -791,7 +791,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                   PopupMenuButton<String>(
-                    tooltip: 'More settings',
+                    tooltip: appLabel(context, AppText.uiLabelfb39125df6db),
                     onSelected: _handleMoreAction,
                     itemBuilder: (_) => const [
                       PopupMenuItem(
@@ -906,14 +906,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                   ),
-                  _settingsGroup('Account & Pro', [
+                  _settingsGroup(appLabel(context, AppText.uiLabel4e45378ad62f), [
                     _settingTile(
                       Icons.workspace_premium_outlined,
                       _isAdmin
-                          ? 'My subscription'
+                          ? appLabel(context, AppText.uiLabel59f15787398d)
                           : (_subscribed
-                                ? 'Manage subscription'
-                                : 'Upgrade to Pro'),
+                                ? appLabel(context, AppText.uiLabel9041c6aa2c3d)
+                                : appLabel(context, AppText.uiLabelacb320d7f3e3)),
                       _subscriptionSubtitle,
                       () => Navigator.push(
                         context,
@@ -923,8 +923,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     _settingTile(
                       Icons.auto_awesome_outlined,
-                      "What’s new in v${UpdatesScreen.latestVersion}",
-                      'Release notes and update history',
+                      appStrings(context).settingsWhatsNew(UpdatesScreen.latestVersion),
+                      appLabel(context, AppText.uiLabeldcf5aff4a28c),
                       () async {
                         await Navigator.push(
                           context,
@@ -938,17 +938,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     if (_isGuest)
                       _settingTile(
                         Icons.person_add_rounded,
-                        'Save your account',
-                        'Link Google to keep your data permanently',
+                        appLabel(context, AppText.uiLabel2dbf56d247fc),
+                        appLabel(context, AppText.uiLabelf3c67a5c5bca),
                         _upgradeFromGuest,
                         isDark,
                       ),
                   ]),
-                  _settingsGroup('Community', [
+                  _settingsGroup(appLabel(context, AppText.uiLabelbb501d7877eb), [
                     _settingTile(
                       Icons.group_add_rounded,
-                      'Invite friends',
-                      'Share MacroSnap with your friends',
+                      appLabel(context, AppText.inviteFriends),
+                      appLabel(context, AppText.uiLabel54dd172cf5e1),
                       () => Navigator.push(
                         context,
                         habitFlowRoute(const ReferralScreen()),
@@ -956,34 +956,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       isDark,
                     ),
                   ]),
-                  _settingsGroup('Account sign-in', [
+                  _settingsGroup(appLabel(context, AppText.uiLabeleff3a08cf341), [
                     if (!_hasProvider('password')) _settingTile(
                       Icons.alternate_email,
-                      'Link email sign-in',
-                      'Add a password to this account',
+                      appLabel(context, AppText.uiLinkEmailSignIn),
+                      appLabel(context, AppText.uiLabelaf623bffd693),
                       () => showDialog<bool>(context: context, builder: (_) => const EmailAuthDialog(link: true)),
                       isDark,
                     ),
                     if (!_hasProvider('google.com')) _settingTile(
                       Icons.link,
-                      'Link Google sign-in',
-                      'Use the same email with Google sign-in',
+                      appLabel(context, AppText.uiLabelc9b1c8715eba),
+                      appLabel(context, AppText.uiLabelee3ac85800d3),
                       _linkGoogle,
                       isDark,
                     ),
                   ]),
-                  _settingsGroup('Preferences', [
+                  _settingsGroup(appLabel(context, AppText.uiLabel66962f72a088), [
                     _settingTile(
                       Icons.privacy_tip_outlined,
                       strings.consent,
-                      'AI processing and privacy rights',
+                      appLabel(context, AppText.uiLabel1c1242097e7d),
                       () => Navigator.push(context, habitFlowRoute(const PrivacyChoicesScreen())),
                       isDark,
                     ),
                     if (!_isGuest)
                       _settingTile(
                         Icons.cloud_upload_outlined,
-                        'Back up meal photos',
+                        appLabel(context, AppText.uiLabel867738361b77),
                         '',
                         () => unawaited(_toggleMealPhotoBackup()),
                         isDark,
@@ -1014,24 +1014,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     _settingTile(
                       Icons.dark_mode_outlined,
-                      'Theme',
-                      'Obsidian dark',
+                      appLabel(context, AppText.uiLabelefb52e7172b7),
+                      appLabel(context, AppText.uiLabel5aac96f20bd7),
                       null,
                       isDark,
                     ),
                     _settingTile(
                       Icons.notifications_outlined,
-                      'Meal & habit reminders',
+                      appLabel(context, AppText.uiLabel872fba086200),
                       _notificationsBlocked
-                          ? 'Notifications are blocked'
-                          : 'Manage notification access',
+                          ? appLabel(context, AppText.uiLabel8276fc8f3d9a)
+                          : appLabel(context, AppText.uiLabel34a3bb6f0e08),
                       () => unawaited(openAppSettings()),
                       isDark,
                     ),
                     _settingTile(
                       Icons.tune_rounded,
-                      'Diet & calorie targets',
-                      'Manage your nutrition goals',
+                      appLabel(context, AppText.uiLabel693f0c8eb905),
+                      appLabel(context, AppText.uiLabel8547c08a5dbe),
                       () => Navigator.push(
                         context,
                         habitFlowRoute(const DietPlanScreen()),
@@ -1043,14 +1043,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _settingsGroup('', [
                     _settingTile(
                       Icons.logout_rounded,
-                      'Sign out',
+                      appLabel(context, AppText.signOut),
                       '',
                       () => _logout(context, isDark),
                       isDark,
                     ),
                     _settingTile(
                       Icons.delete_forever_outlined,
-                      'Delete account',
+                      appLabel(context, AppText.uiLabela2e20a335700),
                       '',
                       () => _deleteAccount(context, isDark),
                       isDark,
@@ -1198,14 +1198,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     bool? switchValue,
   }) {
     final destructive = title == 'Delete account';
-    final notifications = title == 'Meal & habit reminders';
+    final notifications = title == appLabel(context, AppText.uiLabel872fba086200);
     final iconColor = destructive
         ? StitchTokens.error
         : title == 'Invite friends'
         ? StitchTokens.secondary
-        : title == 'Upgrade to Pro' ||
-              title == 'Manage subscription' ||
-              title == 'My subscription'
+        : title == appLabel(context, AppText.uiLabelacb320d7f3e3) ||
+              title == appLabel(context, AppText.uiLabel9041c6aa2c3d) ||
+              title == appLabel(context, AppText.uiLabel59f15787398d)
         ? StitchTokens.emberOrange
         : title.startsWith('What’s new')
         ? StitchTokens.primary

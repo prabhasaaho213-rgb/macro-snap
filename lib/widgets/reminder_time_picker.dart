@@ -85,7 +85,7 @@ class _ReminderTimeSheetState extends State<_ReminderTimeSheet> {
                 child: Row(
                   children: [
                     _numberControl(
-                      label: 'Hour',
+                      label: appLabel(context, AppText.uiLabelf0063b808736),
                       value: _hourLabel(_hour),
                       next: _hourLabel(_hourBy(1)),
                       previous: _hourLabel(_hourBy(-1)),
@@ -97,7 +97,7 @@ class _ReminderTimeSheetState extends State<_ReminderTimeSheet> {
                       child: Text(':', style: StitchTokens.displayLgMobile),
                     ),
                     _numberControl(
-                      label: 'Minute',
+                      label: appLabel(context, AppText.uiLabel4b78665bec78),
                       value: _minuteLabel(_minute),
                       next: _minuteLabel(_minute + 1),
                       previous: _minuteLabel(_minute - 1),

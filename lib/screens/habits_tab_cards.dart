@@ -179,7 +179,7 @@ extension _HabitsCards on _HabitsTabState {
         children: [
           adjustButton(
             icon: Icons.remove,
-            tooltip: 'Decrease water by 1 glass',
+            tooltip: appLabel(context, AppText.uiLabel69eb49bbc19a),
             color: StitchTokens.onSurfaceVariant,
             onPressed: glasses == 0 ? null : () => selectGlasses(glasses - 1),
           ),
@@ -199,7 +199,7 @@ extension _HabitsCards on _HabitsTabState {
           ),
           adjustButton(
             icon: Icons.add,
-            tooltip: 'Add 1 glass of water',
+            tooltip: appLabel(context, AppText.uiLabel4afc383e3544),
             color: StitchTokens.secondary,
             onPressed: () => selectGlasses(glasses + 1),
           ),
@@ -371,7 +371,7 @@ extension _HabitsCards on _HabitsTabState {
           const SizedBox(height: 10),
           Text(
             used >= limit
-                ? 'Upgrade to Pro for unlimited habits'
+                ? appLabel(context, AppText.uiLabel37fc85c6fcdb)
                 : '${limit - used} habit${limit - used == 1 ? '' : 's'} remaining on Free',
             style: TextStyle(
               fontSize: 13,

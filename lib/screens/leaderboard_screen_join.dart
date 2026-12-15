@@ -99,7 +99,7 @@ class _JoinSheetState extends State<_JoinSheet> {
     final countries = LeaderboardLocations.countries;
     final picked = await _showSearchPicker<String>(
       context: context,
-      title: 'Country',
+      title: appLabel(context, AppText.uiLabel701d021d08c5),
       hint: 'Search a country',
       items: countries.isEmpty
           ? ['in']
@@ -123,7 +123,7 @@ class _JoinSheetState extends State<_JoinSheet> {
     }
     final picked = await _showSearchPicker<({String key, String name})>(
       context: context,
-      title: 'State or region',
+      title: appLabel(context, AppText.uiLabelc21e469a5d63),
       hint: 'Search a state or region',
       items: _regions,
       labelOf: (state) => state.name,
@@ -145,7 +145,7 @@ class _JoinSheetState extends State<_JoinSheet> {
   Future<void> _pickDistrict() async {
     final picked = await _showSearchPicker<String>(
       context: context,
-      title: 'City or local area',
+      title: appLabel(context, AppText.uiLabel77ee0008acca),
       hint: 'Search an area or enter your city',
       items: [
         ..._districts,
@@ -231,7 +231,7 @@ class _JoinSheetState extends State<_JoinSheet> {
                   ),
                   const SizedBox(height: 14),
                   _LocationField(
-                    label: 'Country',
+                    label: appLabel(context, AppText.uiLabel701d021d08c5),
                     value: LeaderboardLocations.countryName(_country),
                     hint: 'Search your country',
                     icon: Icons.public_rounded,
@@ -239,7 +239,7 @@ class _JoinSheetState extends State<_JoinSheet> {
                   ),
                   const SizedBox(height: 14),
                   _LocationField(
-                    label: 'State or region',
+                    label: appLabel(context, AppText.uiLabelc21e469a5d63),
                     value: _stateKey == null
                         ? null
                         : LeaderboardRemote.stateName(_stateKey!),
@@ -249,7 +249,7 @@ class _JoinSheetState extends State<_JoinSheet> {
                   ),
                   const SizedBox(height: 14),
                   _LocationField(
-                    label: 'City, district or county',
+                    label: appLabel(context, AppText.uiLabel2dc20da43cf8),
                     value: _customDistrict
                         ? 'Enter city or local area'
                         : _pickedDistrict == null
@@ -267,9 +267,9 @@ class _JoinSheetState extends State<_JoinSheet> {
                       controller: _districtText,
                       textCapitalization: TextCapitalization.words,
                       maxLength: 40,
-                      decoration: const InputDecoration(
-                        labelText: 'District or city',
-                        hintText: 'Enter a district or city',
+                      decoration: InputDecoration(
+                        labelText: appLabel(context, AppText.uiLabel02931f30c24f),
+                        hintText: appLabel(context, AppText.uiLabel9490c5172717),
                         counterText: '',
                       ),
                       onChanged: (_) => setState(() {}),
@@ -527,7 +527,7 @@ class _SearchPickerSheetState<T> extends State<_SearchPickerSheet<T>> {
                       suffixIcon: _query.text.isEmpty
                           ? null
                           : IconButton(
-                              tooltip: 'Clear search',
+                              tooltip: appLabel(context, AppText.uiLabel3b7ea51793e9),
                               icon: const Icon(Icons.close_rounded, size: 18),
                               onPressed: () {
                                 _query.clear();

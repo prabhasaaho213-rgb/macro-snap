@@ -89,7 +89,7 @@ class _ScanHistoryState extends State<ScanHistoryScreen> {
           ),
         ),
         IconButton(
-          tooltip: 'Recent foods',
+          tooltip: appLabel(context, AppText.uiLabel3d6bd917e41a),
           icon: const Icon(Icons.star_outline),
           onPressed: () => Navigator.push(
             context,

@@ -51,23 +51,23 @@ extension _OnboardingPages on _OnboardingScreenState {
                     ),
                   ),
                   const SizedBox(height: StitchTokens.gutterLg),
-                  const Row(
+                  Row(
                     children: [
                       _SetupFeature(
                         icon: Icons.photo_camera,
-                        label: 'AI scans',
+                        label: appLabel(context, AppText.uiLabel321730892ca3),
                         color: StitchTokens.emberOrange,
                       ),
                       SizedBox(width: 8),
                       _SetupFeature(
                         icon: Icons.local_fire_department,
-                        label: 'Targets',
+                        label: appLabel(context, AppText.uiLabel27445f6ab61d),
                         color: StitchTokens.secondary,
                       ),
                       SizedBox(width: 8),
                       _SetupFeature(
                         icon: Icons.directions_walk,
-                        label: 'Habits',
+                        label: appLabel(context, AppText.habits),
                         color: StitchTokens.success,
                       ),
                     ],
@@ -133,8 +133,8 @@ extension _OnboardingPages on _OnboardingScreenState {
                             style: StitchTokens.titleMd.copyWith(
                               color: StitchTokens.onSurface,
                             ),
-                            decoration: const InputDecoration(
-                              hintText: 'Enter your name',
+                            decoration: InputDecoration(
+                              hintText: appLabel(context, AppText.uiLabel0421de120444),
                               counterText: '',
                               filled: true,
                               fillColor: StitchTokens.surfaceContainer,
@@ -169,7 +169,7 @@ extension _OnboardingPages on _OnboardingScreenState {
                               Expanded(
                                 child: Text(
                                   name.isEmpty
-                                      ? 'Enter a name to personalize your check-ins.'
+                                      ? appLabel(context, AppText.uiLabelaab6f4ec0936)
                                       : "Hey $name, let's build your plan.",
                                   style: StitchTokens.bodyMd.copyWith(
                                     color: StitchTokens.onSurfaceVariant,
@@ -201,7 +201,7 @@ extension _OnboardingPages on _OnboardingScreenState {
                       Flexible(
                         child: Text(
                           SnapAvatars.byStored(_selectedAvatar)?.label ??
-                              'Current avatar',
+                              appLabel(context, AppText.uiLabelad406f65c17b),
                           textAlign: TextAlign.end,
                           style: StitchTokens.monoSm.copyWith(
                             color: StitchTokens.emberOrange,
@@ -475,7 +475,7 @@ extension _OnboardingPages on _OnboardingScreenState {
           children: [
             Expanded(
               child: _measurementCard(
-                label: 'Weight',
+                label: appLabel(context, AppText.weight),
                 value:
                     (_isKg
                             ? _weight
@@ -492,7 +492,7 @@ extension _OnboardingPages on _OnboardingScreenState {
             const SizedBox(width: StitchTokens.gutterMd),
             Expanded(
               child: _measurementCard(
-                label: 'Height',
+                label: appLabel(context, AppText.height),
                 value:
                     (_isCm
                             ? _height
@@ -513,20 +513,20 @@ extension _OnboardingPages on _OnboardingScreenState {
         const SizedBox(height: StitchTokens.gutterSm),
         _goalCard(
           Goal.loseWeight,
-          'Lose weight',
-          'Steady calorie deficit with high protein',
+          appLabel(context, AppText.uiLabel4ac602ecf289),
+          appLabel(context, AppText.uiLabel09f27c4f1841),
         ),
         const SizedBox(height: StitchTokens.gutterSm),
         _goalCard(
           Goal.maintain,
-          'Maintain weight',
-          'Balanced macros for daily energy',
+          appLabel(context, AppText.uiLabelcbb096466f0b),
+          appLabel(context, AppText.uiLabel2f9b6851399f),
         ),
         const SizedBox(height: StitchTokens.gutterSm),
         _goalCard(
           Goal.gainMuscle,
-          'Build muscle',
-          'Lean surplus focused on recovery',
+          appLabel(context, AppText.uiLabel442ea366393f),
+          appLabel(context, AppText.uiLabel3a116d2248c3),
         ),
       ],
     );
@@ -655,20 +655,20 @@ extension _OnboardingPages on _OnboardingScreenState {
         const SizedBox(height: StitchTokens.gutterSm),
         _activityCard(
           ActivityLevel.light,
-          'Lightly active',
-          'Desk job with 1–2 light workouts a week',
+          appLabel(context, AppText.uiLabelc95965cac6c5),
+          appLabel(context, AppText.uiLabel67c6ef3f6182),
         ),
         const SizedBox(height: StitchTokens.gutterSm),
         _activityCard(
           ActivityLevel.moderate,
-          'Moderately active',
-          'Training 3–5 days a week or 8k+ steps',
+          appLabel(context, AppText.uiLabela6dd2e93f0b1),
+          appLabel(context, AppText.uiLabelcc36b8d00739),
         ),
         const SizedBox(height: StitchTokens.gutterSm),
         _activityCard(
           ActivityLevel.veryActive,
-          'Very active',
-          'Daily intense training or physical work',
+          appLabel(context, AppText.uiLabel57c2aae3372d),
+          appLabel(context, AppText.uiLabela751bf1de34d),
         ),
         if (_activity == ActivityLevel.sedentary ||
             _activity == ActivityLevel.active) ...[
@@ -676,11 +676,11 @@ extension _OnboardingPages on _OnboardingScreenState {
           _activityCard(
             _activity,
             _activity == ActivityLevel.sedentary
-                ? 'Mostly seated'
-                : 'Active job or training',
+                ? appLabel(context, AppText.uiLabel44caab438353)
+                : appLabel(context, AppText.uiLabel29fdf7711d40),
             _activity == ActivityLevel.sedentary
-                ? 'Mostly seated with little exercise'
-                : 'Regular training or an active job',
+                ? appLabel(context, AppText.uiLabelf0c23d4373c2)
+                : appLabel(context, AppText.uiLabel549ef76ed167),
           ),
         ],
         const SizedBox(height: StitchTokens.gutterXl),
@@ -698,7 +698,7 @@ extension _OnboardingPages on _OnboardingScreenState {
         const SizedBox(height: StitchTokens.gutterXl),
         Semantics(
           button: true,
-          label: 'Edit age and sex for calorie estimates',
+          label: appLabel(context, AppText.uiLabel5caef3292fa5),
           child: StitchSurface(
             color: StitchTokens.surfaceContainer,
             radius: StitchTokens.radiusXl,
@@ -851,23 +851,23 @@ extension _OnboardingPages on _OnboardingScreenState {
                   _activityCard(
                     level,
                     switch (level) {
-                      ActivityLevel.sedentary => 'Mostly seated',
-                      ActivityLevel.light => 'Lightly active',
-                      ActivityLevel.moderate => 'Moderately active',
-                      ActivityLevel.active => 'Active job or training',
-                      ActivityLevel.veryActive => 'Very active',
+                      ActivityLevel.sedentary => appLabel(context, AppText.uiLabel44caab438353),
+                      ActivityLevel.light => appLabel(context, AppText.uiLabelc95965cac6c5),
+                      ActivityLevel.moderate => appLabel(context, AppText.uiLabela6dd2e93f0b1),
+                      ActivityLevel.active => appLabel(context, AppText.uiLabel29fdf7711d40),
+                      ActivityLevel.veryActive => appLabel(context, AppText.uiLabel57c2aae3372d),
                     },
                     switch (level) {
                       ActivityLevel.sedentary =>
-                        'Mostly seated with little exercise',
+                        appLabel(context, AppText.uiLabelf0c23d4373c2),
                       ActivityLevel.light =>
-                        'Desk job with 1–2 light workouts a week',
+                        appLabel(context, AppText.uiLabel67c6ef3f6182),
                       ActivityLevel.moderate =>
-                        'Training 3–5 days a week or 8k+ steps',
+                        appLabel(context, AppText.uiLabelcc36b8d00739),
                       ActivityLevel.active =>
-                        'Regular training or an active job',
+                        appLabel(context, AppText.uiLabel549ef76ed167),
                       ActivityLevel.veryActive =>
-                        'Daily intense training or physical work',
+                        appLabel(context, AppText.uiLabela751bf1de34d),
                     },
                     onTap: () {
                       _editDraft(() => _activity = level);
@@ -880,7 +880,7 @@ extension _OnboardingPages on _OnboardingScreenState {
                 DropdownButtonFormField<int>(
                   initialValue: _age,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Age'),
+                  decoration: InputDecoration(labelText: appLabel(context, AppText.age)),
                   items: [
                     for (var age = 18; age <= 100; age++)
                       DropdownMenuItem(value: age, child: LocalizedPhrase(AppPhrase.uiPhrase22825b28ba3c, [age.toString()])),

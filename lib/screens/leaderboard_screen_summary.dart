@@ -65,7 +65,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
                               ),
                             ),
                             TextSpan(
-                              text: 'pts',
+                              text: appLabel(context, AppText.uiLabel8c32e612bdc2),
                               style: StitchTokens.titleMd.copyWith(
                                 color: StitchTokens.onSurfaceVariant,
                               ),
@@ -236,7 +236,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
           (
             icon: Icons.directions_walk_rounded,
             colour: StitchTokens.secondary,
-            label: 'Movement',
+            label: appLabel(context, AppText.uiLabel49ba63e89af6),
             hint: 'Every 5,000 steps',
             value: points.movement,
             cap: LeaderboardService.movementDailyCap,
@@ -244,7 +244,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
           (
             icon: Icons.restaurant_rounded,
             colour: StitchTokens.macroProtein,
-            label: 'Nutrition',
+            label: appLabel(context, AppText.nutrition),
             hint: 'Meals logged + calorie goal',
             value: points.nutrition,
             cap: LeaderboardService.nutritionDailyCap,
@@ -252,7 +252,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
           (
             icon: Icons.checklist_rounded,
             colour: StitchTokens.emberOrange,
-            label: 'Habits',
+            label: appLabel(context, AppText.habits),
             hint: 'Completed habits',
             value: points.habits,
             cap: LeaderboardService.habitDailyCap,
@@ -260,7 +260,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
           (
             icon: Icons.water_drop_rounded,
             colour: StitchTokens.secondary,
-            label: 'Hydration',
+            label: appLabel(context, AppText.uiLabel1d9605ff4a17),
             hint: 'Water logged + daily goal',
             value: points.hydration,
             cap: LeaderboardService.hydrationDailyCap,
@@ -268,7 +268,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
           (
             icon: Icons.monitor_weight_rounded,
             colour: StitchTokens.emberOrange,
-            label: 'Body',
+            label: appLabel(context, AppText.uiLabel6ccaa6415b5e),
             hint: 'A weigh-in',
             value: points.body,
             cap: LeaderboardService.weighInPoints,
@@ -511,13 +511,13 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
   Widget _buildRules(BuildContext context, bool isDark) {
     const titleColour = StitchTokens.onSurface;
     final rules = <({String label, String points, String limit})>[
-      (label: 'Walk 5,000 steps', points: '+10', limit: 'per 5k, up to 30k'),
-      (label: 'Log a meal', points: '+10', limit: 'up to 3 meals'),
-      (label: 'Meet your calorie goal', points: '+10', limit: 'once a day'),
-      (label: 'Complete a habit', points: '+5', limit: 'up to 3 habits'),
-      (label: 'Record a weigh-in', points: '+5', limit: 'once a day'),
-      (label: 'Reach your water goal', points: '+5', limit: 'once a day'),
-      (label: 'Log a glass of water', points: '+1', limit: 'up to 5'),
+      (label: appLabel(context, AppText.uiLabelb5fa534ee9f0), points: '+10', limit: 'per 5k, up to 30k'),
+      (label: appLabel(context, AppText.uiLabel286a326e6191), points: '+10', limit: 'up to 3 meals'),
+      (label: appLabel(context, AppText.uiLabela79fea5a62ad), points: '+10', limit: 'once a day'),
+      (label: appLabel(context, AppText.uiLabelf233a7cd6b00), points: '+5', limit: 'up to 3 habits'),
+      (label: appLabel(context, AppText.uiLabel5bef02a2aee3), points: '+5', limit: 'once a day'),
+      (label: appLabel(context, AppText.uiLabel0171e180a043), points: '+5', limit: 'once a day'),
+      (label: appLabel(context, AppText.uiLabel5b0a10d3ce82), points: '+1', limit: 'up to 5'),
     ];
     return StitchSurface(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),

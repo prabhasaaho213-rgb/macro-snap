@@ -77,7 +77,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
         leading: Padding(
           padding: const EdgeInsets.only(left: 20),
           child: IconButton(
-            tooltip: 'Go back',
+            tooltip: appLabel(context, AppText.uiLabel6aadac2f2b7a),
             onPressed: () => Navigator.maybePop(context),
             icon: const Icon(Icons.arrow_back_rounded),
             style: IconButton.styleFrom(

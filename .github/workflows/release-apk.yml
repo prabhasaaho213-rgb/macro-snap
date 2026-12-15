@@ -22,7 +22,7 @@ jobs:
 
       - name: Fetch pinned backend source
         env:
-          BACKEND_SOURCE_REF: 9d41001aa711d3727432d7b252bdd55f4fdb0ecc
+          BACKEND_SOURCE_REF: af1da43ee23fa35a4ea6e77589ea0b9bed15e827
         run: |
           git init backend-source
           git -C backend-source remote add origin https://github.com/prabhasaaho213-rgb/macro-snap-backend.git
@@ -136,9 +136,6 @@ jobs:
       - name: Build APK (release)
         run: flutter build apk --release
 
-      - name: Build AAB (release)
-        run: flutter build appbundle --release
-
       - name: Verify APK
         run: |
           APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
@@ -149,25 +146,13 @@ jobs:
             exit 1
           fi
 
-      - name: Verify AAB
-        run: |
-          AAB_PATH="build/app/outputs/bundle/release/app-release.aab"
-          if [ -f "$AAB_PATH" ]; then
-            echo "AAB built: $(ls -lh "$AAB_PATH" | awk '{print $5}')"
-          else
-            echo "ERROR: AAB not found"
-            exit 1
-          fi
-
       - name: Rename artifact
         env:
           APP_VERSION: ${{ steps.version.outputs.app_version }}
         run: |
           VERSION="$APP_VERSION"
           cp build/app/outputs/flutter-apk/app-release.apk "MacroSnap-$VERSION.apk"
-          cp build/app/outputs/bundle/release/app-release.aab "MacroSnap-$VERSION.aab"
           echo "APK_PATH=MacroSnap-$VERSION.apk" >> "$GITHUB_ENV"
-          echo "AAB_PATH=MacroSnap-$VERSION.aab" >> "$GITHUB_ENV"
 
       # The keystore and signing config are build-only inputs: they must not be
       # left where a later step (or an uploaded artifact) could pick them up.
@@ -179,7 +164,7 @@ jobs:
       - name: Create full source ZIP
         env:
           APP_VERSION: ${{ steps.version.outputs.app_version }}
-          BACKEND_SOURCE_REF: 9d41001aa711d3727432d7b252bdd55f4fdb0ecc
+          BACKEND_SOURCE_REF: af1da43ee23fa35a4ea6e77589ea0b9bed15e827
         run: |
           SOURCE_PATH="MacroSnap-$APP_VERSION-source.zip"
           python3 tools/make_source_zip.py \
@@ -191,7 +176,7 @@ jobs:
           echo "SOURCE_PATH=$SOURCE_PATH" >> "$GITHUB_ENV"
 
       - name: Create artifact checksums
-        run: sha256sum "$APK_PATH" "$AAB_PATH" "$SOURCE_PATH" > SHA256SUMS.txt
+        run: sha256sum "$APK_PATH" "$SOURCE_PATH" > SHA256SUMS.txt
 
       - name: Create Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
@@ -202,12 +187,11 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: MacroSnap ${{ steps.version.outputs.app_version }}
           body: |
-            MacroSnap 1.5.66 updates localization, Play Billing support, and the worldwide leaderboard.
+            MacroSnap 1.5.67 improves localization and adds gated Razorpay billing choice support.
 
             Version code: ${{ steps.version.outputs.version_code }}
           files: |
             ${{ env.APK_PATH }}
-            ${{ env.AAB_PATH }}
             ${{ env.SOURCE_PATH }}
             SHA256SUMS.txt
           draft: false

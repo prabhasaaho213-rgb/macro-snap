@@ -18,7 +18,7 @@ extension _DietPlanForm on _DietPlanScreenState {
             children: [
               Expanded(
                 child: _unitChoices(
-                  label: 'Weight unit',
+                  label: appLabel(context, AppText.uiLabeld9f321f3b33b),
                   options: const ['kg', 'lb'],
                   selected: MeasurementUnits.instance.weightIsKg ? 'kg' : 'lb',
                   onSelected: (unit) => _changeWeightUnit(unit == 'kg'),
@@ -27,7 +27,7 @@ extension _DietPlanForm on _DietPlanScreenState {
               const SizedBox(width: 12),
               Expanded(
                 child: _unitChoices(
-                  label: 'Height unit',
+                  label: appLabel(context, AppText.uiLabelf9182a8b076b),
                   options: const ['cm', 'in'],
                   selected: MeasurementUnits.instance.heightIsCm ? 'cm' : 'in',
                   onSelected: (unit) => _changeHeightUnit(unit == 'cm'),
@@ -42,7 +42,7 @@ extension _DietPlanForm on _DietPlanScreenState {
               Expanded(
                 child: AppTextField(
                   controller: _weightCtrl,
-                  label: 'Weight',
+                  label: appLabel(context, AppText.weight),
                   hint: MeasurementUnits.instance.weightUnit,
                   keyboardType: TextInputType.number,
                 ),
@@ -51,7 +51,7 @@ extension _DietPlanForm on _DietPlanScreenState {
               Expanded(
                 child: AppTextField(
                   controller: _heightCtrl,
-                  label: 'Height',
+                  label: appLabel(context, AppText.height),
                   hint: MeasurementUnits.instance.heightUnit,
                   keyboardType: TextInputType.number,
                 ),
@@ -62,7 +62,7 @@ extension _DietPlanForm on _DietPlanScreenState {
           // Row 2: Age (full width for readability)
           AppTextField(
             controller: _ageCtrl,
-            label: 'Age',
+            label: appLabel(context, AppText.age),
             hint: 'years',
             keyboardType: TextInputType.number,
           ),
@@ -70,7 +70,7 @@ extension _DietPlanForm on _DietPlanScreenState {
           DropdownButtonFormField<Gender>(
             initialValue: _gender,
             decoration: InputDecoration(
-              labelText: 'Gender',
+              labelText: appLabel(context, AppText.uiLabela04630ef8bc3),
               filled: true,
               fillColor: StitchTokens.surfaceContainer,
               border: OutlineInputBorder(
@@ -99,7 +99,7 @@ extension _DietPlanForm on _DietPlanScreenState {
           DropdownButtonFormField<Goal>(
             initialValue: _goal,
             decoration: InputDecoration(
-              labelText: 'Goal',
+              labelText: appLabel(context, AppText.uiLabelcdbf6975e8a3),
               filled: true,
               fillColor: StitchTokens.surfaceContainer,
               border: OutlineInputBorder(
@@ -122,7 +122,7 @@ extension _DietPlanForm on _DietPlanScreenState {
                 .map(
                   (g) => DropdownMenuItem(
                     value: g,
-                    child: Text(DietPlanService.goalLabel(g)),
+                    child: Text(localizedGoal(context, g)),
                   ),
                 )
                 .toList(),
@@ -132,7 +132,7 @@ extension _DietPlanForm on _DietPlanScreenState {
           DropdownButtonFormField<ActivityLevel>(
             initialValue: _activity,
             decoration: InputDecoration(
-              labelText: 'Activity Level',
+              labelText: appLabel(context, AppText.uiLabeldf420dc736c0),
               filled: true,
               fillColor: StitchTokens.surfaceContainer,
               border: OutlineInputBorder(
@@ -153,7 +153,7 @@ extension _DietPlanForm on _DietPlanScreenState {
                 .map(
                   (a) => DropdownMenuItem(
                     value: a,
-                    child: Text(DietPlanService.activityLabel(a)),
+                    child: Text(localizedActivity(context, a)),
                   ),
                 )
                 .toList(),
@@ -262,8 +262,8 @@ extension _DietPlanForm on _DietPlanScreenState {
           ),
           const SizedBox(height: StitchTokens.gutterXs),
           Text(
-            '${DietPlanService.goalLabel(p.goal)} · '
-            '${DietPlanService.dietLabel(p.diet)}',
+            '${localizedGoal(context, p.goal)} · '
+            '${localizedDiet(context, p.diet)}',
             softWrap: true,
             style: StitchTokens.labelSm.copyWith(color: StitchTokens.primary),
           ),
@@ -284,7 +284,7 @@ extension _DietPlanForm on _DietPlanScreenState {
                     ),
                   ),
                   TextSpan(
-                    text: ' kcal / day',
+                    text: appLabel(context, AppText.uiLabel4a20405c5308),
                     style: StitchTokens.titleMd.copyWith(
                       color: StitchTokens.onSurfaceVariant,
                     ),
@@ -302,21 +302,21 @@ extension _DietPlanForm on _DietPlanScreenState {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _macroTargetTile(
-                    'Protein',
+                    appLabel(context, AppText.protein),
                     p.targetProtein.toInt(),
                     StitchTokens.macroProtein,
                     width,
                   ),
                   const SizedBox(width: StitchTokens.gutterSm),
                   _macroTargetTile(
-                    'Carbs',
+                    appLabel(context, AppText.carbs),
                     p.targetCarbs.toInt(),
                     StitchTokens.macroCarbs,
                     width,
                   ),
                   const SizedBox(width: StitchTokens.gutterSm),
                   _macroTargetTile(
-                    'Fats',
+                    appLabel(context, AppText.fats),
                     p.targetFats.toInt(),
                     StitchTokens.macroFats,
                     width,

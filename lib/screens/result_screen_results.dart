@@ -472,7 +472,7 @@ extension _ResultResults on _ResultScreenState {
                 child: LocalizedText(AppText.uiDrinkAmounta651f7, style: StitchTokens.titleMd),
               ),
               _drinkVolumeButton(
-                label: 'Decrease drink amount',
+                label: appLabel(context, AppText.uiLabel2e3218eab1f5),
                 icon: Icons.remove_rounded,
                 onTap: choice.volumeMl > 10
                     ? () => _setMilkDrinkChoice(
@@ -497,7 +497,7 @@ extension _ResultResults on _ResultScreenState {
                 ),
               ),
               _drinkVolumeButton(
-                label: 'Increase drink amount',
+                label: appLabel(context, AppText.uiLabel600596eef136),
                 icon: Icons.add_rounded,
                 onTap: choice.volumeMl < 2000
                     ? () => _setMilkDrinkChoice(
@@ -624,7 +624,7 @@ extension _ResultResults on _ResultScreenState {
     return SafeArea(
       minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       child: GradientButton(
-        label: 'Log meal to today',
+        label: appLabel(context, AppText.uiLabel1b0a569b7d74),
         icon: Icons.check_circle_outline_rounded,
         loading: _loggingMeal,
         onPressed: _isRechecking ? null : () => _logScannedMeal(result),
@@ -890,7 +890,7 @@ extension _ResultResults on _ResultScreenState {
             ),
           ),
           _gramStepButton(
-            label: 'Decrease serving size',
+            label: appLabel(context, AppText.uiLabeld5a3b5aa3093),
             icon: Icons.remove_rounded,
             onTap: () => _setGrams(_grams > 5 ? _grams - 5 : 5),
           ),
@@ -908,7 +908,7 @@ extension _ResultResults on _ResultScreenState {
           ),
           const SizedBox(width: 8),
           _gramStepButton(
-            label: 'Increase serving size',
+            label: appLabel(context, AppText.uiLabel6a41f85ef3dd),
             icon: Icons.add_rounded,
             onTap: () => _setGrams(_grams < 1000 ? _grams + 5 : 1000),
           ),
@@ -1205,7 +1205,7 @@ class _GramKeypadDialogState extends State<_GramKeypadDialog> {
                 },
               ),
               _KeypadButton(
-                label: 'Clear',
+                label: appLabel(context, AppText.uiClear83b12c),
                 onTap: () {
                   _clear();
                   HapticFeedback.selectionClick();
@@ -1297,7 +1297,7 @@ class SemanticTapTarget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Edit total serving weight in grams',
+      label: appLabel(context, AppText.uiLabel3e72f51b3e9b),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(24),

@@ -1456,4 +1456,921 @@ class AppLocalizationsHi extends AppLocalizations {
   String uiPhrase7aeb0b235730(String value0) {
     return 'परोसना: $value0 जी';
   }
+
+  @override
+  String get playPriceLoading => 'कीमत लोड हो रही है…';
+
+  @override
+  String get playPriceUnavailable => 'कीमत उपलब्ध नहीं है';
+
+  @override
+  String get playRetryPrices => 'Google Play फिर आज़माएँ';
+
+  @override
+  String get playStoreUnavailable =>
+      'इस डिवाइस पर Google Play Billing उपलब्ध नहीं है। Play Store जाँचकर फिर कोशिश करें।';
+
+  @override
+  String get playPlansUnavailable =>
+      'Google Play पर कोई योग्य प्लान नहीं मिला। अपना Play खाता जाँचकर फिर कोशिश करें।';
+
+  @override
+  String get playQueryFailed =>
+      'Google Play से कीमतें लोड नहीं हो सकीं। कनेक्शन जाँचकर फिर कोशिश करें।';
+
+  @override
+  String get uiLabel1d9605ff4a17 => 'हाइड्रेशन';
+
+  @override
+  String get uiLabel49ba63e89af6 => 'आंदोलन';
+
+  @override
+  String get uiLabel8044eea3f80f => 'वजन की प्रवृत्ति';
+
+  @override
+  String get uiLabeld612730f16f6 => 'डैशबोर्ड ताज़ा करें';
+
+  @override
+  String get uiLabela002e72ab6bc => 'कुल उपयोगकर्ता';
+
+  @override
+  String get uiLabeld8fc11b03820 => 'सक्रिय उपयोगकर्ता';
+
+  @override
+  String get uiLabel053ff3c74e20 => 'निःशुल्क उपयोगकर्ता';
+
+  @override
+  String get uiLabel16047f055af4 => 'गूगल प्ले पर प्रो';
+
+  @override
+  String get uiLabel163f3464fb46 => 'सक्रिय प्रो उपयोगकर्ता';
+
+  @override
+  String get uiLabel1124d8709e05 =>
+      'सभी इंस्टॉल पर सशुल्क या समय-सीमित प्रो एक्सेस';
+
+  @override
+  String get uiLabel4cb867898cb2 => 'सक्रिय ग्राहक';
+
+  @override
+  String get uiLabel635dfeab48e2 => 'सभी इंस्टॉलों पर वर्तमान सदस्यताएँ';
+
+  @override
+  String get uiLabel294c5b578e26 => 'ईमेल द्वारा उपयोगकर्ता खोजें';
+
+  @override
+  String get uiLabel6aadac2f2b7a => 'वापस जाओ';
+
+  @override
+  String get uiLabel494ca78f7374 => 'रिवाज़';
+
+  @override
+  String get uiLabelc23bdf1aff4d => 'चने खाए';
+
+  @override
+  String get uiLabel2140495bf224 => 'वेट-इन बचाएं';
+
+  @override
+  String get uiLabel7d9eb7acb13e => 'बंद करना';
+
+  @override
+  String get uiLabel925a8f6f8a36 =>
+      'भोजन या मैक्रोज़ के बारे में गुरु से पूछें...';
+
+  @override
+  String get uiLabel93a26b1eaff9 => 'मेसेज भेजें';
+
+  @override
+  String get uiLabeld9f321f3b33b => 'वजन यूनिट';
+
+  @override
+  String get uiLabelf9182a8b076b => 'ऊंचाई इकाई';
+
+  @override
+  String get uiLabela04630ef8bc3 => 'लिंग';
+
+  @override
+  String get uiLabelcdbf6975e8a3 => 'लक्ष्य';
+
+  @override
+  String get uiLabeldf420dc736c0 => 'गतिविधि स्तर';
+
+  @override
+  String get uiLabel4a20405c5308 => 'किलो कैलोरी/दिन';
+
+  @override
+  String get uiLabel0aec613d3e51 => 'स्पष्ट प्रपत्र';
+
+  @override
+  String get uiLabel94d182472b12 => 'अपनी लीग का नाम बताएं';
+
+  @override
+  String get uiLabela676db9f1168 => 'एक लीग में शामिल हों';
+
+  @override
+  String get uiLabelb91e7fd2501e => 'एक लीग बनाएं या उसमें शामिल हों';
+
+  @override
+  String get uiLabel0e9161011702 => 'ताज़ा करना';
+
+  @override
+  String get uiLabel49a0053f3b0d => 'कोड कॉपी करें';
+
+  @override
+  String get uiLabel08a1fcf27700 => 'आमंत्रण QR दिखाएं';
+
+  @override
+  String get uiLabela8da10e56a1d => 'आमंत्रण साझा करें';
+
+  @override
+  String get uiLabel69eb49bbc19a => '1 गिलास पानी कम कर दीजिये';
+
+  @override
+  String get uiLabel4afc383e3544 => '1 गिलास पानी डालें';
+
+  @override
+  String get uiLabelc97808d81c0c => 'आदत संपादित करें';
+
+  @override
+  String get uiLabel4a54dd5f70d7 => 'नाम, आइकन, शेड्यूल या अनुस्मारक बदलें';
+
+  @override
+  String get uiLabeld64c471b2263 => 'स्ट्रीक रीसेट करें';
+
+  @override
+  String get uiLabele525602ff3d3 => 'सारी प्रगति साफ़ करें, आदत कायम रखें';
+
+  @override
+  String get uiLabel28ea1ed45a93 => 'स्ट्रीक रीसेट करें?';
+
+  @override
+  String get uiLabel708c43b1a13b => 'आदत मिटाओ';
+
+  @override
+  String get uiLabeldade0ca42c20 => 'इस आदत को हमेशा के लिए हटा दें';
+
+  @override
+  String get uiLabel318062f3d18b => 'आदत मिटाएं?';
+
+  @override
+  String get uiLabeled3198efc923 => 'आप क्या बनाना चाहते हैं?';
+
+  @override
+  String get uiLabel230586b6013b => 'कैलोरी खाया';
+
+  @override
+  String get uiLabel8ae0bda7a85a => 'किलो कैलोरी';
+
+  @override
+  String get uiLabela8283ade3185 => 'पूर्ववत';
+
+  @override
+  String get uiLabel701d021d08c5 => 'देश';
+
+  @override
+  String get uiLabelc21e469a5d63 => 'राज्य या क्षेत्र';
+
+  @override
+  String get uiLabel77ee0008acca => 'शहर या स्थानीय क्षेत्र';
+
+  @override
+  String get uiLabel2dc20da43cf8 => 'शहर, जिला या काउंटी';
+
+  @override
+  String get uiLabel02931f30c24f => 'जिला या शहर';
+
+  @override
+  String get uiLabel9490c5172717 => 'कोई जिला या शहर दर्ज करें';
+
+  @override
+  String get uiLabel3b7ea51793e9 => 'स्पष्ट खोज';
+
+  @override
+  String get uiLabel8c32e612bdc2 => 'अंक';
+
+  @override
+  String get uiLabel6ccaa6415b5e => 'शरीर';
+
+  @override
+  String get uiLabelb5fa534ee9f0 => '5,000 कदम चलें';
+
+  @override
+  String get uiLabel286a326e6191 => 'भोजन लॉग करें';
+
+  @override
+  String get uiLabela79fea5a62ad => 'अपने कैलोरी लक्ष्य को पूरा करें';
+
+  @override
+  String get uiLabelf233a7cd6b00 => 'एक आदत पूरी करें';
+
+  @override
+  String get uiLabel5bef02a2aee3 => 'वजन रिकॉर्ड करें';
+
+  @override
+  String get uiLabel0171e180a043 => 'अपने जल लक्ष्य तक पहुंचें';
+
+  @override
+  String get uiLabel5b0a10d3ce82 => 'एक गिलास पानी लो';
+
+  @override
+  String get uiLabel9a9269cb981f => 'भोजन का नाम';
+
+  @override
+  String get uiLabel13aa30b185d5 => 'जैसे मसाला जई';
+
+  @override
+  String get uiLabeldc2bd3b08313 => 'कैलोरी (किलो कैलोरी प्रति 100 ग्राम)';
+
+  @override
+  String get uiLabel127b293e30b2 => 'प्रोटीन (जी प्रति 100 ग्राम)';
+
+  @override
+  String get uiLabel03fd3bdab42c => 'कार्बोहाइड्रेट (ग्राम प्रति 100 ग्राम)';
+
+  @override
+  String get uiLabel638cc81d1c23 => 'वसा (ग्राम प्रति 100 ग्राम)';
+
+  @override
+  String get uiLabel824f5a19f7fe => 'फाइबर (ग्राम प्रति 100 ग्राम) - वैकल्पिक';
+
+  @override
+  String get uiLabel321730892ca3 => 'एआई स्कैन';
+
+  @override
+  String get uiLabel27445f6ab61d => 'लक्ष्य';
+
+  @override
+  String get uiLabel0421de120444 => 'अपना नाम दर्ज करें';
+
+  @override
+  String get uiLabel5caef3292fa5 =>
+      'कैलोरी अनुमान के लिए आयु और लिंग संपादित करें';
+
+  @override
+  String get uiLabel318c1da8d9da => 'पिछला चरण';
+
+  @override
+  String get uiLabelb34695e55127 => 'मैक्रोस्नैप का उपयोग प्रारंभ करें';
+
+  @override
+  String get uiLabel21c021cbc8a3 => 'प्रति दिन 10 एआई भोजन और बारकोड स्कैन तक';
+
+  @override
+  String get uiLabel15e982cac19a => 'गुरु चैट और एआई भोजन योजना';
+
+  @override
+  String get uiLabelfb7099ad8e81 => 'फिर से जाँचो';
+
+  @override
+  String get uiLabel44365ddf6a75 =>
+      'जारी रखकर आप मैक्रोस्नैप की शर्तों से सहमत हैं और';
+
+  @override
+  String get uiLabel69bf3d52abd7 => 'आपका नाम (अधिकतम 15 अक्षर)';
+
+  @override
+  String get uiLabel15c4aa13037e => 'प्रोफ़ाइल संपादित करें';
+
+  @override
+  String get uiLabel732392eed462 => 'परिवर्तन अवतार';
+
+  @override
+  String get uiLabel8caa38b4f079 => '7डी स्ट्रीक';
+
+  @override
+  String get uiLabel866dcd98eca7 => 'मैक्रो';
+
+  @override
+  String get uiLabel3d504833e213 => '10k कदम';
+
+  @override
+  String get uiLabeleeb72416b148 => '30डी क्लब';
+
+  @override
+  String get uiLabel11d0c48ca814 => 'व्यक्तिगत विवरण और लक्ष्य';
+
+  @override
+  String get uiLabelebe65e37480d => 'दैनिक कैलोरी और स्थूल लक्ष्य';
+
+  @override
+  String get uiLabel5d1b60c6f30e => 'बीएमआई और वजन लॉग';
+
+  @override
+  String get uiLabel29a390f9237e => 'सभी साफ करें';
+
+  @override
+  String get uiLabele455fd8ea084 => 'हाल के खाद्य पदार्थ खोजें...';
+
+  @override
+  String get uiLabel0ca86defa1e7 => 'खाद्य सामग्री';
+
+  @override
+  String get uiLabel79d87b8f40e6 => 'भोजन का सही नाम दर्ज करें';
+
+  @override
+  String get uiLabela60475e6a3a8 => 'भोजन हटाएँ';
+
+  @override
+  String get uiLabel39bb61d568d5 => 'आपकी फ़ोटो दोबारा जांची जा रही है...';
+
+  @override
+  String get uiLabelbf394d89c61d => 'भोजन का नाम संपादित करें';
+
+  @override
+  String get uiLabel42b7dd56746d => 'कैलोरी';
+
+  @override
+  String get uiLabeldcd1d5223f73 => 'नाम';
+
+  @override
+  String get uiLabel967bf691ba91 => 'भोजन का नाम';
+
+  @override
+  String get uiLabelbafda194dde3 => 'कैलोरी (किलो कैलोरी)';
+
+  @override
+  String get uiLabel99ba4bd57b57 => 'प्रोटीन (जी)';
+
+  @override
+  String get uiLabel693a2d91fa60 => 'कार्ब्स (जी)';
+
+  @override
+  String get uiLabelaf3545ae715c => 'वसा (जी)';
+
+  @override
+  String get uiLabel2e3218eab1f5 => 'पेय की मात्रा कम करें';
+
+  @override
+  String get uiLabel600596eef136 => 'पेय की मात्रा बढ़ाएँ';
+
+  @override
+  String get uiLabel1b0a569b7d74 => 'आज के लिए भोजन लॉग इन करें';
+
+  @override
+  String get uiLabeld5a3b5aa3093 => 'परोसने का आकार कम करें';
+
+  @override
+  String get uiLabel6a41f85ef3dd => 'परोसने का आकार बढ़ाएँ';
+
+  @override
+  String get uiLabel3e72f51b3e9b => 'कुल परोसने का वजन ग्राम में संपादित करें';
+
+  @override
+  String get uiLabel3d6bd917e41a => 'हाल के खाद्य पदार्थ';
+
+  @override
+  String get uiLabelf02041fe47c6 => 'मासिक और वार्षिक योजनाएँ देखें';
+
+  @override
+  String get uiLabel929d4aafa630 => 'स्कैनर बंद करें';
+
+  @override
+  String get uiLabel5a3a41d42914 => 'कैमरा प्रारंभ हो रहा है...';
+
+  @override
+  String get uiLabel6347465d2a86 => 'इस फ़ोटो का उपयोग करें';
+
+  @override
+  String get uiLabelc5e00c629e92 => 'आपके भोजन का विश्लेषण...';
+
+  @override
+  String get uiLabelb49a466690fd => 'ऐ कैमरा';
+
+  @override
+  String get uiLabele59fc2607a18 => 'भोजन स्कैन करें';
+
+  @override
+  String get uiLabelca381c1e76e6 => 'खुली सेटिंग';
+
+  @override
+  String get uiLabel7100ac9979a6 => 'फोटो लो';
+
+  @override
+  String get uiLabel2d0a71427cbe => 'सभी डेटा साफ़ करें?';
+
+  @override
+  String get uiLabel2b349464ade6 => 'खाता हटा दो?';
+
+  @override
+  String get uiLabelfb39125df6db => 'अधिक सेटिंग';
+
+  @override
+  String get uiLabel4e45378ad62f => 'अकाउंट एवं प्रो';
+
+  @override
+  String get uiLabeldcf5aff4a28c => 'रिलीज़ नोट्स और अद्यतन इतिहास';
+
+  @override
+  String get uiLabel2dbf56d247fc => 'अपना खाता सहेजें';
+
+  @override
+  String get uiLabelf3c67a5c5bca =>
+      'अपना डेटा स्थायी रूप से रखने के लिए Google को लिंक करें';
+
+  @override
+  String get uiLabelbb501d7877eb => 'समुदाय';
+
+  @override
+  String get uiLabel54dd172cf5e1 => 'अपने दोस्तों के साथ मैक्रोस्नैप साझा करें';
+
+  @override
+  String get uiLabeleff3a08cf341 => 'खाता साइन-इन';
+
+  @override
+  String get uiLabelaf623bffd693 => 'इस खाते में एक पासवर्ड जोड़ें';
+
+  @override
+  String get uiLabelc9b1c8715eba => 'Google साइन-इन लिंक करें';
+
+  @override
+  String get uiLabelee3ac85800d3 =>
+      'Google साइन-इन के साथ उसी ईमेल का उपयोग करें';
+
+  @override
+  String get uiLabel66962f72a088 => 'प्राथमिकताएँ';
+
+  @override
+  String get uiLabel867738361b77 => 'भोजन की तस्वीरों का बैकअप लें';
+
+  @override
+  String get uiLabelefb52e7172b7 => 'विषय';
+
+  @override
+  String get uiLabel5aac96f20bd7 => 'ओब्सीडियन अंधेरा';
+
+  @override
+  String get uiLabel693f0c8eb905 => 'आहार और कैलोरी लक्ष्य';
+
+  @override
+  String get uiLabel8547c08a5dbe => 'अपने पोषण लक्ष्य प्रबंधित करें';
+
+  @override
+  String get uiLabela2e20a335700 => 'खाता हटा दो';
+
+  @override
+  String get uiLabelb743932eb79d => 'प्रतिदिन 10 भोजन और बारकोड स्कैन';
+
+  @override
+  String get uiLabel52c2241e1cf1 => 'गुरु पोषण ए.आई';
+
+  @override
+  String get uiLabel853f5b499b65 => 'बीएमआई कैलकुलेटर और एआई आहार योजना';
+
+  @override
+  String get uiLabelc9aa80d78edb => 'असीमित आदतें और निजी लीग';
+
+  @override
+  String get uiLabele759385f69ea => 'जैसे टोस्ट के 2 स्लाइस और 1 कप कॉफ़ी';
+
+  @override
+  String get uiLabel10dceb6abf4a => 'उपलब्धियों';
+
+  @override
+  String get uiLabel458ce294b935 => 'संगति मानचित्र';
+
+  @override
+  String get uiLabel6a2769502a5d => 'पिछला महीना';
+
+  @override
+  String get uiLabel74e53211fef4 => 'अगले महीने';
+
+  @override
+  String get uiLabelc07c72fa7072 => 'अपना संगति मानचित्र देखने की आदतें बनाएं';
+
+  @override
+  String get uiLabelae5239ec63f2 => 'कम';
+
+  @override
+  String get uiLabeld47d7cb0e4f8 => 'अधिक';
+
+  @override
+  String get uiLabelc50b756eb871 => 'भोजन का नाम';
+
+  @override
+  String get uiLabelf55e53f9f5d1 => 'सेवित';
+
+  @override
+  String get uiLabeldd0ae7a5cbcf => 'परिवर्तनों को सुरक्षित करें';
+
+  @override
+  String get uiLabel2c0979e16cee => 'जैसे मैक्रोचैम्प 💪';
+
+  @override
+  String get uiLabel6c00f2a268bd => 'स्वास्थ्य स्कोर:';
+
+  @override
+  String get uiLabel73b6e48a1b55 => 'बाद में';
+
+  @override
+  String get uiLabel7569c02cadc2 => 'प्रो सुविधा';
+
+  @override
+  String get uiLabelf0063b808736 => 'घंटा';
+
+  @override
+  String get uiLabel4b78665bec78 => 'मिनट';
+
+  @override
+  String get uiLabel283eed2876c3 =>
+      'लेबल का प्रयोग करें या एक इकाई का वजन करें।';
+
+  @override
+  String get uiLabel735518f9c9c4 => 'मैक्रोस्नैप प्रारंभ हो रहा है';
+
+  @override
+  String get uiLabelc318051f5660 =>
+      'अपनी प्लेट स्नैप करें. अपने मैक्रोज़ में महारत हासिल करें।';
+
+  @override
+  String get uiLabelc43553bab613 => 'पानी का लक्ष्य कम करें';
+
+  @override
+  String get uiLabel0c1130763027 => 'जल लक्ष्य बढ़ाएँ';
+
+  @override
+  String get uiLabel50bf8851c631 => 'आज कोई भोजन लॉग नहीं किया गया';
+
+  @override
+  String get uiLabel98df9a59f064 => 'स्कैन';
+
+  @override
+  String get uiLabela4130d7d2c3a => 'रैंकिंग';
+
+  @override
+  String get uiLabel80c9a552aaf6 =>
+      'स्कैन पहुंच सत्यापित नहीं कर सका. अपना कनेक्शन जांचें और पुनः प्रयास करें।';
+
+  @override
+  String get uiLabelcb42314955f4 => 'दैनिक स्कैन सीमा पूरी हो गई';
+
+  @override
+  String get uiLabelf354303f4cb8 => 'बारकोड स्कैनिंग प्रो है';
+
+  @override
+  String get uiLabel5c785a4fc3d3 => 'मांसाहारी';
+
+  @override
+  String get uiLabel13ba7f842b23 =>
+      'एआई भोजन योजना एक प्रो सुविधा है। अपनी योजना बनाने के लिए अपग्रेड करें.';
+
+  @override
+  String get uiLabel6872d3a58b9d =>
+      'बहुत अधिक योजना अनुरोध. एक मिनट रुकें और पुनः प्रयास करें।';
+
+  @override
+  String get uiLabel2c4ec8aa1b97 =>
+      'योजना सेवा अभी बंद है. कुछ मिनटों में पुनः प्रयास करें.';
+
+  @override
+  String get uiLabel37fc85c6fcdb => 'असीमित आदतों के लिए प्रो में अपग्रेड करें';
+
+  @override
+  String get uiLabelb44790761aa5 => 'फ़ोन स्टेप सेंसर अनुपलब्ध है';
+
+  @override
+  String get uiLabelfc2068b143d4 => 'चरण गणना सक्षम करें';
+
+  @override
+  String get uiLabelb234bb456806 => 'पहली बार पढ़ने का इंतज़ार है...';
+
+  @override
+  String get uiLabelaab6f4ec0936 =>
+      'अपने चेक-इन को वैयक्तिकृत करने के लिए एक नाम दर्ज करें।';
+
+  @override
+  String get uiLabelad406f65c17b => 'वर्तमान अवतार';
+
+  @override
+  String get uiLabel4ac602ecf289 => 'वजन कम करें';
+
+  @override
+  String get uiLabel09f27c4f1841 => 'उच्च प्रोटीन के साथ स्थिर कैलोरी की कमी';
+
+  @override
+  String get uiLabelcbb096466f0b => 'वजन बनाए रखें';
+
+  @override
+  String get uiLabel2f9b6851399f => 'दैनिक ऊर्जा के लिए संतुलित मैक्रोज़';
+
+  @override
+  String get uiLabel442ea366393f => 'मांसपेशियों का निर्माण करें';
+
+  @override
+  String get uiLabel3a116d2248c3 => 'लीन सरप्लस रिकवरी पर केंद्रित है';
+
+  @override
+  String get uiLabelc95965cac6c5 => 'कम सक्रिय';
+
+  @override
+  String get uiLabel67c6ef3f6182 =>
+      'सप्ताह में 1-2 हल्के वर्कआउट के साथ डेस्क जॉब';
+
+  @override
+  String get uiLabela6dd2e93f0b1 => 'मामूली सक्रिय';
+
+  @override
+  String get uiLabelcc36b8d00739 =>
+      'सप्ताह में 3-5 दिन या 8k+ चरणों का प्रशिक्षण';
+
+  @override
+  String get uiLabel57c2aae3372d => 'बहुत सक्रिय';
+
+  @override
+  String get uiLabela751bf1de34d => 'दैनिक गहन प्रशिक्षण या शारीरिक कार्य';
+
+  @override
+  String get uiLabel44caab438353 => 'ज्यादातर बैठे';
+
+  @override
+  String get uiLabel29fdf7711d40 => 'सक्रिय नौकरी या प्रशिक्षण';
+
+  @override
+  String get uiLabelf0c23d4373c2 => 'अधिकतर थोड़े व्यायाम के साथ बैठे रहते हैं';
+
+  @override
+  String get uiLabel549ef76ed167 => 'नियमित प्रशिक्षण या सक्रिय नौकरी';
+
+  @override
+  String get uiLabelacb320d7f3e3 => 'प्रो में अपग्रेड';
+
+  @override
+  String get uiLabel59f15787398d => 'मेरी सदस्यता';
+
+  @override
+  String get uiLabel9041c6aa2c3d => 'सदस्यता प्रबंधित करें';
+
+  @override
+  String get uiLabel1c1242097e7d => 'एआई प्रसंस्करण और गोपनीयता अधिकार';
+
+  @override
+  String get uiLabel872fba086200 => 'भोजन और आदत अनुस्मारक';
+
+  @override
+  String get uiLabel8276fc8f3d9a => 'सूचनाएं अवरुद्ध हैं';
+
+  @override
+  String get uiLabel34a3bb6f0e08 => 'अधिसूचना पहुंच प्रबंधित करें';
+
+  @override
+  String get uiLabel81a99ae2146e => 'प्रो सदस्यता';
+
+  @override
+  String get uiLabelf9d1b47223ef => 'सभी प्रो सुविधाएँ, हमेशा के लिए मुफ़्त।';
+
+  @override
+  String get uiLabel487c6132867e =>
+      'आपकी सदस्यता सक्रिय है और अपनी चयनित योजना पर नवीनीकृत होती है।';
+
+  @override
+  String get uiLabel99baa06a4554 => 'सभी प्रो सुविधाओं का आनंद लें।';
+
+  @override
+  String get uiLabel90a90a48e23d => 'शुभ प्रभात';
+
+  @override
+  String get uiLabeld325e1bbfd1c => 'शुभ दोपहर';
+
+  @override
+  String get uiLabel15a421e4cf76 => 'शुभ संध्या';
+
+  @override
+  String get uiLabel52ec2049477e => 'केवल Pro';
+
+  @override
+  String get uiLabelc84c2f465c67 =>
+      'स्कैन करने के लिए मैक्रोस्नैप प्रो आवश्यक है';
+
+  @override
+  String get uiLabel7aa4251e2563 => 'अपनी ऊंचाई और वजन जोड़ें';
+
+  @override
+  String get uiLabelb15bde49eba1 => 'गणना करने के लिए टैप करें';
+
+  @override
+  String get uiLabel659929899c1c => 'कैलकुलेटर खोलें';
+
+  @override
+  String get uiLabel41f9d57c3c4a => 'कोई परिवर्तन नहीं होता है';
+
+  @override
+  String homeCaloriesOver(String amount, String target) {
+    return 'आपके $target किलो कैलोरी लक्ष्य से अधिक $amount';
+  }
+
+  @override
+  String goalProgressPercent(String percent) {
+    return 'लक्ष्य का $percent%';
+  }
+
+  @override
+  String caloriesLeft(String amount) {
+    return '$amount किलो कैलोरी शेष';
+  }
+
+  @override
+  String homeScansRemaining(String count, String limit) {
+    return '$limit में से $count स्कैन आज बचे हैं';
+  }
+
+  @override
+  String settingsWhatsNew(String version) {
+    return 'v$version में नया क्या है?';
+  }
+
+  @override
+  String settingsProUntil(String date) {
+    return '$date तक प्रो';
+  }
+
+  @override
+  String settingsSubscribedSince(String date) {
+    return '$date से सब्सक्राइब किया गया';
+  }
+
+  @override
+  String get settingsLifetimePro => 'लाइफटाइम प्रो · हमेशा के लिए मुफ़्त';
+
+  @override
+  String get settingsUnlockPro => 'एआई भोजन योजनाएं और बहुत कुछ अनलॉक करें';
+
+  @override
+  String get settingsProActive => 'प्रो सदस्यता सक्रिय';
+
+  @override
+  String subscribeMonthly(String price) {
+    return '$price/माह के लिए सदस्यता लें';
+  }
+
+  @override
+  String subscribeYearly(String price) {
+    return '$price/वर्ष के लिए सदस्यता लें';
+  }
+
+  @override
+  String get renewsMonthly =>
+      'मासिक नवीनीकरण · Google Play द्वारा सुरक्षित · किसी भी समय रद्द करें';
+
+  @override
+  String get renewsYearly =>
+      'वार्षिक नवीनीकरण · Google Play द्वारा सुरक्षित · किसी भी समय रद्द करें';
+
+  @override
+  String get uiLabel913d33c7fd39 => 'नाश्ता';
+
+  @override
+  String get uiLabel74b7de10d879 => 'दोपहर का भोजन';
+
+  @override
+  String get uiLabel92b105b5c8d9 => 'शाम का नाश्ता';
+
+  @override
+  String get uiLabel216713d08860 => 'रात का खाना';
+
+  @override
+  String get uiLabel27feb6873e6f => 'टोफू भुर्जी और मिली-जुली सब्ज़ियाँ';
+
+  @override
+  String get uiLabel9b61b7d3ac93 => 'टोफू भुर्जी, रोटी और फल';
+
+  @override
+  String get uiLabel1803786bc1ee => 'अंडे की सफेदी, रोटी और दही';
+
+  @override
+  String get uiLabel7d8019ba63cf => 'रोटी, दही और मिली-जुली सब्ज़ियाँ';
+
+  @override
+  String get uiLabel48de044cf51a => 'अंडे, रोटी, अंकुरित अनाज और केला';
+
+  @override
+  String get uiLabela4f6a5c0caca => 'पनीर, अंकुरित अनाज और केला';
+
+  @override
+  String get uiLabelf7ae470b23df => 'अंडे, मल्टीग्रेन टोस्ट और फल';
+
+  @override
+  String get uiLabeld2741f1cd353 => 'पनीर भुर्जी और मल्टीग्रेन टोस्ट';
+
+  @override
+  String get uiLabel254a823ceded => 'दाल, रोटी, हरी सब्ज़ियाँ और सलाद';
+
+  @override
+  String get uiLabelaf02fc61f857 => 'मसूर दाल, टोफू, चावल और सलाद';
+
+  @override
+  String get uiLabelfc48f66e6c6e => 'ग्रिल्ड चिकन, रोटी और हरी सब्ज़ियाँ';
+
+  @override
+  String get uiLabelf6fb0365a02c => 'चिकन करी, चावल, दही और सलाद';
+
+  @override
+  String get uiLabel5d0dd5cb4186 => 'पनीर भुर्जी, दाल और चावल';
+
+  @override
+  String get uiLabel054a56c447f9 => 'मछली करी, ब्राउन राइस और सलाद';
+
+  @override
+  String get uiLabel55a14cf361ec => 'राजमा, ब्राउन राइस और खीरे का रायता';
+
+  @override
+  String get uiLabel767a60c9f8c1 => 'टोफू, सब्ज़ियाँ और दाल का सूप';
+
+  @override
+  String get uiLabela658f22ce3d6 => 'टोफू, चावल और सब्ज़ियाँ';
+
+  @override
+  String get uiLabel0f382f87683f => 'ग्रिल्ड चिकन, सब्ज़ियाँ और सूप';
+
+  @override
+  String get uiLabel777a4432ce61 => 'पनीर और भूनी हुई सब्ज़ियाँ';
+
+  @override
+  String get uiLabela9adfc6b3218 => 'चिकन, चावल और भुनी सब्ज़ियाँ';
+
+  @override
+  String get uiLabel37bd0af3494e => 'पनीर, दाल और चावल';
+
+  @override
+  String get uiLabelb2c35f95ab2c => 'ग्रिल्ड मछली, क्विनोआ और सब्ज़ियाँ';
+
+  @override
+  String get uiLabele36b89daa68a => 'भुने चने और ग्रीन टी';
+
+  @override
+  String get uiLabel568bf59cd9b0 => 'उबले अंडे और फल';
+
+  @override
+  String get uiLabel900d2cf637d8 => 'ग्रीक योगर्ट, मेवे और फल';
+
+  @override
+  String get uiLabel6567e3f7f458 => 'भुना मखाना और ग्रीन टी';
+
+  @override
+  String get uiLabelddcdda5ac2be => 'वसा';
+
+  @override
+  String get uiLabel7ed0a5e33e7b => 'फाइबर';
+
+  @override
+  String get dietGoalLoss => 'वज़न कम करना';
+
+  @override
+  String get dietGoalMaintain => 'वज़न बनाए रखना';
+
+  @override
+  String get dietGoalMuscle => 'मांसपेशियाँ बढ़ाना';
+
+  @override
+  String get dietVegetarian => 'शाकाहारी';
+
+  @override
+  String get dietNonVegetarian => 'मांसाहारी';
+
+  @override
+  String get dietVegan => 'वीगन';
+
+  @override
+  String get activitySedentary => 'निष्क्रिय (डेस्क की नौकरी)';
+
+  @override
+  String get activityLight => 'हल्की (1-2 दिन/सप्ताह)';
+
+  @override
+  String get activityModerate => 'मध्यम (3-5 दिन/सप्ताह)';
+
+  @override
+  String get activityActive => 'सक्रिय (6-7 दिन/सप्ताह)';
+
+  @override
+  String get activityVeryActive => 'बहुत सक्रिय (दिन में दो बार)';
+
+  @override
+  String get releaseCities =>
+      'लीडरबोर्ड में अब दुनिया भर के शहर चुने जा सकते हैं।';
+
+  @override
+  String get releaseLanguages =>
+      'भाषा संसाधन अब स्थिर पहचानकर्ताओं का उपयोग करते हैं और रिलीज़ जाँच में नई व्यवस्था शामिल है।';
+
+  @override
+  String get releaseAvatars =>
+      'शुरुआती सेटअप में अब प्रोफ़ाइल के चित्रित अवतार बेहतर लोडिंग और विकल्पों के साथ दिखते हैं।';
+
+  @override
+  String get releaseBorders => 'पूरे ऐप में कार्ड की बॉर्डर अधिक एकसमान हैं।';
+
+  @override
+  String get releaseRecheck =>
+      'कैलोरी एनीमेशन के दौरान भोजन के नाम स्थिर रहते हैं। सुधारे गए आइटम को दोबारा जाँचने पर परिणाम दिखता रहता है।';
+
+  @override
+  String get releaseQuantities =>
+      'कई आइटम का पोषण, परोसने की मात्रा और सहेजे गए विवरण अब एक जैसी मात्राएँ इस्तेमाल करते हैं।';
+
+  @override
+  String get releasePlans =>
+      'AI से बने भोजन प्लान दोबारा डाइट प्लान पेज खोलने पर उपलब्ध रहते हैं।';
+
+  @override
+  String get releaseHealth =>
+      'स्वास्थ्य रिपोर्ट स्पष्ट हुई हैं, पोषण कार्ड अधिक एकसमान हैं और नेविगेशन व सूचनाओं में सुधार हुआ है।';
 }

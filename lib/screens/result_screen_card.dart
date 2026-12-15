@@ -176,7 +176,7 @@ extension _ResultCard on _ResultScreenState {
                             width: 40,
                             height: 40,
                             child: IconButton(
-                              tooltip: 'Edit meal name',
+                              tooltip: appLabel(context, AppText.uiLabelbf394d89c61d),
                               visualDensity: VisualDensity.compact,
                               style: IconButton.styleFrom(
                                 minimumSize: const Size(40, 40),
@@ -209,7 +209,7 @@ extension _ResultCard on _ResultScreenState {
               const SizedBox(width: 8),
               Semantics(
                 button: !_cardReadOnly,
-                label: 'Calories',
+                label: appLabel(context, AppText.uiLabel42b7dd56746d),
                 child: InkWell(
                   onTap: _cardReadOnly
                       ? null
@@ -252,21 +252,21 @@ extension _ResultCard on _ResultScreenState {
     final nutrients = [
       (
         key: _proteinKey,
-        label: 'Protein',
+        label: appLabel(context, AppText.protein),
         value: result.protein.round(),
         color: StitchTokens.macroProtein,
         field: _MacroField.protein,
       ),
       (
         key: _carbsKey,
-        label: 'Carbs',
+        label: appLabel(context, AppText.carbs),
         value: result.carbs.round(),
         color: StitchTokens.macroCarbs,
         field: _MacroField.carbs,
       ),
       (
         key: _fatsKey,
-        label: 'Fats',
+        label: appLabel(context, AppText.fats),
         value: result.fats.round(),
         color: StitchTokens.macroFats,
         field: _MacroField.fats,
@@ -512,8 +512,8 @@ extension _ResultCard on _ResultScreenState {
             controller: controller,
             autofocus: true,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'Name',
+            decoration: InputDecoration(
+              labelText: appLabel(context, AppText.uiLabeldcd1d5223f73),
               border: OutlineInputBorder(),
               isDense: true,
             ),

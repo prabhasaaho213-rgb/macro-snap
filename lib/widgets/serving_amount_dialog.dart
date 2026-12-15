@@ -48,10 +48,10 @@ class _ServingAmountDialogState extends State<ServingAmountDialog> {
           _error = null;
         })),
       TextField(controller: _amount, keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: const InputDecoration(labelText: 'Amount')),
+        decoration: InputDecoration(labelText: appLabel(context, AppText.amount))),
       if (_unit == 'cup' || _unit == 'slice')
         TextField(controller: _unitGrams, keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: 'Grams per $_unit', helperText: 'Use the label or weigh one unit.')),
+          decoration: InputDecoration(labelText: 'Grams per $_unit', helperText: appLabel(context, AppText.uiLabel283eed2876c3))),
       if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
     ])),
     actions: [

@@ -1,3 +1,4 @@
+import 'localized_text.dart';
 import 'package:flutter/material.dart';
 import '../models/habit.dart' show Habit, dateKey;
 import '../ui/stitch/stitch_tokens.dart';
@@ -115,7 +116,7 @@ class _ConsistencyMapState extends State<ConsistencyMap> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Consistency map',
+              appLabel(context, AppText.uiLabel458ce294b935),
               style: StitchTokens.titleLg.copyWith(
                 color: StitchTokens.onSurface,
               ),
@@ -124,13 +125,13 @@ class _ConsistencyMapState extends State<ConsistencyMap> {
               children: [
                 _navButton(
                   icon: Icons.chevron_left_rounded,
-                  tooltip: 'Previous month',
+                  tooltip: appLabel(context, AppText.uiLabel6a2769502a5d),
                   onTap: _isEarliestMonth ? null : () => _shiftMonth(-1),
                 ),
                 const SizedBox(width: StitchTokens.gutterXs),
                 _navButton(
                   icon: Icons.chevron_right_rounded,
-                  tooltip: 'Next month',
+                  tooltip: appLabel(context, AppText.uiLabel74e53211fef4),
                   onTap: _isCurrentMonth ? null : () => _shiftMonth(1),
                 ),
               ],
@@ -139,7 +140,7 @@ class _ConsistencyMapState extends State<ConsistencyMap> {
         ),
         const SizedBox(height: StitchTokens.gutterXs),
         Text(
-          '${_monthName(shownMonth)} $shownYear',
+          MaterialLocalizations.of(context).formatMonthYear(DateTime(shownYear, shownMonth)),
           style: StitchTokens.bodyMd.copyWith(
             color: StitchTokens.onSurfaceVariant,
           ),
@@ -152,7 +153,7 @@ class _ConsistencyMapState extends State<ConsistencyMap> {
             ),
             child: Center(
               child: Text(
-                'Create habits to see your consistency map',
+                appLabel(context, AppText.uiLabelc07c72fa7072),
                 style: StitchTokens.bodyMd.copyWith(
                   color: StitchTokens.onSurfaceVariant,
                 ),
@@ -268,7 +269,7 @@ class _ConsistencyMapState extends State<ConsistencyMap> {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   Text(
-                    'Less',
+                    appLabel(context, AppText.uiLabelae5239ec63f2),
                     style: StitchTokens.labelSm.copyWith(
                       color: StitchTokens.onSurfaceVariant,
                     ),
@@ -298,7 +299,7 @@ class _ConsistencyMapState extends State<ConsistencyMap> {
                   }),
                   const SizedBox(width: StitchTokens.gutterXs),
                   Text(
-                    'More',
+                    appLabel(context, AppText.uiLabeld47d7cb0e4f8),
                     style: StitchTokens.labelSm.copyWith(
                       color: StitchTokens.onSurfaceVariant,
                     ),
@@ -341,26 +342,8 @@ class _ConsistencyMapState extends State<ConsistencyMap> {
     );
   }
 
-  String _monthName(int month) {
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-    return months[(month - 1).clamp(0, 11)];
-  }
-
   String _weekdayAbbr(int index) {
-    const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-    return labels[index.clamp(0, 6)];
+    final labels = MaterialLocalizations.of(context).narrowWeekdays;
+    return labels[(index.clamp(0, 6) + 1) % 7];
   }
 }
