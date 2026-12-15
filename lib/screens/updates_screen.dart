@@ -54,6 +54,14 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       date: '2026-12-15',
       isLatest: true,
       notes: [
+        'Onboarding now uses the illustrated profile avatars, with improved image loading and fallback handling.',
+        'Cards have more consistent borders across the app.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.64',
+      date: '2026-12-15',
+      notes: [
         'Meal result names stay stable while calories animate. Rechecking a corrected item keeps the result visible.',
         'Multi-item nutrition, serving adjustments and saved meal breakdowns now use consistent quantities.',
         'Generated AI meal plans stay available when you leave and reopen the Diet Plan page.',

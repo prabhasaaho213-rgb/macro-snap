@@ -202,7 +202,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: MacroSnap ${{ steps.version.outputs.app_version }}
           body: |
-            MacroSnap 1.5.64 fixes result-screen rechecks, calorie animation layout, and multi-item nutrition totals.
+            MacroSnap 1.5.65 improves onboarding avatars, image loading, and card borders.
 
             Version code: ${{ steps.version.outputs.version_code }}
           files: |
