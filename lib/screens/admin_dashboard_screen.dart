@@ -373,7 +373,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                   for (final metric in metrics)
                     Container(
                       width: width,
-                      decoration: const BoxDecoration(
+                      decoration: StitchTokens.cardDecoration(
                         color: StitchTokens.cardSurface,
                         borderRadius: StitchTokens.borderLg,
                       ),
@@ -430,7 +430,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             const Text('Subscriptions', style: StitchTokens.titleLg),
             const SizedBox(height: StitchTokens.gutterSm),
             Container(
-              decoration: const BoxDecoration(
+              decoration: StitchTokens.cardDecoration(
                 color: StitchTokens.cardSurface,
                 borderRadius: StitchTokens.borderLg,
               ),

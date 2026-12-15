@@ -69,7 +69,7 @@ extension _HomeCalories on _HomeScreenState {
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       child: Container(
         padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
+        decoration: StitchTokens.cardDecoration(
           color: StitchTokens.surfaceContainer,
           borderRadius: StitchTokens.borderXl,
         ),
@@ -192,21 +192,22 @@ extension _HomeCalories on _HomeScreenState {
     final fraction = target <= 0 ? 0.0 : (value / target).clamp(0.0, 1.0);
     return Container(
       padding: const EdgeInsets.all(StitchTokens.gutterMd),
-      decoration: const BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: StitchTokens.macroTileSurface,
         borderRadius: StitchTokens.borderMd,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 4,
+            runSpacing: 2,
             children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: StitchTokens.labelSm.copyWith(
-                    color: StitchTokens.onSurfaceVariant,
-                  ),
+              Text(
+                label,
+                style: StitchTokens.labelSm.copyWith(
+                  color: StitchTokens.onSurfaceVariant,
                 ),
               ),
               Text(

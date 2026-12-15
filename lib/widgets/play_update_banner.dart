@@ -216,7 +216,7 @@ class _PlayUpdateBannerState extends State<PlayUpdateBanner>
       child: Container(
         margin: const EdgeInsets.fromLTRB(12, 6, 12, 8),
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-        decoration: BoxDecoration(
+        decoration: StitchTokens.cardDecoration(
           color: StitchTokens.cardSurface,
           border: Border.all(color: accent.withValues(alpha: .45)),
           borderRadius: BorderRadius.circular(18),

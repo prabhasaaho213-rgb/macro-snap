@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/haptics.dart';
 import '../ui/stitch/stitch_tokens.dart';
+import '../ui/stitch/stitch_widgets.dart';
 
 /// Stitch's four quick water goals, with the existing 1–20 glass custom range.
 Future<int?> showWaterGoalPicker(BuildContext context, {required int initial}) {
@@ -42,10 +43,9 @@ class _WaterGoalPickerState extends State<_WaterGoalPicker> {
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Container(
           padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
+          decoration: StitchTokens.cardDecoration(
             color: StitchTokens.surfaceContainer,
             borderRadius: StitchTokens.borderXl,
-            border: Border.all(color: StitchTokens.outlineVariant),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -134,7 +134,7 @@ class _WaterGoalPickerState extends State<_WaterGoalPicker> {
 
   Widget _option(int glasses) {
     final selected = _draft == glasses;
-    return Material(
+    return StitchCardMaterial(
       color: StitchTokens.cardSurface,
       shape: RoundedRectangleBorder(
         borderRadius: StitchTokens.borderLg,

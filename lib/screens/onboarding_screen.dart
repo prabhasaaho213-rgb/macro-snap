@@ -12,7 +12,7 @@ import '../services/meal_sync_service.dart';
 import '../services/measurement_units.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../ui/stitch/stitch_widgets.dart';
-import '../widgets/nickname_prompt.dart' show kNicknameMaxLength;
+import '../widgets/snap_avatar.dart';
 
 part 'onboarding_pages.dart';
 part 'onboarding_measurements.dart';
@@ -49,6 +49,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   bool _isKg = true;
   bool _isCm = true;
   bool _isFinishing = false;
+  String _selectedAvatar = 'art:sprinter';
+  bool _avatarChanged = false;
   // Neutral default — see diet_plan_screen: a deficit is never pre-selected.
   Goal _goal = Goal.maintain;
   ActivityLevel _activity = ActivityLevel.moderate;
@@ -59,6 +61,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   @override
   void initState() {
     super.initState();
+    _selectedAvatar = DietPlanService.instance.avatar ?? _selectedAvatar;
     _isKg = MeasurementUnits.instance.weightIsKg;
     _isCm = MeasurementUnits.instance.heightIsCm;
     _entranceAnim = AnimationController(
@@ -192,6 +195,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         goal: _goal,
         activity: _activity,
         diet: _diet,
+        avatar: _selectedAvatar,
       );
       final profileSaved = await DietPlanService.instance
           .save(profile)
@@ -230,19 +234,30 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     _dismissKeyboard();
     unawaited(HapticFeedback.lightImpact());
     setState(() => _isFinishing = true);
+    var saved = false;
     try {
+      if (_avatarChanged &&
+          !await DietPlanService.instance.saveAvatar(_selectedAvatar)) {
+        throw StateError('Could not save the selected avatar');
+      }
       await _finish().timeout(const Duration(seconds: 10));
+      saved = true;
     } catch (error, stack) {
       logError('OnboardingScreen.skip', error, stack);
       if (mounted) {
         showSaveFailed(
           context,
-          message:
-              'Setup could not be saved. You can continue and finish it later.',
+          message: 'Setup could not be saved. Please try again.',
         );
       }
     } finally {
-      _leave();
+      if (mounted) {
+        if (saved) {
+          _leave();
+        } else {
+          setState(() => _isFinishing = false);
+        }
+      }
     }
   }
 
@@ -442,4 +457,3 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   void _editDraft(VoidCallback apply) => setState(apply);
 }
-

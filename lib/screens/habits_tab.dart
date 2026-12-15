@@ -189,7 +189,9 @@ class _HabitsTabState extends State<HabitsTab> {
               ),
               // ─── ─── NO HABITS YET ─── SHOW INLINE CREATE ─────
               if (!hasHabits) ...[
-                const SizedBox(height: 40),
+                const SizedBox(height: 14),
+                AnimatedEntrance(delayMs: 150, child: _waterCard()),
+                const SizedBox(height: 24),
                 _emptyState(),
               ]
               // ─── ─── HAS HABITS ─── FULL LAYOUT ──────────────

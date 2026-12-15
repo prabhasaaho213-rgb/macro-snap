@@ -51,11 +51,20 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   static const List<_UpdateEntry> _changelog = [
     _UpdateEntry(
       version: UpdatesScreen.latestVersion,
-      date: '2026-12-14',
+      date: '2026-12-15',
       isLatest: true,
       notes: [
+        'Meal result names stay stable while calories animate. Rechecking a corrected item keeps the result visible.',
+        'Multi-item nutrition, serving adjustments and saved meal breakdowns now use consistent quantities.',
         'Generated AI meal plans stay available when you leave and reopen the Diet Plan page.',
         'Clearer health calorie reporting, more consistent nutrition cards, and improved navigation and notification handling.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.63',
+      date: '2026-12-14',
+      notes: [
+        'Saved meal plans and improved health reporting, nutrition cards and navigation.',
       ],
     ),
     _UpdateEntry(
@@ -686,7 +695,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
         children: [
           Container(
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-            decoration: const BoxDecoration(
+            decoration: StitchTokens.cardDecoration(
               color: StitchTokens.cardSurface,
               borderRadius: StitchTokens.borderXl,
             ),
@@ -767,7 +776,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
-      decoration: const BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
       ),

@@ -429,6 +429,16 @@ class HabitStore extends ChangeNotifier {
   }
 
   /// Water tracking
+  void setWaterToday(int count) {
+    final key = dateKey(DateTime.now());
+    final next = count < 0 ? 0 : count;
+    if ((_waterLog[key] ?? 0) == next) return;
+    _waterLog[key] = next;
+    _waterUpdatedAt[key] = DateTime.now().millisecondsSinceEpoch;
+    notifyListeners();
+    save(notify: false);
+  }
+
   void addWater() {
     final key = dateKey(DateTime.now());
     _waterLog[key] = (_waterLog[key] ?? 0) + 1;

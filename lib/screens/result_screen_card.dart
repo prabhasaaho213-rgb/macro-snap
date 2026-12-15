@@ -85,13 +85,16 @@ extension _ResultCard on _ResultScreenState {
     final r = _result!;
     final lines = <_IngredientLine>[];
 
-    for (final dish in r.dishes) {
+    for (final (index, dish) in r.dishes.indexed) {
+      final amount = r.amountFor(index);
       if (dish.ingredients.isNotEmpty) {
         for (final part in dish.ingredients) {
           lines.add(
             _IngredientLine(
               name: part.name,
-              grams: part.grams,
+              grams: dish.grams > 0
+                  ? part.grams * amount / dish.grams
+                  : part.grams,
               approximate: part.grams <= 0,
               // The model's own score wins; otherwise score the component from
               // the nutrition of the dish it belongs to (the best we know).
@@ -106,12 +109,6 @@ extension _ResultCard on _ResultScreenState {
       // multi-item photo the total is apportioned by calorie share, which is
       // an estimate and is marked as one.
       final multi = r.dishes.length > 1;
-      final share = multi && r.caloriesPer100g > 0
-          ? dish.caloriesPer100g / r.caloriesPer100g
-          : 1.0;
-      final amount =
-          dish.volumeMl?.toDouble() ??
-          (dish.grams > 0 ? dish.grams : r.grams * share);
       lines.add(
         _IngredientLine(
           name: dish.name,
@@ -148,7 +145,7 @@ extension _ResultCard on _ResultScreenState {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
-      decoration: const BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: StitchTokens.surfaceContainer,
         borderRadius: StitchTokens.borderXl,
       ),
@@ -293,7 +290,7 @@ extension _ResultCard on _ResultScreenState {
               SizedBox(
                 width: tileWidth,
                 height: 64,
-                child: Material(
+                child: StitchCardMaterial(
                   color: StitchTokens.macroTileSurface,
                   borderRadius: StitchTokens.borderLg,
                   child: InkWell(
@@ -358,12 +355,14 @@ extension _ResultCard on _ResultScreenState {
         Text(
           widget.existingMeal != null && widget.existingMeal!.items.isEmpty
               ? 'Meal details'
-              : 'Detected items',
+              : _result!.dishes.any((d) => d.ingredients.isNotEmpty)
+              ? 'Ingredients'
+              : 'Item breakdown',
           style: StitchTokens.titleLg,
         ),
         const SizedBox(height: 8),
         Container(
-          decoration: const BoxDecoration(
+          decoration: StitchTokens.cardDecoration(
             color: StitchTokens.cardSurface,
             borderRadius: StitchTokens.borderLg,
           ),
@@ -449,7 +448,7 @@ extension _ResultCard on _ResultScreenState {
     return Semantics(
       button: !_cardReadOnly,
       selected: selected,
-      child: Material(
+      child: StitchCardMaterial(
         color: StitchTokens.cardSurface,
         shape: RoundedRectangleBorder(
           borderRadius: StitchTokens.borderLg,

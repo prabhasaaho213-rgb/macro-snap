@@ -331,7 +331,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: StitchTokens.surfaceContainer,
         borderRadius: StitchTokens.borderXl,
       ),
@@ -447,7 +447,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
+              decoration: StitchTokens.cardDecoration(
                 color: StitchTokens.cardSurface,
                 borderRadius: StitchTokens.borderXl,
                 border: Border.all(
@@ -567,7 +567,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           if (index > 0) const SizedBox(height: StitchTokens.gutterSm),
           Container(
             padding: const EdgeInsets.all(StitchTokens.gutterLg),
-            decoration: BoxDecoration(
+            decoration: StitchTokens.cardDecoration(
               color: StitchTokens.cardSurface,
               borderRadius: StitchTokens.borderXl,
             ),

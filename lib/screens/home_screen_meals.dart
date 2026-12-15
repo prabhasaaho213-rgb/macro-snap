@@ -120,7 +120,7 @@ extension _HomeMeals on _HomeScreenState {
       child: Container(
         width: width,
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-        decoration: const BoxDecoration(
+        decoration: StitchTokens.cardDecoration(
           color: StitchTokens.cardSurface,
           borderRadius: StitchTokens.borderMd,
         ),
@@ -185,7 +185,7 @@ extension _HomeMeals on _HomeScreenState {
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(
+        decoration: StitchTokens.cardDecoration(
           color: StitchTokens.cardSurface,
           borderRadius: StitchTokens.borderLg,
         ),
@@ -242,7 +242,7 @@ extension _HomeMeals on _HomeScreenState {
       padding: const EdgeInsets.only(bottom: 8),
       child: GestureDetector(
         onLongPress: () => _showMealActions(m),
-        child: Material(
+        child: StitchCardMaterial(
           color: StitchTokens.cardSurface,
           borderRadius: StitchTokens.borderLg,
           child: InkWell(

@@ -619,7 +619,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
+            decoration: StitchTokens.cardDecoration(
               color: StitchTokens.surfaceContainer,
               borderRadius: StitchTokens.borderXl,
             ),
@@ -777,7 +777,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
   Widget _macroPill(String amount, String label, Color color) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-      decoration: BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: StitchTokens.macroTileSurface,
         borderRadius: BorderRadius.circular(StitchTokens.radiusLg),
       ),

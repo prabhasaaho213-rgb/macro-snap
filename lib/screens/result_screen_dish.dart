@@ -111,7 +111,7 @@ extension _ResultDish on _ResultScreenState {
               ),
               const SizedBox(height: 4),
               Text(
-                '${dish.volumeMl ?? (dish.grams > 0 ? dish.grams.round() : totalGrams)} $amountUnit · per 100 $amountUnit values',
+                '$totalGrams $amountUnit · per 100 $amountUnit values',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,

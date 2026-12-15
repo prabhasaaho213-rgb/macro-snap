@@ -275,7 +275,10 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
     EdgeInsets padding = const EdgeInsets.all(24),
   }) {
     final focused = section != null && widget.focus == section;
-    final decoration = BoxDecoration(color: color, borderRadius: borderRadius);
+    final decoration = StitchTokens.cardDecoration(
+      color: color,
+      borderRadius: borderRadius,
+    );
     return Container(
       key: key,
       width: double.infinity,
@@ -425,7 +428,7 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
       width: width,
       child: Container(
         padding: const EdgeInsets.all(12),
-        decoration: const BoxDecoration(
+        decoration: StitchTokens.cardDecoration(
           color: StitchTokens.macroTileSurface,
           borderRadius: StitchTokens.borderMd,
         ),

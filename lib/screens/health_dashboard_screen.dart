@@ -85,10 +85,9 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             child: Container(
               padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
+              decoration: StitchTokens.cardDecoration(
                 color: StitchTokens.surfaceContainer,
                 borderRadius: StitchTokens.borderXl,
-                border: Border.all(color: StitchTokens.outlineVariant),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -181,7 +180,7 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
       12000 => 'Active',
       _ => 'Custom target',
     };
-    return Material(
+    return StitchCardMaterial(
       color: StitchTokens.cardSurface,
       shape: RoundedRectangleBorder(
         borderRadius: StitchTokens.borderLg,

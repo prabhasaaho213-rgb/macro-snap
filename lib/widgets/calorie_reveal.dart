@@ -200,6 +200,22 @@ class _CalorieRevealState extends State<CalorieReveal>
       // Fixed-width digits so the number does not jitter while spinning.
       fontFeatures: const [FontFeature.tabularFigures()],
     );
+    // Reserve the final digit width throughout the count. Otherwise a 9 → 10
+    // transition squeezes the adjacent dish title and makes it reflow.
+    final digits = math
+        .max(_from.abs().ceil(), _to.abs().ceil())
+        .toString()
+        .length;
+    final measure = TextPainter(
+      text: TextSpan(
+        text: List.filled(digits, '8').join(),
+        style: DefaultTextStyle.of(context).style.merge(baseStyle),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final numberWidth = measure.width.ceilToDouble() + 1;
+    measure.dispose();
 
     return AnimatedBuilder(
       animation: Listenable.merge([_spin, _pop]),
@@ -215,11 +231,17 @@ class _CalorieRevealState extends State<CalorieReveal>
             Colors.white;
         final color = Color.lerp(base, flash, math.sin(p * math.pi))!;
 
-        return Transform.scale(
-          scale: scale,
-          child: Text(
-            '${_shown.round()}',
-            style: baseStyle.copyWith(color: color),
+        return SizedBox(
+          width: numberWidth,
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: Transform.scale(
+              scale: scale,
+              child: Text(
+                '${_shown.round()}',
+                style: baseStyle.copyWith(color: color),
+              ),
+            ),
           ),
         );
       },

@@ -102,8 +102,10 @@ class MacroSnapTheme {
     bool onHero = false,
   }) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    // Card decorations have a lighter highlight along their top edge. Use
+    // that brightest surface when choosing accessible accent text.
     final background = dark
-        ? (onHero ? heroDarkHighlight : cardDarkLight)
+        ? Color.alphaBlend(const Color(0x14FFFFFF), StitchTokens.cardSurface)
         : surfaceLight;
     return contrastText(foreground, background);
   }
@@ -218,12 +220,10 @@ class MacroSnapTheme {
       // fading to near-black at the edges, not a diagonal neon blend.
       // MacroSnap Obsidian: hierarchy is tonal surface stepping, never a
       // purple-to-black curtain gradient. The hero is the elevated container.
-      return BoxDecoration(
+      return StitchTokens.cardDecoration(
         color: cardDarkLight,
         borderRadius: borderRadius,
-        border: showBorder
-            ? Border.all(color: cardDarkBorder, width: 0.5)
-            : null,
+        showBorder: showBorder,
       );
     }
     return BoxDecoration(
@@ -247,10 +247,10 @@ class MacroSnapTheme {
     if (isDark) {
       // POP keeps the violet gradient reserved for hero banners only —
       // ordinary cards/rows are flat black with a hairline border.
-      return BoxDecoration(
+      return StitchTokens.cardDecoration(
         color: cardDark,
         borderRadius: borderRadius,
-        border: showBorder ? Border.all(color: cardDarkBorder) : null,
+        showBorder: showBorder,
       );
     }
     return BoxDecoration(

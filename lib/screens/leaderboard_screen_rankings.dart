@@ -55,7 +55,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(StitchTokens.gutterLg),
-              decoration: const BoxDecoration(
+              decoration: StitchTokens.cardDecoration(
                 color: StitchTokens.cardSurface,
                 borderRadius: StitchTokens.borderLg,
               ),
@@ -374,7 +374,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
     return Container(
       margin: const EdgeInsets.only(bottom: StitchTokens.gutterSm),
       padding: const EdgeInsets.all(StitchTokens.gutterLg),
-      decoration: BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
         border: row.isMe ? Border.all(color: StitchTokens.emberOrange) : null,

@@ -419,7 +419,7 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
                     const SizedBox(height: 20),
                     Container(
                       padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
+                      decoration: StitchTokens.cardDecoration(
                         color: StitchTokens.cardSurface,
                         borderRadius: StitchTokens.borderLg,
                       ),

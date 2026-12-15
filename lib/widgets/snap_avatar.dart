@@ -19,7 +19,9 @@ class SnapAvatarStyle {
   const SnapAvatarStyle({
     required this.id,
     required this.label,
-    required this.asset,
+    this.asset,
+    this.icon,
+    this.iconColor,
   });
 
   /// Stable id stored on the profile (`art:panda`). Never rename one: it is
@@ -31,7 +33,11 @@ class SnapAvatarStyle {
   final String label;
 
   /// Bundled image for this avatar.
-  final String asset;
+  final String? asset;
+
+  /// Material symbols supplied by the onboarding design.
+  final IconData? icon;
+  final Color? iconColor;
 }
 
 /// The avatar set, in picker order (the order of the approved sheet).
@@ -43,6 +49,57 @@ class SnapAvatars {
   /// Profiles saved before this existed hold an emoji (`😎`), and the app has
   /// to keep rendering those instead of showing a blank disc.
   static const String prefix = 'art:';
+
+  static const List<SnapAvatarStyle> setup = [
+    SnapAvatarStyle(
+      id: 'sprinter',
+      label: 'Sprinter',
+      icon: Icons.face_6,
+      iconColor: StitchTokens.emberOrange,
+    ),
+    SnapAvatarStyle(
+      id: 'runner',
+      label: 'Runner',
+      icon: Icons.face_3,
+      iconColor: StitchTokens.secondary,
+    ),
+    SnapAvatarStyle(
+      id: 'lifter',
+      label: 'Lifter',
+      icon: Icons.face_2,
+      iconColor: StitchTokens.success,
+    ),
+    SnapAvatarStyle(
+      id: 'cyclist',
+      label: 'Cyclist',
+      icon: Icons.face_4,
+      iconColor: StitchTokens.macroCarbs,
+    ),
+    SnapAvatarStyle(
+      id: 'yogi',
+      label: 'Yogi',
+      icon: Icons.face_5,
+      iconColor: StitchTokens.macroProtein,
+    ),
+    SnapAvatarStyle(
+      id: 'chef',
+      label: 'Chef',
+      icon: Icons.face,
+      iconColor: StitchTokens.primary,
+    ),
+    SnapAvatarStyle(
+      id: 'zen',
+      label: 'Zen',
+      icon: Icons.sentiment_satisfied,
+      iconColor: StitchTokens.macroFats,
+    ),
+    SnapAvatarStyle(
+      id: 'bolt',
+      label: 'Bolt',
+      icon: Icons.bolt,
+      iconColor: StitchTokens.emberOrange,
+    ),
+  ];
 
   static const List<SnapAvatarStyle> all = [
     SnapAvatarStyle(
@@ -158,6 +215,9 @@ class SnapAvatars {
     for (final style in all) {
       if (style.id == id) return style;
     }
+    for (final style in setup) {
+      if (style.id == id) return style;
+    }
     return null;
   }
 }
@@ -223,6 +283,35 @@ class SnapAvatar extends StatelessWidget {
       );
     }
 
+    if (style.icon != null) {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Semantics(
+              label: '${style.label} avatar',
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: StitchTokens.surfaceContainerHigh,
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: Icon(
+                    style.icon,
+                    color: style.iconColor,
+                    size: size * 0.60,
+                  ),
+                ),
+              ),
+            ),
+            ?badge,
+          ],
+        ),
+      );
+    }
+
     return SizedBox(
       width: size,
       height: size,
@@ -231,7 +320,7 @@ class SnapAvatar extends StatelessWidget {
         children: [
           ClipOval(
             child: Image.asset(
-              style.asset,
+              style.asset!,
               width: size,
               height: size,
               fit: BoxFit.cover,
@@ -388,7 +477,10 @@ Future<String?> showSnapAvatarPicker(BuildContext context, {String? current}) {
                       builder: (context, constraints) {
                         const columns = 4;
                         const spacing = 12.0;
-                        const avatars = SnapAvatars.all;
+                        const avatars = [
+                          ...SnapAvatars.all,
+                          ...SnapAvatars.setup,
+                        ];
                         final tileSize = math.min(
                           _AvatarChoice.maxSize,
                           (constraints.maxWidth - spacing * (columns - 1)) /

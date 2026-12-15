@@ -48,7 +48,7 @@ class _BadgeBoardState extends State<BadgeBoard> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: const BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
       ),

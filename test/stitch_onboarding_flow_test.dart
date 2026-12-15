@@ -1,10 +1,43 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macro_snap/core/theme.dart';
 import 'package:macro_snap/screens/onboarding_screen.dart';
+import 'package:macro_snap/models/diet_profile.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('chosen setup avatar survives skipping', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'diet_profile': '{"avatar":"art:sprinter"}',
+    });
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
+    messenger.setMockMethodCallHandler(pathProvider, (_) async {
+      throw MissingPluginException();
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(pathProvider, null));
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MacroSnapTheme.dark,
+        home: const OnboardingScreen(nextScreen: Scaffold(body: Text('Done'))),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final runner = find.bySemanticsLabel('Runner avatar');
+    await tester.ensureVisible(runner);
+    await tester.tap(runner);
+    await tester.pumpAndSettle();
+    expect(find.text('Runner'), findsOneWidget);
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    expect(DietPlanService.instance.avatar, 'art:runner');
+    expect(find.text('Done'), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('three onboarding steps retain the nickname and allow skipping', (
     tester,
   ) async {

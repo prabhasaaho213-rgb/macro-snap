@@ -74,7 +74,9 @@ void main() {
       );
     });
 
-    testWidgets('onboarding page 1 centers its title on $name', (tester) async {
+    testWidgets('onboarding page 1 keeps its Stitch title visible on $name', (
+      tester,
+    ) async {
       await pumpAt(
         tester,
         const OnboardingScreen(nextScreen: Scaffold(body: SizedBox())),
@@ -85,13 +87,10 @@ void main() {
         tester,
         'What should we call you?',
       );
-      expect(
-        offset.abs(),
-        lessThan(0.15),
-        reason:
-            'intro title centered on $name, actual offset: '
-            '${(offset * 100).toStringAsFixed(1)}% of height',
-      );
+      // The Stitch layout places the title in the first card above the avatar
+      // picker. Its position varies with screen height and text wrapping.
+      expect(offset, inInclusiveRange(-0.25, 0.15));
+      expect(tester.takeException(), isNull);
     });
   }
 }

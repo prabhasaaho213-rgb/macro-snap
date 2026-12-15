@@ -15,7 +15,7 @@ extension _DietPlanSummary on _DietPlanScreenState {
         ),
         const SizedBox(height: StitchTokens.gutterSm),
         Container(
-          decoration: const BoxDecoration(
+          decoration: StitchTokens.cardDecoration(
             color: StitchTokens.cardSurface,
             borderRadius: StitchTokens.borderLg,
           ),

@@ -60,10 +60,10 @@ class StitchSurface extends StatelessWidget {
     final body = Container(
       width: double.infinity,
       padding: padding,
-      decoration: BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: color ?? StitchTokens.cardSurface,
         borderRadius: BorderRadius.circular(radius),
-        border: borderColor == null
+        border: borderColor == null || borderColor == Colors.transparent
             ? null
             : Border.all(color: borderColor!, width: 0.5),
       ),
@@ -76,6 +76,43 @@ class StitchSurface extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(radius),
         child: body,
+      ),
+    );
+  }
+}
+
+/// A card surface that keeps ink effects and selected outlines visible.
+class StitchCardMaterial extends StatelessWidget {
+  const StitchCardMaterial({
+    super.key,
+    required this.child,
+    this.color = StitchTokens.cardSurface,
+    this.shape,
+    this.borderRadius = StitchTokens.borderLg,
+    this.clipBehavior = Clip.none,
+  });
+
+  final Widget child;
+  final Color color;
+  final RoundedRectangleBorder? shape;
+  final BorderRadiusGeometry borderRadius;
+  final Clip clipBehavior;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = shape?.borderRadius ?? borderRadius;
+    final side = shape?.side ?? BorderSide.none;
+    return Material(
+      type: MaterialType.transparency,
+      shape: RoundedRectangleBorder(borderRadius: radius),
+      clipBehavior: clipBehavior,
+      child: Ink(
+        decoration: StitchTokens.cardDecoration(
+          color: color,
+          borderRadius: radius,
+          border: side == BorderSide.none ? null : Border.fromBorderSide(side),
+        ),
+        child: child,
       ),
     );
   }
@@ -401,9 +438,10 @@ class StitchMacroMeter extends StatelessWidget {
     final progress = target <= 0 ? 0.0 : (value / target).clamp(0.0, 1.0);
     return Container(
       padding: const EdgeInsets.all(StitchTokens.gutterMd),
-      decoration: const BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: StitchTokens.macroTileSurface,
         borderRadius: StitchTokens.borderMd,
+        border: Border.all(color: const Color(0xFF282828)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -485,7 +523,7 @@ class StitchQuickAction extends StatelessWidget {
             horizontal: StitchTokens.gutterXs,
             vertical: StitchTokens.gutterMd,
           ),
-          decoration: BoxDecoration(
+          decoration: StitchTokens.cardDecoration(
             color: StitchTokens.cardSurface,
             borderRadius: BorderRadius.circular(StitchTokens.radiusLg),
           ),

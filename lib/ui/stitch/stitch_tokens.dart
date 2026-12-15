@@ -46,6 +46,32 @@ class StitchTokens {
   static const Color outline = Color(0xFFA6A6A6);
   static const Color outlineVariant = Color(0xFF333333);
 
+  /// A quiet edge and a short highlight inside the top of each card.
+  /// The highlight stays within the rounded surface and has no outer glow.
+  static BoxDecoration cardDecoration({
+    Color color = cardSurface,
+    BorderRadiusGeometry? borderRadius = borderLg,
+    BoxBorder? border,
+    bool showBorder = true,
+  }) {
+    return BoxDecoration(
+      color: color,
+      borderRadius: borderRadius,
+      border: showBorder ? (border ?? Border.all(color: outlineVariant)) : null,
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color.alphaBlend(const Color(0x14FFFFFF), color),
+          Color.alphaBlend(const Color(0x08FFFFFF), color),
+          color,
+          color,
+        ],
+        stops: const [0, 0.035, 0.16, 1],
+      ),
+    );
+  }
+
   // ─── Radii (`theme.extend.borderRadius`) ──────────────────────────────
   static const double radiusSm = 8;
   static const double radiusMd = 12;

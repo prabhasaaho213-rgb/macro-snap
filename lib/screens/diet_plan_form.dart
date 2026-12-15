@@ -338,7 +338,7 @@ extension _DietPlanForm on _DietPlanScreenState {
       width: width,
       child: Container(
         padding: const EdgeInsets.all(StitchTokens.gutterMd),
-        decoration: const BoxDecoration(
+        decoration: StitchTokens.cardDecoration(
           color: StitchTokens.macroTileSurface,
           borderRadius: StitchTokens.borderMd,
         ),
@@ -379,7 +379,7 @@ extension _DietPlanForm on _DietPlanScreenState {
           Expanded(
             child: Container(
               padding: const EdgeInsets.all(StitchTokens.gutterMd),
-              decoration: const BoxDecoration(
+              decoration: StitchTokens.cardDecoration(
                 color: StitchTokens.cardSurface,
                 borderRadius: StitchTokens.borderMd,
               ),

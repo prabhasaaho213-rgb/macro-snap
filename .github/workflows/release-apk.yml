@@ -22,7 +22,7 @@ jobs:
 
       - name: Fetch pinned backend source
         env:
-          BACKEND_SOURCE_REF: c977575462cf5b70a008cb2d1a7531e7d3bfdf43
+          BACKEND_SOURCE_REF: 152fd8b2433003fa8ccec9849423665ef86ceb07
         run: |
           git init backend-source
           git -C backend-source remote add origin https://github.com/prabhasaaho213-rgb/macro-snap-backend.git
@@ -179,7 +179,7 @@ jobs:
       - name: Create full source ZIP
         env:
           APP_VERSION: ${{ steps.version.outputs.app_version }}
-          BACKEND_SOURCE_REF: c977575462cf5b70a008cb2d1a7531e7d3bfdf43
+          BACKEND_SOURCE_REF: 152fd8b2433003fa8ccec9849423665ef86ceb07
         run: |
           SOURCE_PATH="MacroSnap-$APP_VERSION-source.zip"
           python3 tools/make_source_zip.py \
@@ -202,7 +202,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: MacroSnap ${{ steps.version.outputs.app_version }}
           body: |
-            MacroSnap 1.5.63 improves saved meal plans, health calorie reporting, nutrition cards, and notification navigation.
+            MacroSnap 1.5.64 fixes result-screen rechecks, calorie animation layout, and multi-item nutrition totals.
 
             Version code: ${{ steps.version.outputs.version_code }}
           files: |

@@ -39,7 +39,11 @@ void main() {
 
     expect(tester.takeException(), isNull);
     final avatars = find.byType(SnapAvatar);
-    expect(avatars, findsNWidgets(20), reason: 'all twenty faces are offered');
+    expect(
+      avatars,
+      findsNWidgets(SnapAvatars.all.length + SnapAvatars.setup.length),
+      reason: 'all illustrated and setup avatars are offered',
+    );
 
     final firstRow = List.generate(4, (i) => tester.getRect(tileAt(i)));
 
@@ -106,7 +110,10 @@ void main() {
       await tester.pumpAndSettle();
       final avatars = find.byType(SnapAvatar);
       final sheet = tester.getRect(find.byType(BottomSheet));
-      expect(avatars, findsNWidgets(20));
+      expect(
+        avatars,
+        findsNWidgets(SnapAvatars.all.length + SnapAvatars.setup.length),
+      );
       for (var index = 0; index < 20; index += 4) {
         final first = tester.getRect(tileAt(index));
         final last = tester.getRect(tileAt(index + 3));

@@ -392,7 +392,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final hasAvatar = avatar != null && avatar.isNotEmpty && avatar != '😎';
 
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: StitchTokens.surfaceContainer,
         borderRadius: StitchTokens.borderXl,
       ),
@@ -600,7 +600,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     String value, {
     Color valueColor = StitchTokens.onSurface,
   }) => DecoratedBox(
-    decoration: const BoxDecoration(
+    decoration: StitchTokens.cardDecoration(
       color: StitchTokens.cardSurface,
       borderRadius: StitchTokens.borderLg,
     ),
@@ -700,7 +700,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Tooltip(
               message: trophy.requirement,
               child: DecoratedBox(
-                decoration: BoxDecoration(
+                decoration: StitchTokens.cardDecoration(
                   color: StitchTokens.cardSurface,
                   borderRadius: StitchTokens.borderLg,
                 ),
@@ -786,7 +786,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       children: [
         Text('Plan & metrics', style: _sectionStyle),
         const SizedBox(height: StitchTokens.gutterSm),
-        Material(
+        StitchCardMaterial(
           color: StitchTokens.cardSurface,
           shape: const RoundedRectangleBorder(
             borderRadius: StitchTokens.borderLg,

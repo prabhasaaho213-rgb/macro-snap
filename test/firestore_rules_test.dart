@@ -217,4 +217,3 @@ void main() {
     expect(rules, contains('d.days.size() <= 366'));
   });
 }
-

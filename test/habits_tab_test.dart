@@ -23,15 +23,37 @@ void main() {
     store.habits.clear();
   });
 
+  testWidgets('water drops and adjustment buttons update the same count', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final store = HabitStore.instance;
+    store.setWaterToday(0);
+    await pumpHabitsTab(tester);
+
+    final third = find.bySemanticsLabel('3 glasses of water');
+    await tester.ensureVisible(third);
+    await tester.tap(third);
+    await tester.pump();
+    expect(store.waterToday, 3);
+    await tester.tap(find.byTooltip('Decrease water by 1 glass'));
+    await tester.pump();
+    expect(store.waterToday, 2);
+    await tester.tap(find.byTooltip('Add 1 glass of water'));
+    await tester.pump();
+    expect(store.waterToday, 3);
+    await tester.tap(third);
+    await tester.pump();
+    expect(store.waterToday, 2);
+    semantics.dispose();
+  });
+
   // ─── WIDGET TEST: empty state (no AnimatedEntrance issues) ──
   testWidgets('renders empty state without crashing', (tester) async {
     await pumpHabitsTab(tester);
 
     expect(find.text('No daily habits yet'), findsOneWidget);
-    expect(
-      find.text('Add hydration or protein goals'),
-      findsOneWidget,
-    );
+    expect(find.text('Add hydration or protein goals'), findsOneWidget);
     expect(find.text('Create'), findsOneWidget);
     expect(find.byType(ReorderableListView), findsNothing);
   });

@@ -332,7 +332,7 @@ class _RecentFoodsScreenState extends State<RecentFoodsScreen> {
         ),
         child: Container(
           padding: const EdgeInsets.all(StitchTokens.gutterMd),
-          decoration: const BoxDecoration(
+          decoration: StitchTokens.cardDecoration(
             color: StitchTokens.surfaceContainer,
             borderRadius: StitchTokens.borderLg,
           ),

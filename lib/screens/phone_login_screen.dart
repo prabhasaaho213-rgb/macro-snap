@@ -491,7 +491,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                             Container(
                               width: 96,
                               height: 96,
-                              decoration: const BoxDecoration(
+                              decoration: StitchTokens.cardDecoration(
                                 color: StitchTokens.surfaceContainer,
                                 borderRadius: StitchTokens.borderXl,
                               ),

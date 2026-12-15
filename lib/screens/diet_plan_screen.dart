@@ -252,7 +252,7 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-        decoration: BoxDecoration(
+        decoration: StitchTokens.cardDecoration(
           color: StitchTokens.cardSurface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(

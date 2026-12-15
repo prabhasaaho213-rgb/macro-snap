@@ -100,7 +100,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(24),
-            decoration: const BoxDecoration(
+            decoration: StitchTokens.cardDecoration(
               color: StitchTokens.surfaceContainer,
               borderRadius: StitchTokens.borderXl,
             ),
@@ -161,7 +161,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
           const SizedBox(height: StitchTokens.gutterLg),
           Container(
             padding: const EdgeInsets.all(24),
-            decoration: const BoxDecoration(
+            decoration: StitchTokens.cardDecoration(
               color: StitchTokens.cardSurface,
               borderRadius: StitchTokens.borderXl,
             ),

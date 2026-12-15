@@ -60,6 +60,7 @@ class _ResultScreenState extends State<ResultScreen>
   late Animation<double> _fadeAnim;
   late Animation<Offset> _slideAnim;
   bool _isAnalyzing = true;
+  bool _isRechecking = false;
   String? _error;
   NutritionResult? _result;
   bool _loggingMeal = false;
@@ -129,7 +130,7 @@ class _ResultScreenState extends State<ResultScreen>
     final existing = widget.existingMeal;
     if (review != null) {
       _result = _prepareMilkDrinkChoices(review);
-      _grams = review.grams;
+      _grams = _result!.grams;
       _isAnalyzing = false;
       _animController.value = 1;
     } else if (existing != null) {
@@ -236,20 +237,7 @@ class _ResultScreenState extends State<ResultScreen>
     });
   }
 
-  Future<void> _analyze({Map<String, dynamic>? itemNameCorrection}) async {
-    final isCorrection = itemNameCorrection != null;
-    if (isCorrection && mounted) {
-      _animController.reset();
-      setState(() {
-        _isAnalyzing = true;
-        _revealing = false;
-        _error = null;
-        _analysisStage = 'Rechecking your photo...';
-        _analysisSub =
-            'Reviewing the corrected name and recalculating every item';
-      });
-      _animateStages();
-    }
+  Future<void> _analyze() async {
     // AI is the ONLY identifier — there is no offline fallback. If the AI
     // can't be reached or fails, show a clear error instead of a wrong
     // offline guess.
@@ -269,7 +257,6 @@ class _ResultScreenState extends State<ResultScreen>
     try {
       final analyzedResult = await GeminiService.analyzeFoodImage(
         _stagedImagePath ?? widget.imagePath,
-        itemNameCorrection: itemNameCorrection,
       );
       if (!mounted) return;
       final result = _prepareMilkDrinkChoices(analyzedResult);
@@ -316,17 +303,20 @@ class _ResultScreenState extends State<ResultScreen>
         // Save to recent foods for quick re-add
         if (result.dishes.isNotEmpty && _milkDrinkChoices.isEmpty) {
           final dish = result.dishes.first;
-          await RecentFoodService.instance.add(
-            RecentFood(
-              id: const Uuid().v4(),
-              name: dish.name,
-              calories: (dish.caloriesPer100g * result.grams / 100).round(),
-              protein: dish.proteinPer100g * result.grams / 100,
-              carbs: dish.carbsPer100g * result.grams / 100,
-              fats: dish.fatsPer100g * result.grams / 100,
-              fiber: dish.fiberPer100g * result.grams / 100,
-              serving: result.description,
-              scannedAt: DateTime.now(),
+          unawaited(
+            RecentFoodService.instance.add(
+              RecentFood(
+                id: const Uuid().v4(),
+                name: dish.name,
+                calories: (dish.caloriesPer100g * result.amountFor(0) / 100)
+                    .round(),
+                protein: dish.proteinPer100g * result.amountFor(0) / 100,
+                carbs: dish.carbsPer100g * result.amountFor(0) / 100,
+                fats: dish.fatsPer100g * result.amountFor(0) / 100,
+                fiber: dish.fiberPer100g * result.amountFor(0) / 100,
+                serving: result.description,
+                scannedAt: DateTime.now(),
+              ),
             ),
           );
         }
@@ -382,22 +372,6 @@ class _ResultScreenState extends State<ResultScreen>
         });
         return;
       }
-      if (isCorrection && mounted) {
-        setState(() {
-          _isAnalyzing = false;
-          _revealing = false;
-          _error = null;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Could not refresh the result: ${_friendlyErrorMessage(e.toString())}',
-            ),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-        return;
-      }
       if (e.toString().contains('sign in')) {
         if (mounted) {
           setState(() {
@@ -414,6 +388,66 @@ class _ResultScreenState extends State<ResultScreen>
         });
       }
       _animController.forward();
+    }
+  }
+
+  Future<void> _recheckItem(int index, String name) async {
+    final previous = _result;
+    if (_isRechecking || previous == null || index >= previous.dishes.length) {
+      return;
+    }
+    setState(() => _isRechecking = true);
+    try {
+      final result = await GeminiService.analyzeFoodImage(
+        _stagedImagePath ?? widget.imagePath,
+        itemNameCorrection: {
+          'index': index,
+          'name': name,
+          'dishes': [for (final dish in previous.dishes) dish.name],
+        },
+      );
+      if (!mounted) return;
+      if (result.confidence < 0.5 ||
+          result.dishes.length != previous.dishes.length ||
+          result.dishes[index].name.trim().toLowerCase() !=
+              name.toLowerCase()) {
+        throw Exception('The corrected item could not be verified.');
+      }
+      await ScanGate.incrementScan();
+      if (result.serverScansKnown) {
+        await ScanGate.recordServerCounts(
+          used: result.scansUsed,
+          limit: result.scansLimit,
+          resetAt: result.serverResetAt,
+        );
+      }
+      if (!mounted) return;
+      setState(() {
+        final preserved = Map<int, MilkDrinkChoice>.of(_milkDrinkChoices)
+          ..remove(index);
+        _result = _prepareMilkDrinkChoices(
+          result.withGrams(_grams),
+          preservedChoices: preserved,
+        );
+        _grams = _result!.grams;
+        if (previous.dishes.length == 1) _titleOverride = null;
+        _healthOverride = null;
+        _showLowConfidenceWarning = false;
+      });
+    } catch (error, stack) {
+      logError('ResultScreen.recheck', error, stack);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not recheck the photo. Your previous result is still here. Please try again.',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isRechecking = false);
     }
   }
 
@@ -439,56 +473,56 @@ class _ResultScreenState extends State<ResultScreen>
   }
 
   Future<void> _editItemName(int index, DishItem dish) async {
+    if (_isRechecking) return;
     final controller = TextEditingController(text: dish.name);
+    ModalRoute<dynamic>? dialogRoute;
     String? correctedName;
     try {
       correctedName = await showDialog<String>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Correct item name'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            maxLength: 60,
-            textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(
-              labelText: 'Food item',
-              hintText: 'Enter the correct food name',
+        builder: (dialogContext) {
+          dialogRoute = ModalRoute.of(dialogContext);
+          return AlertDialog(
+            title: const Text('Correct item name'),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              maxLength: 60,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.done,
+              decoration: const InputDecoration(
+                labelText: 'Food item',
+                hintText: 'Enter the correct food name',
+              ),
+              onSubmitted: (_) =>
+                  Navigator.pop(dialogContext, controller.text.trim()),
             ),
-            onSubmitted: (_) =>
-                Navigator.pop(dialogContext, controller.text.trim()),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
-            ),
-            FilledButton.icon(
-              onPressed: () {
-                final name = controller.text.trim();
-                if (name.isEmpty) return;
-                Navigator.pop(dialogContext, name);
-              },
-              icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-              label: const Text('Recheck photo'),
-            ),
-          ],
-        ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
+              ),
+              FilledButton.icon(
+                onPressed: () {
+                  final name = controller.text.trim();
+                  if (name.isEmpty) return;
+                  Navigator.pop(dialogContext, name);
+                },
+                icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                label: const Text('Recheck photo'),
+              ),
+            ],
+          );
+        },
       );
     } finally {
+      await dialogRoute?.completed;
       controller.dispose();
     }
     final name = correctedName?.trim();
     if (!mounted || name == null || name.isEmpty || name == dish.name) return;
     unawaited(Haptics.medium());
-    await _analyze(
-      itemNameCorrection: {
-        'index': index,
-        'detectedName': dish.name,
-        'name': name,
-      },
-    );
+    await _recheckItem(index, name);
   }
 
   void _openProPlans() {
@@ -499,29 +533,40 @@ class _ResultScreenState extends State<ResultScreen>
   /// Adds an on-device choice for an ambiguous hot milk drink. Nutrition is
   /// estimated locally and recalculated from the selected volume; this never
   /// sends another image or consumes another scan.
-  NutritionResult _prepareMilkDrinkChoices(NutritionResult result) {
+  NutritionResult _prepareMilkDrinkChoices(
+    NutritionResult result, {
+    Map<int, MilkDrinkChoice> preservedChoices = const {},
+  }) {
     _milkDrinkChoices.clear();
     for (var index = 0; index < result.dishes.length; index++) {
       final dish = result.dishes[index];
       if (!MilkDrinkEstimate.isAmbiguousCandidate(dish.name)) continue;
-      final amount = (dish.grams > 0 ? dish.grams.round() : result.grams).clamp(
-        10,
-        2000,
-      );
+      final amount = result.amountFor(index).round().clamp(10, 2000);
       _milkDrinkChoices[index] = MilkDrinkChoice(volumeMl: amount);
+    }
+    for (final entry in preservedChoices.entries) {
+      if (entry.key < result.dishes.length &&
+          MilkDrinkEstimate.isSelectedName(result.dishes[entry.key].name)) {
+        _milkDrinkChoices[entry.key] = entry.value;
+      }
     }
     return _applyMilkDrinkChoices(result);
   }
 
   NutritionResult _applyMilkDrinkChoices(NutritionResult result) {
+    if (_milkDrinkChoices.isEmpty) return result;
     final dishes = <DishItem>[];
+    var totalAmount = 0.0;
     for (var index = 0; index < result.dishes.length; index++) {
       final dish = result.dishes[index];
       final choice = _milkDrinkChoices[index];
       if (choice == null) {
-        dishes.add(dish);
+        final amount = result.amountFor(index);
+        totalAmount += amount;
+        dishes.add(dish.copyWith(grams: amount));
         continue;
       }
+      totalAmount += choice.volumeMl;
       final nutrition = MilkDrinkEstimate.per100Ml(
         choice.kind,
         withSugar: choice.withSugar,
@@ -551,7 +596,7 @@ class _ResultScreenState extends State<ResultScreen>
       confidence: result.confidence,
       scansUsed: result.scansUsed,
       scansLimit: result.scansLimit,
-      grams: result.grams,
+      grams: totalAmount.round().clamp(5, 3000),
       serverScansKnown: result.serverScansKnown,
       serverResetAt: result.serverResetAt,
     );
@@ -563,7 +608,10 @@ class _ResultScreenState extends State<ResultScreen>
     _rebuild(() {
       _milkDrinkChoices[index] = choice;
       final result = _result;
-      if (result != null) _result = _applyMilkDrinkChoices(result);
+      if (result != null) {
+        _result = _applyMilkDrinkChoices(result);
+        _grams = _result!.grams;
+      }
     });
   }
 
@@ -593,8 +641,8 @@ class _ResultScreenState extends State<ResultScreen>
   /// value on the first dish rather than multiplying by infinity.
   void _applyMacroEdit(_MacroField field, double value) {
     final r = _result;
-    if (r == null || value < 0) return;
-    final ratio = (r.grams > 0 ? r.grams : 100) / 100.0;
+    if (r == null || !value.isFinite || value < 0) return;
+    final firstAmount = r.amountFor(0);
     final old = switch (field) {
       _MacroField.calories => r.calories.toDouble(),
       _MacroField.protein => r.protein,
@@ -605,7 +653,9 @@ class _ResultScreenState extends State<ResultScreen>
 
     double edited(double per100, int index) => old > 0
         ? per100 * factor
-        : (index == 0 ? per100 + value / ratio : per100);
+        : (index == 0 && firstAmount > 0
+              ? per100 + value * 100 / firstAmount
+              : per100);
 
     DishItem next(DishItem dish, int index) => DishItem(
       name: dish.name,
@@ -783,7 +833,29 @@ class _ResultScreenState extends State<ResultScreen>
               ? _buildLoadingState(isDark)
               : _error != null
               ? _buildError(isDark)
-              : _buildResults(isDark),
+              : Column(
+                  children: [
+                    if (_isRechecking)
+                      Semantics(
+                        liveRegion: true,
+                        child: Column(
+                          children: [
+                            LinearProgressIndicator(),
+                            Padding(
+                              padding: EdgeInsets.all(8),
+                              child: Text('Rechecking your photo…'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    Expanded(
+                      child: AbsorbPointer(
+                        absorbing: _isRechecking,
+                        child: _buildResults(isDark),
+                      ),
+                    ),
+                  ],
+                ),
         ),
       ),
     );

@@ -275,4 +275,3 @@ void main() {
     expect(find.text('Recorded gross revenue'), findsNothing);
   });
 }
-

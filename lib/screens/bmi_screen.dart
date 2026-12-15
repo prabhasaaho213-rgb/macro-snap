@@ -237,7 +237,7 @@ class _BmiScreenState extends State<BmiScreen> {
     ];
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: const BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: StitchTokens.surfaceContainer,
         borderRadius: StitchTokens.borderLg,
       ),
@@ -331,7 +331,7 @@ class _BmiScreenState extends State<BmiScreen> {
     final max = weight ? 300.0 : 250.0;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: const BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
       ),
@@ -355,7 +355,8 @@ class _BmiScreenState extends State<BmiScreen> {
                 for (final delta in [-1, 1])
                   IconButton(
                     tooltip: delta < 0 ? 'Decrease $label' : 'Increase $label',
-                    onPressed: _saving ||
+                    onPressed:
+                        _saving ||
                             (delta < 0
                                 ? canonicalValue <= min
                                 : canonicalValue >= max)
@@ -364,8 +365,9 @@ class _BmiScreenState extends State<BmiScreen> {
                             weight: weight,
                             value: weight
                                 ? units.weightToKg(
-                                    (value + (delta < 0 ? -1 : 1) *
-                                            (units.weightIsKg ? 0.1 : 0.2))
+                                    (value +
+                                            (delta < 0 ? -1 : 1) *
+                                                (units.weightIsKg ? 0.1 : 0.2))
                                         .clamp(
                                           units.weightForDisplay(min),
                                           units.weightForDisplay(max),
@@ -395,7 +397,7 @@ class _BmiScreenState extends State<BmiScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-      decoration: const BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
       ),
@@ -490,15 +492,14 @@ class _BmiScreenState extends State<BmiScreen> {
       WeightTrend.gaining => Icons.trending_up_rounded,
       WeightTrend.holding => Icons.trending_flat_rounded,
     };
-    final absolute = MeasurementUnits.instance
-        .formatWeightDelta((delta ?? 0).abs());
+    final absolute = MeasurementUnits.instance.formatWeightDelta(
+      (delta ?? 0).abs(),
+    );
     final sentence = delta == null
         ? 'Keep logging — two readings make a line.'
         : switch (direction) {
-            WeightTrend.losing =>
-              'Down $absolute in ${summary.spanDays} days',
-            WeightTrend.gaining =>
-              'Up $absolute in ${summary.spanDays} days',
+            WeightTrend.losing => 'Down $absolute in ${summary.spanDays} days',
+            WeightTrend.gaining => 'Up $absolute in ${summary.spanDays} days',
             WeightTrend.holding =>
               'Holding steady over ${summary.spanDays} days',
           };
@@ -506,7 +507,7 @@ class _BmiScreenState extends State<BmiScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
-      decoration: const BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
       ),
@@ -629,7 +630,7 @@ class _BmiScreenState extends State<BmiScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
-      decoration: const BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
       ),
@@ -751,7 +752,10 @@ class _MetricDialogState extends State<_MetricDialog> {
 
   double get _displayValue => widget.isWeight
       ? MeasurementUnits.instance.weightForDisplay(_value, metric: _metricUnits)
-      : MeasurementUnits.instance.heightForDisplay(_value, metric: _metricUnits);
+      : MeasurementUnits.instance.heightForDisplay(
+          _value,
+          metric: _metricUnits,
+        );
 
   double get _displayMin => widget.isWeight
       ? MeasurementUnits.instance.weightForDisplay(20, metric: _metricUnits)
@@ -761,9 +765,7 @@ class _MetricDialogState extends State<_MetricDialog> {
       ? MeasurementUnits.instance.weightForDisplay(300, metric: _metricUnits)
       : MeasurementUnits.instance.heightForDisplay(250, metric: _metricUnits);
 
-  double get _displayStep => widget.isWeight
-      ? (_metricUnits ? 0.1 : 0.2)
-      : 1;
+  double get _displayStep => widget.isWeight ? (_metricUnits ? 0.1 : 0.2) : 1;
 
   String get _unit => widget.isWeight
       ? (_metricUnits ? 'kg' : 'lb')
@@ -781,10 +783,9 @@ class _MetricDialogState extends State<_MetricDialog> {
   }
 
   void _stepValue(double direction) {
-    final shown = (_displayValue + direction * _displayStep).clamp(
-      _displayMin,
-      _displayMax,
-    ).toDouble();
+    final shown = (_displayValue + direction * _displayStep)
+        .clamp(_displayMin, _displayMax)
+        .toDouble();
     final units = MeasurementUnits.instance;
     setState(() {
       _value = widget.isWeight
@@ -806,7 +807,7 @@ class _MetricDialogState extends State<_MetricDialog> {
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
         child: Container(
           padding: const EdgeInsets.all(20),
-          decoration: const BoxDecoration(
+          decoration: StitchTokens.cardDecoration(
             color: StitchTokens.cardSurface,
             borderRadius: StitchTokens.borderXl,
           ),
@@ -831,15 +832,13 @@ class _MetricDialogState extends State<_MetricDialog> {
               Wrap(
                 spacing: 8,
                 children: [
-                  for (final unit in isWeight
-                      ? const ['kg', 'lb']
-                      : const ['cm', 'in'])
+                  for (final unit
+                      in isWeight ? const ['kg', 'lb'] : const ['cm', 'in'])
                     ChoiceChip(
                       label: Text(unit),
                       selected: _unit == unit,
-                      onSelected: (_) => _changeUnit(
-                        isWeight ? unit == 'kg' : unit == 'cm',
-                      ),
+                      onSelected: (_) =>
+                          _changeUnit(isWeight ? unit == 'kg' : unit == 'cm'),
                       visualDensity: VisualDensity.compact,
                       selectedColor: StitchTokens.primaryContainer,
                       backgroundColor: StitchTokens.surfaceContainerHigh,

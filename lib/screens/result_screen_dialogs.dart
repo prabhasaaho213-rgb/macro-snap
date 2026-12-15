@@ -131,6 +131,10 @@ extension _ResultDialogs on _ResultScreenState {
                 final carb = double.tryParse(carbCtrl.text) ?? 0;
                 final fat = double.tryParse(fatCtrl.text) ?? 0;
                 _rebuild(() {
+                  _titleOverride = null;
+                  _healthOverride = null;
+                  _milkDrinkChoices.clear();
+                  _grams = 100;
                   _result = NutritionResult(
                     dishes: [
                       DishItem(
@@ -331,63 +335,20 @@ extension _ResultDialogs on _ResultScreenState {
                   final pro = double.tryParse(proCtrl.text) ?? r.protein;
                   final carb = double.tryParse(carbCtrl.text) ?? r.carbs;
                   final fat = double.tryParse(fatCtrl.text) ?? r.fats;
-                  _rebuild(() {
-                    _result = NutritionResult(
-                      dishes: r.dishes,
-                      description: r.description,
-                      confidence: r.confidence,
-                      grams: r.grams,
-                    );
-                    // Override the computed values by modifying dishes
-                    if (r.dishes.isNotEmpty) {
-                      final ratio = (r.grams > 0 ? r.grams : 100) / 100.0;
-                      final count = r.dishes.length;
-                      double totalOf(double Function(DishItem d) pick) =>
-                          r.dishes.fold(0.0, (sum, d) => sum + pick(d) * ratio);
-                      final calTotal = totalOf(
-                        (d) => d.caloriesPer100g.toDouble(),
-                      );
-                      final proTotal = totalOf((d) => d.proteinPer100g);
-                      final carbTotal = totalOf((d) => d.carbsPer100g);
-                      final fatTotal = totalOf((d) => d.fatsPer100g);
-                      // Scale EVERY dish so the plate totals what the user
-                      // typed. The old code divided the edit by the dish
-                      // count and wrote it into dishes.first alone, leaving
-                      // the other dishes untouched — on a 3-item photo the
-                      // edited totals never matched the numbers on screen.
-                      final calScale = calTotal > 0 ? cal / calTotal : 0.0;
-                      final proScale = proTotal > 0 ? pro / proTotal : 0.0;
-                      final carbScale = carbTotal > 0 ? carb / carbTotal : 0.0;
-                      final fatScale = fatTotal > 0 ? fat / fatTotal : 0.0;
-                      _result = NutritionResult(
-                        dishes: [
-                          for (final d in r.dishes)
-                            DishItem(
-                              name: d.name,
-                              portionDescription: d.portionDescription,
-                              caloriesPer100g: calTotal > 0
-                                  ? (d.caloriesPer100g * calScale).round()
-                                  : (cal / count / ratio).round(),
-                              proteinPer100g: proTotal > 0
-                                  ? d.proteinPer100g * proScale
-                                  : pro / count / ratio,
-                              carbsPer100g: carbTotal > 0
-                                  ? d.carbsPer100g * carbScale
-                                  : carb / count / ratio,
-                              fatsPer100g: fatTotal > 0
-                                  ? d.fatsPer100g * fatScale
-                                  : fat / count / ratio,
-                              fiberPer100g: d.fiberPer100g,
-                              sugarPer100g: d.sugarPer100g,
-                              suitableFor: d.suitableFor,
-                            ),
-                        ],
-                        description: '${r.description} (edited)',
-                        confidence: r.confidence,
-                        grams: r.grams,
-                      );
-                    }
-                  });
+                  if (!cal.isFinite ||
+                      !pro.isFinite ||
+                      !carb.isFinite ||
+                      !fat.isFinite ||
+                      cal < 0 ||
+                      pro < 0 ||
+                      carb < 0 ||
+                      fat < 0) {
+                    return;
+                  }
+                  _applyMacroEdit(_MacroField.calories, cal.toDouble());
+                  _applyMacroEdit(_MacroField.protein, pro);
+                  _applyMacroEdit(_MacroField.carbs, carb);
+                  _applyMacroEdit(_MacroField.fats, fat);
                   HapticFeedback.mediumImpact();
                   Navigator.pop(ctx);
                 },

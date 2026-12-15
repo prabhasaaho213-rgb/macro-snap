@@ -866,7 +866,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-            decoration: BoxDecoration(
+            decoration: StitchTokens.cardDecoration(
               color: StitchTokens.cardSurface,
               borderRadius: StitchTokens.borderLg,
             ),

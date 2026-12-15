@@ -139,13 +139,8 @@ extension _ResultResults on _ResultScreenState {
             child: Column(
               children: [
                 if (_showPerDish && hasMultiDish)
-                  ...r.dishes.map(
-                    (d) => _buildDishCard(
-                      isDark,
-                      d,
-                      d.volumeMl ?? (d.grams > 0 ? d.grams.round() : r.grams),
-                    ),
-                  ),
+                  for (var i = 0; i < r.dishes.length; i++)
+                    _buildDishCard(isDark, r.dishes[i], r.amountFor(i).round()),
                 if (_milkDrinkChoices.isNotEmpty) ...[
                   for (final entry in _milkDrinkChoices.entries) ...[
                     _buildMilkDrinkChoiceCard(entry.key, entry.value),
@@ -318,7 +313,7 @@ extension _ResultResults on _ResultScreenState {
   Widget _buildDetectedItems(List<DishItem> dishes) {
     return Container(
       width: double.infinity,
-      decoration: BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
       ),
@@ -365,7 +360,7 @@ extension _ResultResults on _ResultScreenState {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          '${dishes[index].volumeMl ?? (dishes[index].grams > 0 ? dishes[index].grams.round() : _result!.grams)} ${dishes[index].volumeMl == null ? 'g' : 'ml'} · ${(dishes[index].caloriesPer100g * (dishes[index].volumeMl ?? (dishes[index].grams > 0 ? dishes[index].grams.round() : _result!.grams)) / 100).round()} kcal',
+                          '${_result!.amountFor(index).round()} ${dishes[index].volumeMl == null ? 'g' : 'ml'} · ${(dishes[index].caloriesPer100g * _result!.amountFor(index) / 100).round()} kcal',
                           style: StitchTokens.monoSm.copyWith(
                             color: StitchTokens.onSurfaceVariant,
                           ),
@@ -410,7 +405,7 @@ extension _ResultResults on _ResultScreenState {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: const BoxDecoration(
+      decoration: StitchTokens.cardDecoration(
         color: StitchTokens.cardSurface,
         borderRadius: StitchTokens.borderLg,
       ),
@@ -541,7 +536,7 @@ extension _ResultResults on _ResultScreenState {
       button: true,
       selected: selected,
       label: MilkDrinkEstimate.label(kind),
-      child: Material(
+      child: StitchCardMaterial(
         color: StitchTokens.cardSurface,
         shape: RoundedRectangleBorder(
           borderRadius: StitchTokens.borderMd,
@@ -639,7 +634,7 @@ extension _ResultResults on _ResultScreenState {
         label: 'Log meal to today',
         icon: Icons.check_circle_outline_rounded,
         loading: _loggingMeal,
-        onPressed: () => _logScannedMeal(result),
+        onPressed: _isRechecking ? null : () => _logScannedMeal(result),
       ),
     );
   }
@@ -707,11 +702,11 @@ extension _ResultResults on _ResultScreenState {
           // shows item names, gram weights and the
           // per-dish cards exactly as the scan did.
           items: [
-            for (final d in r.dishes)
+            for (final (index, d) in r.dishes.indexed)
               MealItem(
                 name: d.name,
                 serving: d.portionDescription,
-                grams: d.grams,
+                grams: r.amountFor(index),
                 calories: d.caloriesPer100g,
                 protein: d.proteinPer100g,
                 carbs: d.carbsPer100g,
@@ -719,22 +714,16 @@ extension _ResultResults on _ResultScreenState {
                 fiber: d.fiberPer100g,
                 ingredients: [
                   for (final i in d.ingredients)
-                    MealIngredient(name: i.name, grams: i.grams),
+                    MealIngredient(
+                      name: i.name,
+                      grams: d.grams > 0
+                          ? i.grams * r.amountFor(index) / d.grams
+                          : i.grams,
+                    ),
                 ],
               ),
           ],
-          servingGrams: r.dishes.any((d) => d.volumeMl != null)
-              ? r.dishes
-                    .fold<int>(
-                      0,
-                      (sum, dish) =>
-                          sum +
-                          (dish.volumeMl ??
-                              (dish.grams > 0 ? dish.grams.round() : 0)),
-                    )
-                    .clamp(5, 3000)
-                    .toInt()
-              : r.grams,
+          servingGrams: r.grams,
           tastiness: _cardTastiness?.id,
           imagePath: keptImage,
         ),
@@ -744,20 +733,21 @@ extension _ResultResults on _ResultScreenState {
       for (final dish in r.dishes) {
         final volume = dish.volumeMl;
         if (volume == null) continue;
-        await RecentFoodService.instance.add(
-          RecentFood(
-            id: id,
-            name: dish.name,
-            calories: (dish.caloriesPer100g * volume / 100).round(),
-            protein: dish.proteinPer100g * volume / 100,
-            carbs: dish.carbsPer100g * volume / 100,
-            fats: dish.fatsPer100g * volume / 100,
-            fiber: dish.fiberPer100g * volume / 100,
-            serving: dish.portionDescription,
-            scannedAt: loggedAt,
+        unawaited(
+          RecentFoodService.instance.add(
+            RecentFood(
+              id: const Uuid().v4(),
+              name: dish.name,
+              calories: (dish.caloriesPer100g * volume / 100).round(),
+              protein: dish.proteinPer100g * volume / 100,
+              carbs: dish.carbsPer100g * volume / 100,
+              fats: dish.fatsPer100g * volume / 100,
+              fiber: dish.fiberPer100g * volume / 100,
+              serving: dish.portionDescription,
+              scannedAt: loggedAt,
+            ),
           ),
         );
-        break;
       }
       if (mounted) {
         Navigator.of(context).popUntil((route) => route.isFirst);
