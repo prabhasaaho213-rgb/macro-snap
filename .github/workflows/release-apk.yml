@@ -187,7 +187,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: MacroSnap ${{ steps.version.outputs.app_version }}
           body: |
-            MacroSnap 1.5.68 shows Google Play and Razorpay billing options with setup status and retries billing choice after sign-in.
+            MacroSnap 1.5.69 rebuilds the signed Android release with the Google Play and Razorpay payment options.
 
             Version code: ${{ steps.version.outputs.version_code }}
           files: |

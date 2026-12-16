@@ -55,6 +55,13 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       date: '2026-12-16',
       isLatest: true,
       notes: [
+        'Rebuilt the Android release with the Google Play and Razorpay payment options.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.68',
+      date: '2026-12-16',
+      notes: [
         'The Pro page now shows Google Play and Razorpay payment options with billing setup status.',
         'The billing-choice check retries after sign-in, so an early signed-out check no longer hides Razorpay for the session.',
         AppText.releaseCities,
