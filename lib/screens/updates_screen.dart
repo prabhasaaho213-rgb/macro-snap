@@ -52,10 +52,11 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   static const List<_UpdateEntry> _changelog = [
     _UpdateEntry(
       version: UpdatesScreen.latestVersion,
-      date: '2026-12-15',
+      date: '2026-12-16',
       isLatest: true,
       notes: [
-        'Added support for Razorpay through Google Play billing choice where enabled.',
+        'The Pro page now shows Google Play and Razorpay payment options with billing setup status.',
+        'The billing-choice check retries after sign-in, so an early signed-out check no longer hides Razorpay for the session.',
         AppText.releaseCities,
         AppText.releaseLanguages,
       ],

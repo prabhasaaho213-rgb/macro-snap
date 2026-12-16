@@ -2679,6 +2679,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Price unavailable'**
   String get playPriceUnavailable;
+  String get billingOptionsTitle;
+  String get billingChoiceReady;
+  String get billingChoiceSetupNeeded;
+  String get billingPlanUnavailable;
+  String get choosePaymentMethod;
+  String get billingChoiceFooter;
 
   /// No description provided for @playRetryPrices.
   ///

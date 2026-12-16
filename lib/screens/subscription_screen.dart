@@ -345,7 +345,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       context,
       MaterialPageRoute(builder: (_) => const PhoneLoginScreen()),
     );
-    if (phone != null && mounted) setState(() => _phone = phone);
+    if (phone != null && mounted) {
+      setState(() => _phone = phone);
+      // This endpoint requires an authenticated user. Its initial request may
+      // have run before login, so retry billing choices after login succeeds.
+      unawaited(_loadChoice());
+      unawaited(_loadProducts());
+    }
   }
 
   @override
@@ -510,7 +516,104 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                 color: StitchTokens.onSurfaceVariant,
               ),
             ),
+            const SizedBox(height: 18),
+            _buildPaymentOptions(),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPaymentOptions() {
+    final planAvailable = _products.containsKey(_selectedId);
+    final billingChoiceReady = planAvailable && _choiceAvailable;
+    final availabilityMessage = !planAvailable
+        ? _strings.billingPlanUnavailable
+        : billingChoiceReady
+        ? _strings.billingChoiceReady
+        : _strings.billingChoiceSetupNeeded;
+
+    Widget method({
+      required IconData icon,
+      required String label,
+      required bool enabled,
+    }) {
+      return Expanded(
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 58),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: StitchTokens.cardDecoration(
+            color: StitchTokens.surfaceContainerHigh,
+            borderRadius: StitchTokens.borderLg,
+            border: Border.all(
+              color: enabled
+                  ? StitchTokens.emberOrange
+                  : StitchTokens.outlineVariant,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 18,
+                color: enabled
+                    ? StitchTokens.emberOrange
+                    : StitchTokens.onSurfaceVariant,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: StitchTokens.labelLg.copyWith(
+                    color: enabled
+                        ? StitchTokens.onSurface
+                        : StitchTokens.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: StitchTokens.cardDecoration(
+        color: StitchTokens.surfaceContainerLow,
+        borderRadius: StitchTokens.borderLg,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(_strings.billingOptionsTitle, style: StitchTokens.titleMd),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              method(
+                icon: Icons.play_circle_outline_rounded,
+                label: 'Google Play',
+                enabled: planAvailable,
+              ),
+              const SizedBox(width: 10),
+              method(
+                icon: Icons.account_balance_wallet_outlined,
+                label: 'Razorpay',
+                enabled: billingChoiceReady,
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            availabilityMessage,
+            style: StitchTokens.bodyMd.copyWith(
+              color: StitchTokens.onSurfaceVariant,
+            ),
+          ),
         ],
       ),
     );
@@ -714,6 +817,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         ? _strings.playRetryPrices
         : needsLogin
         ? 'Log in to continue'
+        : _choiceAvailable
+        ? _strings.choosePaymentMethod
         : _selectedYearly
         ? appStrings(context).subscribeYearly(_price(_selectedYearly))
         : appStrings(context).subscribeMonthly(_price(_selectedYearly));
@@ -721,7 +826,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     final terms = _checking
         ? 'Checking your account'
         : needsLogin
-        ? 'Sign in required \u00B7 Secure checkout by Google Play'
+        ? 'Sign in required · Secure checkout'
+        : _choiceAvailable
+        ? _strings.billingChoiceFooter
         : _selectedYearly
         ? appStrings(context).renewsYearly
         : appStrings(context).renewsMonthly;

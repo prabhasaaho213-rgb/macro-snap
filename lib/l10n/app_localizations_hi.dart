@@ -1462,6 +1462,24 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get playPriceUnavailable => 'कीमत उपलब्ध नहीं है';
+  @override
+  String get billingOptionsTitle => 'भुगतान के विकल्प';
+
+  @override
+  String get billingChoiceReady => 'अपने देश में उपलब्ध होने पर Google की सुरक्षित भुगतान स्क्रीन में Google Play या Razorpay चुनें।';
+
+  @override
+  String get billingChoiceSetupNeeded => 'बिलिंग विकल्प सेटअप पूरा होने के बाद Razorpay उपलब्ध होगा।';
+
+  @override
+  String get billingPlanUnavailable => 'भुगतान चालू करने के लिए Google Play प्लान सक्रिय करें।';
+
+  @override
+  String get choosePaymentMethod => 'भुगतान का तरीका चुनें';
+  @override
+  String get billingChoiceFooter => 'सुरक्षित भुगतान · कभी भी रद्द करें';
+
+
 
   @override
   String get playRetryPrices => 'Google Play फिर आज़माएँ';

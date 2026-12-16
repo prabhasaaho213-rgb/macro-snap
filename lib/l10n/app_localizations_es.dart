@@ -1474,6 +1474,24 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get playPriceUnavailable => 'Precio no disponible';
+  @override
+  String get billingOptionsTitle => 'Opciones de pago';
+
+  @override
+  String get billingChoiceReady => 'Elige Google Play o Razorpay en la pantalla de pago segura de Google cuando esté disponible en tu país.';
+
+  @override
+  String get billingChoiceSetupNeeded => 'Razorpay estará disponible cuando se complete la configuración de facturación alternativa.';
+
+  @override
+  String get billingPlanUnavailable => 'Activa el plan de Google Play para habilitar el pago.';
+
+  @override
+  String get choosePaymentMethod => 'Elegir método de pago';
+  @override
+  String get billingChoiceFooter => 'Pago seguro · Cancela cuando quieras';
+
+
 
   @override
   String get playRetryPrices => 'Reintentar Google Play';
