@@ -1,3 +1,6 @@
+import '../widgets/localized_phrase.dart';
+import '../widgets/localized_text.dart';
+import 'text_meal_screen.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
@@ -36,6 +39,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   List<CameraDescription> _cameras = [];
   bool _initialized = false;
   bool _cameraError = false;
+  bool _cameraStarting = false;
   bool _openingBarcode = false;
 
   /// Torch state for the round button at the bottom left of the viewfinder.
@@ -64,9 +68,14 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     // requested from initState (mid widget-mount), Android can suppress the
     // system "Allow camera?" dialog — the tab opened with no prompt and no
     // camera. Post-frame the prompt reliably appears.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _initCamera());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && SubscriptionService.instance.isPro) {
+        unawaited(_startCamera());
+      }
+    });
     // Refresh scan count when data changes (e.g. after subscribing)
     MealStore.instance.changeNotifier.addListener(_onDataChanged);
+    SubscriptionService.instance.addListener(_onAccessChanged);
     // The camera is paused while another tab is on screen instead of the tab
     // being torn down, so coming back resumes the preview instantly instead of
     // re-opening the camera (which showed black for a second or two).
@@ -87,6 +96,27 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     // to refresh only because the whole screen was rebuilt each visit.
     _loadScans();
     if (hasCamera) controller.resumePreview();
+    if (!hasCamera && SubscriptionService.instance.isPro && !_cameraError) {
+      unawaited(_startCamera());
+    }
+  }
+
+  void _onAccessChanged() {
+    if (!mounted) return;
+    if (!SubscriptionService.instance.isPro) {
+      final controller = _controller;
+      _controller = null;
+      if (controller != null) unawaited(controller.dispose());
+      setState(() {
+        _initialized = false;
+        _cameraError = false;
+        _capturedImagePath = null;
+      });
+      _previewTimer?.cancel();
+    } else {
+      setState(() {});
+      if (scanTabVisible.value) unawaited(_startCamera());
+    }
   }
 
   void _onDataChanged() {
@@ -131,7 +161,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     } finally {
       _openingBarcode = false;
       if (mounted) {
-        await _initCamera();
+        await _startCamera();
         unawaited(_loadScans());
       }
     }
@@ -142,6 +172,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     _previewTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     MealStore.instance.changeNotifier.removeListener(_onDataChanged);
+    SubscriptionService.instance.removeListener(_onAccessChanged);
     scanTabVisible.removeListener(_onScanVisibilityChanged);
     _controller?.dispose();
     super.dispose();
@@ -165,9 +196,27 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     if (mounted) setState(() => _scansLeft = remaining);
   }
 
+  Future<void> _startCamera() async {
+    if (!mounted ||
+        _cameraStarting ||
+        _controller != null ||
+        !SubscriptionService.instance.isPro) {
+      return;
+    }
+    _cameraStarting = true;
+    try {
+      await _initCamera();
+    } catch (e, st) {
+      logError('ScanScreen._startCamera', e, st);
+      if (mounted) setState(() => _cameraError = true);
+    } finally {
+      _cameraStarting = false;
+    }
+  }
+
   Future<void> _initCamera() async {
     final status = await Permission.camera.request();
-    if (!mounted) return;
+    if (!mounted || !SubscriptionService.instance.isPro) return;
     if (status.isPermanentlyDenied) {
       // request() will NEVER re-show the dialog from this state — the only
       // way out is the system Settings screen.
@@ -197,7 +246,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
         imageFormatGroup: ImageFormatGroup.jpeg,
       );
       await controller.initialize();
-      if (mounted) {
+      if (mounted && SubscriptionService.instance.isPro) {
         setState(() {
           _controller = controller;
           _initialized = true;
@@ -224,7 +273,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       _initialized = false;
       _cameraPermanentlyDenied = false;
     });
-    await _initCamera();
+    await _startCamera();
   }
 
   /// Opens the system Settings so a permanently-blocked camera can be
@@ -238,7 +287,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
         _initialized = false;
         _cameraPermanentlyDenied = false;
       });
-      await _initCamera();
+      await _startCamera();
     }
   }
 
@@ -347,9 +396,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text(
-              'Could not take the photo. Try again, or pick one from your '
-              'gallery.',
+            content: const LocalizedText(AppText.uiCouldNotTakeThePhotoTryAgain50079f,
             ),
             backgroundColor: MacroSnapTheme.neonPink,
           ),
@@ -385,8 +432,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text(
-                'Could not prepare that photo. Try another image.',
+              content: const LocalizedText(AppText.uiCouldNotPrepareThatPhotoTryAnother407b7a,
               ),
               backgroundColor: MacroSnapTheme.neonPink,
             ),
@@ -416,7 +462,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
         ),
         actions: [
           GradientButton(
-            label: 'View monthly and yearly plans',
+            label: appLabel(context, AppText.uiLabelf02041fe47c6),
             onPressed: () {
               Navigator.pop(dialogContext);
               Navigator.push(
@@ -429,7 +475,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
           Center(
             child: TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Maybe later'),
+              child: const LocalizedText(AppText.maybeLater),
             ),
           ),
         ],
@@ -441,6 +487,58 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    if (!SubscriptionService.instance.isPro) {
+      return Scaffold(
+        backgroundColor: StitchTokens.surface,
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(StitchTokens.pageMargin),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 448),
+                child: Container(
+                  padding: const EdgeInsets.all(StitchTokens.gutterXl),
+                  decoration: StitchTokens.cardDecoration(),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.lock_outline_rounded,
+                        color: StitchTokens.emberOrange,
+                        size: 36,
+                      ),
+                      const SizedBox(height: StitchTokens.gutterMd),
+                      LocalizedText(AppText.uiScanningRequiresPro9c6fda,
+                        style: StitchTokens.titleMd.copyWith(
+                          color: StitchTokens.onSurface,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: StitchTokens.gutterSm),
+                      LocalizedPhrase(AppPhrase.uiPhrase8142d5e91a58, [ScanGate.dailyLimit.toString()],
+                        style: StitchTokens.bodyMd.copyWith(
+                          color: StitchTokens.onSurfaceVariant,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: StitchTokens.gutterLg),
+                      GradientButton(
+                        label: appLabel(context, AppText.uiViewProPlans04a50a),
+                        onPressed: () => Navigator.push(
+                          context,
+                          habitFlowRoute(const SubscriptionScreen()),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     if (_cameraError) {
       return Scaffold(
         backgroundColor: isDark
@@ -450,7 +548,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
           backgroundColor: Colors.transparent,
           elevation: 0,
           leading: IconButton(
-            tooltip: 'Close scanner',
+            tooltip: appLabel(context, AppText.uiLabel929d4aafa630),
             icon: const Icon(
               Icons.close_rounded,
               color: Colors.white,
@@ -471,8 +569,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                   size: 64,
                 ),
                 const SizedBox(height: 16),
-                Text(
-                  'Camera unavailable',
+                LocalizedText(AppText.uiCameraUnavailable06cc3b,
                   style: TextStyle(
                     color: isDark
                         ? Colors.white.withValues(alpha: 0.8)
@@ -482,8 +579,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  'Allow camera access to scan your meals.',
+                LocalizedText(AppText.uiAllowCameraAccessToScanYourMealscd7fb6,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: MacroSnapTheme.textSecondary(context),
@@ -495,7 +591,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                   FilledButton.icon(
                     onPressed: _openCameraSettings,
                     icon: const Icon(Icons.settings_rounded),
-                    label: const Text('Open Settings'),
+                    label: const LocalizedText(AppText.uiOpenSettings3f9401),
                     style: FilledButton.styleFrom(
                       backgroundColor: MacroSnapTheme.neonPink,
                       foregroundColor: Colors.white,
@@ -505,7 +601,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                   FilledButton.icon(
                     onPressed: _retryCamera,
                     icon: const Icon(Icons.camera_alt_rounded),
-                    label: const Text('Grant Camera Access'),
+                    label: const LocalizedText(AppText.uiGrantCameraAccessfb2304),
                     style: FilledButton.styleFrom(
                       backgroundColor: MacroSnapTheme.neonGreen,
                       foregroundColor: Colors.black,
@@ -515,7 +611,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                 FilledButton.tonalIcon(
                   onPressed: _pickFromGallery,
                   icon: const Icon(Icons.photo_library_rounded),
-                  label: const Text('Choose from Gallery'),
+                  label: const LocalizedText(AppText.uiChooseFromGalleryaa682b),
                 ),
               ],
             ),
@@ -536,7 +632,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
               const CircularProgressIndicator(color: MacroSnapTheme.neonGreen),
               const SizedBox(height: 16),
               Text(
-                'Starting camera...',
+                appLabel(context, AppText.uiLabel5a3a41d42914),
                 style: TextStyle(color: MacroSnapTheme.textSecondary(context)),
               ),
             ],
@@ -556,7 +652,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
             Positioned.fill(
               child: Semantics(
                 button: true,
-                label: 'Use this photo',
+                label: appLabel(context, AppText.uiLabel6347465d2a86),
                 child: GestureDetector(
                   onTap: () {
                     _previewTimer?.cancel();
@@ -608,7 +704,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                                 color: Colors.black.withValues(alpha: 0.8),
                                 borderRadius: BorderRadius.circular(20),
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
@@ -618,7 +714,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                                   ),
                                   SizedBox(width: 8),
                                   Text(
-                                    'Analyzing your meal...',
+                                    appLabel(context, AppText.uiLabelc5e00c629e92),
                                     style: TextStyle(
                                       color: Colors.white,
                                       fontSize: 14,
@@ -629,8 +725,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            Text(
-                              'Tap anywhere to continue',
+                            LocalizedText(AppText.uiTapAnywhereToContinueb069fb,
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 12,
@@ -662,13 +757,13 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
           padding: const EdgeInsets.only(bottom: StitchTokens.gutterMd),
           children: [
             StitchHeader(
-              label: 'AI CAMERA',
-              headline: 'Scan meal',
+              label: appLabel(context, AppText.uiLabelb49a466690fd),
+              headline: appLabel(context, AppText.uiLabele59fc2607a18),
               actions: [
                 StitchBadge(value: scans, label: scans),
                 StitchIconButton(
                   icon: Icons.settings_outlined,
-                  label: 'Open settings',
+                  label: appLabel(context, AppText.uiLabelca381c1e76e6),
                   onTap: () => Navigator.push(
                     context,
                     habitFlowRoute(const SettingsScreen()),
@@ -696,13 +791,18 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                             Icons.photo_camera_rounded,
                             color: StitchTokens.emberOrange,
                           ),
-                          label: const Text('Meal photo'),
+                          label: const LocalizedText(AppText.uiMealPhoto457d40),
                         ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => Navigator.push(context, habitFlowRoute(const TextMealScreen())),
+                        icon: const Icon(Icons.edit_note_rounded),
+                        label: const LocalizedText(AppText.textLog),
                       ),
                       TextButton.icon(
                         onPressed: _openBarcode,
                         icon: const Icon(Icons.qr_code_scanner_rounded),
-                        label: const Text('Barcode'),
+                        label: const LocalizedText(AppText.uiBarcodea401f3),
                       ),
                     ],
                   ),
@@ -722,7 +822,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                         onPressed: _toggleTorch,
                       ),
                       IconButton(
-                        tooltip: 'Take photo',
+                        tooltip: appLabel(context, AppText.uiLabel7100ac9979a6),
                         onPressed: _capture,
                         style: IconButton.styleFrom(
                           fixedSize: const Size.square(80),
@@ -736,7 +836,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                         icon: const Icon(Icons.photo_camera_rounded, size: 28),
                       ),
                       IconButton.filledTonal(
-                        tooltip: 'Scan history',
+                        tooltip: appLabel(context, AppText.uiScanHistoryfdd344),
                         icon: const Icon(Icons.history_rounded),
                         onPressed: () => Navigator.push(
                           context,
@@ -748,7 +848,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                   TextButton.icon(
                     onPressed: _pickFromGallery,
                     icon: const Icon(Icons.photo_library_outlined),
-                    label: const Text('Choose from gallery'),
+                    label: const LocalizedText(AppText.uiChooseFromGallery763abb),
                   ),
                 ],
               ),
@@ -821,8 +921,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                 ),
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(20, 24, 20, 12),
-                  child: Text(
-                    'Center your plate in frame for instant macro estimates',
+                  child: LocalizedText(AppText.uiCenterYourPlateInFrameForInstant80ba24,
                     textAlign: TextAlign.center,
                     style: StitchTokens.bodyMd,
                   ),

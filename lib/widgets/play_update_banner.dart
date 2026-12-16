@@ -1,3 +1,4 @@
+import 'localized_text.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -280,7 +281,7 @@ class _PlayUpdateBannerState extends State<PlayUpdateBanner>
                         _dismissedVersion = _version;
                         _phase = null;
                       }),
-                      child: const Text('Later'),
+                      child: Text(appLabel(context, AppText.uiLabel73b6e48a1b55)),
                     ),
                   FilledButton(
                     onPressed: _update,

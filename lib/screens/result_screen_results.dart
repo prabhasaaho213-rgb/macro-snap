@@ -77,8 +77,7 @@ extension _ResultResults on _ResultScreenState {
                                     ),
                                     const SizedBox(width: 6),
                                     Flexible(
-                                      child: Text(
-                                        'AI confidence ${(r.confidence * 100).round()}%',
+                                      child: LocalizedPhrase(AppPhrase.uiPhrased5763cc0e2ce, [((r.confidence * 100).round()).toString()],
                                         style: StitchTokens.labelSm.copyWith(
                                           color: StitchTokens.onSurface,
                                         ),
@@ -112,8 +111,7 @@ extension _ResultResults on _ResultScreenState {
                                     color: StitchTokens.surfaceContainerLowest,
                                     borderRadius: BorderRadius.circular(999),
                                   ),
-                                  child: Text(
-                                    '✦ Score ${health.score}/${HealthScore.max}',
+                                  child: LocalizedPhrase(AppPhrase.uiPhrase8adc75c2bba6, [health.score.toString(), HealthScore.max.toString()],
                                     style: StitchTokens.labelSm.copyWith(
                                       color: scoreColor,
                                     ),
@@ -192,8 +190,7 @@ extension _ResultResults on _ResultScreenState {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Nutrition Details',
+                        LocalizedText(AppText.uiNutritionDetailsf5f30b,
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
@@ -325,10 +322,9 @@ extension _ResultResults on _ResultScreenState {
             child: Row(
               children: [
                 Expanded(
-                  child: Text('Detected items', style: StitchTokens.titleLg),
+                  child: LocalizedText(AppText.uiDetectedItems522cf6, style: StitchTokens.titleLg),
                 ),
-                Text(
-                  'Tap edit to fix',
+                LocalizedText(AppText.uiTapEditToFixbb4281,
                   style: StitchTokens.labelSm.copyWith(
                     color: StitchTokens.onSurfaceVariant,
                   ),
@@ -412,10 +408,9 @@ extension _ResultResults on _ResultScreenState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Which drink is it?', style: StitchTokens.titleLg),
+          LocalizedText(AppText.uiWhichDrinkIsIta18d4c, style: StitchTokens.titleLg),
           const SizedBox(height: 4),
-          Text(
-            'Hot milk drinks can look alike. Choose the closest match.',
+          LocalizedText(AppText.uiHotMilkDrinksCanLookAlikeChoosece0a24,
             style: StitchTokens.bodyMd.copyWith(
               color: StitchTokens.onSurfaceVariant,
             ),
@@ -452,8 +447,7 @@ extension _ResultResults on _ResultScreenState {
                       choice.withSugar ? 'With sugar' : 'Without added sugar',
                       style: StitchTokens.titleMd,
                     ),
-                    Text(
-                      'Added sugar changes the estimate',
+                    LocalizedText(AppText.uiAddedSugarChangesTheEstimate15e351,
                       style: StitchTokens.labelSm.copyWith(
                         color: StitchTokens.onSurfaceVariant,
                       ),
@@ -475,10 +469,10 @@ extension _ResultResults on _ResultScreenState {
           Row(
             children: [
               Expanded(
-                child: Text('Drink amount', style: StitchTokens.titleMd),
+                child: LocalizedText(AppText.uiDrinkAmounta651f7, style: StitchTokens.titleMd),
               ),
               _drinkVolumeButton(
-                label: 'Decrease drink amount',
+                label: appLabel(context, AppText.uiLabel2e3218eab1f5),
                 icon: Icons.remove_rounded,
                 onTap: choice.volumeMl > 10
                     ? () => _setMilkDrinkChoice(
@@ -503,7 +497,7 @@ extension _ResultResults on _ResultScreenState {
                 ),
               ),
               _drinkVolumeButton(
-                label: 'Increase drink amount',
+                label: appLabel(context, AppText.uiLabel600596eef136),
                 icon: Icons.add_rounded,
                 onTap: choice.volumeMl < 2000
                     ? () => _setMilkDrinkChoice(
@@ -515,8 +509,7 @@ extension _ResultResults on _ResultScreenState {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
-            'Estimated per 100 ml. Milk, recipes and Boost brands vary. This change uses no extra AI scan.',
+          LocalizedText(AppText.uiEstimatedPer100MlMilkRecipesAnd9373cc,
             style: StitchTokens.labelSm.copyWith(
               color: StitchTokens.onSurfaceVariant,
             ),
@@ -631,7 +624,7 @@ extension _ResultResults on _ResultScreenState {
     return SafeArea(
       minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       child: GradientButton(
-        label: 'Log meal to today',
+        label: appLabel(context, AppText.uiLabel1b0a569b7d74),
         icon: Icons.check_circle_outline_rounded,
         loading: _loggingMeal,
         onPressed: _isRechecking ? null : () => _logScannedMeal(result),
@@ -801,8 +794,7 @@ extension _ResultResults on _ResultScreenState {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  'Food not identified clearly',
+                child: LocalizedText(AppText.uiFoodNotIdentifiedClearly8012ee,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
@@ -814,8 +806,7 @@ extension _ResultResults on _ResultScreenState {
           ),
           const SizedBox(height: 10),
           // Tips
-          Text(
-            'The AI couldn\'t identify this food clearly. It won\'t be added to your food log, but this AI attempt uses one of today\'s Pro scans.',
+          LocalizedText(AppText.uiTheAICouldnTIdentifyThisFood458dd8,
             style: TextStyle(
               fontSize: 13,
               color: MacroSnapTheme.textSecondary(context),
@@ -831,8 +822,7 @@ extension _ResultResults on _ResultScreenState {
                 child: OutlinedButton.icon(
                   onPressed: _retryScan,
                   icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: const Text(
-                    'Retry Photo',
+                  label: const LocalizedText(AppText.uiRetryPhotod703fb,
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   style: OutlinedButton.styleFrom(
@@ -856,8 +846,7 @@ extension _ResultResults on _ResultScreenState {
                 child: FilledButton.icon(
                   onPressed: () => _showManualEntryDialog(isDark),
                   icon: const Icon(Icons.edit_rounded, size: 18),
-                  label: const Text(
-                    'Enter Manually',
+                  label: const LocalizedText(AppText.uiEnterManuallye1dac6,
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   style: FilledButton.styleFrom(
@@ -894,15 +883,14 @@ extension _ResultResults on _ResultScreenState {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              'Serving weight',
+            child: LocalizedText(AppText.uiServingWeight710b69,
               style: StitchTokens.labelLg.copyWith(
                 color: StitchTokens.onSurfaceVariant,
               ),
             ),
           ),
           _gramStepButton(
-            label: 'Decrease serving size',
+            label: appLabel(context, AppText.uiLabeld5a3b5aa3093),
             icon: Icons.remove_rounded,
             onTap: () => _setGrams(_grams > 5 ? _grams - 5 : 5),
           ),
@@ -920,7 +908,7 @@ extension _ResultResults on _ResultScreenState {
           ),
           const SizedBox(width: 8),
           _gramStepButton(
-            label: 'Increase serving size',
+            label: appLabel(context, AppText.uiLabel6a41f85ef3dd),
             icon: Icons.add_rounded,
             onTap: () => _setGrams(_grams < 1000 ? _grams + 5 : 1000),
           ),
@@ -961,13 +949,11 @@ extension _ResultResults on _ResultScreenState {
   /// On Enter, the new total is committed and every macro is recomputed from
   /// its per-100 g value, including the dish cards and the ingredients list.
   Future<void> _editTotalGrams(bool isDark) async {
-    final entered = await showDialog<int>(
+    final result = await showDialog<int>(
       context: context,
-      builder: (ctx) => _GramKeypadDialog(initial: _grams),
+      builder: (_) => ServingAmountDialog(initialGrams: _grams),
     );
-    if (entered == null || !mounted) return;
-    unawaited(HapticFeedback.mediumImpact());
-    _setGrams(entered);
+    if (result != null && mounted) _setGrams(result);
   }
 }
 
@@ -1097,7 +1083,10 @@ class _GramKeypadDialogState extends State<_GramKeypadDialog> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return AlertDialog(
       backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(
+        side: StitchTokens.popupBorder,
+        borderRadius: BorderRadius.circular(24),
+      ),
       title: Row(
         children: [
           Container(
@@ -1216,7 +1205,7 @@ class _GramKeypadDialogState extends State<_GramKeypadDialog> {
                 },
               ),
               _KeypadButton(
-                label: 'Clear',
+                label: appLabel(context, AppText.uiClear83b12c),
                 onTap: () {
                   _clear();
                   HapticFeedback.selectionClick();
@@ -1229,7 +1218,7 @@ class _GramKeypadDialogState extends State<_GramKeypadDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: const LocalizedText(AppText.cancel),
         ),
         FilledButton(
           onPressed: () {
@@ -1247,7 +1236,7 @@ class _GramKeypadDialogState extends State<_GramKeypadDialog> {
             HapticFeedback.mediumImpact();
             Navigator.pop(context, value);
           },
-          child: const Text('Save'),
+          child: const LocalizedText(AppText.save),
         ),
       ],
     );
@@ -1308,7 +1297,7 @@ class SemanticTapTarget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Edit total serving weight in grams',
+      label: appLabel(context, AppText.uiLabel3e72f51b3e9b),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(24),

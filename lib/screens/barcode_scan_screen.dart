@@ -1,3 +1,5 @@
+import '../widgets/localized_phrase.dart';
+import '../widgets/localized_text.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -175,7 +177,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
           content: Text(
             accessEnded
                 ? 'Scanning requires Pro and is limited to ${ScanGate.dailyLimit} per day.'
-                : 'Could not verify scan access. Check your connection and try again.',
+                : appLabel(context, AppText.uiLabel80c9a552aaf6),
           ),
           behavior: SnackBarBehavior.floating,
         ),
@@ -214,7 +216,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
     if (grams == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Enter how many grams you ate (1–2000)'),
+          content: LocalizedText(AppText.uiEnterHowManyGramsYouAte1e4e24c),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -254,12 +256,11 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
         children: [
           _headerButton(
             icon: Icons.arrow_back_rounded,
-            tooltip: 'Go back',
+            tooltip: appLabel(context, AppText.uiLabel6aadac2f2b7a),
             onPressed: () => Navigator.maybePop(context),
           ),
           Expanded(
-            child: Text(
-              'Scan Barcode',
+            child: LocalizedText(AppText.scanBarcode,
               textAlign: TextAlign.center,
               style: StitchTokens.headlineMd.copyWith(
                 color: StitchTokens.onSurface,
@@ -319,10 +320,9 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
         children: [
           _buildLiveViewfinder(),
           const Spacer(),
-          Text('Point camera at barcode', style: StitchTokens.titleMd),
+          LocalizedText(AppText.pointCameraAtBarcode, style: StitchTokens.titleMd),
           const SizedBox(height: 8),
-          Text(
-            'Keep the barcode inside the frame',
+          LocalizedText(AppText.uiKeepTheBarcodeInsideTheFrame,
             textAlign: TextAlign.center,
             style: StitchTokens.bodyMd.copyWith(
               color: StitchTokens.onSurfaceVariant,
@@ -332,7 +332,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
           TextButton.icon(
             onPressed: _enterManually,
             icon: const Icon(Icons.keyboard_rounded, size: 18),
-            label: const Text('Enter it manually'),
+            label: const LocalizedText(AppText.enterItManually),
             style: TextButton.styleFrom(
               foregroundColor: StitchTokens.onSurfaceVariant,
               textStyle: StitchTokens.labelLg,
@@ -476,8 +476,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
                   color: StitchTokens.success,
                 ),
                 const SizedBox(width: 4),
-                Text(
-                  'Product matched',
+                LocalizedText(AppText.productMatched,
                   style: StitchTokens.labelSm.copyWith(
                     color: StitchTokens.success,
                   ),
@@ -507,17 +506,14 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
               color: StitchTokens.onSurface,
             ),
             SizedBox(height: 14),
-            Text(
-              'The camera is not available',
+            LocalizedText(AppText.uiTheCameraIsNotAvailable,
               textAlign: TextAlign.center,
               style: StitchTokens.titleLg.copyWith(
                 color: StitchTokens.onSurface,
               ),
             ),
             SizedBox(height: 8),
-            Text(
-              'Allow camera access in Settings to scan a barcode, or use the '
-              'button below to type the label numbers instead.',
+            LocalizedText(AppText.uiAllowCameraAccessInSettingsToScan1a1608,
               textAlign: TextAlign.center,
               style: StitchTokens.bodyMd.copyWith(
                 color: StitchTokens.onSurfaceVariant,
@@ -543,7 +539,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Could not start scan: $error'),
+          content: LocalizedPhrase(AppPhrase.uiPhrase39a571af2db2, [error.toString()]),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -576,8 +572,8 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
             const SizedBox(height: 16),
             Text(
               limitReached
-                  ? 'Daily scan limit reached'
-                  : 'Barcode scanning is Pro',
+                  ? appLabel(context, AppText.uiLabelcb42314955f4)
+                  : appLabel(context, AppText.uiLabelf354303f4cb8),
               style: StitchTokens.titleLg,
               textAlign: TextAlign.center,
             ),
@@ -594,7 +590,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
             const SizedBox(height: 20),
             FilledButton(
               onPressed: _openSubscription,
-              child: const Text('View Pro plans'),
+              child: const LocalizedText(AppText.uiViewProPlans04a50a),
             ),
           ],
         ),
@@ -660,8 +656,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
                             color: StitchTokens.emberOrange,
                           ),
                         ),
-                        Text(
-                          'kcal',
+                        LocalizedText(AppText.uiKcaladda11,
                           style: StitchTokens.labelSm.copyWith(
                             color: StitchTokens.onSurfaceVariant,
                           ),
@@ -676,7 +671,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
                     Expanded(
                       child: _macroPill(
                         '${(f.proteinPer100g * _ratio).toStringAsFixed(1)}g',
-                        'Protein',
+                        appLabel(context, AppText.protein),
                         StitchTokens.macroProtein,
                       ),
                     ),
@@ -684,7 +679,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
                     Expanded(
                       child: _macroPill(
                         '${(f.carbsPer100g * _ratio).toStringAsFixed(1)}g',
-                        'Carbs',
+                        appLabel(context, AppText.carbs),
                         StitchTokens.macroCarbs,
                       ),
                     ),
@@ -692,7 +687,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
                     Expanded(
                       child: _macroPill(
                         '${(f.fatsPer100g * _ratio).toStringAsFixed(1)}g',
-                        'Fats',
+                        appLabel(context, AppText.fats),
                         StitchTokens.macroFats,
                       ),
                     ),
@@ -701,15 +696,13 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    Text(
-                      'Portion eaten',
+                    LocalizedText(AppText.portionEaten,
                       style: StitchTokens.labelLg.copyWith(
                         color: StitchTokens.onSurface,
                       ),
                     ),
                     const Spacer(),
-                    Text(
-                      '${f.caloriesPer100g.round()} kcal / 100g',
+                    LocalizedPhrase(AppPhrase.uiPhrase79331dfbc132, [(f.caloriesPer100g.round()).toString()],
                       style: StitchTokens.monoSm.copyWith(
                         color: StitchTokens.onSurfaceVariant,
                       ),
@@ -732,7 +725,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
                     ],
                     Expanded(
                       child: _portionButton(
-                        label: 'Custom',
+                        label: appLabel(context, AppText.uiLabel494ca78f7374),
                         selected: !const [100, 200, 250].contains(_grams),
                         onTap: _showCustomGrams,
                         monospace: false,
@@ -758,7 +751,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
                 textStyle: StitchTokens.labelLg,
                 padding: const EdgeInsets.symmetric(horizontal: 24),
               ),
-              child: Text('Log ${_grams}g · $calories kcal'),
+              child: LocalizedPhrase(AppPhrase.uiPhrasea005a12dd6e3, [_grams.toString(), calories.toString()]),
             ),
           ),
           TextButton(
@@ -767,7 +760,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
               foregroundColor: StitchTokens.onSurfaceVariant,
               textStyle: StitchTokens.labelLg,
             ),
-            child: const Text('Enter nutrition label manually'),
+            child: const LocalizedText(AppText.uiEnterNutritionLabelManually),
           ),
         ],
       ),
@@ -835,6 +828,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
       isScrollControlled: true,
       backgroundColor: StitchTokens.surfaceContainer,
       shape: const RoundedRectangleBorder(
+        side: StitchTokens.popupBorder,
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(StitchTokens.radiusXl),
         ),
@@ -850,15 +844,15 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Custom portion', style: StitchTokens.titleLg),
+            LocalizedText(AppText.customPortion, style: StitchTokens.titleLg),
             const SizedBox(height: 16),
             TextField(
               controller: input,
               autofocus: true,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(
-                labelText: 'Grams eaten',
+              decoration: InputDecoration(
+                labelText: appLabel(context, AppText.uiLabelc23bdf1aff4d),
                 suffixText: 'g',
               ),
             ),
@@ -878,7 +872,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
                   foregroundColor: StitchTokens.onPrimaryContainer,
                   shape: const StadiumBorder(),
                 ),
-                child: const Text('Apply portion'),
+                child: const LocalizedText(AppText.applyPortion),
               ),
             ),
           ],
@@ -964,8 +958,7 @@ class _LookupCard extends StatelessWidget {
             ),
             const SizedBox(width: 14),
             Flexible(
-              child: Text(
-                'Looking up $code',
+              child: LocalizedPhrase(AppPhrase.uiPhrasefe6d1aea6c87, [code.toString()],
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 15,

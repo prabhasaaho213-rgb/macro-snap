@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../core/app_version.dart';
 import 'barcode_db.dart';
+import 'food_catalog.dart';
 
 /// Resolves a scanned barcode to per-100 g nutrition.
 ///
@@ -45,7 +46,7 @@ class BarcodeService {
   static Future<BarcodeFood?> lookup(String barcode) async {
     final local = BarcodeDb.lookup(barcode);
     if (local != null) return local;
-    return remoteLookup(barcode);
+    return await remoteLookup(barcode) ?? await FoodCatalog.lookup(barcode);
   }
 
   static Future<BarcodeFood?> remoteLookup(

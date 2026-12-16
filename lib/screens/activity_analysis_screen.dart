@@ -1,3 +1,4 @@
+import '../widgets/localized_text.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -179,12 +180,11 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
                 children: [
                   _headerButton(
                     icon: Icons.arrow_back_rounded,
-                    label: 'Back',
+                    label: appLabel(context, AppText.back),
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
                   Expanded(
-                    child: Text(
-                      'Activity analysis',
+                    child: LocalizedText(AppText.activityAnalysis,
                       textAlign: TextAlign.center,
                       style: StitchTokens.headlineMd.copyWith(
                         color: StitchTokens.onSurface,
@@ -323,8 +323,7 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
-                'Nutrition',
+              child: LocalizedText(AppText.nutrition,
                 style: StitchTokens.titleLg.copyWith(
                   color: StitchTokens.onSurface,
                 ),
@@ -333,7 +332,7 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
             Text(
               progress == null
                   ? 'No goal'
-                  : '${(progress * 100).round()}% of goal',
+                  : appStrings(context).goalProgressPercent((progress * 100).round().toString()),
               style: StitchTokens.monoSm.copyWith(
                 color: StitchTokens.emberOrange,
               ),
@@ -371,7 +370,7 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
             Text(
               target == null
                   ? 'Set a goal'
-                  : '${(target - eaten).clamp(0, target)} kcal left',
+                  : appStrings(context).caloriesLeft((target - eaten).clamp(0, target).toString()),
               style: StitchTokens.monoSm.copyWith(
                 color: StitchTokens.onSurfaceVariant,
               ),
@@ -387,7 +386,7 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _macroTile(
-                  'Protein',
+                  appLabel(context, AppText.protein),
                   protein,
                   profile?.targetProtein,
                   StitchTokens.macroProtein,
@@ -395,7 +394,7 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
                 ),
                 const SizedBox(width: 8),
                 _macroTile(
-                  'Carbs',
+                  appLabel(context, AppText.carbs),
                   carbs,
                   profile?.targetCarbs,
                   StitchTokens.macroCarbs,
@@ -403,7 +402,7 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
                 ),
                 const SizedBox(width: 8),
                 _macroTile(
-                  'Fats',
+                  appLabel(context, AppText.fats),
                   fats,
                   profile?.targetFats,
                   StitchTokens.macroFats,
@@ -464,7 +463,7 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
     return _summaryTile(
       key: _keyFor(AnalysisSection.habits),
       section: AnalysisSection.habits,
-      label: 'Habits',
+      label: appLabel(context, AppText.habits),
       icon: Icons.favorite_border_rounded,
       iconColor: StitchTokens.success,
       value: '$done / $total',
@@ -480,7 +479,7 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
     return _summaryTile(
       key: _keyFor(AnalysisSection.water),
       section: AnalysisSection.water,
-      label: 'Hydration',
+      label: appLabel(context, AppText.uiLabel1d9605ff4a17),
       icon: Icons.water_drop_outlined,
       iconColor: StitchTokens.secondary,
       value: '$today / $goal',
@@ -543,7 +542,7 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
       section: AnalysisSection.movement,
       icon: Icons.directions_walk_rounded,
       iconColor: StitchTokens.secondary,
-      title: 'Movement',
+      title: appLabel(context, AppText.uiLabel49ba63e89af6),
       subtitle: steps == null ? 'No steps yet' : '$steps of $goal steps',
       trailing: burned == null ? '— kcal' : '${burned.round()} kcal',
     );
@@ -557,7 +556,7 @@ class _ActivityAnalysisScreenState extends State<ActivityAnalysisScreen> {
       section: AnalysisSection.weight,
       icon: Icons.monitor_weight_rounded,
       iconColor: StitchTokens.success,
-      title: 'Weight trend',
+      title: appLabel(context, AppText.uiLabel8044eea3f80f),
       subtitle: latest == null
           ? 'No weigh-in yet'
           : 'Current: ${MeasurementUnits.instance.formatWeight(latest, decimals: 1)}',

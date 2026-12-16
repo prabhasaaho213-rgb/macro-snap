@@ -1,3 +1,4 @@
+import '../widgets/localized_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart' show Share;
@@ -29,7 +30,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not copy the app link.')),
+        const SnackBar(content: LocalizedText(AppText.uiCouldNotCopyTheAppLink06f6b8)),
       );
       return;
     }
@@ -58,7 +59,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open the share sheet.')),
+        const SnackBar(content: LocalizedText(AppText.uiCouldNotOpenTheShareSheetf73521)),
       );
     } finally {
       if (mounted) setState(() => _sharing = false);
@@ -76,7 +77,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
         leading: Padding(
           padding: const EdgeInsets.only(left: 20),
           child: IconButton(
-            tooltip: 'Go back',
+            tooltip: appLabel(context, AppText.uiLabel6aadac2f2b7a),
             onPressed: () => Navigator.maybePop(context),
             icon: const Icon(Icons.arrow_back_rounded),
             style: IconButton.styleFrom(
@@ -91,7 +92,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
             ),
           ),
         ),
-        title: const Text('Invite friends', style: StitchTokens.headlineMd),
+        title: const LocalizedText(AppText.inviteFriends, style: StitchTokens.headlineMd),
         actions: const [SizedBox(width: 56)],
       ),
       body: ListView(
@@ -132,8 +133,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                         color: StitchTokens.surfaceContainerHigh,
                         borderRadius: BorderRadius.all(Radius.circular(999)),
                       ),
-                      child: Text(
-                        'INVITE',
+                      child: LocalizedText(AppText.uiINVITE96bfc8,
                         style: StitchTokens.labelSm.copyWith(
                           color: StitchTokens.onSurfaceVariant,
                         ),
@@ -142,15 +142,13 @@ class _ReferralScreenState extends State<ReferralScreen> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  'Invite friends to MacroSnap',
+                LocalizedText(AppText.uiInviteFriendsToMacroSnapdf30aa,
                   style: StitchTokens.displayLgMobile.copyWith(
                     color: StitchTokens.onSurface,
                   ),
                 ),
                 const SizedBox(height: StitchTokens.gutterMd),
-                Text(
-                  'Share MacroSnap with friends to track meals, habits, and steps together.',
+                LocalizedText(AppText.uiShareMacroSnapWithFriendsToTrackMealsd4fad0,
                   style: StitchTokens.bodyMd.copyWith(
                     color: StitchTokens.onSurfaceVariant,
                   ),
@@ -168,8 +166,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'APP DOWNLOAD LINK',
+                LocalizedText(AppText.uiAPPDOWNLOADLINK1bc2df,
                   style: StitchTokens.labelSm.copyWith(
                     color: StitchTokens.secondary,
                     letterSpacing: 0.8,
@@ -185,8 +182,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          'play.google.com',
+                        child: LocalizedText(AppText.uiPlayGoogleCom8e08d6,
                           style: StitchTokens.monoLg.copyWith(
                             color: StitchTokens.primary,
                           ),

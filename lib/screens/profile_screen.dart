@@ -1,3 +1,5 @@
+import '../widgets/localized_phrase.dart';
+import '../widgets/localized_text.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -193,27 +195,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
         return AlertDialog(
           backgroundColor: StitchTokens.surfaceContainerHigh,
           shape: RoundedRectangleBorder(
+            side: StitchTokens.popupBorder,
             borderRadius: BorderRadius.circular(20),
           ),
-          title: const Text('Edit Name'),
+          title: const LocalizedText(AppText.uiEditName28c6cb),
           content: TextField(
             controller: ctrl,
             autofocus: true,
             maxLength: 15,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              hintText: 'Your name (max 15 chars)',
+            decoration: InputDecoration(
+              hintText: appLabel(context, AppText.uiLabel69bf3d52abd7),
               border: OutlineInputBorder(),
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: const LocalizedText(AppText.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-              child: const Text('Save'),
+              child: const LocalizedText(AppText.save),
             ),
           ],
         );
@@ -353,14 +356,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           excludeFromSemantics: true,
           child: StitchIconButton(
             icon: _ProfileSymbols.back,
-            label: 'Go back',
+            label: appLabel(context, AppText.uiLabel6aadac2f2b7a),
             onTap: () => unawaited(Navigator.maybePop(context)),
           ),
         ),
         const SizedBox(width: StitchTokens.gutterMd),
         Flexible(
-          child: Text(
-            'Profile',
+          child: LocalizedText(AppText.profile,
             textAlign: TextAlign.center,
             style: StitchTypography.headlineMd.copyWith(
               color: StitchTokens.onSurface,
@@ -373,7 +375,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           excludeFromSemantics: true,
           child: StitchIconButton(
             icon: _ProfileSymbols.edit,
-            label: 'Edit profile',
+            label: appLabel(context, AppText.uiLabel15c4aa13037e),
             onTap: () => unawaited(_openDietPlan(editDetails: true)),
           ),
         ),
@@ -402,7 +404,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             Semantics(
               button: true,
-              label: 'Change avatar',
+              label: appLabel(context, AppText.uiLabel732392eed462),
               child: GestureDetector(
                 onTap: () {
                   unawaited(Haptics.tap());
@@ -501,8 +503,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               vertical: StitchTokens.gutterXs,
                               horizontal: StitchTokens.gutterSm,
                             ),
-                            child: Text(
-                              'PRO',
+                            child: LocalizedText(AppText.uiPRO7821a0,
                               style: StitchTypography.labelSm.copyWith(
                                 color: StitchTokens.success,
                               ),
@@ -558,11 +559,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       children: [
         Row(
           children: [
-            Expanded(child: Text('Body metrics', style: _sectionStyle)),
+            Expanded(child: LocalizedText(AppText.uiBodyMetrics3cedee, style: _sectionStyle)),
             TextButton.icon(
               onPressed: () => unawaited(_openDietPlan(editDetails: true)),
               icon: const Icon(_ProfileSymbols.edit, size: 16),
-              label: const Text('Edit'),
+              label: const LocalizedText(AppText.edit),
               style: TextButton.styleFrom(
                 foregroundColor: StitchTokens.primary,
                 padding: EdgeInsets.zero,
@@ -637,14 +638,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final meals = MealStore.instance.allMeals;
     final trophies = [
       (
-        label: '7d Streak',
+        label: appLabel(context, AppText.uiLabel8caa38b4f079),
         icon: _ProfileSymbols.fire,
         color: StitchTokens.emberOrange,
         unlocked: BadgeService.instance.isEarned(AppBadge.weekWarrior.id),
         requirement: 'Hit your calorie goal for 7 consecutive days',
       ),
       (
-        label: 'Macros',
+        label: appLabel(context, AppText.uiLabel866dcd98eca7),
         icon: _ProfileSymbols.verified,
         color: StitchTokens.success,
         unlocked: meals.any(
@@ -653,7 +654,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         requirement: 'Log a meal with nutrition macros',
       ),
       (
-        label: '10k Steps',
+        label: appLabel(context, AppText.uiLabel3d504833e213),
         icon: _ProfileSymbols.walk,
         color: StitchTokens.secondary,
         unlocked: LeaderboardService.instance.stepDays.values.any(
@@ -662,7 +663,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         requirement: 'Record 10,000 steps in one day',
       ),
       (
-        label: '30d Club',
+        label: appLabel(context, AppText.uiLabeleeb72416b148),
         icon: _ProfileSymbols.premium,
         color: StitchTokens.primary,
         unlocked:
@@ -679,7 +680,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       children: [
         Row(
           children: [
-            Expanded(child: Text('Trophies', style: _sectionStyle)),
+            Expanded(child: LocalizedText(AppText.uiTrophies8a925d, style: _sectionStyle)),
             TextButton(
               style: TextButton.styleFrom(
                 padding: EdgeInsets.zero,
@@ -690,7 +691,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 textStyle: StitchTypography.numberSm,
               ),
               onPressed: () => unawaited(_openTrophyCase()),
-              child: Text('$count unlocked'),
+              child: LocalizedPhrase(AppPhrase.uiPhrase260ba924defd, [count.toString()]),
             ),
           ],
         ),
@@ -784,7 +785,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Plan & metrics', style: _sectionStyle),
+        LocalizedText(AppText.uiPlanMetricsdec78c, style: _sectionStyle),
         const SizedBox(height: StitchTokens.gutterSm),
         StitchCardMaterial(
           color: StitchTokens.cardSurface,
@@ -795,7 +796,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(
             children: [
               _shortcut(
-                title: 'Personal details & goals',
+                title: appLabel(context, AppText.uiLabel11d0c48ca814),
                 subtitle: personalDetails,
                 icon: Icons.tune_rounded,
                 color: StitchTokens.primary,
@@ -803,7 +804,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               _shortcutDivider,
               _shortcut(
-                title: 'Daily calorie & macro target',
+                title: appLabel(context, AppText.uiLabelebe65e37480d),
                 subtitle: calories,
                 icon: _ProfileSymbols.menu,
                 color: StitchTokens.emberOrange,
@@ -812,7 +813,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               _shortcutDivider,
               _shortcut(
-                title: 'BMI & weight log',
+                title: appLabel(context, AppText.uiLabel5d1b60c6f30e),
                 subtitle: weightLog,
                 icon: _ProfileSymbols.weight,
                 color: StitchTokens.secondary,
@@ -821,7 +822,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               _shortcutDivider,
               _shortcut(
-                title: 'MacroSnap Pro',
+                title: appLabel(context, AppText.uiMacroSnapProa3d4b3),
                 subtitle: subscription,
                 icon: _ProfileSymbols.premium,
                 color: StitchTokens.success,

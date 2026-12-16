@@ -1,6 +1,6 @@
 # Account Deletion Request — MacroSnap
 
-**Last updated: November 15, 2026**
+**Last updated: December 9, 2026**
 
 ## How to Delete Your Account and Data
 
@@ -44,17 +44,24 @@ We will process your request within **7 business days**.
 
 ## What Data Is Retained
 
-**One record is kept on purpose: a deletion tombstone.** When you delete your
-account, MacroSnap stores the identifier you signed up with (your email
-address) in a `deletedAccounts` record so the same identity cannot be used to
-claim the once-per-account ₹1 first-month offer a second time.
+**A legacy deletion record may be retained.** When you
+delete your account, MacroSnap can store a **one-way fingerprint** of your
+sign-in identifier and the deletion date. This is a legacy record from an older
+subscription offer; there is no current ₹1 first-month offer.
 
-- It contains **only the identifier** — no meals, habits, name, photos, history
-  or subscription state, and it is not linked to any active account.
-- It is kept **indefinitely**, because a fingerprint with an expiry would let
-  the offer be farmed again once the expiry passed.
+- The fingerprint is a keyed hash (HMAC) of the address, not the address. It
+  cannot be turned back into your email without the secret key, which lives only
+  in the server environment — not in the app, not in the code, not in this
+  repository.
+- It contains **only that fingerprint and the deletion date** — no meals,
+  habits, name, photos, history or subscription state, and it is not linked to
+  any active account.
+- It stops counting after **24 months**. Expired records are physically deleted
+  during a later account deletion, so they may remain stored longer.
 - It is never shown to any other user, and it is not readable or writable by
   the app (server-only).
+- It can be **erased sooner on request** — email
+  [macrosnap7@gmail.com](mailto:macrosnap7@gmail.com) from any address.
 
 Also retained, as described in the [privacy policy](PRIVACY_POLICY.md):
 

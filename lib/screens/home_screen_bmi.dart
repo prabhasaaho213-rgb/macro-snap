@@ -59,8 +59,7 @@ extension _HomeBmi on _HomeScreenState {
                       children: [
                         Row(
                           children: [
-                            Text(
-                              'BMI & weight trend',
+                            LocalizedText(AppText.bmiWeightTrend,
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w900,
@@ -79,8 +78,7 @@ extension _HomeBmi on _HomeScreenState {
                                 color: StitchTokens.surfaceContainerHigh,
                                 borderRadius: StitchTokens.borderSm,
                               ),
-                              child: Text(
-                                'PRO',
+                              child: LocalizedText(AppText.uiPRO7821a0,
                                 style: StitchTokens.labelSm.copyWith(
                                   color: StitchTokens.success,
                                 ),

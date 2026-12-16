@@ -29,8 +29,7 @@ extension _DietPlanAiCards on _DietPlanScreenState {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  'Personalized Meal Plan',
+                child: LocalizedText(AppText.uiPersonalizedMealPlan,
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -44,10 +43,9 @@ extension _DietPlanAiCards on _DietPlanScreenState {
           if (ai.generating) ...[
             const LinearProgressIndicator(),
             const SizedBox(height: 12),
-            const Text('Generating your plan…'),
+            const LocalizedText(AppText.uiGeneratingYourPlan),
             const SizedBox(height: 4),
-            Text(
-              'Balancing protein and calories for your goal',
+            LocalizedText(AppText.uiBalancingProteinAndCaloriesForYourGoal,
               style: TextStyle(color: MacroSnapTheme.textSecondary(context)),
             ),
           ],

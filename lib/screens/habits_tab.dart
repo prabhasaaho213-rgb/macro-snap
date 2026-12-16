@@ -1,3 +1,5 @@
+import '../widgets/localized_phrase.dart';
+import '../widgets/localized_text.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -132,20 +134,19 @@ class _HabitsTabState extends State<HabitsTab> {
                 title: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'DAILY MISSIONS',
+                    LocalizedText(AppText.uiDAILYMISSIONSd0b610,
                       style: StitchTokens.labelSm.copyWith(
                         color: StitchTokens.onSurfaceVariant,
                       ),
                     ),
-                    Text('Habits', style: StitchTokens.headlineLg),
+                    LocalizedText(AppText.habits, style: StitchTokens.headlineLg),
                   ],
                 ),
                 actions: [
                   FilledButton.icon(
                     onPressed: () => _onCreateTap(context),
                     icon: const Icon(Icons.add_rounded, size: 16),
-                    label: Text('New habit', style: StitchTokens.labelLg),
+                    label: LocalizedText(AppText.newHabit, style: StitchTokens.labelLg),
                     style: FilledButton.styleFrom(
                       backgroundColor: StitchTokens.emberOrange,
                       foregroundColor: StitchTokens.onPrimaryContainer,
@@ -162,7 +163,7 @@ class _HabitsTabState extends State<HabitsTab> {
                     children: [
                       Semantics(
                         button: true,
-                        label: 'Settings',
+                        label: appLabel(context, AppText.settings),
                         child: GestureDetector(
                           onTap: () => Navigator.push(
                             context,
@@ -218,7 +219,7 @@ class _HabitsTabState extends State<HabitsTab> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Missions', style: StitchTokens.titleLg),
+                      LocalizedText(AppText.uiMissions, style: StitchTokens.titleLg),
                       const SizedBox(height: StitchTokens.gutterSm),
                       if (active.isEmpty)
                         _emptyState()
@@ -325,21 +326,7 @@ class _HabitsTabState extends State<HabitsTab> {
 
   // ─── CREATE TAP HANDLER ────────────────────────────────────
   String _monthDay(DateTime d) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${months[d.month - 1]} ${d.day}';
+    return MaterialLocalizations.of(context).formatShortMonthDay(d);
   }
 
   void _onCreateTap(BuildContext context) {

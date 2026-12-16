@@ -1,3 +1,4 @@
+import 'localized_text.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
@@ -48,7 +49,7 @@ class ProBadge extends StatelessWidget {
       return const SizedBox.shrink();
     }
     return Semantics(
-      label: 'Pro feature',
+      label: appLabel(context, AppText.uiLabel7569c02cadc2),
       excludeSemantics: true,
       child: Container(
         padding: EdgeInsets.symmetric(
@@ -69,7 +70,7 @@ class ProBadge extends StatelessWidget {
                 ],
         ),
         child: Text(
-          'PRO',
+          appLabel(context, AppText.uiPRO7821a0),
           style: TextStyle(
             fontSize: compact ? 8 : 9.5,
             fontWeight: FontWeight.w900,

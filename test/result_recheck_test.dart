@@ -1,3 +1,4 @@
+import 'package:macro_snap/services/privacy_choices.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -7,6 +8,8 @@ import 'package:macro_snap/services/gemini_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() => PrivacyChoices.consentOverride = true);
+  tearDown(() => PrivacyChoices.consentOverride = null);
   testWidgets('recheck updates the item and preserves results on failure', (
     tester,
   ) async {

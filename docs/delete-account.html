@@ -82,7 +82,7 @@
 <body>
     <div class="container">
         <h1>Delete Your Account</h1>
-        <p class="date">Last updated: November 15, 2026</p>
+        <p class="date">Last updated: December 9, 2026</p>
 
         <p>You have the right to delete your MacroSnap account and associated data at any time. Below are the methods available to request account deletion.</p>
 
@@ -90,22 +90,26 @@
             <strong>What gets deleted:</strong>
             <ul>
                 <li>Your email address and authentication data</li>
-                <li>Your meal history, nutrition logs and meal photos</li>
+                <li>Your meal history, nutrition logs and cloud meal photos</li>
                 <li>Your streak data, badges and preferences</li>
-                <li>Your subscription status (if any)</li>
+                <li>Your subscription status and stored purchase identifiers. The app requests cancellation of linked Play renewals before deletion.</li>
             </ul>
         </div>
 
         <div class="note">
             <strong>What is retained (if applicable):</strong>
             <ul>
-                <li><strong>A deletion record holding only the email address you signed up with.</strong>
-                    It exists so the once-per-account ₹1 first-month offer cannot be claimed again by
-                    deleting and re-registering. It holds no meals, habits, name, photos or history,
-                    is not linked to any active account, and is kept indefinitely — a record with an
-                    expiry would let the offer be farmed again.</li>
+                <li><strong>A deletion record holding a one-way fingerprint of your email address, plus
+                    the date of deletion.</strong> This is a legacy record from an earlier subscription
+                    offer; there is no current ₹1 first-month offer. The fingerprint is a keyed
+                    hash (HMAC): it cannot be turned back into your email address without our server
+                    key, and the app cannot read it. It holds no meals, habits, name, phone, photos,
+                    history or trial data, and is not linked to any active account. It stops
+                    counting after <strong>24 months</strong>, but may remain stored until a later
+                    account deletion triggers cleanup. We will erase it sooner on request — email
+                    <strong>macrosnap7@gmail.com</strong> from any address.</li>
                 <li>Anonymous crash reports (no personal identifiers, 90 days)</li>
-                <li>Transaction records held by Razorpay for tax/accounting purposes (90 days)</li>
+                <li>Transaction records retained by payment providers for their applicable accounting obligations</li>
             </ul>
         </div>
 
@@ -123,18 +127,23 @@
             <p style="margin-top: 12px;">
                 <strong>To:</strong> macrosnap7@gmail.com<br>
                 <strong>Subject:</strong> Account Deletion Request<br>
-                <strong>Body:</strong> Please include the email address you sign in with (Google) and the reason for deletion (optional).
+                <strong>Body:</strong> Please include the email address you use to sign in with Google or email/password and the reason for deletion (optional).
             </p>
             <a class="email-link" href="mailto:macrosnap7@gmail.com?subject=Account%20Deletion%20Request&body=Email%3A%20%5BEnter%20the%20email%20you%20sign%20in%20with%5D%0A%0AI%20would%20like%20to%20request%20deletion%20of%20my%20MacroSnap%20account%20and%20all%20associated%20data.">Send Deletion Request Email</a>
         </div>
 
         <h2>Processing Time</h2>
-        <p>Account deletion requests are processed within <strong>7 business days</strong>. You will receive a confirmation email once the deletion is complete.</p>
+        <p><strong>Option 1 (in the app) is immediate.</strong> The app asks our server to cancel any active
+           linked Play subscription renewals, delete your meals, habits, profile, cloud meal photos and sign-in record,
+           then wipes this device. If a step cannot be completed the app says so and lets you retry — it does
+           not claim the account is deleted when part of it is not.</p>
+        <p><strong>Option 2 (by email) is processed within 7 business days.</strong> You will receive a
+           confirmation once it is complete.</p>
 
         <h2>Data Retention Period</h2>
         <p>After requesting deletion:</p>
         <ul>
-            <li>Account data is deleted immediately upon processing</li>
+            <li>Account data is deleted immediately when you use Option 1 in the app (or when an email request is processed)</li>
             <li>Cloud backups are purged within 30 days</li>
             <li>Transaction records are retained for 90 days for legal/accounting purposes</li>
         </ul>

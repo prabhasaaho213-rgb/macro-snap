@@ -1,3 +1,4 @@
+import 'localized_text.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -419,6 +420,7 @@ Future<String?> showSnapAvatarPicker(BuildContext context, {String? current}) {
   return showModalBottomSheet<String>(
     context: context,
     backgroundColor: Colors.transparent,
+    shape: const RoundedRectangleBorder(),
     isScrollControlled: true,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setSheetState) {
@@ -429,6 +431,7 @@ Future<String?> showSnapAvatarPicker(BuildContext context, {String? current}) {
         return Container(
           decoration: BoxDecoration(
             color: isDark ? StitchTokens.surfaceContainer : Colors.white,
+            border: const Border.fromBorderSide(StitchTokens.popupBorder),
             borderRadius: const BorderRadius.vertical(
               top: Radius.circular(StitchTokens.radiusXl),
             ),
@@ -461,8 +464,7 @@ Future<String?> showSnapAvatarPicker(BuildContext context, {String? current}) {
                 Row(
                   children: [
                     const Expanded(
-                      child: Text(
-                        'Choose your avatar',
+                      child: LocalizedText(AppText.chooseYourAvatar,
                         style: StitchTokens.headlineMd,
                       ),
                     ),

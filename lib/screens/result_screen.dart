@@ -1,3 +1,7 @@
+import '../widgets/localized_phrase.dart';
+import '../widgets/localized_text.dart';
+import '../services/privacy_choices.dart';
+import '../widgets/serving_amount_dialog.dart';
 import '../ui/stitch/stitch_widgets.dart';
 import 'dart:async';
 import 'dart:io';
@@ -254,6 +258,13 @@ class _ResultScreenState extends State<ResultScreen>
       }
       return;
     }
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    if (!await PrivacyChoices.ensureAiConsent(context)) {
+      if (mounted) setState(() { _isAnalyzing = false; _error = 'AI processing was declined. You can log a meal from the Scan page.'; });
+      return;
+    }
+    if (!mounted) return;
     try {
       final analyzedResult = await GeminiService.analyzeFoodImage(
         _stagedImagePath ?? widget.imagePath,
@@ -396,6 +407,7 @@ class _ResultScreenState extends State<ResultScreen>
     if (_isRechecking || previous == null || index >= previous.dishes.length) {
       return;
     }
+    if (!await PrivacyChoices.ensureAiConsent(context) || !mounted) return;
     setState(() => _isRechecking = true);
     try {
       final result = await GeminiService.analyzeFoodImage(
@@ -439,8 +451,7 @@ class _ResultScreenState extends State<ResultScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text(
-              'Could not recheck the photo. Your previous result is still here. Please try again.',
+            content: LocalizedText(AppText.uiCouldNotRecheckThePhotoYourPrevious66f25a,
             ),
             behavior: SnackBarBehavior.floating,
           ),
@@ -483,16 +494,16 @@ class _ResultScreenState extends State<ResultScreen>
         builder: (dialogContext) {
           dialogRoute = ModalRoute.of(dialogContext);
           return AlertDialog(
-            title: const Text('Correct item name'),
+            title: const LocalizedText(AppText.uiCorrectItemNameb69516),
             content: TextField(
               controller: controller,
               autofocus: true,
               maxLength: 60,
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(
-                labelText: 'Food item',
-                hintText: 'Enter the correct food name',
+              decoration: InputDecoration(
+                labelText: appLabel(context, AppText.uiLabel0ca86defa1e7),
+                hintText: appLabel(context, AppText.uiLabel79d87b8f40e6),
               ),
               onSubmitted: (_) =>
                   Navigator.pop(dialogContext, controller.text.trim()),
@@ -500,7 +511,7 @@ class _ResultScreenState extends State<ResultScreen>
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Cancel'),
+                child: const LocalizedText(AppText.cancel),
               ),
               FilledButton.icon(
                 onPressed: () {
@@ -509,7 +520,7 @@ class _ResultScreenState extends State<ResultScreen>
                   Navigator.pop(dialogContext, name);
                 },
                 icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                label: const Text('Recheck photo'),
+                label: const LocalizedText(AppText.uiRecheckPhoto361614),
               ),
             ],
           );
@@ -736,7 +747,7 @@ class _ResultScreenState extends State<ResultScreen>
         leading: Padding(
           padding: const EdgeInsets.only(left: 20),
           child: IconButton(
-            tooltip: 'Back',
+            tooltip: appLabel(context, AppText.back),
             icon: const Icon(Icons.arrow_back_rounded, size: 22),
             style: IconButton.styleFrom(
               backgroundColor: StitchTokens.surfaceContainer,
@@ -770,7 +781,7 @@ class _ResultScreenState extends State<ResultScreen>
             Padding(
               padding: const EdgeInsets.only(right: 20),
               child: IconButton(
-                tooltip: 'Edit',
+                tooltip: appLabel(context, AppText.edit),
                 icon: const Icon(Icons.edit_outlined, size: 20),
                 style: IconButton.styleFrom(
                   backgroundColor: StitchTokens.surfaceContainer,
@@ -798,7 +809,7 @@ class _ResultScreenState extends State<ResultScreen>
             Padding(
               padding: const EdgeInsets.only(right: 20),
               child: IconButton(
-                tooltip: 'Delete meal',
+                tooltip: appLabel(context, AppText.uiLabela60475e6a3a8),
                 icon: const Icon(Icons.delete_outline_rounded, size: 22),
                 style: IconButton.styleFrom(
                   backgroundColor: StitchTokens.surfaceContainer,
@@ -843,7 +854,7 @@ class _ResultScreenState extends State<ResultScreen>
                             LinearProgressIndicator(),
                             Padding(
                               padding: EdgeInsets.all(8),
-                              child: Text('Rechecking your photo…'),
+                              child: Text(appLabel(context, AppText.uiLabel39bb61d568d5)),
                             ),
                           ],
                         ),
@@ -872,7 +883,7 @@ class _ResultScreenState extends State<ResultScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete this meal?'),
+        title: const LocalizedText(AppText.uiDeleteThisMeal9999cb),
         content: Text(
           '${meal.name} will be removed from your log. '
           'This cannot be undone.',
@@ -880,7 +891,7 @@ class _ResultScreenState extends State<ResultScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: const LocalizedText(AppText.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -888,7 +899,7 @@ class _ResultScreenState extends State<ResultScreen>
               backgroundColor: MacroSnapTheme.neonPink,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Delete'),
+            child: const LocalizedText(AppText.delete),
           ),
         ],
       ),

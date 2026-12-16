@@ -23,7 +23,7 @@ extension _HealthDashboardCards on _HealthDashboardScreenState {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Steps today', style: theme.textTheme.labelMedium),
+                LocalizedText(AppText.uiStepsToday, style: theme.textTheme.labelMedium),
                 const SizedBox(height: 4),
                 AnimatedValue(
                   target: steps.toDouble(),
@@ -50,7 +50,7 @@ extension _HealthDashboardCards on _HealthDashboardScreenState {
                   ),
                 ),
                 if (StepLimit.reached(steps))
-                  Text('Free limit', style: theme.textTheme.labelMedium),
+                  LocalizedText(AppText.uiFreeLimit, style: theme.textTheme.labelMedium),
               ],
             ),
           ),
@@ -148,8 +148,7 @@ extension _HealthDashboardCards on _HealthDashboardScreenState {
                 color: MacroSnapTheme.neonOrange.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Text(
-                'Best $best',
+              child: LocalizedPhrase(AppPhrase.uiPhrase083d964f8448, [best.toString()],
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w800,
@@ -179,7 +178,7 @@ extension _HealthDashboardCards on _HealthDashboardScreenState {
         Expanded(
           child: _energyTile(
             context,
-            label: 'Calories eaten',
+            label: appLabel(context, AppText.uiLabel230586b6013b),
             value: '${_thousands(eaten)} kcal',
             detail: 'From $mealCount logged $mealLabel',
             color: StitchTokens.emberOrange,

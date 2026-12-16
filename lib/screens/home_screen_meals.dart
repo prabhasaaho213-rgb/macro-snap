@@ -157,9 +157,8 @@ extension _HomeMeals on _HomeScreenState {
             alignment: MainAxisAlignment.spaceBetween,
             overflowSpacing: 4,
             children: [
-              Text("Today's meals", style: StitchTokens.titleLg),
-              Text(
-                '${meals.length} logged',
+              LocalizedText(AppText.uiTodaySMealse42a6c, style: StitchTokens.titleLg),
+              LocalizedPhrase(AppPhrase.uiPhrase8632d180d8ca, [meals.length.toString()],
                 style: StitchTokens.labelSm.copyWith(
                   color: StitchTokens.onSurfaceVariant,
                 ),
@@ -207,8 +206,7 @@ extension _HomeMeals on _HomeScreenState {
               ),
             ),
             const SizedBox(height: 12),
-            Text(
-              'Nothing logged yet today',
+            LocalizedText(AppText.uiNothingLoggedYetToday,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 16,
@@ -217,9 +215,7 @@ extension _HomeMeals on _HomeScreenState {
               ),
             ),
             const SizedBox(height: 4),
-            Text(
-              'Point the camera at your plate — calories and macros land here '
-              'in a few seconds.',
+            LocalizedText(AppText.uiPointTheCameraAtYourPlateCalories076a35,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
@@ -296,8 +292,7 @@ extension _HomeMeals on _HomeScreenState {
                           color: StitchTokens.emberOrange,
                         ),
                       ),
-                      Text(
-                        'kcal',
+                      LocalizedText(AppText.uiKcaladda11,
                         style: StitchTokens.labelSm.copyWith(
                           color: StitchTokens.onSurfaceVariant,
                         ),
@@ -322,6 +317,7 @@ extension _HomeMeals on _HomeScreenState {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: StitchTokens.surfaceContainer,
         shape: const RoundedRectangleBorder(
+          side: StitchTokens.popupBorder,
           borderRadius: StitchTokens.borderXl,
         ),
         title: Text(meal.name, style: StitchTokens.titleLg),
@@ -335,11 +331,11 @@ extension _HomeMeals on _HomeScreenState {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+            child: const LocalizedText(AppText.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, 'edit'),
-            child: const Text('Edit'),
+            child: const LocalizedText(AppText.edit),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, 'delete'),
@@ -347,7 +343,7 @@ extension _HomeMeals on _HomeScreenState {
               backgroundColor: StitchTokens.emberOrange,
               foregroundColor: StitchTokens.onPrimaryContainer,
             ),
-            child: const Text('Delete'),
+            child: const LocalizedText(AppText.delete),
           ),
         ],
       ),
@@ -373,10 +369,10 @@ extension _HomeMeals on _HomeScreenState {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Removed ${meal.name}'),
+        content: LocalizedPhrase(AppPhrase.uiPhraseffd34ade9168, [meal.name.toString()]),
         behavior: SnackBarBehavior.floating,
         action: SnackBarAction(
-          label: 'Undo',
+          label: appLabel(context, AppText.uiLabela8283ade3185),
           onPressed: () => unawaited(MealStore.instance.add(meal)),
         ),
       ),
@@ -394,7 +390,7 @@ extension _HomeMeals on _HomeScreenState {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Updated ${edited.name}'),
+        content: LocalizedPhrase(AppPhrase.uiPhrase511947233965, [edited.name.toString()]),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
       ),

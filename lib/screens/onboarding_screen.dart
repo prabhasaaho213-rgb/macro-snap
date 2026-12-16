@@ -1,3 +1,5 @@
+import '../widgets/localized_phrase.dart';
+import '../widgets/localized_text.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -34,6 +36,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   // Focus node for the name field, held explicitly so the keyboard can be
   // dismissed the moment the user leaves this step (see _dismissKeyboard).
   final _nameFocus = FocusNode();
+  final _avatarSectionKey = GlobalKey();
   final ValueNotifier<int> _page = ValueNotifier(0);
 
   // Page entrance animation
@@ -125,7 +128,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     final keep = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Lose Weight is not safe at this BMI'),
+        title: const LocalizedText(AppText.uiLoseWeightIsNotSafeAtThis40f43b),
         content: Text(
           'Your BMI is ${BmiCalculator.displayValue(bmi).toStringAsFixed(1)}, '
           'below the healthy range (18.5–24.9). A calorie deficit can do more '
@@ -135,11 +138,11 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Go Back'),
+            child: const LocalizedText(AppText.uiGoBackb8d99d),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Use Maintain Weight'),
+            child: const LocalizedText(AppText.uiUseMaintainWeight5a1e51),
           ),
         ],
       ),
@@ -324,13 +327,12 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         if (page > 0)
                           StitchIconButton(
                             icon: Icons.arrow_back_rounded,
-                            label: 'Previous step',
+                            label: appLabel(context, AppText.uiLabel318c1da8d9da),
                             onTap: _prev,
                           )
                         else
                           Expanded(
-                            child: Text(
-                              'Step ${page + 1} of $_totalSteps',
+                            child: LocalizedPhrase(AppPhrase.uiPhraseeb0fea7e437e, [(page + 1).toString(), _totalSteps.toString()],
                               style: StitchTokens.numberSm.copyWith(
                                 color: StitchTokens.onSurfaceVariant,
                               ),
@@ -339,8 +341,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         if (page > 0)
                           Expanded(
                             child: Center(
-                              child: Text(
-                                'Step ${page + 1} of $_totalSteps',
+                              child: LocalizedPhrase(AppPhrase.uiPhraseeb0fea7e437e, [(page + 1).toString(), _totalSteps.toString()],
                                 textAlign: TextAlign.center,
                                 style: StitchTokens.numberSm.copyWith(
                                   color: StitchTokens.onSurfaceVariant,
@@ -362,7 +363,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : const Text('Skip', style: StitchTokens.labelLg),
+                              : const LocalizedText(AppText.skip, style: StitchTokens.labelLg),
                         ),
                       ],
                     ),
@@ -433,7 +434,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                 ),
                               ),
                               SizedBox(width: StitchTokens.gutterSm),
-                              Text('Saving setup', style: StitchTokens.labelLg),
+                              LocalizedText(AppText.uiSavingSetup0e97f9, style: StitchTokens.labelLg),
                             ],
                           )
                         : Text(

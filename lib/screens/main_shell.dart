@@ -1,3 +1,6 @@
+import '../widgets/localized_phrase.dart';
+import '../widgets/localized_text.dart';
+import '../l10n/app_localizations.dart';
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -27,6 +30,7 @@ import 'scan_screen.dart';
 import 'subscription_screen.dart';
 import '../ui/stitch/home_dashboard.dart';
 import '../ui/stitch/stitch_widgets.dart';
+import '../ui/stitch/stitch_tokens.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -86,15 +90,17 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   /// taps). Tab switches are instant — no transition animation.
   void _goToTab(int index) {
     if (index < 0 || index >= _tabCount) return;
-    // Every tab change ticks, including a tap on the tab already showing, so
-    // the bar never feels dead. Light impact (not selectionClick) — the
-    // selection tick was too faint to notice on most phones.
-    Haptics.light();
     if (index == _currentIndex) return;
+    // Light impact makes a tab change perceptible on the navigation bar.
+    Haptics.light();
     setState(() {
       _currentIndex = index;
       _mountedTabs.add(index);
     });
+    // Keep external requests in sync with bottom navigation and swipes.
+    // Otherwise a second Home → Scan request can set the notifier to its
+    // existing value and never notify this shell.
+    shellTabIndex.value = index;
     // Lets the Scan tab pause its camera while the user is elsewhere.
     scanTabVisible.value = index == 1;
     // Lets the Health tab poll only while it is the visible tab.
@@ -314,7 +320,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return AlertDialog(
       backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(
+        side: StitchTokens.popupBorder,
+        borderRadius: BorderRadius.circular(16),
+      ),
       contentPadding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
       // Scrollable so large system fonts can never overflow the dialog.
       content: SingleChildScrollView(
@@ -336,8 +345,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
               ),
             ),
             const SizedBox(height: 18),
-            Text(
-              'Unlock MacroSnap Pro',
+            LocalizedText(AppText.uiUnlockMacroSnapPro83edbf,
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w900,
@@ -413,8 +421,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                     Flexible(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(
-                          'SUBSCRIBE · ${CurrencyService.instance.monthlyLabel}/mo · ${CurrencyService.instance.yearlyLabel}/yr',
+                        child: LocalizedPhrase(AppPhrase.uiPhrasedbb5d421ffd3, [CurrencyService.instance.monthlyLabel.toString(), CurrencyService.instance.yearlyLabel.toString()],
                           maxLines: 1,
                           softWrap: false,
                           textAlign: TextAlign.center,
@@ -431,8 +438,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             // Dismiss
             TextButton(
               onPressed: () => Navigator.of(dialogCtx).pop(),
-              child: Text(
-                'Not now',
+              child: LocalizedText(AppText.uiNotNowa0e63d,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -557,12 +563,13 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   /// surface-container-lowest, the active one in ember orange and every
   /// destination labelled — no expanding pill.
   Widget _buildBottomNav(BuildContext context) {
-    const tabs = [
-      (icon: Icons.home_rounded, label: 'Home'),
-      (icon: Icons.document_scanner_rounded, label: 'Scan'),
-      (icon: Icons.favorite_rounded, label: 'Habits'),
-      (icon: Icons.fitness_center_rounded, label: 'Health'),
-      (icon: Icons.analytics_outlined, label: 'Admin'),
+    final strings = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
+    final tabs = [
+      (icon: Icons.home_rounded, label: strings.home),
+      (icon: Icons.document_scanner_rounded, label: strings.scan),
+      (icon: Icons.favorite_rounded, label: strings.habits),
+      (icon: Icons.fitness_center_rounded, label: strings.health),
+      (icon: Icons.analytics_outlined, label: strings.admin),
     ];
     return StitchBottomNav(
       items: [

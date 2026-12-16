@@ -1,3 +1,4 @@
+import 'localized_text.dart';
 import 'package:flutter/material.dart';
 import '../core/theme.dart';
 
@@ -202,7 +203,7 @@ class HealthScorePill extends StatelessWidget {
         ),
         const SizedBox(width: 5),
         Text(
-          'Health Score: ',
+          appLabel(context, AppText.uiLabel6c00f2a268bd),
           style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w600,

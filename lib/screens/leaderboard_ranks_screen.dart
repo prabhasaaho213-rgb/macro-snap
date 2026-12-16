@@ -1,3 +1,5 @@
+import '../widgets/localized_phrase.dart';
+import '../widgets/localized_text.dart';
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
@@ -75,7 +77,7 @@ class _LeaderboardRanksScreenState extends State<LeaderboardRanksScreen> {
       backgroundColor: StitchTokens.surface,
       appBar: AppBar(
         leading: IconButton(
-          tooltip: 'Back',
+          tooltip: appLabel(context, AppText.back),
           icon: Icon(
             Icons.arrow_back_ios_new_rounded,
             size: 20,
@@ -83,8 +85,7 @@ class _LeaderboardRanksScreenState extends State<LeaderboardRanksScreen> {
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Leaderboard',
+        title: const LocalizedText(AppText.leaderboard,
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
         ),
         backgroundColor: Colors.transparent,
@@ -122,8 +123,7 @@ class _LeaderboardRanksScreenState extends State<LeaderboardRanksScreen> {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      'Top ${LeaderboardRemote.boardLimit} · weekly ranking',
+                    LocalizedPhrase(AppPhrase.uiPhrase1ba9257aa74f, [LeaderboardRemote.boardLimit.toString()],
                       style: TextStyle(
                         fontSize: 11.5,
                         color: MacroSnapTheme.heroMutedText(context),
@@ -180,8 +180,7 @@ class _LeaderboardRanksScreenState extends State<LeaderboardRanksScreen> {
               else if (rows.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: Text(
-                    'Nobody has scored on this board this week yet.',
+                  child: LocalizedText(AppText.uiNobodyHasScoredOnThisBoardThis0a0d93,
                     style: TextStyle(
                       fontSize: 12.5,
                       height: 1.45,
@@ -285,8 +284,7 @@ class _RankRow extends StatelessWidget {
                 color: MacroSnapTheme.neonGreen.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Text(
-                'You',
+              child: LocalizedText(AppText.uiYou08b041,
                 style: TextStyle(
                   fontSize: 9.5,
                   fontWeight: FontWeight.w900,
@@ -297,8 +295,7 @@ class _RankRow extends StatelessWidget {
                 ),
               ),
             ),
-          Text(
-            '${row.points} pts',
+          LocalizedPhrase(AppPhrase.uiPhraseec5c88311eb9, [row.points.toString()],
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w900,

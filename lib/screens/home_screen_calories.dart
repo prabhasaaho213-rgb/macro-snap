@@ -83,8 +83,7 @@ extension _HomeCalories on _HomeScreenState {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'TODAY',
+                      LocalizedText(AppText.uiTODAYea4171,
                         style: StitchTokens.labelSm.copyWith(
                           color: StitchTokens.onSurfaceVariant,
                           letterSpacing: 1,
@@ -102,7 +101,7 @@ extension _HomeCalories on _HomeScreenState {
                               ),
                             ),
                             TextSpan(
-                              text: ' kcal',
+                              text: appLabel(context, AppText.uiLabel8ae0bda7a85a),
                               style: StitchTokens.titleMd.copyWith(
                                 color: StitchTokens.onSurfaceVariant,
                               ),
@@ -110,8 +109,7 @@ extension _HomeCalories on _HomeScreenState {
                           ],
                         ),
                       ),
-                      Text(
-                        '${formatCount((targetCal - consumed).round())} left of ${formatCount(targetCal.toInt())} kcal goal',
+                      LocalizedPhrase(AppPhrase.uiPhrase0cc16fbf9fc1, [(formatCount((targetCal - consumed).round())).toString(), (formatCount(targetCal.toInt())).toString()],
                         style: StitchTokens.bodyMd.copyWith(
                           color: StitchTokens.onSurfaceVariant,
                         ),

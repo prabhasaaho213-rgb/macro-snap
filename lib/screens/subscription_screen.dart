@@ -1,3 +1,7 @@
+import '../widgets/localized_phrase.dart';
+import '../widgets/localized_text.dart';
+import '../widgets/payment_method_sheet.dart';
+import '../l10n/app_localizations.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -8,22 +12,27 @@ import '../ui/stitch/stitch_tokens.dart';
 import '../core/haptics.dart';
 import 'phone_login_screen.dart';
 import '../services/gemini_service.dart';
+import '../services/play_billing_service.dart';
 import '../services/razorpay_service.dart';
-import '../services/currency_service.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 import '../services/subscription_service.dart';
 import '../services/account_partition.dart';
 import '../services/scan_gate.dart';
-import 'payment_result_screen.dart';
+import 'payment_result_screen.dart' show PaymentSuccessScreen;
 import '../services/crash_reporting.dart';
 
 class SubscriptionScreen extends StatefulWidget {
-  const SubscriptionScreen({super.key});
+  const SubscriptionScreen({super.key, this.loadProducts});
+
+  /// Optional product loader for widget tests.
+  final Future<Map<String, ProductDetails>> Function()? loadProducts;
 
   @override
   State<SubscriptionScreen> createState() => _SubscriptionScreenState();
 }
 
-class _SubscriptionScreenState extends State<SubscriptionScreen> {
+class _SubscriptionScreenState extends State<SubscriptionScreen>
+    with WidgetsBindingObserver {
   String? _phone;
 
   /// Seeded from the plan already loaded, so the page does not paint the free
@@ -37,21 +46,114 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
   /// End of a previously granted Pro window or cancelled subscription. Null
   /// for a renewing subscription and
-  /// the admin's lifetime grant — neither has an end date to show.
+  /// the admin's lifetime grant â€” neither has an end date to show.
   String? _proUntil;
 
-  /// Prices on this screen are re-labelled in the buyer's own currency (see
-  /// [CurrencyService]); Razorpay charges ₹99 monthly or ₹999 yearly.
-  final CurrencyService _money = CurrencyService.instance;
+  final _billing = PlayBillingService.instance;
+  Map<String, ProductDetails> _products = {};
+  bool _productsLoading = true;
+  bool _choiceAvailable = false;
+  PlayProductProblem? _productProblem;
+  StreamSubscription<PlayBillingEvent>? _billingEvents;
+
+  AppLocalizations get _strings =>
+      AppLocalizations.of(context) ??
+      lookupAppLocalizations(const Locale('en'));
+
+  String get _selectedId => _selectedYearly
+      ? PlayBillingService.yearlyId
+      : PlayBillingService.monthlyId;
+
+  String _price(bool yearly) =>
+      _products[yearly
+              ? PlayBillingService.yearlyId
+              : PlayBillingService.monthlyId]
+          ?.price ??
+      (_productsLoading
+          ? _strings.playPriceLoading
+          : _strings.playPriceUnavailable);
+
+  String get _productMessage => switch (_productProblem) {
+    PlayProductProblem.storeUnavailable => _strings.playStoreUnavailable,
+    PlayProductProblem.queryFailed => _strings.playQueryFailed,
+    _ => _strings.playPlansUnavailable,
+  };
+
+  Future<void> _loadProducts() async {
+    if (!mounted) return;
+    setState(() {
+      _productsLoading = true;
+      _productProblem = null;
+    });
+    try {
+      final products = await (widget.loadProducts ?? _billing.products)();
+      if (!mounted) return;
+      setState(() {
+        _products = products;
+        _productProblem = products.isEmpty
+            ? PlayProductProblem.noEligiblePlans
+            : null;
+        if (!products.containsKey(_selectedId)) {
+          if (products.containsKey(PlayBillingService.monthlyId)) {
+            _selectedYearly = false;
+          } else if (products.containsKey(PlayBillingService.yearlyId)) {
+            _selectedYearly = true;
+          }
+        }
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _products = {};
+        _productProblem = error is PlayProductException
+            ? error.problem
+            : PlayProductProblem.queryFailed;
+      });
+    } finally {
+      if (mounted) setState(() => _productsLoading = false);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        !_subscribed &&
+        !_productsLoading &&
+        !_products.containsKey(_selectedId)) {
+      unawaited(_loadProducts());
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadState();
+    _billingEvents = _billing.events.listen((event) async {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      if (event.success) {
+        await _loadState();
+        if (mounted) {
+          await _showSuccess();
+        }
+      } else {
+        _showError(event.message);
+      }
+    });
+    unawaited(_loadProducts());
+    unawaited(_loadChoice());
+  }
+
+  Future<void> _loadChoice() async {
+    final available = await _billing.choiceAvailable();
+    if (mounted) setState(() => _choiceAvailable = available);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _billingEvents?.cancel();
     super.dispose();
   }
 
@@ -61,21 +163,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     if (raw == null || raw.isEmpty) return null;
     final d = DateTime.tryParse(raw)?.toLocal();
     if (d == null) return null;
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${d.day} ${months[d.month - 1]} ${d.year}';
+    return MaterialLocalizations.of(context).formatShortDate(d);
   }
 
   Future<void> _loadState() async {
@@ -101,7 +189,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
   Future<void> _checkPaymentStatus() async {
     try {
-      // Phase 2: no identifier in the URL — the token identifies the caller,
+      // Phase 2: no identifier in the URL â€” the token identifies the caller,
       // so the status returned is always this user's own.
       final res = await AuthHttp.get(
         Uri.parse('${GeminiService.serverUrl}/me/payment/status'),
@@ -111,33 +199,19 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         if (data is Map) {
           if (data['subscribed'] == true && !_subscribed) {
             // A restore, not a purchase: no celebration.
-            await _activateFromServer(announce: false);
+            await SubscriptionService.instance.verifyServerSubscription();
+            if (mounted) {
+              setState(() {
+                _subscribed = SubscriptionService.instance.isSubscribed;
+                _proUntil = SubscriptionService.instance.proUntil;
+              });
+            }
           }
         }
       }
     } catch (e, st) {
       logError('SubscriptionScreen._checkPaymentStatus', e, st);
     }
-  }
-
-  /// Switches the screen to Pro and (unless [announce] is false) plays the
-  /// full-screen celebration. [announce] is false when Pro was simply restored
-  /// on opening the screen — that is not a purchase the user just made.
-  Future<void> _activateFromServer({bool announce = true}) async {
-    // Post-activation side effects (pro reminders + meal-store refresh) live
-    // inside SubscriptionService.activate so they aren't duplicated here and
-    // in RazorpayService.
-    await SubscriptionService.instance.activate();
-    final now =
-        SubscriptionService.instance.subscribedAt ??
-        DateTime.now().toIso8601String();
-    if (!mounted) return;
-    setState(() {
-      _subscribed = true;
-      _subscribedDate = now;
-      _proUntil = SubscriptionService.instance.proUntil;
-    });
-    if (announce) await _showSuccess();
   }
 
   /// Full-screen celebration after a verified purchase. Awaited so the screen
@@ -161,37 +235,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     }
   }
 
-  /// Returns [PaymentAction.retry] when the user wants another attempt.
-  Future<PaymentAction?> _showFailure(String message) {
-    return Navigator.of(context).push<PaymentAction>(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => PaymentFailureScreen(message: message),
-      ),
-    );
-  }
-
-  Future<void> _showPending(String message) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => PaymentPendingScreen(
-          message: message,
-          onCheckAgain: RazorpayService.refreshStatus,
-        ),
-      ),
-    );
-    if (mounted) {
-      await SubscriptionService.instance.load();
-      if (!mounted) return;
-      setState(() {
-        _subscribed = SubscriptionService.instance.isSubscribed;
-        _subscribedDate = SubscriptionService.instance.subscribedAt;
-        _proUntil = SubscriptionService.instance.proUntil;
-      });
-    }
-  }
-
   void _showError(String msg) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -206,43 +249,128 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     );
   }
 
-  /// Paying happens inside the app: Razorpay's native sheet opens over this
-  /// screen and the outcome comes back as one [PaymentResult], so the user is
-  /// never bounced into a browser mid-purchase.
-  Future<void> _payWithRazorpay() async {
-    if (_phone == null) return;
-    setState(() => _submitting = true);
-    PaymentResult result;
-    try {
-      // Identity (phone/email) comes from the verified token on the server.
-      result = await RazorpayService.purchase(
-        name: 'MacroSnap User',
-        yearly: _selectedYearly,
-      );
-    } catch (e) {
-      result = PaymentResult.failed('Could not start the payment: $e');
+  Future<void> _showPaymentMethods() async {
+    final product = _products[_selectedId];
+    final choice = await showPaymentMethodSheet(
+      context,
+      planName: _selectedYearly ? _strings.yearlyPlan : _strings.monthlyPlan,
+      renewal: _selectedYearly
+          ? _strings.paymentRenewsYearly
+          : _strings.paymentRenewsMonthly,
+      playPrice: _price(_selectedYearly),
+      razorPrice: _selectedYearly ? '₹999' : '₹99',
+      playAvailable: product != null,
+      razorAvailable:
+          product != null && product.currencyCode == 'INR' && _choiceAvailable,
+    );
+    if (!mounted || choice == null) return;
+    if (choice == PaymentMethod.retry) {
+      unawaited(_loadProducts());
+      unawaited(_loadChoice());
+    } else if (choice == PaymentMethod.razorpay) {
+      await _buyWithPlay(requestChoice: true);
+    } else {
+      await _buyWithPlay();
     }
-    if (!mounted) return;
-    setState(() => _submitting = false);
+  }
 
-    switch (result.outcome) {
-      case PaymentOutcome.success:
-        await _activateFromServer();
-        break;
-      case PaymentOutcome.cancelled:
-        _showError('Payment cancelled');
-        break;
-      case PaymentOutcome.pending:
-        await _showPending(
-          result.message ?? 'Confirming your payment with the bank.',
+  Future<void> _buyWithPlay({bool requestChoice = false}) async {
+    final product =
+        _products[_selectedYearly
+            ? PlayBillingService.yearlyId
+            : PlayBillingService.monthlyId];
+    if (product == null) {
+      await _loadProducts();
+      if (mounted &&
+          !_products.containsKey(
+            _selectedYearly
+                ? PlayBillingService.yearlyId
+                : PlayBillingService.monthlyId,
+          )) {
+        _showError('This plan is unavailable in Google Play.');
+      }
+      return;
+    }
+    setState(() => _submitting = true);
+    try {
+      if (requestChoice && _choiceAvailable) {
+        await _buyWithChoice();
+        if (mounted) setState(() => _submitting = false);
+        return;
+      }
+      if (!await _billing.buy(product) && mounted) {
+        setState(() => _submitting = false);
+        _showError('Could not open Google Play checkout.');
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _submitting = false);
+        _showError('Could not open Google Play checkout.');
+      }
+    }
+  }
+
+  Future<void> _buyWithChoice() async {
+    final result = await _billing.launchChoice(_selectedId);
+    if (!mounted) return;
+    switch (result['status']) {
+      case 'play':
+        await _billing.verifyChoicePurchase(result['token'] as String);
+        if (mounted) {
+          await _loadState();
+          if (mounted) await _showSuccess();
+        }
+      case 'alternative':
+        final token = result['token'] as String;
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Razorpay'),
+            content: Text(
+              _selectedYearly
+                  ? 'MacroSnap Pro · ₹999/year'
+                  : 'MacroSnap Pro · ₹99/month',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(_strings.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(_strings.continueLabel),
+              ),
+            ],
+          ),
         );
-        break;
-      case PaymentOutcome.failed:
-        final action = await _showFailure(
-          result.message ?? 'The payment did not go through.',
+        if (confirmed != true || !mounted) return;
+        final payment = await RazorpayService.purchase(
+          name: 'MacroSnap User',
+          yearly: _selectedYearly,
+          externalTransactionToken: token,
         );
-        if (action == PaymentAction.retry && mounted) await _payWithRazorpay();
-        break;
+        if (!mounted) return;
+        if (payment.outcome == PaymentOutcome.success) {
+          await _loadState();
+          if (mounted) await _showSuccess();
+        } else if (payment.outcome != PaymentOutcome.cancelled) {
+          _showError(payment.message ?? 'Payment could not be confirmed.');
+        }
+      case 'cancelled':
+        return;
+      case 'pending':
+        _showError('Your payment is pending. Restore purchases to check it.');
+      default:
+        _showError('Could not open billing. Please try again.');
+    }
+  }
+
+  Future<void> _restorePlay() async {
+    try {
+      await _billing.restore();
+      if (mounted) _showError('Checking Google Play purchases.');
+    } catch (_) {
+      if (mounted) _showError('Could not restore Google Play purchases.');
     }
   }
 
@@ -251,7 +379,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       context,
       MaterialPageRoute(builder: (_) => const PhoneLoginScreen()),
     );
-    if (phone != null && mounted) setState(() => _phone = phone);
+    if (phone != null && mounted) {
+      setState(() => _phone = phone);
+      // This endpoint requires an authenticated user. Its initial request may
+      // have run before login, so retry billing choices after login succeeds.
+      unawaited(_loadChoice());
+      unawaited(_loadProducts());
+    }
   }
 
   @override
@@ -265,7 +399,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         leading: Padding(
           padding: const EdgeInsets.only(left: 20),
           child: IconButton(
-            tooltip: 'Back',
+            tooltip: appLabel(context, AppText.back),
             onPressed: () => Navigator.pop(context),
             style: IconButton.styleFrom(
               minimumSize: const Size(40, 40),
@@ -281,7 +415,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             icon: const Icon(Icons.arrow_back_rounded),
           ),
         ),
-        title: const Text('MacroSnap Pro', style: StitchTokens.headlineMd),
+        title: const LocalizedText(
+          AppText.uiMacroSnapProa3d4b3,
+          style: StitchTokens.headlineMd,
+        ),
         actions: const [SizedBox(width: 56)],
       ),
       bottomNavigationBar: _subscribed ? null : _buildCheckoutBar(context),
@@ -292,28 +429,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _buildOfferCard(context),
-              if (!_subscribed &&
-                  _money.chargeNoteFor(
-                        _selectedYearly
-                            ? CurrencyService.proYearlyInr
-                            : CurrencyService.proMonthlyInr,
-                      ) !=
-                      null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  _money.chargeNoteFor(
-                    _selectedYearly
-                        ? CurrencyService.proYearlyInr
-                        : CurrencyService.proMonthlyInr,
-                  )!,
-                  textAlign: TextAlign.center,
-                  style: StitchTokens.labelSm.copyWith(
-                    color: StitchTokens.onSurfaceVariant,
-                  ),
-                ),
-              ],
               const SizedBox(height: 16),
-              const Text('Everything in Pro', style: StitchTokens.titleLg),
+              const LocalizedText(
+                AppText.uiEverythingInPro,
+                style: StitchTokens.titleLg,
+              ),
               const SizedBox(height: 8),
               _buildBenefitsCard(context),
             ],
@@ -326,7 +446,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   Widget _buildOfferCard(BuildContext context) {
     final badge = _subscribed
         ? (_isAdmin ? 'LIFETIME PRO' : 'PRO ACTIVE')
-        : 'PRO MEMBERSHIP';
+        : appLabel(context, AppText.uiLabel81a99ae2146e);
 
     return Container(
       width: double.infinity,
@@ -361,10 +481,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 ),
               ),
               if (!_subscribed)
-                Text(
-                  _selectedYearly
-                      ? 'Save ${_money.format(CurrencyService.proMonthlyInr * 12 - CurrencyService.proYearlyInr)}/yr'
-                      : 'Cancel anytime',
+                LocalizedText(
+                  AppText.cancelAnytime,
                   style: StitchTokens.monoSm.copyWith(
                     color: StitchTokens.onSurfaceVariant,
                   ),
@@ -382,12 +500,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             const SizedBox(height: 8),
             Text(
               _isAdmin
-                  ? 'All Pro features, free forever.'
+                  ? appLabel(context, AppText.uiLabelf9d1b47223ef)
                   : _proEndLabel != null
                   ? 'Your Pro access is active through $_proEndLabel.'
                   : _subscribedDate != null
-                  ? 'Your subscription is active and renews on its selected plan.'
-                  : 'Enjoy all Pro features.',
+                  ? appLabel(context, AppText.uiLabel487c6132867e)
+                  : appLabel(context, AppText.uiLabel99baa06a4554),
               style: StitchTokens.bodyMd.copyWith(
                 color: StitchTokens.onSurfaceVariant,
               ),
@@ -401,22 +519,33 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               runSpacing: 4,
               children: [
                 Text(
-                  _selectedYearly ? _money.yearlyLabel : _money.monthlyLabel,
+                  _price(_selectedYearly),
                   style: StitchTokens.displayLgMobile.copyWith(
                     color: StitchTokens.emberOrange,
                   ),
                 ),
-                Text(
-                  _selectedYearly ? 'per year' : 'per month',
-                  style: StitchTokens.titleMd.copyWith(
-                    color: StitchTokens.onSurface,
+                if (_products.containsKey(_selectedId))
+                  Text(
+                    _selectedYearly ? 'per year' : 'per month',
+                    style: StitchTokens.titleMd.copyWith(
+                      color: StitchTokens.onSurface,
+                    ),
                   ),
-                ),
               ],
             ),
+            if (!_productsLoading && !_products.containsKey(_selectedId)) ...[
+              const SizedBox(height: 8),
+              Text(
+                _productMessage,
+                style: StitchTokens.bodyMd.copyWith(
+                  color: StitchTokens.onSurfaceVariant,
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
-            Text(
-              'Get up to ${ScanGate.dailyLimit} AI meal and barcode scans each day, Guru nutrition coaching, and health tracking. Cancel anytime.',
+            LocalizedPhrase(
+              AppPhrase.uiPhrase2e46d8960f35,
+              [ScanGate.dailyLimit.toString()],
               style: StitchTokens.bodyMd.copyWith(
                 color: StitchTokens.onSurfaceVariant,
               ),
@@ -430,7 +559,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   Widget _buildPlanSelector() {
     Widget option({required bool yearly}) {
       final selected = _selectedYearly == yearly;
-      final price = yearly ? _money.yearlyLabel : _money.monthlyLabel;
+      final price = _price(yearly);
       final period = yearly ? '/year' : '/month';
       return Expanded(
         child: Semantics(
@@ -463,7 +592,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     yearly ? 'YEARLY' : 'MONTHLY',
                     style: StitchTokens.labelSm.copyWith(
                       color: selected
-                          ? StitchTokens.onPrimaryContainer
+                          ? StitchTokens.primary
                           : StitchTokens.onSurfaceVariant,
                     ),
                   ),
@@ -474,16 +603,21 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         TextSpan(
                           text: price,
                           style: StitchTokens.titleMd.copyWith(
-                            color: selected
-                                ? StitchTokens.onPrimaryContainer
-                                : StitchTokens.onSurface,
+                            color: StitchTokens.onSurface,
                           ),
                         ),
                         TextSpan(
-                          text: ' $period',
+                          text:
+                              _products.containsKey(
+                                yearly
+                                    ? PlayBillingService.yearlyId
+                                    : PlayBillingService.monthlyId,
+                              )
+                              ? ' $period'
+                              : '',
                           style: StitchTokens.bodyMd.copyWith(
                             color: selected
-                                ? StitchTokens.onPrimaryContainer
+                                ? StitchTokens.primary
                                 : StitchTokens.onSurface,
                           ),
                         ),
@@ -491,17 +625,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     ),
                     softWrap: true,
                   ),
-                  if (yearly) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      'Save ${_money.format(CurrencyService.proMonthlyInr * 12 - CurrencyService.proYearlyInr)} yearly',
-                      style: StitchTokens.labelSm.copyWith(
-                        color: selected
-                            ? StitchTokens.onPrimaryContainer
-                            : StitchTokens.success,
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
@@ -536,25 +659,25 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       (
         icon: Icons.bolt_rounded,
         color: StitchTokens.emberOrange,
-        title: '10 meal and barcode scans daily',
+        title: appLabel(context, AppText.uiLabelb743932eb79d),
         detail: 'Photo and barcode scans share one daily allowance',
       ),
       (
         icon: Icons.auto_awesome_rounded,
         color: StitchTokens.primary,
-        title: 'Guru nutrition AI',
+        title: appLabel(context, AppText.uiLabel52c2241e1cf1),
         detail: 'Instant meal ideas tailored to your remaining macros',
       ),
       (
         icon: Icons.speed_rounded,
         color: StitchTokens.secondary,
-        title: 'BMI calculator & AI diet plans',
+        title: appLabel(context, AppText.uiLabel853f5b499b65),
         detail: 'Full body composition tracking and custom meal plans',
       ),
       (
         icon: Icons.directions_walk_rounded,
         color: StitchTokens.success,
-        title: 'Unlimited habits & private leagues',
+        title: appLabel(context, AppText.uiLabelc9aa80d78edb),
         detail:
             'Create more habits and join private leagues with other MacroSnap users.',
       ),
@@ -618,21 +741,28 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   Widget _buildCheckoutBar(BuildContext context) {
-    final isBusy = _checking || _submitting;
+    final isBusy = _checking || _submitting || _productsLoading;
     final needsLogin = _phone == null;
+    final planAvailable = _products.containsKey(_selectedId);
     final label = _checking
         ? 'Checking your plan'
         : _submitting
         ? 'Opening secure checkout'
+        : _productsLoading
+        ? _strings.playPriceLoading
         : needsLogin
         ? 'Log in to continue'
-        : 'Subscribe for ${_selectedYearly ? _money.yearlyLabel : _money.monthlyLabel}/${_selectedYearly ? 'year' : 'month'}';
+        : !planAvailable
+        ? _strings.subscribeLabel
+        : _selectedYearly
+        ? appStrings(context).subscribeYearly(_price(_selectedYearly))
+        : appStrings(context).subscribeMonthly(_price(_selectedYearly));
 
     final terms = _checking
         ? 'Checking your account'
         : needsLogin
-        ? 'Sign in required · Secure checkout by Razorpay'
-        : 'Renews ${_selectedYearly ? 'yearly' : 'monthly'} · Secured by Razorpay · Cancel anytime';
+        ? 'Sign in required · Secure checkout'
+        : _strings.billingChoiceFooter;
 
     return Container(
       decoration: BoxDecoration(
@@ -655,7 +785,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         if (needsLogin) {
                           _startLogin();
                         } else {
-                          _payWithRazorpay();
+                          unawaited(_showPaymentMethods());
                         }
                       },
                 style: FilledButton.styleFrom(
@@ -690,6 +820,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     : Text(label, textAlign: TextAlign.center),
               ),
             ),
+            if (!needsLogin)
+              TextButton(
+                onPressed: isBusy ? null : _restorePlay,
+                child: const LocalizedText(AppText.restorePurchases),
+              ),
             const SizedBox(height: 4),
             Text(
               terms,

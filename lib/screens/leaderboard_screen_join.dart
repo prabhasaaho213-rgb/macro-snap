@@ -53,11 +53,8 @@ class _JoinSheetState extends State<_JoinSheet> {
       : LeaderboardLocations.regions(_country);
 
   List<String> get _districts {
-    if (_country == 'in') return LeaderboardRemote.districtsFor(_stateKey);
-    final options = LeaderboardLocations.districts(_stateKey);
-    return options.isEmpty
-        ? ['whole-region']
-        : options.map((area) => area.key).toList();
+    final cities = LeaderboardLocations.cities(_stateKey);
+    return cities.isEmpty ? ['whole-region'] : cities.map((city) => city.key).toList();
   }
 
   String _districtName(String key) =>
@@ -69,7 +66,10 @@ class _JoinSheetState extends State<_JoinSheet> {
     final initial = widget.initialDistrict?.trim() ?? '';
     if (initial.isEmpty) return;
     final slug = LeaderboardRemote.slug(initial);
-    final match = _districts.where((d) => LeaderboardRemote.slug(d) == slug);
+    final legacy = _country == 'in'
+        ? LeaderboardRemote.districtsFor(_stateKey)
+        : LeaderboardLocations.districts(_stateKey).map((area) => area.key);
+    final match = [..._districts, ...legacy].where((d) => LeaderboardRemote.slug(d) == slug);
     if (match.isNotEmpty) {
       _pickedDistrict = match.first;
     } else {
@@ -99,7 +99,7 @@ class _JoinSheetState extends State<_JoinSheet> {
     final countries = LeaderboardLocations.countries;
     final picked = await _showSearchPicker<String>(
       context: context,
-      title: 'Country',
+      title: appLabel(context, AppText.uiLabel701d021d08c5),
       hint: 'Search a country',
       items: countries.isEmpty
           ? ['in']
@@ -123,7 +123,7 @@ class _JoinSheetState extends State<_JoinSheet> {
     }
     final picked = await _showSearchPicker<({String key, String name})>(
       context: context,
-      title: 'State or region',
+      title: appLabel(context, AppText.uiLabelc21e469a5d63),
       hint: 'Search a state or region',
       items: _regions,
       labelOf: (state) => state.name,
@@ -145,11 +145,16 @@ class _JoinSheetState extends State<_JoinSheet> {
   Future<void> _pickDistrict() async {
     final picked = await _showSearchPicker<String>(
       context: context,
-      title: 'District or county',
-      hint: 'Search a district or county',
-      items: [..._districts, _kOtherDistrict],
+      title: appLabel(context, AppText.uiLabel77ee0008acca),
+      hint: 'Search an area or enter your city',
+      items: [
+        ..._districts,
+        if (_pickedDistrict != null && !_districts.contains(_pickedDistrict))
+          _pickedDistrict!,
+        _kOtherDistrict,
+      ],
       labelOf: (district) => district == _kOtherDistrict
-          ? 'Other (type it)'
+          ? 'Enter city or local area'
           : _districtName(district),
       selected: _customDistrict ? _kOtherDistrict : _pickedDistrict,
     );
@@ -191,6 +196,7 @@ class _JoinSheetState extends State<_JoinSheet> {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: sheetColour,
+            border: const Border.fromBorderSide(StitchTokens.popupBorder),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: SafeArea(
@@ -212,8 +218,7 @@ class _JoinSheetState extends State<_JoinSheet> {
                       ),
                     ),
                   ),
-                  Text(
-                    'Choose your area',
+                  LocalizedText(AppText.uiChooseYourArea46a483,
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w900,
@@ -221,13 +226,12 @@ class _JoinSheetState extends State<_JoinSheet> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    'Rank on your District, State, and Country boards.',
+                  LocalizedText(AppText.uiRankOnYourLocalStateAndCountry467cb6,
                     style: TextStyle(fontSize: 12, height: 1.45, color: subtle),
                   ),
                   const SizedBox(height: 14),
                   _LocationField(
-                    label: 'Country',
+                    label: appLabel(context, AppText.uiLabel701d021d08c5),
                     value: LeaderboardLocations.countryName(_country),
                     hint: 'Search your country',
                     icon: Icons.public_rounded,
@@ -235,7 +239,7 @@ class _JoinSheetState extends State<_JoinSheet> {
                   ),
                   const SizedBox(height: 14),
                   _LocationField(
-                    label: 'State or region',
+                    label: appLabel(context, AppText.uiLabelc21e469a5d63),
                     value: _stateKey == null
                         ? null
                         : LeaderboardRemote.stateName(_stateKey!),
@@ -245,15 +249,15 @@ class _JoinSheetState extends State<_JoinSheet> {
                   ),
                   const SizedBox(height: 14),
                   _LocationField(
-                    label: 'District or county',
+                    label: appLabel(context, AppText.uiLabel2dc20da43cf8),
                     value: _customDistrict
-                        ? 'Other (type it)'
+                        ? 'Enter city or local area'
                         : _pickedDistrict == null
                         ? null
                         : _districtName(_pickedDistrict!),
                     hint: _stateKey == null
                         ? 'Select your state first'
-                        : 'Search your district',
+                        : 'Search or enter your city',
                     icon: Icons.location_on_rounded,
                     onTap: _stateKey == null ? null : _pickDistrict,
                   ),
@@ -263,9 +267,9 @@ class _JoinSheetState extends State<_JoinSheet> {
                       controller: _districtText,
                       textCapitalization: TextCapitalization.words,
                       maxLength: 40,
-                      decoration: const InputDecoration(
-                        labelText: 'District or city',
-                        hintText: 'Enter a district or city',
+                      decoration: InputDecoration(
+                        labelText: appLabel(context, AppText.uiLabel02931f30c24f),
+                        hintText: appLabel(context, AppText.uiLabel9490c5172717),
                         counterText: '',
                       ),
                       onChanged: (_) => setState(() {}),
@@ -288,16 +292,13 @@ class _JoinSheetState extends State<_JoinSheet> {
                           borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      child: const Text(
-                        'Save area',
+                      child: const LocalizedText(AppText.uiSaveAreadf702d,
                         style: TextStyle(fontWeight: FontWeight.w900),
                       ),
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Text(
-                    'You can leave any time; leaving removes your entry from '
-                    "the current week's boards.",
+                  LocalizedText(AppText.uiYouCanLeaveAnyTimeLeavingRemovesc71577,
                     style: TextStyle(fontSize: 10.5, color: subtle),
                   ),
                 ],
@@ -414,6 +415,7 @@ Future<T?> _showSearchPicker<T>({
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
+    shape: const RoundedRectangleBorder(),
     barrierColor: Colors.black54,
     builder: (_) => _SearchPickerSheet<T>(
       title: title,
@@ -481,6 +483,7 @@ class _SearchPickerSheetState<T> extends State<_SearchPickerSheet<T>> {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: surface,
+            border: const Border.fromBorderSide(StitchTokens.popupBorder),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: SafeArea(
@@ -524,7 +527,7 @@ class _SearchPickerSheetState<T> extends State<_SearchPickerSheet<T>> {
                       suffixIcon: _query.text.isEmpty
                           ? null
                           : IconButton(
-                              tooltip: 'Clear search',
+                              tooltip: appLabel(context, AppText.uiLabel3b7ea51793e9),
                               icon: const Icon(Icons.close_rounded, size: 18),
                               onPressed: () {
                                 _query.clear();
@@ -551,8 +554,7 @@ class _SearchPickerSheetState<T> extends State<_SearchPickerSheet<T>> {
                   child: matches.isEmpty
                       ? Padding(
                           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                          child: Text(
-                            'No match for "${_query.text.trim()}".',
+                          child: LocalizedPhrase(AppPhrase.uiPhrase547e826c07cf, [(_query.text.trim()).toString()],
                             style: TextStyle(fontSize: 12.5, color: subtle),
                           ),
                         )

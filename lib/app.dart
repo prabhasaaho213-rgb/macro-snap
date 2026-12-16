@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core/app_nav.dart';
 import 'core/theme.dart';
+import 'l10n/app_localizations.dart';
+import 'services/app_locale.dart';
 import 'navigation/route_observer.dart';
 import 'screens/friends_league_screen.dart';
 import 'screens/main_shell.dart';
@@ -250,7 +252,12 @@ class _MacroSnapAppState extends State<MacroSnapApp>
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return ValueListenableBuilder<Locale?>(
+      valueListenable: AppLocale.instance.locale,
+      builder: (context, locale, _) => MaterialApp(
+      locale: locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       title: 'MacroSnap',
       debugShowCheckedModeBanner: false,
       initialRoute: '/',
@@ -273,6 +280,6 @@ class _MacroSnapAppState extends State<MacroSnapApp>
                   ? const MainShell()
                   : const PhoneLoginScreen(),
             ),
-    );
+    ));
   }
 }

@@ -109,6 +109,9 @@ void main() {
       findsOneWidget,
       reason: 'the button must route them to the upgrade path instead',
     );
+    // The test has no Play Store platform channel. Let the billing query
+    // time out in the fake clock before disposing the paywall.
+    await tester.pump(const Duration(seconds: 21));
   });
 
   testWidgets('a stale trial marker is NOT Pro — plans screen instead of chat', (
@@ -136,5 +139,6 @@ void main() {
       findsOneWidget,
       reason: 'the upgrade path is the way to Guru, not an old trial marker',
     );
+    await tester.pump(const Duration(seconds: 21));
   });
 }

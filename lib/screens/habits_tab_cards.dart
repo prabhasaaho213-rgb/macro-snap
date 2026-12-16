@@ -16,8 +16,7 @@ extension _HabitsCards on _HabitsTabState {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'TODAY’S PROGRESS',
+                LocalizedText(AppText.uiTODAYSPROGRESS48284b,
                   style: StitchTokens.labelSm.copyWith(
                     color: StitchTokens.onSurfaceVariant,
                   ),
@@ -56,8 +55,7 @@ extension _HabitsCards on _HabitsTabState {
                               color: StitchTokens.emberOrange,
                               size: 17,
                             ),
-                            Text(
-                              '$streak-day streak',
+                            LocalizedPhrase(AppPhrase.uiPhrase12dde4ad71ab, [streak.toString()],
                               style: StitchTokens.bodyMd.copyWith(
                                 color: StitchTokens.onSurface,
                                 fontWeight: FontWeight.w700,
@@ -105,7 +103,7 @@ extension _HabitsCards on _HabitsTabState {
     unawaited(Haptics.medium());
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Water goal set to $chosen glasses'),
+        content: LocalizedPhrase(AppPhrase.uiPhrase1cea6ca47555, [chosen.toString()]),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -161,8 +159,7 @@ extension _HabitsCards on _HabitsTabState {
           ),
           const SizedBox(width: 8),
           Flexible(
-            child: Text(
-              'Water intake',
+            child: LocalizedText(AppText.uiWaterIntake,
               style: StitchTokens.titleMd.copyWith(
                 color: StitchTokens.onSurface,
               ),
@@ -182,7 +179,7 @@ extension _HabitsCards on _HabitsTabState {
         children: [
           adjustButton(
             icon: Icons.remove,
-            tooltip: 'Decrease water by 1 glass',
+            tooltip: appLabel(context, AppText.uiLabel69eb49bbc19a),
             color: StitchTokens.onSurfaceVariant,
             onPressed: glasses == 0 ? null : () => selectGlasses(glasses - 1),
           ),
@@ -192,8 +189,7 @@ extension _HabitsCards on _HabitsTabState {
               onTap: () => _editWaterGoal(context),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Text(
-                  '$glasses/$goal glasses',
+                child: LocalizedPhrase(AppPhrase.uiPhrase3de2977c8ba3, [glasses.toString(), goal.toString()],
                   style: StitchTokens.monoSm.copyWith(
                     color: StitchTokens.secondary,
                   ),
@@ -203,7 +199,7 @@ extension _HabitsCards on _HabitsTabState {
           ),
           adjustButton(
             icon: Icons.add,
-            tooltip: 'Add 1 glass of water',
+            tooltip: appLabel(context, AppText.uiLabel4afc383e3544),
             color: StitchTokens.secondary,
             onPressed: () => selectGlasses(glasses + 1),
           ),
@@ -269,6 +265,11 @@ extension _HabitsCards on _HabitsTabState {
                                     ? StitchTokens.surfaceContainerHigh
                                     : StitchTokens.surfaceContainer,
                                 borderRadius: StitchTokens.borderMd,
+                                border: Border.all(
+                                  color: i <= glasses
+                                      ? StitchTokens.secondary
+                                      : StitchTokens.outlineVariant,
+                                ),
                               ),
                               alignment: Alignment.center,
                               child: Icon(
@@ -278,9 +279,7 @@ extension _HabitsCards on _HabitsTabState {
                                 size: 20,
                                 color: i <= glasses
                                     ? StitchTokens.secondary
-                                    : StitchTokens.onSurfaceVariant.withValues(
-                                        alpha: 0.4,
-                                      ),
+                                    : StitchTokens.onSurfaceVariant,
                               ),
                             ),
                           ),
@@ -335,8 +334,7 @@ extension _HabitsCards on _HabitsTabState {
                 size: 18,
               ),
               const SizedBox(width: 8),
-              Text(
-                'Habit Limit',
+              LocalizedText(AppText.uiHabitLimit33125a,
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w900,
@@ -373,7 +371,7 @@ extension _HabitsCards on _HabitsTabState {
           const SizedBox(height: 10),
           Text(
             used >= limit
-                ? 'Upgrade to Pro for unlimited habits'
+                ? appLabel(context, AppText.uiLabel37fc85c6fcdb)
                 : '${limit - used} habit${limit - used == 1 ? '' : 's'} remaining on Free',
             style: TextStyle(
               fontSize: 13,
@@ -416,10 +414,9 @@ extension _HabitsCards on _HabitsTabState {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('No daily habits yet', style: StitchTokens.titleMd),
+                LocalizedText(AppText.uiNoDailyHabitsYet, style: StitchTokens.titleMd),
                 const SizedBox(height: StitchTokens.gutterXs),
-                Text(
-                  'Add hydration or protein goals',
+                LocalizedText(AppText.uiAddHydrationOrProteinGoals,
                   style: StitchTokens.bodyMd.copyWith(
                     color: StitchTokens.onSurfaceVariant,
                   ),
@@ -439,7 +436,7 @@ extension _HabitsCards on _HabitsTabState {
               ),
               shape: const StadiumBorder(),
             ),
-            child: Text('Create', style: StitchTokens.labelLg),
+            child: LocalizedText(AppText.create, style: StitchTokens.labelLg),
           ),
         ],
       ),

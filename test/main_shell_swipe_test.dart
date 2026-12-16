@@ -10,6 +10,7 @@ import 'package:macro_snap/ui/stitch/stitch_widgets.dart';
 import 'package:macro_snap/screens/health_dashboard_screen.dart';
 import 'package:macro_snap/screens/scan_screen.dart';
 import 'package:macro_snap/services/habit_store.dart';
+import 'package:macro_snap/services/subscription_service.dart';
 
 /// Pumps MainShell and settles the initial async work (subscription check,
 /// RateUs launch counter, StitchHomeDashboard _load, entrance animations).
@@ -77,6 +78,39 @@ void main() {
     await tester.pump();
     expect(find.byType(StitchHomeDashboard), findsOneWidget);
     expect(find.bySemanticsLabel('Admin'), findsNothing);
+  });
+
+  testWidgets('Home Snap opens Scan again after returning with bottom nav', (
+    tester,
+  ) async {
+    var cameraRequests = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(permissionChannel, (call) async {
+          if (call.method == 'requestPermissions') {
+            final args = (call.arguments as List).cast<int>();
+            if (args.contains(1)) cameraRequests++;
+            return <int, int>{for (final a in args) a: 1};
+          }
+          return 1;
+        });
+    await pumpShell(tester);
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.text('Snap'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Scanning requires Pro'), findsOneWidget);
+      expect(find.text('View Pro plans'), findsOneWidget);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(StitchBottomNav),
+          matching: find.text('Home'),
+        ),
+      );
+      await tester.pump();
+      expect(shellTabIndex.value, 0);
+    }
+    expect(cameraRequests, 0);
+    await flushEntranceTimers(tester);
   });
 
   testWidgets('the launch permission stays dismissed when Home reopens', (
@@ -284,6 +318,13 @@ void main() {
   testWidgets(
     'switching tabs keeps each tab mounted instead of rebuilding it',
     (tester) async {
+      // Camera initialization is restricted to Pro accounts.
+      SharedPreferences.setMockInitialValues({'subscribed': true});
+      await SubscriptionService.instance.load(resolveAdmin: false);
+      addTearDown(() async {
+        SharedPreferences.setMockInitialValues({});
+        await SubscriptionService.instance.load(resolveAdmin: false);
+      });
       var cameraLookups = 0;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(cameraChannel, (call) async {

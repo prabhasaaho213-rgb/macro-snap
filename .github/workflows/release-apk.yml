@@ -22,7 +22,7 @@ jobs:
 
       - name: Fetch pinned backend source
         env:
-          BACKEND_SOURCE_REF: 152fd8b2433003fa8ccec9849423665ef86ceb07
+          BACKEND_SOURCE_REF: af1da43ee23fa35a4ea6e77589ea0b9bed15e827
         run: |
           git init backend-source
           git -C backend-source remote add origin https://github.com/prabhasaaho213-rgb/macro-snap-backend.git
@@ -133,11 +133,10 @@ jobs:
         working-directory: rules_test
         run: npm run test:rules
 
-      - name: Build APK (release)
-        run: flutter build apk --release
-
-      - name: Build AAB (release)
-        run: flutter build appbundle --release
+      - name: Build Android releases
+        run: |
+          flutter build apk --release
+          flutter build appbundle --release
 
       - name: Verify APK
         run: |
@@ -149,16 +148,6 @@ jobs:
             exit 1
           fi
 
-      - name: Verify AAB
-        run: |
-          AAB_PATH="build/app/outputs/bundle/release/app-release.aab"
-          if [ -f "$AAB_PATH" ]; then
-            echo "AAB built: $(ls -lh "$AAB_PATH" | awk '{print $5}')"
-          else
-            echo "ERROR: AAB not found"
-            exit 1
-          fi
-
       - name: Rename artifact
         env:
           APP_VERSION: ${{ steps.version.outputs.app_version }}
@@ -166,8 +155,8 @@ jobs:
           VERSION="$APP_VERSION"
           cp build/app/outputs/flutter-apk/app-release.apk "MacroSnap-$VERSION.apk"
           cp build/app/outputs/bundle/release/app-release.aab "MacroSnap-$VERSION.aab"
-          echo "APK_PATH=MacroSnap-$VERSION.apk" >> "$GITHUB_ENV"
           echo "AAB_PATH=MacroSnap-$VERSION.aab" >> "$GITHUB_ENV"
+          echo "APK_PATH=MacroSnap-$VERSION.apk" >> "$GITHUB_ENV"
 
       # The keystore and signing config are build-only inputs: they must not be
       # left where a later step (or an uploaded artifact) could pick them up.
@@ -179,7 +168,7 @@ jobs:
       - name: Create full source ZIP
         env:
           APP_VERSION: ${{ steps.version.outputs.app_version }}
-          BACKEND_SOURCE_REF: 152fd8b2433003fa8ccec9849423665ef86ceb07
+          BACKEND_SOURCE_REF: af1da43ee23fa35a4ea6e77589ea0b9bed15e827
         run: |
           SOURCE_PATH="MacroSnap-$APP_VERSION-source.zip"
           python3 tools/make_source_zip.py \
@@ -202,7 +191,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: MacroSnap ${{ steps.version.outputs.app_version }}
           body: |
-            MacroSnap 1.5.65 improves onboarding avatars, image loading, and card borders.
+            MacroSnap 1.5.71 includes a signed Android App Bundle for Google Play subscription setup.
 
             Version code: ${{ steps.version.outputs.version_code }}
           files: |

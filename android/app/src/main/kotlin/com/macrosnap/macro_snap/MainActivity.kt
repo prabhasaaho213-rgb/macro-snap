@@ -43,6 +43,17 @@ import java.io.File
  * permissions — that API contract requires the FragmentActivity base.
  */
 class MainActivity : FlutterFragmentActivity() {
+    private var playChoiceBilling: PlayChoiceBilling? = null
+    private var speechResult: MethodChannel.Result? = null
+    private val speechLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { response ->
+        val result = speechResult
+        speechResult = null
+        val words = response.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)
+        result?.success(words?.firstOrNull())
+    }
+
     private var playUpdateBridge: PlayUpdateBridge? = null
     private var adminAlertsChannel: MethodChannel? = null
     private var pendingNotificationDestination: String? = null
@@ -89,7 +100,31 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        playChoiceBilling = PlayChoiceBilling(this, flutterEngine.dartExecutor.binaryMessenger)
         playUpdateBridge = PlayUpdateBridge(this, flutterEngine.dartExecutor.binaryMessenger)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "macrosnap/speech")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "recognize") {
+                    result.notImplemented()
+                } else if (speechResult != null) {
+                    result.error("busy", "Speech input is already open", null)
+                } else {
+                    try {
+                        speechResult = result
+                        val intent = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                                android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        call.argument<String>("language")?.let {
+                            intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, it)
+                        }
+                        speechLauncher.launch(intent)
+                    } catch (e: Exception) {
+                        speechResult = null
+                        result.error("unavailable", "Speech input is unavailable", null)
+                    }
+                }
+            }
+
         val alertsChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "macrosnap/admin_alerts",
@@ -297,6 +332,8 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     override fun onDestroy() {
+        playChoiceBilling?.close()
+        playChoiceBilling = null
         playUpdateBridge?.close()
         playUpdateBridge = null
         stopStepSensor()

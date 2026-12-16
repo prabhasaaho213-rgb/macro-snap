@@ -5,6 +5,7 @@ import 'package:macro_snap/screens/habits_tab.dart';
 import 'package:macro_snap/models/habit.dart';
 import 'package:macro_snap/services/habit_store.dart';
 import 'package:macro_snap/services/subscription_service.dart';
+import 'package:macro_snap/ui/stitch/stitch_tokens.dart';
 
 /// Pumps HabitsTab and waits for AnimatedEntrance+_checkSub to settle.
 Future<void> pumpHabitsTab(WidgetTester tester) async {
@@ -45,6 +46,32 @@ void main() {
     await tester.tap(third);
     await tester.pump();
     expect(store.waterToday, 2);
+    semantics.dispose();
+  });
+
+  testWidgets('water tiles have visible borders in both states', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    HabitStore.instance.setWaterToday(1);
+    await pumpHabitsTab(tester);
+    BoxDecoration decoration(String label) {
+      final container = find.descendant(
+        of: find.bySemanticsLabel(label),
+        matching: find.byType(AnimatedContainer),
+      );
+      return tester.widget<AnimatedContainer>(container).decoration!
+          as BoxDecoration;
+    }
+
+    expect(
+      (decoration('1 glass of water').border! as Border).top.color,
+      StitchTokens.secondary,
+    );
+    expect(
+      (decoration('2 glasses of water').border! as Border).top.color,
+      StitchTokens.outlineVariant,
+    );
     semantics.dispose();
   });
 

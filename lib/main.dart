@@ -15,6 +15,8 @@ import 'services/meal_store.dart';
 import 'models/diet_profile.dart';
 import 'services/notification_service.dart';
 import 'services/razorpay_service.dart';
+import 'services/play_billing_service.dart';
+import 'services/app_locale.dart';
 import 'services/habit_store.dart';
 import 'services/weight_store.dart';
 import 'services/measurement_units.dart';
@@ -109,6 +111,7 @@ Future<void> main() async {
 /// ordered (plugins → local data → background restore) because later steps
 /// assume the earlier ones are ready.
 Future<void> _bootstrap() async {
+  await _guardStartup(AppLocale.instance.load, 'AppLocale.load');
   await _guardStartup(() async {
     final prefs = await SharedPreferences.getInstance();
     await AccountPartition.migrateLegacyAccountIdentifierPreference(prefs);
@@ -228,6 +231,7 @@ Future<void> _bootstrap() async {
 
   unawaited(_guard(DietPlanService.instance.load, 'DietPlanService restore'));
   unawaited(_guard(() async => RazorpayService.init(), 'RazorpayService.init'));
+  unawaited(_guard(() async => PlayBillingService.instance.start(), 'PlayBillingService.start'));
 
   // Cloud writes that failed in an earlier session are replayed from here on:
   // the queue needs the loaded history to do it, and it re-arms itself on

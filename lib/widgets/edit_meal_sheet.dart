@@ -1,3 +1,4 @@
+import 'localized_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -24,6 +25,7 @@ Future<MealRecord?> showEditMealSheet(BuildContext context, MealRecord meal) {
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
+    shape: const RoundedRectangleBorder(),
     builder: (ctx) => _EditMealSheet(meal: meal),
   );
 }
@@ -123,6 +125,7 @@ class _EditMealSheetState extends State<_EditMealSheet> {
       child: Container(
         decoration: BoxDecoration(
           color: isDark ? StitchTokens.surfaceContainer : Colors.white,
+          border: const Border.fromBorderSide(StitchTokens.popupBorder),
           borderRadius: const BorderRadius.vertical(
             top: Radius.circular(StitchTokens.radiusXl),
           ),
@@ -147,10 +150,10 @@ class _EditMealSheetState extends State<_EditMealSheet> {
               Row(
                 children: [
                   const Expanded(
-                    child: Text('Edit meal', style: StitchTokens.headlineMd),
+                    child: LocalizedText(AppText.uiEditMeal, style: StitchTokens.headlineMd),
                   ),
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: appLabel(context, AppText.uiLabel7d9eb7acb13e),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close_rounded),
                   ),
@@ -159,7 +162,7 @@ class _EditMealSheetState extends State<_EditMealSheet> {
               const SizedBox(height: 18),
               _field(
                 controller: _name,
-                label: 'Meal name',
+                label: appLabel(context, AppText.uiLabelc50b756eb871),
                 textCapitalization: TextCapitalization.words,
               ),
               const SizedBox(height: 12),
@@ -168,13 +171,13 @@ class _EditMealSheetState extends State<_EditMealSheet> {
                   Expanded(
                     child: _field(
                       controller: _calories,
-                      label: 'Calories (kcal)',
+                      label: appLabel(context, AppText.uiLabelbafda194dde3),
                       numeric: true,
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: _field(controller: _serving, label: 'Serving'),
+                    child: _field(controller: _serving, label: appLabel(context, AppText.uiLabelf55e53f9f5d1)),
                   ),
                 ],
               ),
@@ -184,7 +187,7 @@ class _EditMealSheetState extends State<_EditMealSheet> {
                   Expanded(
                     child: _field(
                       controller: _protein,
-                      label: 'Protein (g)',
+                      label: appLabel(context, AppText.uiLabel99ba4bd57b57),
                       numeric: true,
                       decimal: true,
                     ),
@@ -193,7 +196,7 @@ class _EditMealSheetState extends State<_EditMealSheet> {
                   Expanded(
                     child: _field(
                       controller: _carbs,
-                      label: 'Carbs (g)',
+                      label: appLabel(context, AppText.uiLabel693a2d91fa60),
                       numeric: true,
                       decimal: true,
                     ),
@@ -202,7 +205,7 @@ class _EditMealSheetState extends State<_EditMealSheet> {
                   Expanded(
                     child: _field(
                       controller: _fats,
-                      label: 'Fats (g)',
+                      label: appLabel(context, AppText.uiLabelaf3545ae715c),
                       numeric: true,
                       decimal: true,
                     ),
@@ -224,7 +227,7 @@ class _EditMealSheetState extends State<_EditMealSheet> {
                 ),
               ],
               const SizedBox(height: 20),
-              GradientButton(label: 'Save changes', onPressed: _save),
+              GradientButton(label: appLabel(context, AppText.uiLabeldd0ae7a5cbcf), onPressed: _save),
             ],
           ),
         ),

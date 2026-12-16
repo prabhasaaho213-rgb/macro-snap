@@ -1,3 +1,7 @@
+import '../widgets/localized_phrase.dart';
+import '../services/privacy_choices.dart';
+import '../widgets/localized_text.dart';
+import '../widgets/localized_diet_options.dart';
 import '../ui/stitch/stitch_widgets.dart';
 
 import 'dart:async';
@@ -262,9 +266,7 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
           ),
         ),
         child: Text(
-          d == DietPreference.nonVegetarian
-              ? 'Non-veg'
-              : DietPlanService.dietLabel(d),
+          localizedDiet(context, d),
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 13,
@@ -290,7 +292,7 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
         a <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Enter valid weight, height & age'),
+          content: const LocalizedText(AppText.uiEnterValidWeightHeightAge),
           backgroundColor: MacroSnapTheme.macroProtein,
         ),
       );
@@ -310,9 +312,10 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
           context: context,
           builder: (ctx) => AlertDialog(
             shape: RoundedRectangleBorder(
+              side: StitchTokens.popupBorder,
               borderRadius: BorderRadius.circular(24),
             ),
-            title: const Text('Weight loss is not safe at this weight'),
+            title: const LocalizedText(AppText.uiWeightLossIsNotSafeAtThisWeight),
             content: Text(
               'Your BMI is ${BmiCalculator.displayValue(bmi).toStringAsFixed(1)}, '
               'below the healthy range (18.5–24.9). A calorie deficit can do more '
@@ -322,11 +325,11 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancel'),
+                child: const LocalizedText(AppText.cancel),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Use Maintain'),
+                child: const LocalizedText(AppText.uiUseMaintain),
               ),
             ],
           ),
@@ -380,6 +383,10 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
         );
         return;
       }
+      if (!await PrivacyChoices.ensureAssistantConsent(context) || !current()) {
+        if (current()) _ai.value = (generating: false, plan: null, error: '');
+        return;
+      }
       final resp = await AuthHttp.post(
         Uri.parse('${GeminiService.serverUrl}/generate-diet-plan'),
         headers: {'Content-Type': 'application/json'},
@@ -402,7 +409,7 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
       // Status first, body second: a gateway 502/504 answers with HTML, and
       // decoding before checking turned "the server is down" into raw
       // FormatException text on screen.
-      if (!current()) return;
+      if (!mounted || request != _aiRequest) return;
       final data = _jsonBody(resp.body);
       if (resp.statusCode != 200) {
         // A non-2xx body carries `message` (human-readable, e.g. the 429
@@ -420,7 +427,7 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
             plan: null,
             error:
                 serverMessage ??
-                'The AI meal plan is a Pro feature. Upgrade to build your plan.',
+                appLabel(context, AppText.uiLabel13ba7f842b23),
           );
           Navigator.push(
             context,
@@ -431,12 +438,12 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
         if (resp.statusCode == 429) {
           throw Exception(
             serverMessage ??
-                'Too many plan requests. Wait a minute and try again.',
+                appLabel(context, AppText.uiLabel6872d3a58b9d),
           );
         }
         if (resp.statusCode >= 500) {
           throw Exception(
-            'The plan service is down right now. Try again in a few minutes.',
+            appLabel(context, AppText.uiLabel2c4ec8aa1b97),
           );
         }
         throw Exception(serverMessage ?? 'Failed to generate');
@@ -513,7 +520,7 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
     _resetAiPlan();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Form cleared — your saved plan is unchanged'),
+        content: LocalizedText(AppText.uiFormClearedYourSavedPlanIsUnchanged),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -595,7 +602,7 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
                 children: [
                   _dietHeaderControl(
                     icon: Icons.arrow_back_rounded,
-                    label: 'Back',
+                    label: appLabel(context, AppText.back),
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
                   Expanded(
@@ -614,7 +621,7 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
                   else
                     _dietHeaderControl(
                       icon: Icons.clear_all_rounded,
-                      label: 'Clear form',
+                      label: appLabel(context, AppText.uiLabel0aec613d3e51),
                       onPressed: _clearForm,
                     ),
                 ],

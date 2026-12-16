@@ -1,3 +1,5 @@
+import '../widgets/localized_phrase.dart';
+import '../widgets/localized_text.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -129,14 +131,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('OWNER CONSOLE', style: StitchTokens.labelSm),
-            Text('Dashboard', style: StitchTokens.headlineLg),
+            LocalizedText(AppText.uiOWNERCONSOLEa80af8, style: StitchTokens.labelSm),
+            LocalizedText(AppText.dashboard, style: StitchTokens.headlineLg),
           ],
         ),
         actions: [
           IconButton(
             onPressed: _refresh,
-            tooltip: 'Refresh dashboard',
+            tooltip: appLabel(context, AppText.uiLabeld612730f16f6),
             style: IconButton.styleFrom(
               foregroundColor: StitchTokens.onSurfaceVariant,
               backgroundColor: StitchTokens.surfaceContainer,
@@ -149,7 +151,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           IconButton(
             onPressed: () =>
                 Navigator.push(context, habitFlowRoute(const SettingsScreen())),
-            tooltip: 'Settings',
+            tooltip: appLabel(context, AppText.settings),
             style: IconButton.styleFrom(
               foregroundColor: StitchTokens.onSurfaceVariant,
               backgroundColor: StitchTokens.surfaceContainer,
@@ -178,14 +180,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        'Dashboard unavailable',
+                      const LocalizedText(AppText.uiDashboardUnavailable,
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 12),
                       FilledButton(
                         onPressed: _refresh,
-                        child: const Text('Try again'),
+                        child: const LocalizedText(AppText.tryAgain),
                       ),
                     ],
                   ),
@@ -213,7 +214,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     final metrics = [
       (
         icon: Icons.people_alt_outlined,
-        title: 'Total users',
+        title: appLabel(context, AppText.uiLabela002e72ab6bc),
         value: playTotal,
         detail: playTotal == null
             ? 'Play Console data unavailable for this period'
@@ -223,20 +224,20 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       ),
       (
         icon: Icons.insights_outlined,
-        title: 'Active users',
+        title: appLabel(context, AppText.uiLabeld8fc11b03820),
         value: data.activeUsers,
         detail:
             'Signed-in Play users active in the last ${data.activeDays} days',
       ),
       (
         icon: Icons.person_outline_rounded,
-        title: 'Free users',
+        title: appLabel(context, AppText.uiLabel053ff3c74e20),
         value: data.freeUsers,
         detail: 'Free tier',
       ),
       (
         icon: Icons.workspace_premium_outlined,
-        title: 'Pro on Google Play',
+        title: appLabel(context, AppText.uiLabel16047f055af4),
         value: data.proUsers,
         detail: 'Active Pro access',
       ),
@@ -244,14 +245,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     final subscriptions = [
       if (data.activeProUsers case final int count)
         (
-          title: 'Active Pro users',
-          subtitle: 'Paid or time-limited Pro access across all installs',
+          title: appLabel(context, AppText.uiLabel163f3464fb46),
+          subtitle: appLabel(context, AppText.uiLabel1124d8709e05),
           value: count,
         ),
       if (data.activeSubscribers case final int count)
         (
-          title: 'Active subscribers',
-          subtitle: 'Current subscriptions across all installs',
+          title: appLabel(context, AppText.uiLabel4cb867898cb2),
+          subtitle: appLabel(context, AppText.uiLabel635dfeab48e2),
           value: count,
         ),
     ];
@@ -265,9 +266,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             ListTile(
               tileColor: Theme.of(context).colorScheme.surfaceContainer,
               leading: const Icon(Icons.notifications_off_outlined),
-              title: const Text('Admin notifications are off'),
-              subtitle: const Text(
-                'Open Android notification settings to enable Admin alerts.',
+              title: const LocalizedText(AppText.uiAdminNotificationsAreOff115960),
+              subtitle: const LocalizedText(AppText.uiOpenAndroidNotificationSettingsToEnableAdmin2c1e68,
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: AdminDashboardService.openNotificationSettings,
@@ -315,8 +315,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'RECORDED GROSS REVENUE',
+                LocalizedText(AppText.uiRECORDEDGROSSREVENUE725aa3,
                   style: StitchTokens.labelSm.copyWith(
                     color: StitchTokens.onSurfaceVariant,
                   ),
@@ -329,16 +328,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  '$payments recorded Razorpay payments across all installs',
+                LocalizedPhrase(AppPhrase.uiPhrase9bd3036c459d, [payments.toString()],
                   style: StitchTokens.bodyMd.copyWith(
                     color: StitchTokens.onSurfaceVariant,
                   ),
                 ),
                 if (payments == 0) ...[
                   const SizedBox(height: StitchTokens.gutterSm),
-                  Text(
-                    'No revenue data for this range',
+                  LocalizedText(AppText.uiNoRevenueDataForThisRange,
                     style: StitchTokens.bodyMd.copyWith(
                       color: MacroSnapTheme.heroMutedText(context),
                     ),
@@ -348,10 +345,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             ),
           ),
           const SizedBox(height: StitchTokens.gutterLg),
-          const Text('Google Play users', style: StitchTokens.titleLg),
+          const LocalizedText(AppText.uiGooglePlayUsers, style: StitchTokens.titleLg),
           const SizedBox(height: StitchTokens.gutterXs),
-          Text(
-            'Play install totals arrive in Google reports with a delay. Active, Free and Pro count signed-in Play users. Install alerts fire on first app launch.',
+          LocalizedText(AppText.uiPlayInstallTotalsArriveInGoogleReports47284b,
             style: StitchTokens.bodyMd.copyWith(
               color: StitchTokens.onSurfaceVariant,
             ),
@@ -427,7 +423,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           ),
           if (subscriptions.isNotEmpty) ...[
             const SizedBox(height: StitchTokens.gutterLg),
-            const Text('Subscriptions', style: StitchTokens.titleLg),
+            const LocalizedText(AppText.subscriptions, style: StitchTokens.titleLg),
             const SizedBox(height: StitchTokens.gutterSm),
             Container(
               decoration: StitchTokens.cardDecoration(
@@ -468,7 +464,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             ),
           ],
           const SizedBox(height: StitchTokens.gutterLg),
-          const Text('Admin tools', style: StitchTokens.titleLg),
+          const LocalizedText(AppText.uiAdminTools, style: StitchTokens.titleLg),
           const SizedBox(height: StitchTokens.gutterSm),
           StitchSurface.interactive(
             onTap: _openAlerts,
@@ -480,7 +476,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 ),
                 SizedBox(width: StitchTokens.gutterMd),
                 Expanded(
-                  child: Text('Admin alerts', style: StitchTokens.titleMd),
+                  child: LocalizedText(AppText.uiAdminAlerts1db2f2, style: StitchTokens.titleMd),
                 ),
                 Icon(
                   Icons.chevron_right_rounded,
@@ -500,8 +496,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 ),
                 SizedBox(width: StitchTokens.gutterMd),
                 Expanded(
-                  child: Text(
-                    'Manage leaderboard users',
+                  child: LocalizedText(AppText.uiManageLeaderboardUsers,
                     style: StitchTokens.titleMd,
                   ),
                 ),
@@ -513,8 +508,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             ),
           ),
           const SizedBox(height: 16),
-          Text(
-            'Updated $updated at $time',
+          LocalizedPhrase(AppPhrase.uiPhrasee8ec4298ce42, [updated.toString(), time.toString()],
             style: TextStyle(color: MacroSnapTheme.textSecondary(context)),
           ),
         ],
@@ -543,7 +537,7 @@ class _AdminAlertsSheetState extends State<_AdminAlertsSheet> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not acknowledge the alert.')),
+          const SnackBar(content: LocalizedText(AppText.uiCouldNotAcknowledgeTheAlerte496e7)),
         );
       }
     } finally {
@@ -566,7 +560,7 @@ class _AdminAlertsSheetState extends State<_AdminAlertsSheet> {
                 horizontal: StitchTokens.pageMargin,
               ),
               children: [
-                const Text('Admin alerts', style: StitchTokens.headlineMd),
+                const LocalizedText(AppText.uiAdminAlerts1db2f2, style: StitchTokens.headlineMd),
                 const SizedBox(height: StitchTokens.gutterMd),
                 if (snapshot.connectionState == ConnectionState.waiting)
                   const Center(child: CircularProgressIndicator())
@@ -575,10 +569,10 @@ class _AdminAlertsSheetState extends State<_AdminAlertsSheet> {
                     onPressed: () => setState(
                       () => _alerts = AdminDashboardService.getAlerts(),
                     ),
-                    child: const Text('Couldn’t load alerts. Retry'),
+                    child: const LocalizedText(AppText.uiCouldnTLoadAlertsRetrybd4bae),
                   )
                 else if (alerts.isEmpty)
-                  const Text('No alerts yet')
+                  const LocalizedText(AppText.uiNoAlertsYet)
                 else
                   for (final alert in alerts)
                     Padding(
@@ -592,13 +586,13 @@ class _AdminAlertsSheetState extends State<_AdminAlertsSheet> {
                             Text(alert.title, style: StitchTokens.titleMd),
                             Text(localizations.formatShortDate(alert.sentAt)),
                             if (alert.acknowledged)
-                              const Text('Acknowledged')
+                              const LocalizedText(AppText.uiAcknowledgedd87cdf)
                             else
                               TextButton(
                                 onPressed: _updating == null
                                     ? () => _acknowledge(alert.id)
                                     : null,
-                                child: const Text('Acknowledge'),
+                                child: const LocalizedText(AppText.uiAcknowledge),
                               ),
                           ],
                         ),
@@ -665,16 +659,16 @@ class _AdminModerationSheetState extends State<_AdminModerationSheet> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Confirm moderation'),
+        title: const LocalizedText(AppText.uiConfirmModeration),
         content: Text(description),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: const LocalizedText(AppText.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Confirm'),
+            child: const LocalizedText(AppText.uiConfirm),
           ),
         ],
       ),
@@ -716,14 +710,14 @@ class _AdminModerationSheetState extends State<_AdminModerationSheet> {
       height: MediaQuery.sizeOf(context).height * .62,
       child: ListView(
         children: [
-          const Text('Alerts & moderation', style: StitchTokens.headlineMd),
+          const LocalizedText(AppText.uiAlertsModerationcebfe7, style: StitchTokens.headlineMd),
           const SizedBox(height: 16),
           TextField(
             controller: _email,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              labelText: 'Find user by email',
+              labelText: appLabel(context, AppText.uiLabel294c5b578e26),
               suffixIcon: IconButton(
                 onPressed: _busy ? null : _search,
                 icon: const Icon(Icons.search),
@@ -745,15 +739,15 @@ class _AdminModerationSheetState extends State<_AdminModerationSheet> {
                 children: [
                   Text(user.name, style: StitchTokens.titleMd),
                   Text(user.email),
-                  Text('Week ${user.week}'),
-                  if (user.reset) const Text('Weekly points reset'),
-                  if (user.suspended) const Text('Suspended from leaderboard'),
+                  LocalizedPhrase(AppPhrase.uiPhrasedef5b03d7ffb, [user.week.toString()]),
+                  if (user.reset) const LocalizedText(AppText.uiWeeklyPointsReset),
+                  if (user.suspended) const LocalizedText(AppText.uiSuspendedFromLeaderboard),
                   const SizedBox(height: 12),
                   OutlinedButton(
                     onPressed: _busy || user.reset
                         ? null
                         : () => _act('reset_week'),
-                    child: const Text('Reset weekly points'),
+                    child: const LocalizedText(AppText.uiResetWeeklyPoints),
                   ),
                   const SizedBox(height: 8),
                   OutlinedButton(

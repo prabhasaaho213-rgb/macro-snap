@@ -28,7 +28,7 @@ class MealPhotoSyncService {
     final suffix = AccountPartition.suffix(account);
     return suffix.isNotEmpty &&
         AccountPartition.activeFromPrefs(prefs) == account &&
-        (prefs.getBool(AccountPartition.key(prefKey, suffix)) ?? true);
+        (prefs.getBool(AccountPartition.key(prefKey, suffix)) ?? false);
   }
 
   static Future<void> setEnabled(String account, bool value) async {

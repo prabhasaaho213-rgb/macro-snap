@@ -1,3 +1,4 @@
+import '../widgets/localized_text.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,7 +18,7 @@ class _UpdateEntry {
 
   final String version;
   final String date;
-  final List<String> notes;
+  final List<Object> notes;
   final bool isLatest;
 }
 
@@ -51,21 +52,49 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   static const List<_UpdateEntry> _changelog = [
     _UpdateEntry(
       version: UpdatesScreen.latestVersion,
-      date: '2026-12-15',
+      date: '2026-12-17',
       isLatest: true,
       notes: [
-        'Onboarding now uses the illustrated profile avatars, with improved image loading and fallback handling.',
-        'Cards have more consistent borders across the app.',
+        'Subscribe from MacroSnap Pro to open the payment-method sheet with Razorpay and Google Play options.',
+        'Payment methods show their availability and the selected plan before checkout.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.71',
+      date: '2026-12-16',
+      notes: ['Android release packaging updated for Google Play subscription setup.'],
+    ),
+    _UpdateEntry(
+      version: '1.5.68',
+      date: '2026-12-16',
+      notes: [
+        'The Pro page now shows Google Play and Razorpay payment options with billing setup status.',
+        'The billing-choice check retries after sign-in, so an early signed-out check no longer hides Razorpay for the session.',
+        AppText.releaseCities,
+        AppText.releaseLanguages,
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.66',
+      date: '2026-12-15',
+      notes: [AppText.releaseCities, AppText.releaseLanguages],
+    ),
+    _UpdateEntry(
+      version: '1.5.65',
+      date: '2026-12-15',
+      notes: [
+        AppText.releaseAvatars,
+        AppText.releaseBorders,
       ],
     ),
     _UpdateEntry(
       version: '1.5.64',
       date: '2026-12-15',
       notes: [
-        'Meal result names stay stable while calories animate. Rechecking a corrected item keeps the result visible.',
-        'Multi-item nutrition, serving adjustments and saved meal breakdowns now use consistent quantities.',
-        'Generated AI meal plans stay available when you leave and reopen the Diet Plan page.',
-        'Clearer health calorie reporting, more consistent nutrition cards, and improved navigation and notification handling.',
+        AppText.releaseRecheck,
+        AppText.releaseQuantities,
+        AppText.releasePlans,
+        AppText.releaseHealth,
       ],
     ),
     _UpdateEntry(
@@ -680,7 +709,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
         leading: Padding(
           padding: const EdgeInsets.only(left: 20),
           child: IconButton(
-            tooltip: 'Back',
+            tooltip: appLabel(context, AppText.back),
             onPressed: () => Navigator.maybePop(context),
             icon: const Icon(Icons.arrow_back_rounded),
             style: IconButton.styleFrom(
@@ -695,7 +724,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
             ),
           ),
         ),
-        title: Text("What's new", style: StitchTokens.headlineMd),
+        title: LocalizedText(AppText.uiWhatSNew135e91, style: StitchTokens.headlineMd),
         actions: const [SizedBox(width: 56)],
       ),
       body: ListView(
@@ -727,8 +756,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
                         color: StitchTokens.surfaceContainerHigh,
                         borderRadius: BorderRadius.all(Radius.circular(999)),
                       ),
-                      child: Text(
-                        'Latest',
+                      child: LocalizedText(AppText.uiLatest8730d3,
                         style: StitchTokens.labelSm.copyWith(
                           color: StitchTokens.success,
                         ),
@@ -753,16 +781,14 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
                         size: 15,
                         color: StitchTokens.emberOrange,
                       ),
-                      label: const Text(
-                        'Play Store',
+                      label: const LocalizedText(AppText.uiPlayStore36da3a,
                         style: StitchTokens.labelSm,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  'MacroSnap is up to date',
+                LocalizedText(AppText.uiMacroSnapIsUpToDateb00a01,
                   style: StitchTokens.bodyMd.copyWith(
                     color: StitchTokens.onSurfaceVariant,
                   ),
@@ -826,7 +852,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      note,
+                      note is AppText ? appLabel(context, note) : note as String,
                       style: StitchTokens.bodyMd.copyWith(
                         color: StitchTokens.onSurface,
                       ),
@@ -843,20 +869,6 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   String _displayDate(String value) {
     final parsed = DateTime.tryParse(value);
     if (parsed == null) return value;
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${parsed.day} ${months[parsed.month - 1]} ${parsed.year}';
+    return MaterialLocalizations.of(context).formatMediumDate(parsed);
   }
 }

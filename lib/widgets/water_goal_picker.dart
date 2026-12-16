@@ -1,3 +1,4 @@
+import 'localized_text.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -58,10 +59,9 @@ class _WaterGoalPickerState extends State<_WaterGoalPicker> {
                   ),
                   const SizedBox(width: 8),
                   const Expanded(
-                    child: Text('Water goal', style: StitchTokens.headlineMd),
+                    child: LocalizedText(AppText.uiWaterGoal, style: StitchTokens.headlineMd),
                   ),
-                  Text(
-                    'Habits',
+                  LocalizedText(AppText.habits,
                     style: StitchTokens.labelSm.copyWith(
                       color: StitchTokens.secondary,
                     ),
@@ -89,14 +89,14 @@ class _WaterGoalPickerState extends State<_WaterGoalPicker> {
                     unawaited(Haptics.tap());
                     setState(() => _custom = true);
                   },
-                  child: const Text('Custom amount'),
+                  child: const LocalizedText(AppText.uiCustomAmount),
                 )
               else ...[
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     IconButton(
-                      tooltip: 'Decrease water goal',
+                      tooltip: appLabel(context, AppText.uiLabelc43553bab613),
                       onPressed: _draft > 1 ? () => _step(-1) : null,
                       icon: const Icon(Icons.remove_rounded),
                     ),
@@ -105,7 +105,7 @@ class _WaterGoalPickerState extends State<_WaterGoalPicker> {
                       style: StitchTokens.monoLg,
                     ),
                     IconButton(
-                      tooltip: 'Increase water goal',
+                      tooltip: appLabel(context, AppText.uiLabel0c1130763027),
                       onPressed: _draft < 20 ? () => _step(1) : null,
                       icon: const Icon(Icons.add_rounded),
                     ),
@@ -116,7 +116,7 @@ class _WaterGoalPickerState extends State<_WaterGoalPicker> {
                   child: FilledButton(
                     onPressed: () => _choose(_draft),
                     style: FilledButton.styleFrom(shape: const StadiumBorder()),
-                    child: const Text('Save goal'),
+                    child: const LocalizedText(AppText.uiSaveGoal),
                   ),
                 ),
               ],

@@ -104,6 +104,7 @@ class RazorpayService {
   static Future<PaymentResult> purchase({
     required String name,
     bool yearly = false,
+    String? externalTransactionToken,
   }) async {
     // One purchase at a time. Retrying while a checkout is opening, or while
     // the hosted page is still being polled, must never mint a second
@@ -122,7 +123,11 @@ class RazorpayService {
       if (await refreshStatus()) return const PaymentResult.success();
 
       final planType = yearly ? 'yearly' : 'monthly';
-      final created = await _createSubscription(name: name, planType: planType);
+      final created = await _createSubscription(
+        name: name,
+        planType: planType,
+        externalTransactionToken: externalTransactionToken,
+      );
       final subscriptionId = created['subscription_id'];
       if (subscriptionId is! String || subscriptionId.isEmpty) {
         return const PaymentResult.failed('Could not start the payment.');
@@ -222,13 +227,18 @@ class RazorpayService {
   static Future<Map<String, dynamic>> _createSubscription({
     required String name,
     required String planType,
+    String? externalTransactionToken,
   }) async {
     final override = createSubscriptionForTest;
     if (override != null) return override(name: name);
     final res = await AuthHttp.post(
       Uri.parse('${GeminiService.serverUrl}/payment/create-subscription'),
       headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'name': name, 'plan_type': planType}),
+      body: jsonEncode({
+        'name': name,
+        'plan_type': planType,
+        'external_transaction_token': ?externalTransactionToken,
+      }),
     ).timeout(const Duration(seconds: 20));
     if (res.statusCode == 409) {
       // The account already has an auto-charging subscription. Razorpay will

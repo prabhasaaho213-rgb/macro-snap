@@ -1,3 +1,5 @@
+import '../widgets/localized_phrase.dart';
+import '../widgets/localized_text.dart';
 import 'dart:async';
 import '../ui/stitch/stitch_widgets.dart';
 
@@ -101,13 +103,11 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
                       ),
                       const SizedBox(width: 8),
                       const Expanded(
-                        child: Text(
-                          'Daily step target',
+                        child: LocalizedText(AppText.dailyStepTarget,
                           style: StitchTokens.headlineMd,
                         ),
                       ),
-                      Text(
-                        'Health',
+                      LocalizedText(AppText.health,
                         style: StitchTokens.labelSm.copyWith(
                           color: StitchTokens.secondary,
                         ),
@@ -138,11 +138,10 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
                         unawaited(Haptics.tap());
                         setSheetState(() => showMore = true);
                       },
-                      child: const Text('More targets'),
+                      child: const LocalizedText(AppText.uiMoreTargetsce9b6d),
                     ),
                   if (StepLimit.isFree)
-                    Text(
-                      'Free records up to ${_thousands(StepLimit.freeDaily)} steps a day.',
+                    LocalizedPhrase(AppPhrase.uiPhrase23beaa633f97, [(_thousands(StepLimit.freeDaily)).toString()],
                       style: StitchTokens.bodyMd.copyWith(
                         color: StitchTokens.onSurfaceVariant,
                       ),
@@ -196,8 +195,7 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  '${_thousands(option)} steps',
+                child: LocalizedPhrase(AppPhrase.uiPhrasebcc7ab3bb6a9, [(_thousands(option)).toString()],
                   style: StitchTokens.monoLg.copyWith(
                     color: selected
                         ? StitchTokens.secondary
@@ -269,14 +267,13 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
-            'ACTIVITY & ENERGY',
+          LocalizedText(AppText.uiACTIVITYENERGYd3083b,
             style: StitchTokens.labelSm.copyWith(
               color: StitchTokens.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: StitchTokens.gutterXs),
-          Text('Health', style: StitchTokens.headlineLg),
+          LocalizedText(AppText.health, style: StitchTokens.headlineLg),
         ],
       ),
       actions: [
@@ -308,7 +305,7 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
           ),
         ),
         IconButton(
-          tooltip: 'Settings',
+          tooltip: appLabel(context, AppText.settings),
           icon: const Icon(Icons.settings_rounded, size: 22),
           onPressed: () =>
               Navigator.push(context, habitFlowRoute(const SettingsScreen())),

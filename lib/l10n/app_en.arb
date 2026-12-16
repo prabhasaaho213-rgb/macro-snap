@@ -1,0 +1,1155 @@
+{
+  "@@locale": "en",
+  "home": "Home",
+  "scan": "Scan",
+  "habits": "Habits",
+  "health": "Health",
+  "admin": "Admin",
+  "settings": "Settings",
+  "profile": "Profile",
+  "language": "Language",
+  "systemDefault": "System default",
+  "save": "Save",
+  "cancel": "Cancel",
+  "back": "Back",
+  "continueLabel": "Continue",
+  "signOut": "Sign out",
+  "googleLogin": "Log in with Google",
+  "emailLogin": "Continue with email",
+  "email": "Email",
+  "password": "Password",
+  "signIn": "Sign in",
+  "createAccount": "Create account",
+  "resetPassword": "Reset password",
+  "restorePurchases": "Restore purchases",
+  "monthly": "Monthly",
+  "yearly": "Yearly",
+  "cancelAnytime": "Cancel anytime",
+  "nutrition": "Nutrition",
+  "analysis": "Analysis",
+  "diet": "Diet",
+  "protein": "Protein",
+  "carbs": "Carbs",
+  "fats": "Fats",
+  "water": "Water",
+  "steps": "Steps",
+  "weight": "Weight",
+  "height": "Height",
+  "age": "Age",
+  "edit": "Edit",
+  "newHabit": "New habit",
+  "inviteFriends": "Invite friends",
+  "privacy": "Privacy Policy",
+  "terms": "Terms",
+  "leaderboard": "Leaderboard",
+  "dietPlan": "Diet plan",
+  "logMeal": "Log meal",
+  "today": "Today",
+  "monthlyPlan": "Monthly plan",
+  "yearlyPlan": "Yearly plan",
+  "textLog": "Type a meal",
+  "speakLog": "Speak a meal",
+  "consent": "Privacy choices",
+  "exportData": "Export data",
+  "maybeLater": "Maybe later",
+  "delete": "Delete",
+  "leave": "Leave",
+  "done": "Done",
+  "create": "Create",
+  "skip": "Skip",
+  "apply": "Apply",
+  "dashboard": "Dashboard",
+  "activityAnalysis": "Activity analysis",
+  "subscriptions": "Subscriptions",
+  "tryAgain": "Try again",
+  "dailyStepTarget": "Daily step target",
+  "bmiWeightTrend": "BMI & weight trend",
+  "chooseYourAvatar": "Choose your avatar",
+  "activityLevel": "Activity level",
+  "exportYourData": "Export your data",
+  "friendsLeague": "Friends league",
+  "connectHealthConnect": "Connect Health Connect",
+  "scanBarcode": "Scan Barcode",
+  "pointCameraAtBarcode": "Point camera at barcode",
+  "enterItManually": "Enter it manually",
+  "productMatched": "Product matched",
+  "portionEaten": "Portion eaten",
+  "customPortion": "Custom portion",
+  "applyPortion": "Apply portion",
+  "bmiCalculator": "BMI calculator",
+  "yourBmi": "Your BMI",
+  "bodyMassIndex": "Body mass index",
+  "yourTrend": "Your trend",
+  "yourNumbers": "Your numbers",
+  "nutritionAssistant": "Nutrition assistant",
+  "seePlans": "See plans",
+  "yourDetails": "Your Details",
+  "male": "Male",
+  "female": "Female",
+  "foodPreference": "Food Preference",
+  "calculateSave": "Calculate & Save",
+  "suggestedDay": "Suggested day",
+  "join": "Join",
+  "joinWithCode": "Join with code",
+  "createLeague": "Create league",
+  "privacyRequests": "Privacy requests",
+  "aiNutritionProcessing": "AI nutrition processing",
+  "toEstimateNutritionMacrosnapSendsTheMealPhotoOrDescriptionToItsServerAndGoogleGeminiYouCanDeclineAndLogNutritionManuallyChangeThisChoiceInSettingsPrivacyChoices": "To estimate nutrition, MacroSnap sends the meal photo or description to its server and Google Gemini. You can decline and log nutrition manually. Change this choice in Settings → Privacy choices.",
+  "decline": "Decline",
+  "allowAiProcessing": "Allow AI processing",
+  "allowAiNutritionProcessing": "Allow AI nutrition processing",
+  "sendMealPhotosOrDescriptionsToGoogleGeminiForEstimates": "Send meal photos or descriptions to Google Gemini for estimates.",
+  "whatDidYouEat": "What did you eat?",
+  "estimateNutrition": "Estimate nutrition",
+  "servingUnits": "Serving units",
+  "grams": "Grams",
+  "ouncesWeight": "Ounces (weight)",
+  "cups": "Cups",
+  "slices": "Slices",
+  "amount": "Amount",
+  "aiCoachingAndMealPlans": "AI coaching and meal plans",
+  "guruAndAiMealPlansSendYourMessagesAndRelevantNutritionActivityAndProfileDetailsThroughMacrosnapToGoogleGeminiYouCanDeclineOrChangeThisChoiceInSettingsPrivacyChoices": "Guru and AI meal plans send your messages and relevant nutrition, activity and profile details through MacroSnap to Google Gemini. You can decline or change this choice in Settings → Privacy choices.",
+  "allowAiCoachingAndMealPlans": "Allow AI coaching and meal plans",
+  "shareRelevantProfileAndNutritionDataWithGoogleGemini": "Share relevant profile and nutrition data with Google Gemini.",
+  "uiRequestAccess": "Request access",
+  "uiRequestCorrection": "Request correction",
+  "uiRequestDeletion": "Request deletion",
+  "uiOptOutOfSaleOrSharing": "Opt out of sale or sharing",
+  "uiLimitUseOfSensitiveData": "Limit use of sensitive data",
+  "uiRequestDataPortability": "Request data portability",
+  "uiRequestRestriction": "Request restriction",
+  "uiOpenEmailApp": "Open email app",
+  "uiCopyEmailAddress": "Copy email address",
+  "uiChooseARequest": "Choose a request",
+  "uiEmailAppUnavailableYouCanCopyTheAddressInstead": "Email app unavailable. You can copy the address instead.",
+  "uiDailyEstimateLimitReached": "Daily estimate limit reached.",
+  "uiAProSubscriptionIsRequiredForEstimates": "A Pro subscription is required for estimates.",
+  "uiCouldNotEstimateThisMealCheckYourConnectionOrRetry": "Could not estimate this meal. Check your connection or retry.",
+  "uiSignInWithEmail": "Sign in with email",
+  "uiLinkEmailSignIn": "Link email sign-in",
+  "uiVerifyYourEmailUsingTheLinkWeSentThenSignIn": "Verify your email using the link we sent, then sign in.",
+  "uiEnterYourEmailFirst": "Enter your email first.",
+  "uiEnterTheNutritionTotalsForTheWholeMeal": "Enter the nutrition totals for the whole meal.",
+  "uiReviewAndEditTheEstimatedTotalsBeforeLogging": "Review and edit the estimated totals before logging.",
+  "uiVoiceInput": "Voice input",
+  "uiYourDeviceSpeechServiceMayProcessAudioOnlineContinueToTheSystemSpeechScreen": "Your device speech service may process audio online. Continue to the system speech screen?",
+  "uiWhatShouldWeCallYou": "What should we call you?",
+  "uiFirstNameOrNickname": "First name or nickname",
+  "ui60SecSetup": "60-sec setup",
+  "uiPersonalized": "Personalized",
+  "uiYourBodyGoal": "Your body & goal",
+  "uiPrimaryGoal": "Primary goal",
+  "uiActivityDiet": "Activity & diet",
+  "uiDietPreference": "Diet preference",
+  "uiMoreOptions": "More options",
+  "uiMoreDetails": "More details",
+  "uiSexForCalorieEstimates": "Sex for calorie estimates",
+  "uiEverythingInPro": "Everything in Pro",
+  "uiNothingLoggedYetToday": "Nothing logged yet today",
+  "uiWaterIntake": "Water intake",
+  "uiNoDailyHabitsYet": "No daily habits yet",
+  "uiMissionName": "Mission name",
+  "uiChooseAnIcon": "Choose an icon",
+  "uiFrequency": "Frequency",
+  "uiWeeklyDay": "Weekly day",
+  "uiDailyReminder": "Daily reminder",
+  "uiHealthConnect": "Health Connect",
+  "uiHealthConnectSyncFailed": "Health Connect sync failed",
+  "uiOpenAppPermissions": "Open app permissions",
+  "uiDailyStepLimitReached": "Daily step limit reached",
+  "uiContactSupport": "Contact support",
+  "uiRateUs": "Rate us",
+  "uiExportCSV": "Export CSV",
+  "uiExportJSON": "Export JSON",
+  "uiSignOutOfMacroSnap": "Sign out of MacroSnap?",
+  "uiKeepTheBarcodeInsideTheFrame": "Keep the barcode inside the frame",
+  "uiTheCameraIsNotAvailable": "The camera is not available",
+  "uiEnterNutritionLabelManually": "Enter nutrition label manually",
+  "uiPersonalizedMealPlan": "Personalized Meal Plan",
+  "uiGeneratingYourPlan": "Generating your plan…",
+  "uiEnterValidWeightHeightAge": "Enter valid weight, height & age",
+  "uiFriendsLeague": "Friends League",
+  "uiInviteCode": "Invite code",
+  "uiChooseARequestToPrepareAnEmailToOurPrivacyContactYouCanAlsoEmailUsDirectlyWithoutSigningIn": "Choose a request to prepare an email to our privacy contact. You can also email us directly without signing in.",
+  "uiDashboardUnavailable": "Dashboard unavailable",
+  "uiNoRevenueDataForThisRange": "No revenue data for this range",
+  "uiGooglePlayUsers": "Google Play users",
+  "uiAdminTools": "Admin tools",
+  "uiManageLeaderboardUsers": "Manage leaderboard users",
+  "uiNoAlertsYet": "No alerts yet",
+  "uiAcknowledge": "Acknowledge",
+  "uiConfirmModeration": "Confirm moderation",
+  "uiWeeklyPointsReset": "Weekly points reset",
+  "uiSuspendedFromLeaderboard": "Suspended from leaderboard",
+  "uiResetWeeklyPoints": "Reset weekly points",
+  "uiRetry": "Retry",
+  "uiConfirm": "Confirm",
+  "uiLeaveThisLeague": "Leave this league?",
+  "uiStay": "Stay",
+  "uiScanToJoin": "Scan to join",
+  "uiFriendsLeagueIsAProFeature": "Friends league is a Pro feature",
+  "uiSeeProPlans": "See Pro plans",
+  "uiNoActiveLeagues": "No active leagues",
+  "uiThisWeek": "This week",
+  "uiResetsMonday": "Resets Monday",
+  "uiMissions": "Missions",
+  "uiStepsToday": "Steps today",
+  "uiFreeLimit": "Free limit",
+  "uiUnlockUnlimitedSteps": "Unlock unlimited steps",
+  "uiAddHealthConnect": "Add Health Connect",
+  "uiAddHydrationOrProteinGoals": "Add hydration or protein goals",
+  "uiNothingLoggedThisDay": "Nothing logged this day",
+  "uiHabitLimitReached": "Habit limit reached",
+  "uiColor": "Color",
+  "uiSetTime": "Set time",
+  "uiReminderTime": "Reminder time",
+  "uiDaily": "Daily",
+  "uiPeriod": "Period",
+  "uiEditMeal": "Edit meal",
+  "uiPickANickname": "Pick a nickname",
+  "uiWaterGoal": "Water goal",
+  "uiCustomAmount": "Custom amount",
+  "uiSaveGoal": "Save goal",
+  "uiWeightLossIsNotSafeAtThisWeight": "Weight loss is not safe at this weight",
+  "uiUseMaintain": "Use Maintain",
+  "uiFormClearedYourSavedPlanIsUnchanged": "Form cleared — your saved plan is unchanged",
+  "uiBalancingProteinAndCaloriesForYourGoal": "Balancing protein and calories for your goal",
+  "uiGuruIsAProFeatureUpgradeToKeepChatting": "Guru is a Pro feature. Upgrade to keep chatting.",
+  "uiCouldNotExportYourDataTryAgain": "Could not export your data. Try again.",
+  "uiCouldNotOpenGooglePlay": "Could not open Google Play.",
+  "uiSignOutAgain": "Sign out again",
+  "uiOWNERCONSOLEa80af8": "OWNER CONSOLE",
+  "uiAdminNotificationsAreOff115960": "Admin notifications are off",
+  "uiOpenAndroidNotificationSettingsToEnableAdmin2c1e68": "Open Android notification settings to enable Admin alerts.",
+  "uiRECORDEDGROSSREVENUE725aa3": "RECORDED GROSS REVENUE",
+  "uiPlayInstallTotalsArriveInGoogleReports47284b": "Play install totals arrive in Google reports with a delay. Active, Free and Pro count signed-in Play users. Install alerts fire on first app launch.",
+  "uiAdminAlerts1db2f2": "Admin alerts",
+  "uiCouldNotAcknowledgeTheAlerte496e7": "Could not acknowledge the alert.",
+  "uiCouldnTLoadAlertsRetrybd4bae": "Couldn’t load alerts. Retry",
+  "uiAcknowledgedd87cdf": "Acknowledged",
+  "uiAlertsModerationcebfe7": "Alerts & moderation",
+  "uiEnterHowManyGramsYouAte1e4e24c": "Enter how many grams you ate (1–2000)",
+  "uiViewProPlans04a50a": "View Pro plans",
+  "uiKcaladda11": "kcal",
+  "uiEnterYourWeightAndHeightToReplaceede34b": "Enter your weight and height to replace any sample values.",
+  "uiResend1f9484": "Resend",
+  "uiGuru061d8a": "Guru",
+  "uiPRO7821a0": "PRO",
+  "uiDAILYTARGET65da7b": "DAILY TARGET",
+  "uiJoinOpenDistrictSquad059bc8": "Join open district squad",
+  "uiOWNER0559aa": "OWNER",
+  "uiNoPointsYetLogMealsOrHabitsfd3acf": "No points yet. Log meals or habits to start ranking.",
+  "uiPointsUseTheSameMealHabitWaterb77b7d": "Points use the same meal, habit, water, weigh-in and step rules as the public board.",
+  "uiDAILYMISSIONSd0b610": "DAILY MISSIONS",
+  "uiTODAYSPROGRESS48284b": "TODAY’S PROGRESS",
+  "uiHabitLimit33125a": "Habit Limit",
+  "uiActive923406": "Active",
+  "uiMoreTargetsce9b6d": "More targets",
+  "uiACTIVITYENERGYd3083b": "ACTIVITY & ENERGY",
+  "uiFirstMealLoggedTodayNiceStart830d9d": "First meal logged today — nice start 🔥",
+  "uiTODAYea4171": "TODAY",
+  "uiTodaySMealse42a6c": "Today's meals",
+  "uiNobodyHasScoredOnThisBoardThis0a0d93": "Nobody has scored on this board this week yet.",
+  "uiYou08b041": "You",
+  "uiLeague7f06ea": "League",
+  "uiChooseYourArea46a483": "Choose your area",
+  "uiRankOnYourLocalStateAndCountry467cb6": "Rank on your local, state and country boards.",
+  "uiSaveAreadf702d": "Save area",
+  "uiChangeAreaac0223": "Change area",
+  "uiChooseMyAreac9ac8f": "Choose my area",
+  "uiViewMore267e55": "View more",
+  "uiChangec0bf75": "Change",
+  "uiLogMealsOrHabitsToStartEarning482964": "Log meals or habits to start earning points.",
+  "uiDayWisePointsa30077": "Day-wise points",
+  "uiMonSun1c67f5": "Mon–Sun",
+  "uiTodaySPoints6323e3": "Today's points",
+  "uiAPrivateWeeklyBoardForThePeopleaa4da5": "A private weekly board for the people you invite",
+  "uiHowPointsWork22c0f1": "How points work",
+  "uiUnlockMacroSnapPro83edbf": "Unlock MacroSnap Pro",
+  "uiNotNowa0e63d": "Not now",
+  "uiSubmissionFailedRetryOrTurnOffSharing220544": "Submission failed. Retry or turn off sharing to use these values locally.",
+  "uiAddThisProduct285d2d": "Add this product",
+  "uiUnknownBarcode4c9c86": "Unknown barcode",
+  "uiSubmitProductForReviewb947b4": "Submit product for review",
+  "uiShareTheBarcodeNameAndNutritionValues7ef7f5": "Share the barcode, name and nutrition values with MacroSnap.",
+  "uiUseTheseValuesba1740": "Use these values",
+  "uiWeUseYourNameForDailyCheck727e45": "We use your name for daily check-ins and your personalized calorie targets.",
+  "uiMACROSNAPeb2be1": "MACROSNAP",
+  "uiUsedToCalculateYourDailyCalorieAnd1a4a75": "Used to calculate your daily calorie and protein targets.",
+  "uiFinalStepToTailorYourDailyCaloriee2bcc5": "Final step to tailor your daily calorie and macro targets.",
+  "uiYOURDAILYTARGET089b55": "YOUR DAILY TARGET",
+  "uiLoseWeightIsNotSafeAtThis40f43b": "Lose Weight is not safe at this BMI",
+  "uiGoBackb8d99d": "Go Back",
+  "uiUseMaintainWeight5a1e51": "Use Maintain Weight",
+  "uiSavingSetup0e97f9": "Saving setup",
+  "uiYouRePro154efe": "You're Pro",
+  "uiUnlockedFeaturesf05f79": "Unlocked features",
+  "uiPaymentDidNotGoThrough13214e": "Payment did not go through",
+  "uiNotConfirmedYetThisCanTakeA8c919d": "Not confirmed yet — this can take a few minutes.",
+  "uiILlCheckLater29b8bf": "I'll check later",
+  "uiConfirmingYourPayment0c78a0": "Confirming your payment",
+  "uiSignedInSomeAccountDataIsStillb2cb26": "Signed in. Some account data is still syncing and will retry.",
+  "uiWelcomeToMacroSnap86bd20": "Welcome to MacroSnap",
+  "uiSnapAPhotoGetYourMacrosSync61a300": "Snap a photo, get your macros. Sync meals, streaks, and weight trends across your devices.",
+  "uiAutomaticCloudBackupProRestoree9ac83": "Automatic cloud backup & Pro restore",
+  "uiEditName28c6cb": "Edit Name",
+  "uiBodyMetrics3cedee": "Body metrics",
+  "uiTrophies8a925d": "Trophies",
+  "uiPlanMetricsdec78c": "Plan & metrics",
+  "uiClearAllRecentFoods5cac91": "Clear All Recent Foods",
+  "uiThisWillRemoveAllSavedFoodsAre234a7b": "This will remove all saved foods. Are you sure?",
+  "uiClear83b12c": "Clear",
+  "uiRecentFoodsb2686b": "Recent Foods",
+  "uiRemoveFood38f5f4": "Remove food?",
+  "uiRemovec3812f": "Remove",
+  "uiCouldNotCopyTheAppLink06f6b8": "Could not copy the app link.",
+  "uiCouldNotOpenTheShareSheetf73521": "Could not open the share sheet.",
+  "uiINVITE96bfc8": "INVITE",
+  "uiInviteFriendsToMacroSnapdf30aa": "Invite friends to MacroSnap",
+  "uiShareMacroSnapWithFriendsToTrackMealsd4fad0": "Share MacroSnap with friends to track meals, habits, and steps together.",
+  "uiAPPDOWNLOADLINK1bc2df": "APP DOWNLOAD LINK",
+  "uiPlayGoogleCom8e08d6": "play.google.com",
+  "uiCouldNotRecheckThePhotoYourPrevious66f25a": "Could not recheck the photo. Your previous result is still here. Please try again.",
+  "uiCorrectItemNameb69516": "Correct item name",
+  "uiRecheckPhoto361614": "Recheck photo",
+  "uiDeleteThisMeal9999cb": "Delete this meal?",
+  "uiHowDidItTaste991947": "How did it taste?",
+  "uiDishName26d227": "Dish name",
+  "uiHealthScore8263ae": "Health Score",
+  "uiWhatIsTastiness6fd274": "What is Tastiness?",
+  "uiGotIt5ad3db": "Got it",
+  "uiManualEntry167125": "Manual Entry",
+  "uiEnterTheFoodDetailsYourself42cc1e": "Enter the food details yourself",
+  "uiAdd9fd728": "Add",
+  "uiEditNutritiona6918a": "Edit Nutrition",
+  "uiPortionbb8a7d": "Portion",
+  "uiNutritionDetailsf5f30b": "Nutrition Details",
+  "uiDetectedItems522cf6": "Detected items",
+  "uiTapEditToFixbb4281": "Tap edit to fix",
+  "uiWhichDrinkIsIta18d4c": "Which drink is it?",
+  "uiHotMilkDrinksCanLookAlikeChoosece0a24": "Hot milk drinks can look alike. Choose the closest match.",
+  "uiAddedSugarChangesTheEstimate15e351": "Added sugar changes the estimate",
+  "uiDrinkAmounta651f7": "Drink amount",
+  "uiEstimatedPer100MlMilkRecipesAnd9373cc": "Estimated per 100 ml. Milk, recipes and Boost brands vary. This change uses no extra AI scan.",
+  "uiFoodNotIdentifiedClearly8012ee": "Food not identified clearly",
+  "uiTheAICouldnTIdentifyThisFood458dd8": "The AI couldn't identify this food clearly. It won't be added to your food log, but this AI attempt uses one of today's Pro scans.",
+  "uiRetryPhotod703fb": "Retry Photo",
+  "uiEnterManuallye1dac6": "Enter Manually",
+  "uiServingWeight710b69": "Serving weight",
+  "uiTRYAGAINd31d3e": "TRY AGAIN",
+  "uiEnterFoodManually1e1563": "Enter Food Manually",
+  "uiCouldNotSaveMealPleaseTryAgainbee054": "Could not save meal. Please try again.",
+  "uiScanHistoryfdd344": "Scan history",
+  "uiCouldNotLoadHistoryc4dfa2": "Could not load history",
+  "uiYourLoggedScansWillAppearHere678b5e": "Your logged scans will appear here",
+  "uiReLogc33535": "Re-log",
+  "uiCouldNotPrepareThatPhotoTryAnother407b7a": "Could not prepare that photo. Try another image.",
+  "uiScanningRequiresPro9c6fda": "Scanning requires Pro",
+  "uiCameraUnavailable06cc3b": "Camera unavailable",
+  "uiAllowCameraAccessToScanYourMealscd7fb6": "Allow camera access to scan your meals.",
+  "uiOpenSettings3f9401": "Open Settings",
+  "uiGrantCameraAccessfb2304": "Grant Camera Access",
+  "uiChooseFromGalleryaa682b": "Choose from Gallery",
+  "uiTapAnywhereToContinueb069fb": "Tap anywhere to continue",
+  "uiMealPhoto457d40": "Meal photo",
+  "uiBarcodea401f3": "Barcode",
+  "uiChooseFromGallery763abb": "Choose from gallery",
+  "uiCenterYourPlateInFrameForInstant80ba24": "Center your plate in frame for instant macro estimates",
+  "uiGoogleSignInLinked96cd28": "Google sign-in linked.",
+  "uiAccountUpgradedYourDataIsNowLinked74cef4": "Account upgraded! Your data is now linked to your Google account.",
+  "uiSignInAgainToAccessYourAccount2d5e20": "Sign in again to access your account.",
+  "uiPrivacyPolicyba445c": "Privacy policy",
+  "uiMealLogAndNutritionfcc655": "Meal log and nutrition",
+  "uiMealsHabitsWaterWeightAndDietProfileb197f6": "Meals, habits, water, weight and diet profile stored on this device",
+  "uiMacroSnapProa3d4b3": "MacroSnap Pro",
+  "uiWhatSNew135e91": "What's new",
+  "uiLatest8730d3": "Latest",
+  "uiPlayStore36da3a": "Play Store",
+  "uiMacroSnapIsUpToDateb00a01": "MacroSnap is up to date",
+  "uiAllowCameraAccessInSettingsToScan1a1608": "Allow camera access in Settings to scan a barcode, or use the button below to type the label numbers instead.",
+  "uiCreateAPrivateWeeklyBoardAndInvite5012a3": "Create a private weekly board and invite the people you actually compete with. Only members see the names and points on it.",
+  "uiCreateAPrivateWeeklyLeagueJoinWith269eb9": "Create a private weekly league, join with an invite code, or match into an open district squad. Only names and points are shared.",
+  "uiOptionalIncludesAWatchSStepsAnde4da45": "Optional. Includes a watch's steps and the calories you burn — your phone's own counter already works without it.",
+  "uiPointTheCameraAtYourPlateCalories076a35": "Point the camera at your plate — calories and macros land here in a few seconds.",
+  "uiJoinedOnThisDeviceYourScoreWill67d11e": "Joined on this device. Your score will appear on the board once you are back online.",
+  "uiCouldNotLeaveTheLeaderboardCheckYourf48d31": "Could not leave the leaderboard. Check your connection and try again.",
+  "uiYouCanLeaveAnyTimeLeavingRemovesc71577": "You can leave any time; leaving removes your entry from the current week's boards.",
+  "uiSignInWithGoogleToSeeThe23d8d1": "Sign in with Google to see the board and join it. Until then your points stay private on this phone.",
+  "uiOnlyYourNameAndWeeklyPointsAre7376e5": "Only your name and weekly points are shared — never your meals, health data or contact details.",
+  "uiScoresAreCalculatedOnTheServerFromc49420": "Scores are calculated on the server from your logged meals, habits and steps.",
+  "uiPointsAreForDoingTheHabitsNotc3c420": "Points are for doing the habits, not for eating less or losing weight. Editing or deleting a logged action never pays twice.",
+  "uiNothingIsChargedTwiceIfMoneyWase81f2f": "Nothing is charged twice. If money was deducted, Pro switches on by itself within a few minutes.",
+  "uiCouldNotTakeThePhotoTryAgain50079f": "Could not take the photo. Try again, or pick one from your gallery.",
+  "uiGooglePlayCancellationCouldNotBeConfirmed55fbf9": "Google Play cancellation could not be confirmed. No account data was deleted. Check your Play subscriptions and retry.",
+  "uiPhrase9bd3036c459d": "{value0} recorded Razorpay payments across all installs",
+  "@uiPhrase9bd3036c459d": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrasee8ec4298ce42": "Updated {value0} at {value1}",
+  "@uiPhrasee8ec4298ce42": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrasedef5b03d7ffb": "Week {value0}",
+  "@uiPhrasedef5b03d7ffb": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase39a571af2db2": "Could not start scan: {value0}",
+  "@uiPhrase39a571af2db2": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase79331dfbc132": "{value0} kcal / 100g",
+  "@uiPhrase79331dfbc132": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrasea005a12dd6e3": "Log {value0}g · {value1} kcal",
+  "@uiPhrasea005a12dd6e3": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrasefe6d1aea6c87": "Looking up {value0}",
+  "@uiPhrasefe6d1aea6c87": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhraseed485dc06a19": "Healthy range: {value0}",
+  "@uiPhraseed485dc06a19": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrasecadce213366e": "{value0} kcal",
+  "@uiPhrasecadce213366e": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase0c663c6bfddf": "Leave {value0}",
+  "@uiPhrase0c663c6bfddf": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase6d3cc6e7c38d": "{value0}-day meal streak",
+  "@uiPhrase6d3cc6e7c38d": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhraseec5c88311eb9": "{value0} pts",
+  "@uiPhraseec5c88311eb9": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase12dde4ad71ab": "{value0}-day streak",
+  "@uiPhrase12dde4ad71ab": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase1cea6ca47555": "Water goal set to {value0} glasses",
+  "@uiPhrase1cea6ca47555": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase3de2977c8ba3": "{value0}/{value1} glasses",
+  "@uiPhrase3de2977c8ba3": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase9d2b3f47428e": "Streak reset for {value0}",
+  "@uiPhrase9d2b3f47428e": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase42355b98ccb3": "{value0}/{value1} habits completed",
+  "@uiPhrase42355b98ccb3": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase083d964f8448": "Best {value0}",
+  "@uiPhrase083d964f8448": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrasebcc7ab3bb6a9": "{value0} steps",
+  "@uiPhrasebcc7ab3bb6a9": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase23beaa633f97": "Free records up to {value0} steps a day.",
+  "@uiPhrase23beaa633f97": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase0cc16fbf9fc1": "{value0} left of {value1} kcal goal",
+  "@uiPhrase0cc16fbf9fc1": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase8632d180d8ca": "{value0} logged",
+  "@uiPhrase8632d180d8ca": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhraseffd34ade9168": "Removed {value0}",
+  "@uiPhraseffd34ade9168": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase511947233965": "Updated {value0}",
+  "@uiPhrase511947233965": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase1ba9257aa74f": "Top {value0} · weekly ranking",
+  "@uiPhrase1ba9257aa74f": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase547e826c07cf": "No match for \"{value0}\".",
+  "@uiPhrase547e826c07cf": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase3150f360a075": "Your rank: {value0}",
+  "@uiPhrase3150f360a075": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrasedbb5d421ffd3": "SUBSCRIBE · {value0}/mo · {value1}/yr",
+  "@uiPhrasedbb5d421ffd3": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrasef4e5ff6db72d": "Barcode {value0}. Enter the nutrition values per 100 g from the product label.",
+  "@uiPhrasef4e5ff6db72d": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase22825b28ba3c": "{value0} years",
+  "@uiPhrase22825b28ba3c": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase1e4158c6b01c": "Change unit ({value0})",
+  "@uiPhrase1e4158c6b01c": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhraseeb0fea7e437e": "Step {value0} of {value1}",
+  "@uiPhraseeb0fea7e437e": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase260ba924defd": "{value0} unlocked",
+  "@uiPhrase260ba924defd": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrasef37d7a67b7cc": "✅ Logged \"{value0}\" ({value1} kcal)",
+  "@uiPhrasef37d7a67b7cc": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrasec87b383232c9": "Removed \"{value0}\"",
+  "@uiPhrasec87b383232c9": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase48bed1f501ae": "Remove \"{value0}\" from recent foods?",
+  "@uiPhrase48bed1f501ae": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase2c12ff06bb4a": "{value0} {value1} · per 100 {value2} values",
+  "@uiPhrase2c12ff06bb4a": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrased5763cc0e2ce": "AI confidence {value0}%",
+  "@uiPhrased5763cc0e2ce": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase8adc75c2bba6": "✦ Score {value0}/{value1}",
+  "@uiPhrase8adc75c2bba6": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrasecda46eabe3b7": "{value0} logged for today",
+  "@uiPhrasecda46eabe3b7": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase421c5425cb21": "{value0} scans",
+  "@uiPhrase421c5425cb21": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrasebb11f0797dcb": "{value0} · {value1} kcal · {value2}g P",
+  "@uiPhrasebb11f0797dcb": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase8142d5e91a58": "Scan meals and barcodes with up to {value0} Pro scans each day.",
+  "@uiPhrase8142d5e91a58": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase2e46d8960f35": "Get up to {value0} AI meal and barcode scans each day, Guru nutrition coaching, and health tracking. Cancel anytime.",
+  "@uiPhrase2e46d8960f35": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPhrase7aeb0b235730": "Serving: {value0} g",
+  "@uiPhrase7aeb0b235730": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "playPriceLoading": "Loading price…",
+  "playPriceUnavailable": "Price unavailable",
+  "billingOptionsTitle": "Payment options",
+  "billingChoiceReady": "Choose Google Play or Razorpay in Google's secure billing screen when available in your country.",
+  "billingChoiceSetupNeeded": "Razorpay becomes available after billing-choice setup is complete.",
+  "billingPlanUnavailable": "Activate the Google Play plan to enable checkout.",
+  "choosePaymentMethod": "Choose payment method",
+  "billingChoiceFooter": "Secure billing choice · Cancel anytime",
+  "playRetryPrices": "Retry Google Play",
+  "playStoreUnavailable": "Google Play Billing is unavailable on this device. Check the Play Store and try again.",
+  "playPlansUnavailable": "Google Play did not return an eligible plan. Check your Play account and try again.",
+  "playQueryFailed": "Could not load prices from Google Play. Check your connection and try again.",
+  "uiLabel1d9605ff4a17": "Hydration",
+  "uiLabel49ba63e89af6": "Movement",
+  "uiLabel8044eea3f80f": "Weight trend",
+  "uiLabeld612730f16f6": "Refresh dashboard",
+  "uiLabela002e72ab6bc": "Total users",
+  "uiLabeld8fc11b03820": "Active users",
+  "uiLabel053ff3c74e20": "Free users",
+  "uiLabel16047f055af4": "Pro on Google Play",
+  "uiLabel163f3464fb46": "Active Pro users",
+  "uiLabel1124d8709e05": "Paid or time-limited Pro access across all installs",
+  "uiLabel4cb867898cb2": "Active subscribers",
+  "uiLabel635dfeab48e2": "Current subscriptions across all installs",
+  "uiLabel294c5b578e26": "Find user by email",
+  "uiLabel6aadac2f2b7a": "Go back",
+  "uiLabel494ca78f7374": "Custom",
+  "uiLabelc23bdf1aff4d": "Grams eaten",
+  "uiLabel2140495bf224": "Save weigh-in",
+  "uiLabel7d9eb7acb13e": "Close",
+  "uiLabel925a8f6f8a36": "Ask Guru about food or macros…",
+  "uiLabel93a26b1eaff9": "Send message",
+  "uiLabeld9f321f3b33b": "Weight unit",
+  "uiLabelf9182a8b076b": "Height unit",
+  "uiLabela04630ef8bc3": "Gender",
+  "uiLabelcdbf6975e8a3": "Goal",
+  "uiLabeldf420dc736c0": "Activity Level",
+  "uiLabel4a20405c5308": " kcal / day",
+  "uiLabel0aec613d3e51": "Clear form",
+  "uiLabel94d182472b12": "Name your league",
+  "uiLabela676db9f1168": "Join a league",
+  "uiLabelb91e7fd2501e": "Create or join a league",
+  "uiLabel0e9161011702": "Refresh",
+  "uiLabel49a0053f3b0d": "Copy code",
+  "uiLabel08a1fcf27700": "Show invite QR",
+  "uiLabela8da10e56a1d": "Share invite",
+  "uiLabel69eb49bbc19a": "Decrease water by 1 glass",
+  "uiLabel4afc383e3544": "Add 1 glass of water",
+  "uiLabelc97808d81c0c": "Edit Habit",
+  "uiLabel4a54dd5f70d7": "Change name, icon, schedule or reminder",
+  "uiLabeld64c471b2263": "Reset Streak",
+  "uiLabele525602ff3d3": "Clear all progress, keep the habit",
+  "uiLabel28ea1ed45a93": "Reset streak?",
+  "uiLabel708c43b1a13b": "Delete Habit",
+  "uiLabeldade0ca42c20": "Remove this habit permanently",
+  "uiLabel318062f3d18b": "Delete habit?",
+  "uiLabeled3198efc923": "What do you want to build?",
+  "uiLabel230586b6013b": "Calories eaten",
+  "uiLabel8ae0bda7a85a": " kcal",
+  "uiLabela8283ade3185": "Undo",
+  "uiLabel701d021d08c5": "Country",
+  "uiLabelc21e469a5d63": "State or region",
+  "uiLabel77ee0008acca": "City or local area",
+  "uiLabel2dc20da43cf8": "City, district or county",
+  "uiLabel02931f30c24f": "District or city",
+  "uiLabel9490c5172717": "Enter a district or city",
+  "uiLabel3b7ea51793e9": "Clear search",
+  "uiLabel8c32e612bdc2": "pts",
+  "uiLabel6ccaa6415b5e": "Body",
+  "uiLabelb5fa534ee9f0": "Walk 5,000 steps",
+  "uiLabel286a326e6191": "Log a meal",
+  "uiLabela79fea5a62ad": "Meet your calorie goal",
+  "uiLabelf233a7cd6b00": "Complete a habit",
+  "uiLabel5bef02a2aee3": "Record a weigh-in",
+  "uiLabel0171e180a043": "Reach your water goal",
+  "uiLabel5b0a10d3ce82": "Log a glass of water",
+  "uiLabel9a9269cb981f": "Food name",
+  "uiLabel13aa30b185d5": "e.g. Masala oats",
+  "uiLabeldc2bd3b08313": "Calories (kcal per 100 g)",
+  "uiLabel127b293e30b2": "Protein (g per 100 g)",
+  "uiLabel03fd3bdab42c": "Carbs (g per 100 g)",
+  "uiLabel638cc81d1c23": "Fats (g per 100 g)",
+  "uiLabel824f5a19f7fe": "Fiber (g per 100 g) — optional",
+  "uiLabel321730892ca3": "AI scans",
+  "uiLabel27445f6ab61d": "Targets",
+  "uiLabel0421de120444": "Enter your name",
+  "uiLabel5caef3292fa5": "Edit age and sex for calorie estimates",
+  "uiLabel318c1da8d9da": "Previous step",
+  "uiLabelb34695e55127": "Start using MacroSnap",
+  "uiLabel21c021cbc8a3": "Up to 10 AI meal and barcode scans per day",
+  "uiLabel15e982cac19a": "Guru chat and AI meal plans",
+  "uiLabelfb7099ad8e81": "Check again",
+  "uiLabel44365ddf6a75": "By continuing you agree to MacroSnap Terms & ",
+  "uiLabel69bf3d52abd7": "Your name (max 15 chars)",
+  "uiLabel15c4aa13037e": "Edit profile",
+  "uiLabel732392eed462": "Change avatar",
+  "uiLabel8caa38b4f079": "7d Streak",
+  "uiLabel866dcd98eca7": "Macros",
+  "uiLabel3d504833e213": "10k Steps",
+  "uiLabeleeb72416b148": "30d Club",
+  "uiLabel11d0c48ca814": "Personal details & goals",
+  "uiLabelebe65e37480d": "Daily calorie & macro target",
+  "uiLabel5d1b60c6f30e": "BMI & weight log",
+  "uiLabel29a390f9237e": "Clear all",
+  "uiLabele455fd8ea084": "Search recent foods...",
+  "uiLabel0ca86defa1e7": "Food item",
+  "uiLabel79d87b8f40e6": "Enter the correct food name",
+  "uiLabela60475e6a3a8": "Delete meal",
+  "uiLabel39bb61d568d5": "Rechecking your photo…",
+  "uiLabelbf394d89c61d": "Edit meal name",
+  "uiLabel42b7dd56746d": "Calories",
+  "uiLabeldcd1d5223f73": "Name",
+  "uiLabel967bf691ba91": "Food Name",
+  "uiLabelbafda194dde3": "Calories (kcal)",
+  "uiLabel99ba4bd57b57": "Protein (g)",
+  "uiLabel693a2d91fa60": "Carbs (g)",
+  "uiLabelaf3545ae715c": "Fats (g)",
+  "uiLabel2e3218eab1f5": "Decrease drink amount",
+  "uiLabel600596eef136": "Increase drink amount",
+  "uiLabel1b0a569b7d74": "Log meal to today",
+  "uiLabeld5a3b5aa3093": "Decrease serving size",
+  "uiLabel6a41f85ef3dd": "Increase serving size",
+  "uiLabel3e72f51b3e9b": "Edit total serving weight in grams",
+  "uiLabel3d6bd917e41a": "Recent foods",
+  "uiLabelf02041fe47c6": "View monthly and yearly plans",
+  "uiLabel929d4aafa630": "Close scanner",
+  "uiLabel5a3a41d42914": "Starting camera...",
+  "uiLabel6347465d2a86": "Use this photo",
+  "uiLabelc5e00c629e92": "Analyzing your meal...",
+  "uiLabelb49a466690fd": "AI CAMERA",
+  "uiLabele59fc2607a18": "Scan meal",
+  "uiLabelca381c1e76e6": "Open settings",
+  "uiLabel7100ac9979a6": "Take photo",
+  "uiLabel2d0a71427cbe": "Clear All Data?",
+  "uiLabel2b349464ade6": "Delete Account?",
+  "uiLabelfb39125df6db": "More settings",
+  "uiLabel4e45378ad62f": "Account & Pro",
+  "uiLabeldcf5aff4a28c": "Release notes and update history",
+  "uiLabel2dbf56d247fc": "Save your account",
+  "uiLabelf3c67a5c5bca": "Link Google to keep your data permanently",
+  "uiLabelbb501d7877eb": "Community",
+  "uiLabel54dd172cf5e1": "Share MacroSnap with your friends",
+  "uiLabeleff3a08cf341": "Account sign-in",
+  "uiLabelaf623bffd693": "Add a password to this account",
+  "uiLabelc9b1c8715eba": "Link Google sign-in",
+  "uiLabelee3ac85800d3": "Use the same email with Google sign-in",
+  "uiLabel66962f72a088": "Preferences",
+  "uiLabel867738361b77": "Back up meal photos",
+  "uiLabelefb52e7172b7": "Theme",
+  "uiLabel5aac96f20bd7": "Obsidian dark",
+  "uiLabel693f0c8eb905": "Diet & calorie targets",
+  "uiLabel8547c08a5dbe": "Manage your nutrition goals",
+  "uiLabela2e20a335700": "Delete account",
+  "uiLabelb743932eb79d": "10 meal and barcode scans daily",
+  "uiLabel52c2241e1cf1": "Guru nutrition AI",
+  "uiLabel853f5b499b65": "BMI calculator & AI diet plans",
+  "uiLabelc9aa80d78edb": "Unlimited habits & private leagues",
+  "uiLabele759385f69ea": "e.g. 2 slices of toast and 1 cup of coffee",
+  "uiLabel10dceb6abf4a": "ACHIEVEMENTS",
+  "uiLabel458ce294b935": "Consistency map",
+  "uiLabel6a2769502a5d": "Previous month",
+  "uiLabel74e53211fef4": "Next month",
+  "uiLabelc07c72fa7072": "Create habits to see your consistency map",
+  "uiLabelae5239ec63f2": "Less",
+  "uiLabeld47d7cb0e4f8": "More",
+  "uiLabelc50b756eb871": "Meal name",
+  "uiLabelf55e53f9f5d1": "Serving",
+  "uiLabeldd0ae7a5cbcf": "Save changes",
+  "uiLabel2c0979e16cee": "e.g. MacroChamp 💪",
+  "uiLabel6c00f2a268bd": "Health Score: ",
+  "uiLabel73b6e48a1b55": "Later",
+  "uiLabel7569c02cadc2": "Pro feature",
+  "uiLabelf0063b808736": "Hour",
+  "uiLabel4b78665bec78": "Minute",
+  "uiLabel283eed2876c3": "Use the label or weigh one unit.",
+  "uiLabel735518f9c9c4": "MacroSnap is starting",
+  "uiLabelc318051f5660": "Snap your plate. Master your macros.",
+  "uiLabelc43553bab613": "Decrease water goal",
+  "uiLabel0c1130763027": "Increase water goal",
+  "uiLabel50bf8851c631": "No meals logged today",
+  "uiLabel98df9a59f064": "Snap",
+  "uiLabela4130d7d2c3a": "Rank",
+  "uiLabel80c9a552aaf6": "Could not verify scan access. Check your connection and try again.",
+  "uiLabelcb42314955f4": "Daily scan limit reached",
+  "uiLabelf354303f4cb8": "Barcode scanning is Pro",
+  "uiLabel5c785a4fc3d3": "Non-veg",
+  "uiLabel13ba7f842b23": "The AI meal plan is a Pro feature. Upgrade to build your plan.",
+  "uiLabel6872d3a58b9d": "Too many plan requests. Wait a minute and try again.",
+  "uiLabel2c4ec8aa1b97": "The plan service is down right now. Try again in a few minutes.",
+  "uiLabel37fc85c6fcdb": "Upgrade to Pro for unlimited habits",
+  "uiLabelb44790761aa5": "Phone step sensor unavailable",
+  "uiLabelfc2068b143d4": "Enable step counting",
+  "uiLabelb234bb456806": "Waiting for the first reading…",
+  "uiLabelaab6f4ec0936": "Enter a name to personalize your check-ins.",
+  "uiLabelad406f65c17b": "Current avatar",
+  "uiLabel4ac602ecf289": "Lose weight",
+  "uiLabel09f27c4f1841": "Steady calorie deficit with high protein",
+  "uiLabelcbb096466f0b": "Maintain weight",
+  "uiLabel2f9b6851399f": "Balanced macros for daily energy",
+  "uiLabel442ea366393f": "Build muscle",
+  "uiLabel3a116d2248c3": "Lean surplus focused on recovery",
+  "uiLabelc95965cac6c5": "Lightly active",
+  "uiLabel67c6ef3f6182": "Desk job with 1–2 light workouts a week",
+  "uiLabela6dd2e93f0b1": "Moderately active",
+  "uiLabelcc36b8d00739": "Training 3–5 days a week or 8k+ steps",
+  "uiLabel57c2aae3372d": "Very active",
+  "uiLabela751bf1de34d": "Daily intense training or physical work",
+  "uiLabel44caab438353": "Mostly seated",
+  "uiLabel29fdf7711d40": "Active job or training",
+  "uiLabelf0c23d4373c2": "Mostly seated with little exercise",
+  "uiLabel549ef76ed167": "Regular training or an active job",
+  "uiLabelacb320d7f3e3": "Upgrade to Pro",
+  "uiLabel59f15787398d": "My subscription",
+  "uiLabel9041c6aa2c3d": "Manage subscription",
+  "uiLabel1c1242097e7d": "AI processing and privacy rights",
+  "uiLabel872fba086200": "Meal & habit reminders",
+  "uiLabel8276fc8f3d9a": "Notifications are blocked",
+  "uiLabel34a3bb6f0e08": "Manage notification access",
+  "uiLabel81a99ae2146e": "PRO MEMBERSHIP",
+  "uiLabelf9d1b47223ef": "All Pro features, free forever.",
+  "uiLabel487c6132867e": "Your subscription is active and renews on its selected plan.",
+  "uiLabel99baa06a4554": "Enjoy all Pro features.",
+  "uiLabel90a90a48e23d": "Good morning",
+  "uiLabeld325e1bbfd1c": "Good afternoon",
+  "uiLabel15a421e4cf76": "Good evening",
+  "uiLabel52ec2049477e": "Pro only",
+  "uiLabelc84c2f465c67": "MacroSnap Pro required to scan",
+  "uiLabel7aa4251e2563": "Add your height & weight",
+  "uiLabelb15bde49eba1": "Tap to calculate",
+  "uiLabel659929899c1c": "Open calculator",
+  "uiLabel41f9d57c3c4a": "No change",
+  "homeCaloriesOver": "{amount} over your {target} kcal goal",
+  "@homeCaloriesOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "goalProgressPercent": "{percent}% of goal",
+  "@goalProgressPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "caloriesLeft": "{amount} kcal left",
+  "@caloriesLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "homeScansRemaining": "{count} of {limit} scans left today",
+  "@homeScansRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsWhatsNew": "What's new in v{version}",
+  "@settingsWhatsNew": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsProUntil": "Pro until {date}",
+  "@settingsProUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSubscribedSince": "Subscribed since {date}",
+  "@settingsSubscribedSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLifetimePro": "Lifetime Pro · free forever",
+  "settingsUnlockPro": "Unlock AI meal plans & more",
+  "settingsProActive": "Pro membership active",
+  "subscribeMonthly": "Subscribe for {price}/month",
+  "@subscribeMonthly": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "subscribeYearly": "Subscribe for {price}/year",
+  "@subscribeYearly": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "renewsMonthly": "Renews monthly · Secured by Google Play · Cancel anytime",
+  "renewsYearly": "Renews yearly · Secured by Google Play · Cancel anytime",
+  "uiLabel913d33c7fd39": "Breakfast",
+  "uiLabel74b7de10d879": "Lunch",
+  "uiLabel92b105b5c8d9": "Evening snack",
+  "uiLabel216713d08860": "Dinner",
+  "uiLabel27feb6873e6f": "Tofu scramble & mixed vegetables",
+  "uiLabel9b61b7d3ac93": "Tofu scramble, roti & fruit",
+  "uiLabel1803786bc1ee": "Egg whites, roti & curd",
+  "uiLabel7d8019ba63cf": "Roti, curd & mixed vegetables",
+  "uiLabel48de044cf51a": "Eggs, roti, sprouts & banana",
+  "uiLabela4f6a5c0caca": "Paneer, sprouts & banana",
+  "uiLabelf7ae470b23df": "Eggs, multigrain toast & fruit",
+  "uiLabeld2741f1cd353": "Paneer bhurji & multigrain toast",
+  "uiLabel254a823ceded": "Dal, roti, green vegetables & salad",
+  "uiLabelaf02fc61f857": "Lentil dal, tofu, rice & salad",
+  "uiLabelfc48f66e6c6e": "Grilled chicken, roti & greens",
+  "uiLabelf6fb0365a02c": "Chicken curry, rice, curd & salad",
+  "uiLabel5d0dd5cb4186": "Paneer bhurji, dal & rice",
+  "uiLabel054a56c447f9": "Fish curry, brown rice & salad",
+  "uiLabel55a14cf361ec": "Rajma, brown rice & cucumber raita",
+  "uiLabel767a60c9f8c1": "Tofu, vegetables & lentil soup",
+  "uiLabela658f22ce3d6": "Tofu, rice & vegetables",
+  "uiLabel0f382f87683f": "Grilled chicken, vegetables & soup",
+  "uiLabel777a4432ce61": "Paneer & stir-fried vegetables",
+  "uiLabela9adfc6b3218": "Chicken, rice & roasted vegetables",
+  "uiLabel37bd0af3494e": "Paneer, dal & rice",
+  "uiLabelb2c35f95ab2c": "Grilled fish, quinoa & vegetables",
+  "uiLabele36b89daa68a": "Roasted chickpeas & green tea",
+  "uiLabel568bf59cd9b0": "Boiled eggs & fruit",
+  "uiLabel900d2cf637d8": "Greek yogurt, nuts & fruit",
+  "uiLabel6567e3f7f458": "Roasted makhana & green tea",
+  "uiLabelddcdda5ac2be": "Fat",
+  "uiLabel7ed0a5e33e7b": "Fiber",
+  "dietGoalLoss": "Weight Loss",
+  "dietGoalMaintain": "Maintain",
+  "dietGoalMuscle": "Muscle Gain",
+  "dietVegetarian": "Vegetarian",
+  "dietNonVegetarian": "Non-Vegetarian",
+  "dietVegan": "Vegan",
+  "activitySedentary": "Sedentary (desk job)",
+  "activityLight": "Light (1-2 days/week)",
+  "activityModerate": "Moderate (3-5 days/week)",
+  "activityActive": "Active (6-7 days/week)",
+  "activityVeryActive": "Very Active (twice/day)",
+  "releaseCities": "Leaderboard location selection now includes cities worldwide.",
+  "releaseLanguages": "Language resources use stable identifiers and release checks cover the updated setup.",
+  "releaseAvatars": "Onboarding now uses the illustrated profile avatars, with improved image loading and fallback handling.",
+  "releaseBorders": "Cards have more consistent borders across the app.",
+  "releaseRecheck": "Meal result names stay stable while calories animate. Rechecking a corrected item keeps the result visible.",
+  "releaseQuantities": "Multi-item nutrition, serving adjustments and saved meal breakdowns now use consistent quantities.",
+  "releasePlans": "Generated AI meal plans stay available when you leave and reopen the Diet Plan page.",
+  "releaseHealth": "Clearer health calorie reporting, more consistent nutrition cards, and improved navigation and notification handling.",
+  "razorpayPaymentDetails": "Pay using UPI, cards, net banking or wallets",
+  "googlePlayPaymentDetails": "Use your Play balance, UPI or saved cards",
+  "retryPaymentMethods": "Retry payment methods",
+  "subscribeLabel": "Subscribe",
+  "paymentChoiceNotice": "Google Play may ask you to confirm your payment choice.",
+  "paymentRenewsMonthly": "Renews monthly · Cancel anytime",
+  "paymentRenewsYearly": "Renews yearly · Cancel anytime"
+}

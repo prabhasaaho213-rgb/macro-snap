@@ -19,6 +19,7 @@ extension _ResultDialogs on _ResultScreenState {
         return AlertDialog(
           backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
           shape: RoundedRectangleBorder(
+            side: StitchTokens.popupBorder,
             borderRadius: BorderRadius.circular(24),
           ),
           title: Row(
@@ -40,15 +41,14 @@ extension _ResultDialogs on _ResultScreenState {
                 ),
               ),
               const SizedBox(width: 12),
-              const Text('Manual Entry'),
+              const LocalizedText(AppText.uiManualEntry167125),
             ],
           ),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  'Enter the food details yourself',
+                LocalizedText(AppText.uiEnterTheFoodDetailsYourself42cc1e,
                   style: TextStyle(
                     fontSize: 13,
                     color: MacroSnapTheme.textSecondary(context),
@@ -57,8 +57,8 @@ extension _ResultDialogs on _ResultScreenState {
                 const SizedBox(height: 16),
                 TextField(
                   controller: nameCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Food Name',
+                  decoration: InputDecoration(
+                    labelText: appLabel(context, AppText.uiLabel967bf691ba91),
                     border: OutlineInputBorder(),
                     isDense: true,
                   ),
@@ -68,8 +68,8 @@ extension _ResultDialogs on _ResultScreenState {
                 TextField(
                   controller: calCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Calories (kcal)',
+                  decoration: InputDecoration(
+                    labelText: appLabel(context, AppText.uiLabelbafda194dde3),
                     border: OutlineInputBorder(),
                     isDense: true,
                   ),
@@ -81,8 +81,8 @@ extension _ResultDialogs on _ResultScreenState {
                       child: TextField(
                         controller: proCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Protein (g)',
+                        decoration: InputDecoration(
+                          labelText: appLabel(context, AppText.uiLabel99ba4bd57b57),
                           border: OutlineInputBorder(),
                           isDense: true,
                         ),
@@ -93,8 +93,8 @@ extension _ResultDialogs on _ResultScreenState {
                       child: TextField(
                         controller: carbCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Carbs (g)',
+                        decoration: InputDecoration(
+                          labelText: appLabel(context, AppText.uiLabel693a2d91fa60),
                           border: OutlineInputBorder(),
                           isDense: true,
                         ),
@@ -105,8 +105,8 @@ extension _ResultDialogs on _ResultScreenState {
                       child: TextField(
                         controller: fatCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Fats (g)',
+                        decoration: InputDecoration(
+                          labelText: appLabel(context, AppText.uiLabelaf3545ae715c),
                           border: OutlineInputBorder(),
                           isDense: true,
                         ),
@@ -120,7 +120,7 @@ extension _ResultDialogs on _ResultScreenState {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: const LocalizedText(AppText.cancel),
             ),
             FilledButton(
               onPressed: () async {
@@ -168,7 +168,7 @@ extension _ResultDialogs on _ResultScreenState {
                 // The recent-food save above awaits — guard the pop for it.
                 if (ctx.mounted) Navigator.pop(ctx);
               },
-              child: const Text('Add'),
+              child: const LocalizedText(AppText.uiAdd9fd728),
             ),
           ],
         );
@@ -203,17 +203,17 @@ extension _ResultDialogs on _ResultScreenState {
           builder: (ctx, setDialogState) => AlertDialog(
             backgroundColor: isDark ? MacroSnapTheme.cardDark : Colors.white,
             shape: RoundedRectangleBorder(
+              side: StitchTokens.popupBorder,
               borderRadius: BorderRadius.circular(24),
             ),
-            title: const Text('Edit Nutrition'),
+            title: const LocalizedText(AppText.uiEditNutritiona6918a),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Row(
                     children: [
-                      Text(
-                        'Portion',
+                      LocalizedText(AppText.uiPortionbb8a7d,
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
@@ -275,8 +275,8 @@ extension _ResultDialogs on _ResultScreenState {
                   TextField(
                     controller: calCtrl,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Calories (kcal)',
+                    decoration: InputDecoration(
+                      labelText: appLabel(context, AppText.uiLabelbafda194dde3),
                       border: OutlineInputBorder(),
                       isDense: true,
                     ),
@@ -288,8 +288,8 @@ extension _ResultDialogs on _ResultScreenState {
                         child: TextField(
                           controller: proCtrl,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Protein (g)',
+                          decoration: InputDecoration(
+                            labelText: appLabel(context, AppText.uiLabel99ba4bd57b57),
                             border: OutlineInputBorder(),
                             isDense: true,
                           ),
@@ -300,8 +300,8 @@ extension _ResultDialogs on _ResultScreenState {
                         child: TextField(
                           controller: carbCtrl,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Carbs (g)',
+                          decoration: InputDecoration(
+                            labelText: appLabel(context, AppText.uiLabel693a2d91fa60),
                             border: OutlineInputBorder(),
                             isDense: true,
                           ),
@@ -312,8 +312,8 @@ extension _ResultDialogs on _ResultScreenState {
                         child: TextField(
                           controller: fatCtrl,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Fats (g)',
+                          decoration: InputDecoration(
+                            labelText: appLabel(context, AppText.uiLabelaf3545ae715c),
                             border: OutlineInputBorder(),
                             isDense: true,
                           ),
@@ -327,7 +327,7 @@ extension _ResultDialogs on _ResultScreenState {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
+                child: const LocalizedText(AppText.cancel),
               ),
               FilledButton(
                 onPressed: () {
@@ -352,7 +352,7 @@ extension _ResultDialogs on _ResultScreenState {
                   HapticFeedback.mediumImpact();
                   Navigator.pop(ctx);
                 },
-                child: const Text('Apply'),
+                child: const LocalizedText(AppText.apply),
               ),
             ],
           ),

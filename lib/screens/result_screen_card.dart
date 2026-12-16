@@ -176,7 +176,7 @@ extension _ResultCard on _ResultScreenState {
                             width: 40,
                             height: 40,
                             child: IconButton(
-                              tooltip: 'Edit meal name',
+                              tooltip: appLabel(context, AppText.uiLabelbf394d89c61d),
                               visualDensity: VisualDensity.compact,
                               style: IconButton.styleFrom(
                                 minimumSize: const Size(40, 40),
@@ -209,7 +209,7 @@ extension _ResultCard on _ResultScreenState {
               const SizedBox(width: 8),
               Semantics(
                 button: !_cardReadOnly,
-                label: 'Calories',
+                label: appLabel(context, AppText.uiLabel42b7dd56746d),
                 child: InkWell(
                   onTap: _cardReadOnly
                       ? null
@@ -226,8 +226,7 @@ extension _ResultCard on _ResultScreenState {
                           color: StitchTokens.emberOrange,
                         ),
                       ),
-                      Text(
-                        'kcal',
+                      LocalizedText(AppText.uiKcaladda11,
                         style: StitchTokens.labelSm.copyWith(
                           color: StitchTokens.onSurfaceVariant,
                         ),
@@ -253,21 +252,21 @@ extension _ResultCard on _ResultScreenState {
     final nutrients = [
       (
         key: _proteinKey,
-        label: 'Protein',
+        label: appLabel(context, AppText.protein),
         value: result.protein.round(),
         color: StitchTokens.macroProtein,
         field: _MacroField.protein,
       ),
       (
         key: _carbsKey,
-        label: 'Carbs',
+        label: appLabel(context, AppText.carbs),
         value: result.carbs.round(),
         color: StitchTokens.macroCarbs,
         field: _MacroField.carbs,
       ),
       (
         key: _fatsKey,
-        label: 'Fats',
+        label: appLabel(context, AppText.fats),
         value: result.fats.round(),
         color: StitchTokens.macroFats,
         field: _MacroField.fats,
@@ -423,7 +422,7 @@ extension _ResultCard on _ResultScreenState {
           message: 'What is Tastiness?',
           child: InkWell(
             onTap: _showTastinessInfo,
-            child: const Text('How did it taste?', style: StitchTokens.titleLg),
+            child: const LocalizedText(AppText.uiHowDidItTaste991947, style: StitchTokens.titleLg),
           ),
         ),
         const SizedBox(height: 8),
@@ -471,7 +470,7 @@ extension _ResultCard on _ResultScreenState {
                   icon,
                   size: 20,
                   color: selected
-                      ? StitchTokens.onPrimaryContainer
+                      ? StitchTokens.primary
                       : StitchTokens.onSurfaceVariant,
                 ),
                 const SizedBox(height: 3),
@@ -479,7 +478,7 @@ extension _ResultCard on _ResultScreenState {
                   value.label,
                   style: StitchTokens.labelSm.copyWith(
                     color: selected
-                        ? StitchTokens.onPrimaryContainer
+                        ? StitchTokens.primary
                         : StitchTokens.onSurfaceVariant,
                   ),
                 ),
@@ -505,15 +504,16 @@ extension _ResultCard on _ResultScreenState {
               ? MacroSnapTheme.cardDark
               : Colors.white,
           shape: RoundedRectangleBorder(
+            side: StitchTokens.popupBorder,
             borderRadius: BorderRadius.circular(22),
           ),
-          title: const Text('Dish name'),
+          title: const LocalizedText(AppText.uiDishName26d227),
           content: TextField(
             controller: controller,
             autofocus: true,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'Name',
+            decoration: InputDecoration(
+              labelText: appLabel(context, AppText.uiLabeldcd1d5223f73),
               border: OutlineInputBorder(),
               isDense: true,
             ),
@@ -522,11 +522,11 @@ extension _ResultCard on _ResultScreenState {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: const LocalizedText(AppText.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, controller.text),
-              child: const Text('Save'),
+              child: const LocalizedText(AppText.save),
             ),
           ],
         );
@@ -553,9 +553,10 @@ extension _ResultCard on _ResultScreenState {
               ? MacroSnapTheme.cardDark
               : Colors.white,
           shape: RoundedRectangleBorder(
+            side: StitchTokens.popupBorder,
             borderRadius: BorderRadius.circular(22),
           ),
-          title: const Text('Health Score'),
+          title: const LocalizedText(AppText.uiHealthScore8263ae),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -603,11 +604,11 @@ extension _ResultCard on _ResultScreenState {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: const LocalizedText(AppText.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, chosen),
-              child: const Text('Save'),
+              child: const LocalizedText(AppText.save),
             ),
           ],
         ),
@@ -645,6 +646,7 @@ extension _ResultCard on _ResultScreenState {
               ? MacroSnapTheme.cardDark
               : Colors.white,
           shape: RoundedRectangleBorder(
+            side: StitchTokens.popupBorder,
             borderRadius: BorderRadius.circular(22),
           ),
           title: Text('Edit ${label.split(' ').first}'),
@@ -663,12 +665,12 @@ extension _ResultCard on _ResultScreenState {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: const LocalizedText(AppText.cancel),
             ),
             FilledButton(
               onPressed: () =>
                   Navigator.pop(ctx, double.tryParse(controller.text.trim())),
-              child: const Text('Save'),
+              child: const LocalizedText(AppText.save),
             ),
           ],
         );
@@ -687,8 +689,11 @@ extension _ResultCard on _ResultScreenState {
         backgroundColor: Theme.of(context).brightness == Brightness.dark
             ? MacroSnapTheme.cardDark
             : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Text('What is Tastiness?'),
+        shape: RoundedRectangleBorder(
+          side: StitchTokens.popupBorder,
+          borderRadius: BorderRadius.circular(22),
+        ),
+        title: const LocalizedText(AppText.uiWhatIsTastiness6fd274),
         content: Text(
           'Your own verdict on the meal. It is saved with the meal you log, '
           'so you can look back at what you actually enjoyed eating.\n\n'
@@ -702,7 +707,7 @@ extension _ResultCard on _ResultScreenState {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Got it'),
+            child: const LocalizedText(AppText.uiGotIt5ad3db),
           ),
         ],
       ),

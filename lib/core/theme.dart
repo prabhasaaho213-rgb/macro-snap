@@ -548,7 +548,13 @@ class MacroSnapTheme {
         elevation: 0,
         backgroundColor: StitchTokens.surfaceContainer,
         surfaceTintColor: Colors.transparent,
-        shape: _dialogShape,
+        shape: StitchTokens.dialogShape,
+      ),
+      popupMenuTheme: const PopupMenuThemeData(
+        color: StitchTokens.surfaceContainer,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: StitchTokens.dialogShape,
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         elevation: 0,
@@ -557,7 +563,7 @@ class MacroSnapTheme {
         modalBackgroundColor: StitchTokens.surfaceContainer,
         surfaceTintColor: Colors.transparent,
         dragHandleColor: StitchTokens.outline,
-        shape: _sheetShape,
+        shape: StitchTokens.sheetShape,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,

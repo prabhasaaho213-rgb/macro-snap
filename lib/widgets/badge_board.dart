@@ -1,3 +1,4 @@
+import 'localized_text.dart';
 import 'dart:async';
 import 'dart:collection';
 
@@ -64,7 +65,7 @@ class _BadgeBoardState extends State<BadgeBoard> {
               ),
               const SizedBox(width: 8),
               Text(
-                'ACHIEVEMENTS',
+                appLabel(context, AppText.uiLabel10dceb6abf4a),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w900,

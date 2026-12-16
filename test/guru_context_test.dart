@@ -9,6 +9,7 @@ import 'package:macro_snap/models/habit.dart';
 import 'package:macro_snap/models/meal_record.dart';
 import 'package:macro_snap/screens/chat_screen.dart';
 import 'package:macro_snap/services/guru_service.dart';
+import 'package:macro_snap/services/privacy_choices.dart';
 import 'package:macro_snap/services/habit_store.dart';
 import 'package:macro_snap/services/meal_store.dart';
 
@@ -46,6 +47,8 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
   setUp(() async {
+    PrivacyChoices.consentOverride = true;
+    addTearDown(() => PrivacyChoices.consentOverride = null);
     final dir = await Directory.systemTemp.createTemp('macrosnap-test-');
     messenger.setMockMethodCallHandler(pathChannel, (_) async => dir.path);
     addTearDown(() async {

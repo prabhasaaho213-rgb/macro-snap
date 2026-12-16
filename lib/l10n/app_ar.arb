@@ -1,0 +1,1086 @@
+{
+  "@@locale": "ar",
+  "home": "الرئيسية",
+  "scan": "مسح",
+  "habits": "العادات",
+  "health": "الصحة",
+  "admin": "المشرف",
+  "settings": "الإعدادات",
+  "profile": "الملف الشخصي",
+  "language": "اللغة",
+  "systemDefault": "إعداد النظام",
+  "save": "حفظ",
+  "cancel": "إلغاء",
+  "back": "رجوع",
+  "continueLabel": "متابعة",
+  "signOut": "تسجيل الخروج",
+  "googleLogin": "تسجيل الدخول باستخدام Google",
+  "emailLogin": "المتابعة بالبريد الإلكتروني",
+  "email": "البريد الإلكتروني",
+  "password": "كلمة المرور",
+  "signIn": "تسجيل الدخول",
+  "createAccount": "إنشاء حساب",
+  "resetPassword": "إعادة تعيين كلمة المرور",
+  "restorePurchases": "استعادة المشتريات",
+  "monthly": "شهري",
+  "yearly": "سنوي",
+  "cancelAnytime": "إلغاء في أي وقت",
+  "nutrition": "التغذية",
+  "analysis": "التحليل",
+  "diet": "النظام الغذائي",
+  "protein": "البروتين",
+  "carbs": "الكربوهيدرات",
+  "fats": "الدهون",
+  "water": "الماء",
+  "steps": "الخطوات",
+  "weight": "الوزن",
+  "height": "الطول",
+  "age": "العمر",
+  "edit": "تعديل",
+  "newHabit": "عادة جديدة",
+  "inviteFriends": "دعوة الأصدقاء",
+  "privacy": "سياسة الخصوصية",
+  "terms": "الشروط",
+  "leaderboard": "لوحة الصدارة",
+  "dietPlan": "خطة النظام الغذائي",
+  "logMeal": "تسجيل وجبة",
+  "today": "اليوم",
+  "monthlyPlan": "الخطة الشهرية",
+  "yearlyPlan": "الخطة السنوية",
+  "textLog": "كتابة وجبة",
+  "speakLog": "إملاء وجبة",
+  "consent": "خيارات الخصوصية",
+  "exportData": "تصدير البيانات",
+  "maybeLater": "لاحقًا",
+  "delete": "حذف",
+  "leave": "مغادرة",
+  "done": "تم",
+  "create": "إنشاء",
+  "skip": "تخطي",
+  "apply": "تطبيق",
+  "dashboard": "لوحة المعلومات",
+  "activityAnalysis": "تحليل النشاط",
+  "subscriptions": "الاشتراكات",
+  "tryAgain": "حاول مجددًا",
+  "dailyStepTarget": "هدف الخطوات اليومي",
+  "bmiWeightTrend": "مؤشر الكتلة واتجاه الوزن",
+  "chooseYourAvatar": "اختر صورتك الرمزية",
+  "activityLevel": "مستوى النشاط",
+  "exportYourData": "تصدير بياناتك",
+  "friendsLeague": "دوري الأصدقاء",
+  "connectHealthConnect": "ربط Health Connect",
+  "scanBarcode": "مسح الرمز الشريطي",
+  "pointCameraAtBarcode": "وجّه الكاميرا نحو الرمز",
+  "enterItManually": "إدخال يدوي",
+  "productMatched": "تم العثور على المنتج",
+  "portionEaten": "الكمية المتناولة",
+  "customPortion": "كمية مخصصة",
+  "applyPortion": "تطبيق الكمية",
+  "bmiCalculator": "حاسبة مؤشر كتلة الجسم",
+  "yourBmi": "مؤشر كتلة جسمك",
+  "bodyMassIndex": "مؤشر كتلة الجسم",
+  "yourTrend": "اتجاهك",
+  "yourNumbers": "أرقامك",
+  "nutritionAssistant": "مساعد التغذية",
+  "seePlans": "عرض الخطط",
+  "yourDetails": "بياناتك",
+  "male": "ذكر",
+  "female": "أنثى",
+  "foodPreference": "تفضيل الطعام",
+  "calculateSave": "حساب وحفظ",
+  "suggestedDay": "اليوم المقترح",
+  "join": "انضمام",
+  "joinWithCode": "الانضمام برمز",
+  "createLeague": "إنشاء دوري",
+  "privacyRequests": "طلبات الخصوصية",
+  "aiNutritionProcessing": "معالجة التغذية بالذكاء الاصطناعي",
+  "toEstimateNutritionMacrosnapSendsTheMealPhotoOrDescriptionToItsServerAndGoogleGeminiYouCanDeclineAndLogNutritionManuallyChangeThisChoiceInSettingsPrivacyChoices": "لتقدير القيم الغذائية، يرسل MacroSnap صورة الوجبة أو وصفها إلى خادمه وإلى Google Gemini. يمكنك الرفض وإدخال القيم يدويًا. غيّر هذا الخيار من الإعدادات ← خيارات الخصوصية.",
+  "decline": "رفض",
+  "allowAiProcessing": "السماح بالمعالجة بالذكاء الاصطناعي",
+  "allowAiNutritionProcessing": "السماح بتحليل التغذية بالذكاء الاصطناعي",
+  "sendMealPhotosOrDescriptionsToGoogleGeminiForEstimates": "إرسال صور الوجبات أو أوصافها إلى Google Gemini للتقدير.",
+  "whatDidYouEat": "ماذا أكلت؟",
+  "estimateNutrition": "تقدير القيم الغذائية",
+  "servingUnits": "وحدات الحصة",
+  "grams": "غرامات",
+  "ouncesWeight": "أونصات (الوزن)",
+  "cups": "أكواب",
+  "slices": "شرائح",
+  "amount": "الكمية",
+  "aiCoachingAndMealPlans": "التوجيه وخطط الوجبات بالذكاء الاصطناعي",
+  "guruAndAiMealPlansSendYourMessagesAndRelevantNutritionActivityAndProfileDetailsThroughMacrosnapToGoogleGeminiYouCanDeclineOrChangeThisChoiceInSettingsPrivacyChoices": "يرسل Guru وخطط الوجبات رسائلك وبيانات التغذية والنشاط والملف ذات الصلة إلى Google Gemini عبر MacroSnap. يمكنك الرفض أو تغيير الخيار في الإعدادات ← خيارات الخصوصية.",
+  "allowAiCoachingAndMealPlans": "السماح بالتوجيه وخطط الوجبات بالذكاء الاصطناعي",
+  "shareRelevantProfileAndNutritionDataWithGoogleGemini": "مشاركة بيانات الملف والتغذية ذات الصلة مع Google Gemini.",
+  "uiRequestAccess": "طلب الوصول",
+  "uiRequestCorrection": "طلب التصحيح",
+  "uiRequestDeletion": "طلب الحذف",
+  "uiOptOutOfSaleOrSharing": "رفض بيع البيانات أو مشاركتها",
+  "uiLimitUseOfSensitiveData": "تقييد استخدام البيانات الحساسة",
+  "uiRequestDataPortability": "طلب نقل البيانات",
+  "uiRequestRestriction": "طلب تقييد المعالجة",
+  "uiOpenEmailApp": "فتح تطبيق البريد",
+  "uiCopyEmailAddress": "نسخ عنوان البريد",
+  "uiChooseARequest": "اختر طلبًا",
+  "uiEmailAppUnavailableYouCanCopyTheAddressInstead": "تطبيق البريد غير متاح. يمكنك نسخ العنوان.",
+  "uiDailyEstimateLimitReached": "تم بلوغ الحد اليومي للتقديرات.",
+  "uiAProSubscriptionIsRequiredForEstimates": "يلزم اشتراك Pro للحصول على التقديرات.",
+  "uiCouldNotEstimateThisMealCheckYourConnectionOrRetry": "تعذر تقدير هذه الوجبة. تحقق من الاتصال أو أعد المحاولة.",
+  "uiSignInWithEmail": "تسجيل الدخول بالبريد",
+  "uiLinkEmailSignIn": "ربط تسجيل الدخول بالبريد",
+  "uiVerifyYourEmailUsingTheLinkWeSentThenSignIn": "تحقق من بريدك عبر الرابط المرسل ثم سجل الدخول.",
+  "uiEnterYourEmailFirst": "أدخل بريدك الإلكتروني أولاً.",
+  "uiEnterTheNutritionTotalsForTheWholeMeal": "أدخل إجمالي القيم الغذائية للوجبة.",
+  "uiReviewAndEditTheEstimatedTotalsBeforeLogging": "راجع الإجماليات المقدرة وعدلها قبل التسجيل.",
+  "uiVoiceInput": "الإدخال الصوتي",
+  "uiYourDeviceSpeechServiceMayProcessAudioOnlineContinueToTheSystemSpeechScreen": "قد تعالج خدمة الصوت التسجيل عبر الإنترنت. هل تريد المتابعة؟",
+  "uiWhatShouldWeCallYou": "بماذا نناديك؟",
+  "uiFirstNameOrNickname": "الاسم الأول أو اللقب",
+  "ui60SecSetup": "إعداد في 60 ثانية",
+  "uiPersonalized": "مخصص",
+  "uiYourBodyGoal": "جسمك وهدفك",
+  "uiPrimaryGoal": "الهدف الرئيسي",
+  "uiActivityDiet": "النشاط والنظام الغذائي",
+  "uiDietPreference": "التفضيل الغذائي",
+  "uiMoreOptions": "المزيد من الخيارات",
+  "uiMoreDetails": "مزيد من التفاصيل",
+  "uiSexForCalorieEstimates": "الجنس لتقدير السعرات",
+  "uiEverythingInPro": "كل مزايا Pro",
+  "uiNothingLoggedYetToday": "لم تسجل شيئًا اليوم بعد",
+  "uiWaterIntake": "شرب الماء",
+  "uiNoDailyHabitsYet": "لا توجد عادات يومية بعد",
+  "uiMissionName": "اسم المهمة",
+  "uiChooseAnIcon": "اختر أيقونة",
+  "uiFrequency": "التكرار",
+  "uiWeeklyDay": "يوم الأسبوع",
+  "uiDailyReminder": "تذكير يومي",
+  "uiHealthConnect": "Health Connect",
+  "uiHealthConnectSyncFailed": "فشلت مزامنة Health Connect",
+  "uiOpenAppPermissions": "فتح أذونات التطبيق",
+  "uiDailyStepLimitReached": "تم بلوغ الحد اليومي للخطوات",
+  "uiContactSupport": "التواصل مع الدعم",
+  "uiRateUs": "قيّم التطبيق",
+  "uiExportCSV": "تصدير CSV",
+  "uiExportJSON": "تصدير JSON",
+  "uiSignOutOfMacroSnap": "تسجيل الخروج من MacroSnap؟",
+  "uiKeepTheBarcodeInsideTheFrame": "أبقِ الرمز الشريطي داخل الإطار",
+  "uiTheCameraIsNotAvailable": "الكاميرا غير متاحة",
+  "uiEnterNutritionLabelManually": "أدخل بيانات التغذية يدويًا",
+  "uiPersonalizedMealPlan": "خطة وجبات مخصصة",
+  "uiGeneratingYourPlan": "جارٍ إنشاء خطتك…",
+  "uiEnterValidWeightHeightAge": "أدخل وزنًا وطولاً وعمرًا صالحًا",
+  "uiFriendsLeague": "دوري الأصدقاء",
+  "uiInviteCode": "رمز الدعوة",
+  "uiChooseARequestToPrepareAnEmailToOurPrivacyContactYouCanAlsoEmailUsDirectlyWithoutSigningIn": "اختر طلبًا لإعداد بريد إلى جهة الخصوصية. يمكنك أيضًا مراسلتنا دون تسجيل الدخول.",
+  "uiDashboardUnavailable": "لوحة المعلومات غير متاحة",
+  "uiNoRevenueDataForThisRange": "لا توجد بيانات إيرادات لهذه الفترة",
+  "uiGooglePlayUsers": "مستخدمو Google Play",
+  "uiAdminTools": "أدوات الإدارة",
+  "uiManageLeaderboardUsers": "إدارة مستخدمي لوحة الترتيب",
+  "uiNoAlertsYet": "لا توجد تنبيهات بعد",
+  "uiAcknowledge": "تأكيد الاستلام",
+  "uiConfirmModeration": "تأكيد الإشراف",
+  "uiWeeklyPointsReset": "أعيد ضبط النقاط الأسبوعية",
+  "uiSuspendedFromLeaderboard": "موقوف من لوحة الترتيب",
+  "uiResetWeeklyPoints": "إعادة ضبط النقاط الأسبوعية",
+  "uiRetry": "إعادة المحاولة",
+  "uiConfirm": "تأكيد",
+  "uiLeaveThisLeague": "مغادرة هذا الدوري؟",
+  "uiStay": "البقاء",
+  "uiScanToJoin": "امسح للانضمام",
+  "uiFriendsLeagueIsAProFeature": "دوري الأصدقاء ميزة Pro",
+  "uiSeeProPlans": "عرض خطط Pro",
+  "uiNoActiveLeagues": "لا توجد دوريات نشطة",
+  "uiThisWeek": "هذا الأسبوع",
+  "uiResetsMonday": "يعاد ضبطه يوم الاثنين",
+  "uiMissions": "المهام",
+  "uiStepsToday": "خطوات اليوم",
+  "uiFreeLimit": "الحد المجاني",
+  "uiUnlockUnlimitedSteps": "فتح خطوات غير محدودة",
+  "uiAddHealthConnect": "إضافة Health Connect",
+  "uiAddHydrationOrProteinGoals": "إضافة أهداف الماء أو البروتين",
+  "uiNothingLoggedThisDay": "لا توجد سجلات لهذا اليوم",
+  "uiHabitLimitReached": "تم بلوغ حد العادات",
+  "uiColor": "اللون",
+  "uiSetTime": "تحديد الوقت",
+  "uiReminderTime": "وقت التذكير",
+  "uiDaily": "يومي",
+  "uiPeriod": "الفترة",
+  "uiEditMeal": "تعديل الوجبة",
+  "uiPickANickname": "اختر لقبًا",
+  "uiWaterGoal": "هدف الماء",
+  "uiCustomAmount": "كمية مخصصة",
+  "uiSaveGoal": "حفظ الهدف",
+  "uiWeightLossIsNotSafeAtThisWeight": "فقدان الوزن غير آمن عند هذا الوزن",
+  "uiUseMaintain": "اختر الحفاظ على الوزن",
+  "uiFormClearedYourSavedPlanIsUnchanged": "تم مسح النموذج، وخطتك المحفوظة لم تتغير",
+  "uiBalancingProteinAndCaloriesForYourGoal": "جارٍ موازنة البروتين والسعرات لهدفك",
+  "uiGuruIsAProFeatureUpgradeToKeepChatting": "Guru ميزة Pro. اشترك لمواصلة الدردشة.",
+  "uiCouldNotExportYourDataTryAgain": "تعذر تصدير بياناتك. أعد المحاولة.",
+  "uiCouldNotOpenGooglePlay": "تعذر فتح Google Play.",
+  "uiSignOutAgain": "تسجيل الخروج مجددًا",
+  "uiOWNERCONSOLEa80af8": "وحدة تحكم المالك",
+  "uiAdminNotificationsAreOff115960": "إشعارات المشرف معطلة",
+  "uiOpenAndroidNotificationSettingsToEnableAdmin2c1e68": "افتح إعدادات إشعارات Android لتمكين تنبيهات المسؤول.",
+  "uiRECORDEDGROSSREVENUE725aa3": "إجمالي الإيرادات المسجلة",
+  "uiPlayInstallTotalsArriveInGoogleReports47284b": "يصل إجمالي عمليات التثبيت إلى تقارير Google متأخرًا. عدد المستخدمين النشطين والمجانيين والمحترفين الذين سجلوا دخولهم في Play. يتم تشغيل تنبيهات التثبيت عند تشغيل التطبيق لأول مرة.",
+  "uiAdminAlerts1db2f2": "تنبيهات المشرف",
+  "uiCouldnTLoadAlertsRetrybd4bae": "تعذر تحميل التنبيهات. أعد المحاولة",
+  "uiCouldNotAcknowledgeTheAlerte496e7": "تعذر التعرف على التنبيه.",
+  "uiAcknowledgedd87cdf": "معترف به",
+  "uiAlertsModerationcebfe7": "التنبيهات والاعتدال",
+  "uiViewProPlans04a50a": "عرض الخطط الاحترافية",
+  "uiEnterHowManyGramsYouAte1e4e24c": "أدخل عدد الجرامات التي تناولتها (1-2000)",
+  "uiKcaladda11": "سعر حراري",
+  "uiResend1f9484": "إعادة الإرسال",
+  "uiGuru061d8a": "المعلم",
+  "uiPRO7821a0": "للمحترفين",
+  "uiEnterYourWeightAndHeightToReplaceede34b": "أدخل وزنك وطولك لاستبدال أي قيم عينة.",
+  "uiDAILYTARGET65da7b": "الهدف اليومي",
+  "uiOWNER0559aa": "مالك",
+  "uiJoinOpenDistrictSquad059bc8": "انضم إلى فرقة المنطقة المفتوحة",
+  "uiNoPointsYetLogMealsOrHabitsfd3acf": "لا توجد نقاط حتى الآن. سجل الوجبات أو العادات لبدء الترتيب.",
+  "uiPointsUseTheSameMealHabitWaterb77b7d": "تستخدم النقاط نفس قواعد الوجبة والعادات والماء والوزن والخطوات مثل اللوحة العامة.",
+  "uiDAILYMISSIONSd0b610": "البعثات اليومية",
+  "uiTODAYSPROGRESS48284b": "التقدم المحرز اليوم",
+  "uiActive923406": "نشيط",
+  "uiHabitLimit33125a": "حد العادة",
+  "uiACTIVITYENERGYd3083b": "النشاط والطاقة",
+  "uiMoreTargetsce9b6d": "المزيد من الأهداف",
+  "uiTODAYea4171": "اليوم",
+  "uiFirstMealLoggedTodayNiceStart830d9d": "تم تسجيل الوجبة الأولى اليوم - بداية جميلة 🔥",
+  "uiTodaySMealse42a6c": "وجبات اليوم",
+  "uiYou08b041": "أنت",
+  "uiLeague7f06ea": "الدوري",
+  "uiNobodyHasScoredOnThisBoardThis0a0d93": "لم يسجل أحد في هذه اللوحة هذا الأسبوع حتى الآن.",
+  "uiChooseYourArea46a483": "اختر منطقتك",
+  "uiRankOnYourLocalStateAndCountry467cb6": "قم بالترتيب على المجالس المحلية والولائية والقطرية.",
+  "uiSaveAreadf702d": "حفظ المنطقة",
+  "uiChangeAreaac0223": "تغيير المنطقة",
+  "uiViewMore267e55": "عرض المزيد",
+  "uiChangec0bf75": "يتغير",
+  "uiChooseMyAreac9ac8f": "اختر منطقتي",
+  "uiLogMealsOrHabitsToStartEarning482964": "قم بتسجيل الوجبات أو العادات لبدء كسب النقاط.",
+  "uiDayWisePointsa30077": "نقاط اليوم الحكيمة",
+  "uiMonSun1c67f5": "من الإثنين إلى الأحد",
+  "uiTodaySPoints6323e3": "نقاط اليوم",
+  "uiHowPointsWork22c0f1": "كيفية عمل النقاط",
+  "uiAPrivateWeeklyBoardForThePeopleaa4da5": "لوحة أسبوعية خاصة للأشخاص الذين تدعوهم",
+  "uiNotNowa0e63d": "ليس الآن",
+  "uiUnlockMacroSnapPro83edbf": "فتح ماكرو سناب برو",
+  "uiSubmissionFailedRetryOrTurnOffSharing220544": "فشل التقديم. أعد محاولة المشاركة أو قم بإيقاف تشغيلها لاستخدام هذه القيم محليًا.",
+  "uiAddThisProduct285d2d": "أضف هذا المنتج",
+  "uiUnknownBarcode4c9c86": "رمز شريطي غير معروف",
+  "uiSubmitProductForReviewb947b4": "إرسال المنتج للمراجعة",
+  "uiShareTheBarcodeNameAndNutritionValues7ef7f5": "شارك الرمز الشريطي والاسم وقيم التغذية مع MacroSnap.",
+  "uiUseTheseValuesba1740": "استخدم هذه القيم",
+  "uiWeUseYourNameForDailyCheck727e45": "نحن نستخدم اسمك لتسجيل الوصول اليومي وأهداف السعرات الحرارية الشخصية الخاصة بك.",
+  "uiMACROSNAPeb2be1": "ماكروسناب",
+  "uiUsedToCalculateYourDailyCalorieAnd1a4a75": "يستخدم لحساب أهدافك اليومية من السعرات الحرارية والبروتين.",
+  "uiFinalStepToTailorYourDailyCaloriee2bcc5": "الخطوة الأخيرة لتخصيص السعرات الحرارية اليومية والأهداف الكلية.",
+  "uiYOURDAILYTARGET089b55": "هدفك اليومي",
+  "uiGoBackb8d99d": "عُد",
+  "uiLoseWeightIsNotSafeAtThis40f43b": "فقدان الوزن ليس آمنًا عند مؤشر كتلة الجسم هذا",
+  "uiUseMaintainWeight5a1e51": "استخدام الحفاظ على الوزن",
+  "uiSavingSetup0e97f9": "حفظ الإعداد",
+  "uiYouRePro154efe": "أنت محترف",
+  "uiUnlockedFeaturesf05f79": "الميزات مقفلة",
+  "uiPaymentDidNotGoThrough13214e": "لم يتم الدفع",
+  "uiNotConfirmedYetThisCanTakeA8c919d": "لم يتم تأكيده بعد — قد يستغرق هذا بضع دقائق.",
+  "uiConfirmingYourPayment0c78a0": "تأكيد الدفع الخاص بك",
+  "uiILlCheckLater29b8bf": "سوف أتحقق لاحقا",
+  "uiSignedInSomeAccountDataIsStillb2cb26": "تم تسجيل الدخول. لا تزال بعض بيانات الحساب قيد المزامنة وستتم إعادة المحاولة.",
+  "uiWelcomeToMacroSnap86bd20": "مرحبًا بك في ماكرو سناب",
+  "uiSnapAPhotoGetYourMacrosSync61a300": "التقط صورة، واحصل على وحدات الماكرو الخاصة بك. مزامنة الوجبات والشرائط واتجاهات الوزن عبر أجهزتك.",
+  "uiAutomaticCloudBackupProRestoree9ac83": "النسخ الاحتياطي السحابي التلقائي واستعادة Pro",
+  "uiEditName28c6cb": "تحرير الاسم",
+  "uiBodyMetrics3cedee": "مقاييس الجسم",
+  "uiTrophies8a925d": "الجوائز",
+  "uiPlanMetricsdec78c": "الخطة والمقاييس",
+  "uiClearAllRecentFoods5cac91": "مسح جميع الأطعمة الحديثة",
+  "uiClear83b12c": "واضح",
+  "uiThisWillRemoveAllSavedFoodsAre234a7b": "سيؤدي هذا إلى إزالة جميع الأطعمة المحفوظة. هل أنت متأكد؟",
+  "uiRecentFoodsb2686b": "الأطعمة الحديثة",
+  "uiRemovec3812f": "يزيل",
+  "uiRemoveFood38f5f4": "إزالة الطعام؟",
+  "uiCouldNotCopyTheAppLink06f6b8": "تعذر نسخ رابط التطبيق.",
+  "uiINVITE96bfc8": "يدعو",
+  "uiCouldNotOpenTheShareSheetf73521": "لا يمكن فتح ورقة المشاركة.",
+  "uiInviteFriendsToMacroSnapdf30aa": "قم بدعوة الأصدقاء إلى MacroSnap",
+  "uiShareMacroSnapWithFriendsToTrackMealsd4fad0": "شارك MacroSnap مع الأصدقاء لتتبع الوجبات والعادات والخطوات معًا.",
+  "uiPlayGoogleCom8e08d6": "play.google.com",
+  "uiAPPDOWNLOADLINK1bc2df": "رابط تحميل التطبيق",
+  "uiCouldNotRecheckThePhotoYourPrevious66f25a": "تعذر إعادة التحقق من الصورة. النتيجة السابقة لا تزال هنا. يرجى المحاولة مرة أخرى.",
+  "uiCorrectItemNameb69516": "اسم العنصر الصحيح",
+  "uiRecheckPhoto361614": "إعادة فحص الصورة",
+  "uiDeleteThisMeal9999cb": "هل تريد حذف هذه الوجبة؟",
+  "uiHowDidItTaste991947": "كيف كان طعمه؟",
+  "uiDishName26d227": "اسم الطبق",
+  "uiHealthScore8263ae": "النتيجة الصحية",
+  "uiGotIt5ad3db": "فهمتها",
+  "uiWhatIsTastiness6fd274": "ما هو الطعم؟",
+  "uiManualEntry167125": "الإدخال اليدوي",
+  "uiAdd9fd728": "يضيف",
+  "uiEnterTheFoodDetailsYourself42cc1e": "أدخل تفاصيل الطعام بنفسك",
+  "uiPortionbb8a7d": "جزء",
+  "uiNutritionDetailsf5f30b": "تفاصيل التغذية",
+  "uiEditNutritiona6918a": "تحرير التغذية",
+  "uiDetectedItems522cf6": "العناصر المكتشفة",
+  "uiTapEditToFixbb4281": "انقر فوق تعديل للإصلاح",
+  "uiWhichDrinkIsIta18d4c": "أي مشروب هو؟",
+  "uiHotMilkDrinksCanLookAlikeChoosece0a24": "يمكن أن تبدو مشروبات الحليب الساخنة متشابهة. اختر أقرب تطابق.",
+  "uiDrinkAmounta651f7": "كمية الشراب",
+  "uiAddedSugarChangesTheEstimate15e351": "السكر المضاف يغير التقدير",
+  "uiEstimatedPer100MlMilkRecipesAnd9373cc": "يقدر لكل 100 مل. يختلف الحليب والوصفات والعلامات التجارية Boost. لا يستخدم هذا التغيير فحصًا إضافيًا للذكاء الاصطناعي.",
+  "uiFoodNotIdentifiedClearly8012ee": "لم يتم تحديد الطعام بشكل واضح",
+  "uiTheAICouldnTIdentifyThisFood458dd8": "لم يتمكن الذكاء الاصطناعي من التعرف على هذا الطعام بوضوح. لن تتم إضافته إلى سجل الطعام الخاص بك، ولكن محاولة الذكاء الاصطناعي هذه تستخدم إحدى عمليات المسح الاحترافية الحالية.",
+  "uiRetryPhotod703fb": "إعادة محاولة الصورة",
+  "uiEnterManuallye1dac6": "أدخل يدويا",
+  "uiTRYAGAINd31d3e": "حاول ثانية",
+  "uiServingWeight710b69": "وزن التقديم",
+  "uiEnterFoodManually1e1563": "أدخل الطعام يدويًا",
+  "uiCouldNotSaveMealPleaseTryAgainbee054": "لا يمكن حفظ الوجبة. يرجى المحاولة مرة أخرى.",
+  "uiScanHistoryfdd344": "مسح التاريخ",
+  "uiCouldNotLoadHistoryc4dfa2": "تعذر تحميل السجل",
+  "uiYourLoggedScansWillAppearHere678b5e": "ستظهر عمليات الفحص المسجلة هنا",
+  "uiReLogc33535": "إعادة التسجيل",
+  "uiCouldNotPrepareThatPhotoTryAnother407b7a": "تعذر إعداد تلك الصورة. حاول صورة أخرى.",
+  "uiScanningRequiresPro9c6fda": "المسح يتطلب برو",
+  "uiCameraUnavailable06cc3b": "الكاميرا غير متوفرة",
+  "uiOpenSettings3f9401": "افتح الإعدادات",
+  "uiAllowCameraAccessToScanYourMealscd7fb6": "السماح بالوصول إلى الكاميرا لمسح وجباتك.",
+  "uiChooseFromGalleryaa682b": "اختر من المعرض",
+  "uiGrantCameraAccessfb2304": "منح الوصول إلى الكاميرا",
+  "uiTapAnywhereToContinueb069fb": "انقر في أي مكان للمتابعة",
+  "uiBarcodea401f3": "الباركود",
+  "uiMealPhoto457d40": "صورة وجبة",
+  "uiChooseFromGallery763abb": "اختر من المعرض",
+  "uiCenterYourPlateInFrameForInstant80ba24": "قم بتوسيط طبقك في الإطار للحصول على تقديرات كلية فورية",
+  "uiGoogleSignInLinked96cd28": "تم ربط تسجيل الدخول إلى Google.",
+  "uiAccountUpgradedYourDataIsNowLinked74cef4": "تمت ترقية الحساب! بياناتك مرتبطة الآن بحسابك في Google.",
+  "uiPrivacyPolicyba445c": "سياسة الخصوصية",
+  "uiSignInAgainToAccessYourAccount2d5e20": "قم بتسجيل الدخول مرة أخرى للوصول إلى حسابك.",
+  "uiMealLogAndNutritionfcc655": "سجل الوجبات والتغذية",
+  "uiMealsHabitsWaterWeightAndDietProfileb197f6": "الوجبات والعادات والمياه والوزن والنظام الغذائي المخزنة على هذا الجهاز",
+  "uiWhatSNew135e91": "ما هو الجديد",
+  "uiLatest8730d3": "أحدث",
+  "uiPlayStore36da3a": "متجر اللعب",
+  "uiMacroSnapIsUpToDateb00a01": "MacroSnap محدث",
+  "uiMacroSnapProa3d4b3": "ماكرو سناب برو",
+  "uiCreateAPrivateWeeklyBoardAndInvite5012a3": "قم بإنشاء لوحة أسبوعية خاصة وقم بدعوة الأشخاص الذين تتنافس معهم بالفعل. الأعضاء فقط هم الذين يرون الأسماء والنقاط الموجودة عليه.",
+  "uiAllowCameraAccessInSettingsToScan1a1608": "اسمح بالوصول إلى الكاميرا في الإعدادات لمسح الرمز الشريطي ضوئيًا، أو استخدم الزر أدناه لكتابة أرقام التصنيفات بدلاً من ذلك.",
+  "uiCreateAPrivateWeeklyLeagueJoinWith269eb9": "أنشئ دوريًا أسبوعيًا خاصًا، أو انضم باستخدام رمز الدعوة، أو انضم إلى فرقة منطقة مفتوحة. تتم مشاركة الأسماء والنقاط فقط.",
+  "uiOptionalIncludesAWatchSStepsAnde4da45": "خياري. يتضمن خطوات الساعة والسعرات الحرارية التي تحرقها - ويعمل عداد هاتفك بالفعل بدونها.",
+  "uiPointTheCameraAtYourPlateCalories076a35": "قم بتوجيه الكاميرا نحو طبقك، حيث تصل السعرات الحرارية ووحدات الماكرو إلى هنا في بضع ثوانٍ.",
+  "uiJoinedOnThisDeviceYourScoreWill67d11e": "تم الانضمام على هذا الجهاز. ستظهر درجاتك على السبورة بمجرد عودتك للاتصال بالإنترنت.",
+  "uiCouldNotLeaveTheLeaderboardCheckYourf48d31": "لا يمكن ترك المتصدرين. تحقق من اتصالك وحاول مرة أخرى.",
+  "uiYouCanLeaveAnyTimeLeavingRemovesc71577": "يمكنك المغادرة في أي وقت؛ تؤدي المغادرة إلى إزالة دخولك من لوحات الأسبوع الحالي.",
+  "uiSignInWithGoogleToSeeThe23d8d1": "قم بتسجيل الدخول باستخدام Google لرؤية المنتدى والانضمام إليه. وحتى ذلك الحين، تظل نقاطك خاصة على هذا الهاتف.",
+  "uiOnlyYourNameAndWeeklyPointsAre7376e5": "تتم مشاركة اسمك ونقاطك الأسبوعية فقط، ولا تتم مشاركة وجباتك أو بياناتك الصحية أو تفاصيل الاتصال الخاصة بك أبدًا.",
+  "uiScoresAreCalculatedOnTheServerFromc49420": "يتم احتساب النتائج على الخادم من وجباتك وعاداتك وخطواتك المسجلة.",
+  "uiPointsAreForDoingTheHabitsNotc3c420": "النقاط مخصصة للقيام بالعادات، وليس لتناول كميات أقل أو فقدان الوزن. تحرير أو حذف الإجراء المسجل لا يدفع مرتين أبدًا.",
+  "uiNothingIsChargedTwiceIfMoneyWase81f2f": "Nothing is charged twice. إذا تم خصم الأموال، فسيتم تشغيل Pro من تلقاء نفسه خلال بضع دقائق.",
+  "uiCouldNotTakeThePhotoTryAgain50079f": "لا يمكن التقاط الصورة. حاول مرة أخرى، أو اختر واحدة من معرض الصور الخاص بك.",
+  "uiGooglePlayCancellationCouldNotBeConfirmed55fbf9": "لا يمكن تأكيد إلغاء Google Play. لم يتم حذف أي بيانات للحساب. تحقق من اشتراكاتك في Play ثم أعد المحاولة.",
+  "uiPhrasee8ec4298ce42": "تم تحديث {value0} إلى {value1}",
+  "uiPhrase9bd3036c459d": "سجلت {value0} مدفوعات Razorpay عبر جميع عمليات التثبيت",
+  "uiPhrasedef5b03d7ffb": "الأسبوع {value0}",
+  "uiPhrase39a571af2db2": "تعذر بدء الفحص: {value0}",
+  "uiPhrase79331dfbc132": "{value0} سعرة حرارية / 100 جرام",
+  "uiPhrasea005a12dd6e3": "سجل {value0}g · {value1} سعر حراري",
+  "uiPhrasefe6d1aea6c87": "البحث عن {value0}",
+  "uiPhraseed485dc06a19": "النطاق الصحي: {value0}",
+  "uiPhrasecadce213366e": "{value0} سعر حراري",
+  "uiPhrase0c663c6bfddf": "اترك {value0}",
+  "uiPhrase6d3cc6e7c38d": "{value0} خط وجبة اليوم",
+  "uiPhraseec5c88311eb9": "{value0} نقطة",
+  "uiPhrase12dde4ad71ab": "خط {value0} لليوم",
+  "uiPhrase1cea6ca47555": "تم ضبط الهدف المائي على نظارات {value0}",
+  "uiPhrase3de2977c8ba3": "نظارات {value0}/{value1}",
+  "uiPhrase9d2b3f47428e": "إعادة تعيين الخط لـ {value0}",
+  "uiPhrase42355b98ccb3": "اكتملت عادات {value0}/{value1}",
+  "uiPhrase083d964f8448": "أفضل {value0}",
+  "uiPhrasebcc7ab3bb6a9": "خطوات {value0}",
+  "uiPhrase23beaa633f97": "تسجيلات مجانية تصل إلى خطوات {value0} يوميًا.",
+  "uiPhrase0cc16fbf9fc1": "{value0} يسار هدف {value1} سعر حراري",
+  "uiPhrase8632d180d8ca": "تم تسجيل {value0}",
+  "uiPhraseffd34ade9168": "تمت إزالة {value0}",
+  "uiPhrase511947233965": "تم تحديث {value0}",
+  "uiPhrase1ba9257aa74f": "أعلى {value0} · الترتيب الأسبوعي",
+  "uiPhrase547e826c07cf": "لا يوجد تطابق لـ \"{value0}\".",
+  "uiPhrase3150f360a075": "رتبتك: {value0}",
+  "uiPhrasedbb5d421ffd3": "الاشتراك · {value0}/شهر · {value1}/سنة",
+  "uiPhrasef4e5ff6db72d": "الباركود {value0}. أدخل القيم الغذائية لكل 100 جرام من ملصق المنتج.",
+  "uiPhrase22825b28ba3c": "{value0} سنة",
+  "uiPhraseeb0fea7e437e": "الخطوة {value0} من {value1}",
+  "uiPhrase1e4158c6b01c": "تغيير الوحدة ({value0})",
+  "uiPhrase260ba924defd": "تم فتح {value0}",
+  "uiPhrasef37d7a67b7cc": "✅ تم تسجيل \"{value0}\" ({value1} سعر حراري)",
+  "uiPhrasec87b383232c9": "تمت إزالة \"{value0}\"",
+  "uiPhrase48bed1f501ae": "هل تريد إزالة \"{value0}\" من الأطعمة الحديثة؟",
+  "uiPhrase2c12ff06bb4a": "{value0} {value1} · لكل 100 قيمة {value2}",
+  "uiPhrased5763cc0e2ce": "ثقة الذكاء الاصطناعي {value0}%",
+  "uiPhrase8adc75c2bba6": "✦ النتيجة {value0}/{value1}",
+  "uiPhrasecda46eabe3b7": "تم تسجيل {value0} لهذا اليوم",
+  "uiPhrase421c5425cb21": "مسح {value0}",
+  "uiPhrasebb11f0797dcb": "{value0} · {value1} سعر حراري · {value2}g P",
+  "uiPhrase8142d5e91a58": "قم بمسح الوجبات والرموز الشريطية ضوئيًا باستخدام ما يصل إلى عمليات مسح {value0} Pro كل يوم.",
+  "uiPhrase2e46d8960f35": "احصل على ما يصل إلى {value0} من وجبات الطعام ومسح الباركود كل يوم، وتدريب Guru على التغذية، وتتبع الصحة. إلغاء في أي وقت.",
+  "uiPhrase7aeb0b235730": "التقديم: {value0} ز",
+  "@uiPhrase9bd3036c459d": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasee8ec4298ce42": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasedef5b03d7ffb": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase39a571af2db2": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase79331dfbc132": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasea005a12dd6e3": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasefe6d1aea6c87": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhraseed485dc06a19": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasecadce213366e": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase0c663c6bfddf": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase6d3cc6e7c38d": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhraseec5c88311eb9": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase12dde4ad71ab": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase1cea6ca47555": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase3de2977c8ba3": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase9d2b3f47428e": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase42355b98ccb3": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase083d964f8448": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasebcc7ab3bb6a9": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase23beaa633f97": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase0cc16fbf9fc1": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase8632d180d8ca": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhraseffd34ade9168": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase511947233965": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase1ba9257aa74f": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase547e826c07cf": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase3150f360a075": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasedbb5d421ffd3": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasef4e5ff6db72d": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase22825b28ba3c": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase1e4158c6b01c": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhraseeb0fea7e437e": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase260ba924defd": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasef37d7a67b7cc": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasec87b383232c9": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase48bed1f501ae": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase2c12ff06bb4a": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrased5763cc0e2ce": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase8adc75c2bba6": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasecda46eabe3b7": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase421c5425cb21": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasebb11f0797dcb": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase8142d5e91a58": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase2e46d8960f35": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase7aeb0b235730": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "playPriceLoading": "جارٍ تحميل السعر…",
+  "playPriceUnavailable": "السعر غير متاح",
+  "billingOptionsTitle": "خيارات الدفع",
+  "billingChoiceReady": "اختر Google Play أو Razorpay في شاشة الدفع الآمنة من Google عند توفرها في بلدك.",
+  "billingChoiceSetupNeeded": "سيصبح Razorpay متاحًا بعد اكتمال إعداد الفوترة البديلة.",
+  "billingPlanUnavailable": "فعّل خطة Google Play لإتاحة الدفع.",
+  "choosePaymentMethod": "اختيار طريقة الدفع",
+  "billingChoiceFooter": "دفع آمن · ألغِ في أي وقت",
+  "playRetryPrices": "إعادة المحاولة عبر Google Play",
+  "playStoreUnavailable": "خدمة Google Play Billing غير متاحة على هذا الجهاز. تحقق من المتجر وحاول مجددًا.",
+  "playPlansUnavailable": "لم يُرجع Google Play خطة مؤهلة. تحقق من حسابك وحاول مجددًا.",
+  "playQueryFailed": "تعذر تحميل الأسعار من Google Play. تحقق من الاتصال وحاول مجددًا.",
+  "uiLabel1d9605ff4a17": "الترطيب",
+  "uiLabel49ba63e89af6": "حركة",
+  "uiLabel8044eea3f80f": "اتجاه الوزن",
+  "uiLabeld612730f16f6": "تحديث لوحة القيادة",
+  "uiLabela002e72ab6bc": "إجمالي المستخدمين",
+  "uiLabeld8fc11b03820": "المستخدمين النشطين",
+  "uiLabel053ff3c74e20": "المستخدمين مجانا",
+  "uiLabel16047f055af4": "برو على جوجل بلاي",
+  "uiLabel163f3464fb46": "مستخدمو Pro النشطون",
+  "uiLabel1124d8709e05": "وصول احترافي مدفوع أو محدود المدة عبر جميع عمليات التثبيت",
+  "uiLabel4cb867898cb2": "المشتركين النشطين",
+  "uiLabel635dfeab48e2": "الاشتراكات الحالية عبر جميع عمليات التثبيت",
+  "uiLabel294c5b578e26": "البحث عن المستخدم عن طريق البريد الإلكتروني",
+  "uiLabel6aadac2f2b7a": "عُد",
+  "uiLabel494ca78f7374": "مخصص",
+  "uiLabelc23bdf1aff4d": "أكل جرام",
+  "uiLabel2140495bf224": "حفظ الوزن",
+  "uiLabel7d9eb7acb13e": "يغلق",
+  "uiLabel925a8f6f8a36": "اسأل Guru عن الطعام أو وحدات الماكرو...",
+  "uiLabel93a26b1eaff9": "أرسل رسالة",
+  "uiLabeld9f321f3b33b": "وحدة الوزن",
+  "uiLabelf9182a8b076b": "وحدة الارتفاع",
+  "uiLabela04630ef8bc3": "جنس",
+  "uiLabelcdbf6975e8a3": "هدف",
+  "uiLabeldf420dc736c0": "مستوى النشاط",
+  "uiLabel4a20405c5308": "سعر حراري / يوم",
+  "uiLabel0aec613d3e51": "شكل واضح",
+  "uiLabel94d182472b12": "اسم الدوري الخاص بك",
+  "uiLabela676db9f1168": "انضم إلى الدوري",
+  "uiLabelb91e7fd2501e": "إنشاء أو الانضمام إلى الدوري",
+  "uiLabel0e9161011702": "ينعش",
+  "uiLabel49a0053f3b0d": "نسخ الرمز",
+  "uiLabel08a1fcf27700": "إظهار دعوة QR",
+  "uiLabela8da10e56a1d": "مشاركة الدعوة",
+  "uiLabel69eb49bbc19a": "تقليل الماء بمقدار 1 كوب",
+  "uiLabel4afc383e3544": "أضف 1 كوب من الماء",
+  "uiLabelc97808d81c0c": "تحرير العادة",
+  "uiLabel4a54dd5f70d7": "تغيير الاسم أو الرمز أو الجدول الزمني أو التذكير",
+  "uiLabeld64c471b2263": "إعادة تعيين الخط",
+  "uiLabele525602ff3d3": "مسح كل التقدم، والحفاظ على هذه العادة",
+  "uiLabel28ea1ed45a93": "إعادة ضبط الخط؟",
+  "uiLabel708c43b1a13b": "حذف العادة",
+  "uiLabeldade0ca42c20": "التخلص من هذه العادة نهائيا",
+  "uiLabel318062f3d18b": "هل تريد حذف العادة؟",
+  "uiLabeled3198efc923": "ماذا تريد أن تبني؟",
+  "uiLabel230586b6013b": "السعرات الحرارية التي يتم تناولها",
+  "uiLabel8ae0bda7a85a": "سعر حراري",
+  "uiLabela8283ade3185": "تراجع",
+  "uiLabel701d021d08c5": "دولة",
+  "uiLabelc21e469a5d63": "الولاية أو المنطقة",
+  "uiLabel77ee0008acca": "المدينة أو المنطقة المحلية",
+  "uiLabel2dc20da43cf8": "المدينة أو المنطقة أو المقاطعة",
+  "uiLabel02931f30c24f": "المنطقة أو المدينة",
+  "uiLabel9490c5172717": "أدخل المنطقة أو المدينة",
+  "uiLabel3b7ea51793e9": "مسح البحث",
+  "uiLabel8c32e612bdc2": "نقاط",
+  "uiLabel6ccaa6415b5e": "جسم",
+  "uiLabelb5fa534ee9f0": "المشي 5000 خطوة",
+  "uiLabel286a326e6191": "سجل وجبة",
+  "uiLabela79fea5a62ad": "تلبية هدف السعرات الحرارية الخاصة بك",
+  "uiLabelf233a7cd6b00": "أكمل العادة",
+  "uiLabel5bef02a2aee3": "قم بتسجيل الوزن",
+  "uiLabel0171e180a043": "الوصول إلى هدفك المائي",
+  "uiLabel5b0a10d3ce82": "سجل كوبًا من الماء",
+  "uiLabel9a9269cb981f": "اسم الطعام",
+  "uiLabel13aa30b185d5": "على سبيل المثال شوفان ماسالا",
+  "uiLabeldc2bd3b08313": "السعرات الحرارية (سعر حراري لكل 100 جرام)",
+  "uiLabel127b293e30b2": "البروتين (جم لكل 100 جم)",
+  "uiLabel03fd3bdab42c": "الكربوهيدرات (جم لكل 100 جم)",
+  "uiLabel638cc81d1c23": "الدهون (جم لكل 100 جم)",
+  "uiLabel824f5a19f7fe": "الألياف (جرام لكل 100 جرام) — اختيارية",
+  "uiLabel321730892ca3": "مسح الذكاء الاصطناعي",
+  "uiLabel27445f6ab61d": "الأهداف",
+  "uiLabel0421de120444": "أدخل اسمك",
+  "uiLabel5caef3292fa5": "تحرير العمر والجنس لتقديرات السعرات الحرارية",
+  "uiLabel318c1da8d9da": "الخطوة السابقة",
+  "uiLabelb34695e55127": "ابدأ باستخدام ماكرو سناب",
+  "uiLabel21c021cbc8a3": "ما يصل إلى 10 عمليات مسح للوجبات والرموز الشريطية باستخدام الذكاء الاصطناعي يوميًا",
+  "uiLabel15e982cac19a": "دردشة المعلم وخطط وجبات الذكاء الاصطناعي",
+  "uiLabelfb7099ad8e81": "تحقق مرة أخرى",
+  "uiLabel44365ddf6a75": "من خلال المتابعة فإنك توافق على شروط وشروط MacroSnap",
+  "uiLabel69bf3d52abd7": "اسمك (بحد أقصى 15 حرفًا)",
+  "uiLabel15c4aa13037e": "تحرير الملف الشخصي",
+  "uiLabel732392eed462": "تغيير الصورة الرمزية",
+  "uiLabel8caa38b4f079": "خط 7D",
+  "uiLabel866dcd98eca7": "وحدات الماكرو",
+  "uiLabel3d504833e213": "10 آلاف خطوة",
+  "uiLabeleeb72416b148": "نادي 30د",
+  "uiLabel11d0c48ca814": "التفاصيل الشخصية والأهداف",
+  "uiLabelebe65e37480d": "السعرات الحرارية اليومية والهدف الكلي",
+  "uiLabel5d1b60c6f30e": "مؤشر كتلة الجسم وسجل الوزن",
+  "uiLabel29a390f9237e": "مسح الكل",
+  "uiLabele455fd8ea084": "بحث عن الأطعمة الحديثة...",
+  "uiLabel0ca86defa1e7": "مادة غذائية",
+  "uiLabel79d87b8f40e6": "أدخل اسم الطعام الصحيح",
+  "uiLabela60475e6a3a8": "حذف الوجبة",
+  "uiLabel39bb61d568d5": "جارٍ إعادة فحص صورتك…",
+  "uiLabelbf394d89c61d": "تعديل اسم الوجبة",
+  "uiLabel42b7dd56746d": "سعرات حرارية",
+  "uiLabeldcd1d5223f73": "اسم",
+  "uiLabel967bf691ba91": "اسم الغذاء",
+  "uiLabelbafda194dde3": "السعرات الحرارية (سعر حراري)",
+  "uiLabel99ba4bd57b57": "بروتين (جم)",
+  "uiLabel693a2d91fa60": "الكربوهيدرات (جم)",
+  "uiLabelaf3545ae715c": "الدهون (ز)",
+  "uiLabel2e3218eab1f5": "تقليل كمية الشراب",
+  "uiLabel600596eef136": "زيادة كمية الشراب",
+  "uiLabel1b0a569b7d74": "سجل وجبة لهذا اليوم",
+  "uiLabeld5a3b5aa3093": "تقليل حجم الحصة",
+  "uiLabel6a41f85ef3dd": "زيادة حجم الحصة",
+  "uiLabel3e72f51b3e9b": "تحرير إجمالي وزن الحصة بالجرام",
+  "uiLabel3d6bd917e41a": "الأطعمة الأخيرة",
+  "uiLabelf02041fe47c6": "عرض الخطط الشهرية والسنوية",
+  "uiLabel929d4aafa630": "إغلاق الماسح الضوئي",
+  "uiLabel5a3a41d42914": "جارٍ بدء تشغيل الكاميرا...",
+  "uiLabel6347465d2a86": "استخدم هذه الصورة",
+  "uiLabelc5e00c629e92": "تحليل وجبتك...",
+  "uiLabelb49a466690fd": "كاميرا الذكاء الاصطناعي",
+  "uiLabele59fc2607a18": "وجبة المسح",
+  "uiLabelca381c1e76e6": "افتح الإعدادات",
+  "uiLabel7100ac9979a6": "التقط صورة",
+  "uiLabel2d0a71427cbe": "مسح كافة البيانات؟",
+  "uiLabel2b349464ade6": "هل تريد حذف الحساب؟",
+  "uiLabelfb39125df6db": "المزيد من الإعدادات",
+  "uiLabel4e45378ad62f": "الحساب وبرو",
+  "uiLabeldcf5aff4a28c": "ملاحظات الإصدار وتحديث التاريخ",
+  "uiLabel2dbf56d247fc": "احفظ حسابك",
+  "uiLabelf3c67a5c5bca": "ربط جوجل للاحتفاظ ببياناتك بشكل دائم",
+  "uiLabelbb501d7877eb": "مجتمع",
+  "uiLabel54dd172cf5e1": "شارك MacroSnap مع أصدقائك",
+  "uiLabeleff3a08cf341": "تسجيل الدخول إلى الحساب",
+  "uiLabelaf623bffd693": "أضف كلمة مرور لهذا الحساب",
+  "uiLabelc9b1c8715eba": "ربط تسجيل الدخول إلى جوجل",
+  "uiLabelee3ac85800d3": "استخدم نفس البريد الإلكتروني لتسجيل الدخول بحساب Google",
+  "uiLabel66962f72a088": "التفضيلات",
+  "uiLabel867738361b77": "عمل نسخة احتياطية من صور الوجبة",
+  "uiLabelefb52e7172b7": "سمة",
+  "uiLabel5aac96f20bd7": "سبج الظلام",
+  "uiLabel693f0c8eb905": "أهداف النظام الغذائي والسعرات الحرارية",
+  "uiLabel8547c08a5dbe": "إدارة أهدافك الغذائية",
+  "uiLabela2e20a335700": "حذف الحساب",
+  "uiLabelb743932eb79d": "10 عمليات مسح للوجبات والباركود يوميًا",
+  "uiLabel52c2241e1cf1": "جورو التغذية منظمة العفو الدولية",
+  "uiLabel853f5b499b65": "حاسبة مؤشر كتلة الجسم وخطط النظام الغذائي AI",
+  "uiLabelc9aa80d78edb": "عادات غير محدودة والبطولات الخاصة",
+  "uiLabele759385f69ea": "على سبيل المثال 2 شريحة توست و 1 كوب قهوة",
+  "uiLabel10dceb6abf4a": "الإنجازات",
+  "uiLabel458ce294b935": "خريطة الاتساق",
+  "uiLabel6a2769502a5d": "الشهر السابق",
+  "uiLabel74e53211fef4": "الشهر المقبل",
+  "uiLabelc07c72fa7072": "قم بإنشاء عادات لرؤية خريطة الاتساق الخاصة بك",
+  "uiLabelae5239ec63f2": "أقل",
+  "uiLabeld47d7cb0e4f8": "أكثر",
+  "uiLabelc50b756eb871": "اسم الوجبة",
+  "uiLabelf55e53f9f5d1": "التقديم",
+  "uiLabeldd0ae7a5cbcf": "حفظ التغييرات",
+  "uiLabel2c0979e16cee": "على سبيل المثال ماكروشامب 💪",
+  "uiLabel6c00f2a268bd": "النتيجة الصحية:",
+  "uiLabel73b6e48a1b55": "لاحقاً",
+  "uiLabel7569c02cadc2": "ميزة احترافية",
+  "uiLabelf0063b808736": "ساعة",
+  "uiLabel4b78665bec78": "دقيقة",
+  "uiLabel283eed2876c3": "استخدم الملصق أو قم بوزن وحدة واحدة.",
+  "uiLabel735518f9c9c4": "بدأ تشغيل MacroSnap",
+  "uiLabelc318051f5660": "التقط طبقك. السيطرة على وحدات الماكرو الخاصة بك.",
+  "uiLabelc43553bab613": "تقليل الهدف المائي",
+  "uiLabel0c1130763027": "زيادة الهدف المائي",
+  "uiLabel50bf8851c631": "لم يتم تسجيل أي وجبات اليوم",
+  "uiLabel98df9a59f064": "مسح",
+  "uiLabela4130d7d2c3a": "الترتيب",
+  "uiLabel80c9a552aaf6": "تعذر التحقق من الوصول إلى الفحص. تحقق من اتصالك وحاول مرة أخرى.",
+  "uiLabelcb42314955f4": "تم الوصول إلى حد الفحص اليومي",
+  "uiLabelf354303f4cb8": "مسح الباركود هو Pro",
+  "uiLabel5c785a4fc3d3": "غير نباتي",
+  "uiLabel13ba7f842b23": "تعد خطة وجبات AI إحدى الميزات الاحترافية. قم بالترقية لبناء خطتك.",
+  "uiLabel6872d3a58b9d": "طلبات الخطة كثيرة جدًا. انتظر لحظة وحاول مرة أخرى.",
+  "uiLabel2c4ec8aa1b97": "خدمة الخطة معطلة الآن. حاول مرة أخرى خلال بضع دقائق.",
+  "uiLabel37fc85c6fcdb": "الترقية إلى Pro للحصول على عادات غير محدودة",
+  "uiLabelb44790761aa5": "مستشعر خطوات الهاتف غير متاح",
+  "uiLabelfc2068b143d4": "تمكين عد الخطوات",
+  "uiLabelb234bb456806": "في انتظار القراءة الأولى...",
+  "uiLabelaab6f4ec0936": "أدخل اسمًا لتخصيص تسجيلات الوصول الخاصة بك.",
+  "uiLabelad406f65c17b": "الصورة الرمزية الحالية",
+  "uiLabel4ac602ecf289": "فقدان الوزن",
+  "uiLabel09f27c4f1841": "عجز ثابت في السعرات الحرارية مع نسبة عالية من البروتين",
+  "uiLabelcbb096466f0b": "الحفاظ على الوزن",
+  "uiLabel2f9b6851399f": "وحدات الماكرو المتوازنة للطاقة اليومية",
+  "uiLabel442ea366393f": "بناء العضلات",
+  "uiLabel3a116d2248c3": "يركز الفائض الهزيل على التعافي",
+  "uiLabelc95965cac6c5": "نشط بشكل خفيف",
+  "uiLabel67c6ef3f6182": "وظيفة مكتبية تتضمن 1-2 تمرين خفيف في الأسبوع",
+  "uiLabela6dd2e93f0b1": "نشط إلى حد ما",
+  "uiLabelcc36b8d00739": "التدريب 3-5 أيام في الأسبوع أو أكثر من 8 آلاف خطوة",
+  "uiLabel57c2aae3372d": "نشط جدا",
+  "uiLabela751bf1de34d": "التدريب المكثف اليومي أو العمل البدني",
+  "uiLabel44caab438353": "جالسًا في الغالب",
+  "uiLabel29fdf7711d40": "العمل النشط أو التدريب",
+  "uiLabelf0c23d4373c2": "يجلس في الغالب مع القليل من التمارين الرياضية",
+  "uiLabel549ef76ed167": "تدريب منتظم أو وظيفة نشطة",
+  "uiLabelacb320d7f3e3": "الترقية إلى برو",
+  "uiLabel59f15787398d": "اشتراكي",
+  "uiLabel9041c6aa2c3d": "إدارة الاشتراك",
+  "uiLabel1c1242097e7d": "معالجة الذكاء الاصطناعي وحقوق الخصوصية",
+  "uiLabel872fba086200": "تذكير بالوجبات والعادات",
+  "uiLabel8276fc8f3d9a": "تم حظر الإخطارات",
+  "uiLabel34a3bb6f0e08": "إدارة الوصول إلى الإخطار",
+  "uiLabel81a99ae2146e": "العضوية الاحترافية",
+  "uiLabelf9d1b47223ef": "جميع ميزات Pro، مجانية إلى الأبد.",
+  "uiLabel487c6132867e": "اشتراكك نشط ويتم تجديده وفقًا للخطة المحددة.",
+  "uiLabel99baa06a4554": "استمتع بجميع ميزات Pro.",
+  "uiLabel90a90a48e23d": "صباح الخير",
+  "uiLabeld325e1bbfd1c": "مساء الخير",
+  "uiLabel15a421e4cf76": "مساء الخير",
+  "uiLabel52ec2049477e": "لمشتركي Pro فقط",
+  "uiLabelc84c2f465c67": "مطلوب MacroSnap Pro للمسح الضوئي",
+  "uiLabel7aa4251e2563": "أضف طولك ووزنك",
+  "uiLabelb15bde49eba1": "انقر للحساب",
+  "uiLabel659929899c1c": "افتح الآلة الحاسبة",
+  "uiLabel41f9d57c3c4a": "لا تغيير",
+  "homeCaloriesOver": "{amount} على هدف {target} من السعرات الحرارية",
+  "goalProgressPercent": "{percent}٪ من الهدف",
+  "caloriesLeft": "{amount} سعر حراري اليسار",
+  "homeScansRemaining": "تم ترك عمليات مسح {count} لـ {limit} اليوم",
+  "settingsWhatsNew": "ما هو الجديد في v{version}",
+  "settingsProUntil": "برو حتى {date}",
+  "settingsSubscribedSince": "تم الاشتراك منذ {date}",
+  "settingsLifetimePro": "مدى الحياة برو · مجانا إلى الأبد",
+  "settingsUnlockPro": "افتح خطط وجبات الذكاء الاصطناعي والمزيد",
+  "settingsProActive": "العضوية الاحترافية نشطة",
+  "subscribeMonthly": "اشترك بمبلغ {price}/الشهر",
+  "subscribeYearly": "الاشتراك في {price} / سنة",
+  "renewsMonthly": "يتجدد شهريًا · مؤمن بواسطة Google Play · إلغاء في أي وقت",
+  "renewsYearly": "يتم تجديده سنويًا · مؤمن بواسطة Google Play · إلغاء في أي وقت",
+  "uiLabel913d33c7fd39": "الإفطار",
+  "uiLabel74b7de10d879": "الغداء",
+  "uiLabel92b105b5c8d9": "وجبة خفيفة مسائية",
+  "uiLabel216713d08860": "العشاء",
+  "uiLabel27feb6873e6f": "توفو مخفوق وخضروات متنوعة",
+  "uiLabel9b61b7d3ac93": "توفو مخفوق وروتي وفاكهة",
+  "uiLabel1803786bc1ee": "بياض البيض وروتي وزبادي",
+  "uiLabel7d8019ba63cf": "روتي وزبادي وخضروات متنوعة",
+  "uiLabel48de044cf51a": "بيض وروتي وبراعم وموز",
+  "uiLabela4f6a5c0caca": "بانير وبراعم وموز",
+  "uiLabelf7ae470b23df": "بيض وخبز محمص متعدد الحبوب وفاكهة",
+  "uiLabeld2741f1cd353": "بانير بهورجي وخبز محمص متعدد الحبوب",
+  "uiLabel254a823ceded": "دال وروتي وخضروات خضراء وسلطة",
+  "uiLabelaf02fc61f857": "دال العدس وتوفو وأرز وسلطة",
+  "uiLabelfc48f66e6c6e": "دجاج مشوي وروتي وخضروات خضراء",
+  "uiLabelf6fb0365a02c": "كاري الدجاج وأرز وزبادي وسلطة",
+  "uiLabel5d0dd5cb4186": "بانير بهورجي ودال وأرز",
+  "uiLabel054a56c447f9": "كاري السمك وأرز بني وسلطة",
+  "uiLabel55a14cf361ec": "راجما وأرز بني ورايتا الخيار",
+  "uiLabel767a60c9f8c1": "توفو وخضروات وحساء العدس",
+  "uiLabela658f22ce3d6": "توفو وأرز وخضروات",
+  "uiLabel0f382f87683f": "دجاج مشوي وخضروات وحساء",
+  "uiLabel777a4432ce61": "بانير وخضروات مقلية",
+  "uiLabela9adfc6b3218": "دجاج وأرز وخضروات مشوية",
+  "uiLabel37bd0af3494e": "بانير ودال وأرز",
+  "uiLabelb2c35f95ab2c": "سمك مشوي وكينوا وخضروات",
+  "uiLabele36b89daa68a": "حمص محمص وشاي أخضر",
+  "uiLabel568bf59cd9b0": "بيض مسلوق وفاكهة",
+  "uiLabel900d2cf637d8": "زبادي يوناني ومكسرات وفاكهة",
+  "uiLabel6567e3f7f458": "ماخانا محمصة وشاي أخضر",
+  "uiLabelddcdda5ac2be": "الدهون",
+  "uiLabel7ed0a5e33e7b": "الألياف",
+  "dietGoalLoss": "إنقاص الوزن",
+  "dietGoalMaintain": "الحفاظ على الوزن",
+  "dietGoalMuscle": "زيادة العضلات",
+  "dietVegetarian": "نباتي",
+  "dietNonVegetarian": "غير نباتي",
+  "dietVegan": "نباتي صرف",
+  "activitySedentary": "قليل الحركة (عمل مكتبي)",
+  "activityLight": "خفيف (1-2 يوم/أسبوع)",
+  "activityModerate": "متوسط (3-5 أيام/أسبوع)",
+  "activityActive": "نشيط (6-7 أيام/أسبوع)",
+  "activityVeryActive": "نشيط جدًا (مرتين يوميًا)",
+  "releaseCities": "يشمل اختيار الموقع الآن مدنًا من جميع أنحاء العالم.",
+  "releaseLanguages": "تستخدم موارد اللغة معرّفات ثابتة وتشمل فحوص الإصدار الإعداد المحدّث.",
+  "releaseAvatars": "يستخدم الإعداد الأولي الآن صور الملف الشخصي المرسومة مع تحسين التحميل والبدائل.",
+  "releaseBorders": "أصبحت حدود البطاقات أكثر اتساقًا في التطبيق.",
+  "releaseRecheck": "تبقى أسماء الوجبات ثابتة أثناء تحريك السعرات، وتظل النتيجة ظاهرة عند إعادة فحص العنصر المصحّح.",
+  "releaseQuantities": "تستخدم القيم الغذائية للعناصر المتعددة وتعديلات الحصص والتفاصيل المحفوظة كميات متسقة.",
+  "releasePlans": "تبقى خطط الوجبات التي ينشئها الذكاء الاصطناعي متاحة عند إعادة فتح صفحة الخطة.",
+  "releaseHealth": "تقارير صحية أوضح وبطاقات تغذية أكثر اتساقًا وتحسينات في التنقل والإشعارات.",
+  "razorpayPaymentDetails": "ادفع عبر UPI أو البطاقات أو الخدمات المصرفية أو المحافظ",
+  "googlePlayPaymentDetails": "استخدم رصيد Play أو UPI أو البطاقات المحفوظة",
+  "retryPaymentMethods": "إعادة تحميل طرق الدفع",
+  "subscribeLabel": "اشترك",
+  "paymentChoiceNotice": "قد يطلب منك Google Play تأكيد طريقة الدفع.",
+  "paymentRenewsMonthly": "يتجدد شهريًا · ألغِ في أي وقت",
+  "paymentRenewsYearly": "يتجدد سنويًا · ألغِ في أي وقت"
+}

@@ -1,14 +1,22 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 typedef LocationOption = ({String key, String name});
+
+// Decode the location assets away from the UI isolate on Android.
+List<Map<String, dynamic>> _decodeLeaderboardAssets(List<String> source) => [
+  for (final json in source) jsonDecode(json) as Map<String, dynamic>,
+];
 
 /// GeoNames administrative divisions, adapted to the leaderboard picker.
 /// https://www.geonames.org/ · CC BY 4.0.
 class LeaderboardLocations {
   static Map<String, dynamic> _data = {};
   static Future<void>? _loading;
+  static Map<String, dynamic> _cities = {};
+  static Map<String, dynamic> _fallbackRegions = {};
 
   static Future<void> load() =>
       _loading ??= _read().catchError((Object error, StackTrace stack) {
@@ -17,13 +25,21 @@ class LeaderboardLocations {
       });
 
   static Future<void> _read() async {
-    _data =
-        jsonDecode(
-              await rootBundle.loadString(
-                'assets/data/leaderboard_locations.json',
-              ),
-            )
-            as Map<String, dynamic>;
+    final source = await Future.wait([
+      rootBundle.loadString(
+        'assets/data/leaderboard_locations.json',
+        cache: false,
+      ),
+      rootBundle.loadString(
+        'assets/data/leaderboard_cities.json',
+        cache: false,
+      ),
+    ]);
+    final decoded = await compute(_decodeLeaderboardAssets, source);
+    _data = decoded[0];
+    final cityData = decoded[1];
+    _cities = cityData['cities'] as Map<String, dynamic>;
+    _fallbackRegions = cityData['fallbackRegions'] as Map<String, dynamic>;
   }
 
   static final _regionKey = RegExp(r'^geo-([a-z]{2})-(\d+)$');
@@ -43,21 +59,37 @@ class LeaderboardLocations {
   static List<LocationOption> regions(String country) => _sorted([
     for (final region in _regions(country).entries)
       (key: 'geo-$country-${region.key}', name: region.value[0] as String),
+    if (_fallbackRegions.containsKey('geo-$country-0'))
+      (key: 'geo-$country-0', name: '${countryName(country)} · Other region'),
   ]);
 
-  static String? regionName(String key) => _region(key)?[0] as String?;
+  static String? regionName(String key) => _fallbackRegions.containsKey(key)
+      ? '${_fallbackRegions[key]} · Other region'
+      : _region(key)?[0] as String?;
+
+  /// Stable GeoNames IDs keep equally named cities on separate boards.
+  static List<LocationOption> cities(String? region) => _sorted([
+    for (final city in _cities[region] as List<dynamic>? ?? const [])
+      (key: 'city-${city[0]}', name: city[1] as String),
+  ]);
 
   static List<LocationOption> districts(String? region) => _sorted([
     for (final district in _districts(region).entries)
       (key: 'geo-${district.key}', name: district.value as String),
   ]);
 
-  static String? districtName(String? region, String district) =>
-      district == 'whole-region'
-      ? 'Whole region'
-      : district.startsWith('geo-')
-      ? _districts(region)[district.substring(4)] as String?
-      : null;
+  static String? districtName(String? region, String district) {
+    if (district == 'whole-region') return 'Whole region';
+    if (district.startsWith('city-')) {
+      for (final city in _cities[region] as List<dynamic>? ?? const []) {
+        if (city[0] == district.substring(5)) return city[1] as String;
+      }
+      return null;
+    }
+    return district.startsWith('geo-')
+        ? _districts(region)[district.substring(4)] as String?
+        : null;
+  }
 
   static Map<String, dynamic> _regions(String country) =>
       _data[country]?[1] as Map<String, dynamic>? ?? const {};

@@ -1,3 +1,5 @@
+import '../widgets/localized_phrase.dart';
+import '../widgets/localized_text.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -182,13 +184,13 @@ class _BmiScreenState extends State<BmiScreen> {
 
     return Scaffold(
       backgroundColor: background,
-      appBar: AppBar(title: const Text('BMI calculator')),
+      appBar: AppBar(title: const LocalizedText(AppText.bmiCalculator)),
       bottomNavigationBar: !_hasEdits
           ? null
           : SafeArea(
               minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
               child: GradientButton(
-                label: 'Save weigh-in',
+                label: appLabel(context, AppText.uiLabel2140495bf224),
                 icon: Icons.check_rounded,
                 onPressed: _saveToProfile,
               ),
@@ -244,9 +246,9 @@ class _BmiScreenState extends State<BmiScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Your BMI', style: StitchTokens.titleLg),
+          LocalizedText(AppText.yourBmi, style: StitchTokens.titleLg),
           const SizedBox(height: 4),
-          Text('Body mass index', style: theme.textTheme.titleSmall),
+          LocalizedText(AppText.bodyMassIndex, style: theme.textTheme.titleSmall),
           const SizedBox(height: 8),
           Wrap(
             spacing: 16,
@@ -270,7 +272,7 @@ class _BmiScreenState extends State<BmiScreen> {
                 ),
             ],
           ),
-          Text('Healthy range: ${BmiCategory.normal.rangeLabel}'),
+          LocalizedPhrase(AppPhrase.uiPhraseed485dc06a19, [BmiCategory.normal.rangeLabel.toString()]),
           if (category != null) ...[
             const SizedBox(height: 6),
             Text(
@@ -309,8 +311,7 @@ class _BmiScreenState extends State<BmiScreen> {
           ),
           if (!_hasMeasurements) ...[
             const SizedBox(height: 12),
-            const Text(
-              'Enter your weight and height to replace any sample values.',
+            const LocalizedText(AppText.uiEnterYourWeightAndHeightToReplaceede34b,
             ),
           ],
         ],
@@ -517,8 +518,7 @@ class _BmiScreenState extends State<BmiScreen> {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  'Your trend',
+                child: LocalizedText(AppText.yourTrend,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w900,
@@ -637,8 +637,7 @@ class _BmiScreenState extends State<BmiScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Your numbers',
+          LocalizedText(AppText.yourNumbers,
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w900,
@@ -823,7 +822,7 @@ class _MetricDialogState extends State<_MetricDialog> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: appLabel(context, AppText.uiLabel7d9eb7acb13e),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
                   ),
@@ -847,7 +846,7 @@ class _MetricDialogState extends State<_MetricDialog> {
                     ),
                 ],
               ),
-              if (isWeight) const Text('Today'),
+              if (isWeight) const LocalizedText(AppText.today),
               const SizedBox(height: 24),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,

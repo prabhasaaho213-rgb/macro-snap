@@ -1,0 +1,1086 @@
+{
+  "@@locale": "hi",
+  "home": "होम",
+  "scan": "स्कैन",
+  "habits": "आदतें",
+  "health": "स्वास्थ्य",
+  "admin": "प्रशासक",
+  "settings": "सेटिंग्स",
+  "profile": "प्रोफ़ाइल",
+  "language": "भाषा",
+  "systemDefault": "सिस्टम डिफ़ॉल्ट",
+  "save": "सहेजें",
+  "cancel": "रद्द करें",
+  "back": "वापस",
+  "continueLabel": "जारी रखें",
+  "signOut": "साइन आउट",
+  "googleLogin": "Google से लॉग इन करें",
+  "emailLogin": "ईमेल से जारी रखें",
+  "email": "ईमेल",
+  "password": "पासवर्ड",
+  "signIn": "साइन इन",
+  "createAccount": "खाता बनाएं",
+  "resetPassword": "पासवर्ड रीसेट करें",
+  "restorePurchases": "खरीदारी बहाल करें",
+  "monthly": "मासिक",
+  "yearly": "वार्षिक",
+  "cancelAnytime": "कभी भी रद्द करें",
+  "nutrition": "पोषण",
+  "analysis": "विश्लेषण",
+  "diet": "आहार",
+  "protein": "प्रोटीन",
+  "carbs": "कार्ब्स",
+  "fats": "वसा",
+  "water": "पानी",
+  "steps": "कदम",
+  "weight": "वज़न",
+  "height": "ऊँचाई",
+  "age": "उम्र",
+  "edit": "बदलें",
+  "newHabit": "नई आदत",
+  "inviteFriends": "दोस्तों को बुलाएं",
+  "privacy": "गोपनीयता नीति",
+  "terms": "शर्तें",
+  "leaderboard": "लीडरबोर्ड",
+  "dietPlan": "आहार योजना",
+  "logMeal": "भोजन दर्ज करें",
+  "today": "आज",
+  "monthlyPlan": "मासिक योजना",
+  "yearlyPlan": "वार्षिक योजना",
+  "textLog": "भोजन लिखें",
+  "speakLog": "भोजन बोलें",
+  "consent": "गोपनीयता विकल्प",
+  "exportData": "डेटा निर्यात करें",
+  "maybeLater": "बाद में",
+  "delete": "हटाएँ",
+  "leave": "छोड़ें",
+  "done": "पूर्ण",
+  "create": "बनाएँ",
+  "skip": "छोड़ें",
+  "apply": "लागू करें",
+  "dashboard": "डैशबोर्ड",
+  "activityAnalysis": "गतिविधि विश्लेषण",
+  "subscriptions": "सदस्यताएँ",
+  "tryAgain": "फिर कोशिश करें",
+  "dailyStepTarget": "दैनिक कदम लक्ष्य",
+  "bmiWeightTrend": "BMI और वजन का रुझान",
+  "chooseYourAvatar": "अपना अवतार चुनें",
+  "activityLevel": "गतिविधि स्तर",
+  "exportYourData": "अपना डेटा निर्यात करें",
+  "friendsLeague": "मित्र लीग",
+  "connectHealthConnect": "Health Connect जोड़ें",
+  "scanBarcode": "बारकोड स्कैन करें",
+  "pointCameraAtBarcode": "कैमरा बारकोड पर रखें",
+  "enterItManually": "मैन्युअल दर्ज करें",
+  "productMatched": "उत्पाद मिला",
+  "portionEaten": "खाई गई मात्रा",
+  "customPortion": "अपनी मात्रा",
+  "applyPortion": "मात्रा लागू करें",
+  "bmiCalculator": "BMI कैलकुलेटर",
+  "yourBmi": "आपका BMI",
+  "bodyMassIndex": "बॉडी मास इंडेक्स",
+  "yourTrend": "आपका रुझान",
+  "yourNumbers": "आपके आँकड़े",
+  "nutritionAssistant": "पोषण सहायक",
+  "seePlans": "योजनाएँ देखें",
+  "yourDetails": "आपका विवरण",
+  "male": "पुरुष",
+  "female": "महिला",
+  "foodPreference": "खाने की पसंद",
+  "calculateSave": "गणना और सहेजें",
+  "suggestedDay": "सुझाया गया दिन",
+  "join": "जुड़ें",
+  "joinWithCode": "कोड से जुड़ें",
+  "createLeague": "लीग बनाएँ",
+  "privacyRequests": "गोपनीयता अनुरोध",
+  "aiNutritionProcessing": "AI पोषण विश्लेषण",
+  "toEstimateNutritionMacrosnapSendsTheMealPhotoOrDescriptionToItsServerAndGoogleGeminiYouCanDeclineAndLogNutritionManuallyChangeThisChoiceInSettingsPrivacyChoices": "पोषण का अनुमान लगाने के लिए MacroSnap भोजन की फ़ोटो या विवरण अपने सर्वर और Google Gemini को भेजता है। आप मना करके पोषण स्वयं दर्ज कर सकते हैं। यह विकल्प सेटिंग → गोपनीयता विकल्प में बदलें।",
+  "decline": "अस्वीकार करें",
+  "allowAiProcessing": "AI विश्लेषण की अनुमति दें",
+  "allowAiNutritionProcessing": "AI पोषण विश्लेषण की अनुमति दें",
+  "sendMealPhotosOrDescriptionsToGoogleGeminiForEstimates": "अनुमान के लिए भोजन की फ़ोटो या विवरण Google Gemini को भेजें।",
+  "whatDidYouEat": "आपने क्या खाया?",
+  "estimateNutrition": "पोषण का अनुमान लगाएँ",
+  "servingUnits": "परोसने की इकाइयाँ",
+  "grams": "ग्राम",
+  "ouncesWeight": "औंस (वजन)",
+  "cups": "कप",
+  "slices": "स्लाइस",
+  "amount": "मात्रा",
+  "aiCoachingAndMealPlans": "AI कोचिंग और भोजन योजनाएँ",
+  "guruAndAiMealPlansSendYourMessagesAndRelevantNutritionActivityAndProfileDetailsThroughMacrosnapToGoogleGeminiYouCanDeclineOrChangeThisChoiceInSettingsPrivacyChoices": "Guru और AI भोजन योजनाएँ आपके संदेश और संबंधित पोषण, गतिविधि तथा प्रोफ़ाइल जानकारी MacroSnap के माध्यम से Google Gemini को भेजते हैं। आप मना कर सकते हैं या सेटिंग → गोपनीयता विकल्प में इसे बदल सकते हैं।",
+  "allowAiCoachingAndMealPlans": "AI कोचिंग और भोजन योजनाओं की अनुमति दें",
+  "shareRelevantProfileAndNutritionDataWithGoogleGemini": "संबंधित प्रोफ़ाइल और पोषण डेटा Google Gemini के साथ साझा करें।",
+  "uiRequestAccess": "जानकारी तक पहुँच माँगें",
+  "uiRequestCorrection": "सुधार का अनुरोध करें",
+  "uiRequestDeletion": "हटाने का अनुरोध करें",
+  "uiOptOutOfSaleOrSharing": "बिक्री या साझा करने से मना करें",
+  "uiLimitUseOfSensitiveData": "संवेदनशील डेटा का उपयोग सीमित करें",
+  "uiRequestDataPortability": "डेटा पोर्टेबिलिटी का अनुरोध करें",
+  "uiRequestRestriction": "प्रतिबंध का अनुरोध करें",
+  "uiOpenEmailApp": "ईमेल ऐप खोलें",
+  "uiCopyEmailAddress": "ईमेल पता कॉपी करें",
+  "uiChooseARequest": "अनुरोध चुनें",
+  "uiEmailAppUnavailableYouCanCopyTheAddressInstead": "ईमेल ऐप उपलब्ध नहीं है। आप पता कॉपी कर सकते हैं।",
+  "uiDailyEstimateLimitReached": "अनुमान की दैनिक सीमा पूरी हो गई।",
+  "uiAProSubscriptionIsRequiredForEstimates": "अनुमान के लिए Pro सदस्यता आवश्यक है।",
+  "uiCouldNotEstimateThisMealCheckYourConnectionOrRetry": "भोजन का अनुमान नहीं मिला। कनेक्शन जाँचें या फिर कोशिश करें।",
+  "uiSignInWithEmail": "ईमेल से साइन इन करें",
+  "uiLinkEmailSignIn": "ईमेल साइन इन लिंक करें",
+  "uiVerifyYourEmailUsingTheLinkWeSentThenSignIn": "भेजे गए लिंक से ईमेल सत्यापित करें, फिर साइन इन करें।",
+  "uiEnterYourEmailFirst": "पहले अपना ईमेल दर्ज करें।",
+  "uiEnterTheNutritionTotalsForTheWholeMeal": "पूरे भोजन के कुल पोषण मान दर्ज करें।",
+  "uiReviewAndEditTheEstimatedTotalsBeforeLogging": "दर्ज करने से पहले अनुमानित कुल मान जाँचें और बदलें।",
+  "uiVoiceInput": "आवाज़ से दर्ज करें",
+  "uiYourDeviceSpeechServiceMayProcessAudioOnlineContinueToTheSystemSpeechScreen": "डिवाइस की वाक् सेवा ऑडियो ऑनलाइन प्रोसेस कर सकती है। आगे बढ़ें?",
+  "uiWhatShouldWeCallYou": "हम आपको क्या कहें?",
+  "uiFirstNameOrNickname": "पहला नाम या उपनाम",
+  "ui60SecSetup": "60 सेकंड में सेटअप",
+  "uiPersonalized": "व्यक्तिगत",
+  "uiYourBodyGoal": "आपका शरीर और लक्ष्य",
+  "uiPrimaryGoal": "मुख्य लक्ष्य",
+  "uiActivityDiet": "गतिविधि और आहार",
+  "uiDietPreference": "आहार की पसंद",
+  "uiMoreOptions": "और विकल्प",
+  "uiMoreDetails": "और जानकारी",
+  "uiSexForCalorieEstimates": "कैलोरी अनुमान के लिए लिंग",
+  "uiEverythingInPro": "Pro में सभी सुविधाएँ",
+  "uiNothingLoggedYetToday": "आज अभी कुछ दर्ज नहीं है",
+  "uiWaterIntake": "पानी का सेवन",
+  "uiNoDailyHabitsYet": "अभी कोई दैनिक आदत नहीं",
+  "uiMissionName": "मिशन का नाम",
+  "uiChooseAnIcon": "आइकन चुनें",
+  "uiFrequency": "आवृत्ति",
+  "uiWeeklyDay": "सप्ताह का दिन",
+  "uiDailyReminder": "दैनिक अनुस्मारक",
+  "uiHealthConnect": "Health Connect",
+  "uiHealthConnectSyncFailed": "Health Connect सिंक विफल हुआ",
+  "uiOpenAppPermissions": "ऐप की अनुमतियाँ खोलें",
+  "uiDailyStepLimitReached": "दैनिक कदम सीमा पूरी हो गई",
+  "uiContactSupport": "सहायता से संपर्क करें",
+  "uiRateUs": "हमें रेट करें",
+  "uiExportCSV": "CSV निर्यात करें",
+  "uiExportJSON": "JSON निर्यात करें",
+  "uiSignOutOfMacroSnap": "MacroSnap से साइन आउट करें?",
+  "uiKeepTheBarcodeInsideTheFrame": "बारकोड को फ्रेम के अंदर रखें",
+  "uiTheCameraIsNotAvailable": "कैमरा उपलब्ध नहीं है",
+  "uiEnterNutritionLabelManually": "पोषण लेबल स्वयं दर्ज करें",
+  "uiPersonalizedMealPlan": "व्यक्तिगत भोजन योजना",
+  "uiGeneratingYourPlan": "आपकी योजना बन रही है…",
+  "uiEnterValidWeightHeightAge": "सही वजन, ऊँचाई और उम्र दर्ज करें",
+  "uiFriendsLeague": "मित्र लीग",
+  "uiInviteCode": "आमंत्रण कोड",
+  "uiChooseARequestToPrepareAnEmailToOurPrivacyContactYouCanAlsoEmailUsDirectlyWithoutSigningIn": "गोपनीयता संपर्क को ईमेल तैयार करने के लिए अनुरोध चुनें। आप साइन इन किए बिना भी ईमेल कर सकते हैं।",
+  "uiDashboardUnavailable": "डैशबोर्ड उपलब्ध नहीं है",
+  "uiNoRevenueDataForThisRange": "इस अवधि के लिए आय का डेटा नहीं है",
+  "uiGooglePlayUsers": "Google Play उपयोगकर्ता",
+  "uiAdminTools": "एडमिन टूल",
+  "uiManageLeaderboardUsers": "लीडरबोर्ड उपयोगकर्ता प्रबंधित करें",
+  "uiNoAlertsYet": "अभी कोई सूचना नहीं",
+  "uiAcknowledge": "प्राप्ति स्वीकारें",
+  "uiConfirmModeration": "मॉडरेशन की पुष्टि करें",
+  "uiWeeklyPointsReset": "साप्ताहिक अंक रीसेट हुए",
+  "uiSuspendedFromLeaderboard": "लीडरबोर्ड से निलंबित",
+  "uiResetWeeklyPoints": "साप्ताहिक अंक रीसेट करें",
+  "uiRetry": "फिर कोशिश करें",
+  "uiConfirm": "पुष्टि करें",
+  "uiLeaveThisLeague": "इस लीग को छोड़ें?",
+  "uiStay": "रुकें",
+  "uiScanToJoin": "जुड़ने के लिए स्कैन करें",
+  "uiFriendsLeagueIsAProFeature": "मित्र लीग Pro सुविधा है",
+  "uiSeeProPlans": "Pro योजनाएँ देखें",
+  "uiNoActiveLeagues": "कोई सक्रिय लीग नहीं",
+  "uiThisWeek": "इस सप्ताह",
+  "uiResetsMonday": "सोमवार को रीसेट होता है",
+  "uiMissions": "मिशन",
+  "uiStepsToday": "आज के कदम",
+  "uiFreeLimit": "मुफ़्त सीमा",
+  "uiUnlockUnlimitedSteps": "असीमित कदम अनलॉक करें",
+  "uiAddHealthConnect": "Health Connect जोड़ें",
+  "uiAddHydrationOrProteinGoals": "पानी या प्रोटीन के लक्ष्य जोड़ें",
+  "uiNothingLoggedThisDay": "इस दिन कुछ दर्ज नहीं है",
+  "uiHabitLimitReached": "आदतों की सीमा पूरी हो गई",
+  "uiColor": "रंग",
+  "uiSetTime": "समय सेट करें",
+  "uiReminderTime": "अनुस्मारक का समय",
+  "uiDaily": "दैनिक",
+  "uiPeriod": "अवधि",
+  "uiEditMeal": "भोजन संपादित करें",
+  "uiPickANickname": "उपनाम चुनें",
+  "uiWaterGoal": "पानी का लक्ष्य",
+  "uiCustomAmount": "अपनी मात्रा",
+  "uiSaveGoal": "लक्ष्य सहेजें",
+  "uiWeightLossIsNotSafeAtThisWeight": "इस वजन पर वजन घटाना सुरक्षित नहीं है",
+  "uiUseMaintain": "बनाए रखना चुनें",
+  "uiFormClearedYourSavedPlanIsUnchanged": "फ़ॉर्म साफ़ हुआ, सहेजी गई योजना नहीं बदली",
+  "uiBalancingProteinAndCaloriesForYourGoal": "लक्ष्य के लिए प्रोटीन और कैलोरी संतुलित कर रहे हैं",
+  "uiGuruIsAProFeatureUpgradeToKeepChatting": "Guru Pro सुविधा है। चैट जारी रखने के लिए अपग्रेड करें।",
+  "uiCouldNotExportYourDataTryAgain": "डेटा निर्यात नहीं हुआ। फिर कोशिश करें।",
+  "uiCouldNotOpenGooglePlay": "Google Play नहीं खुला।",
+  "uiSignOutAgain": "फिर साइन आउट करें",
+  "uiOWNERCONSOLEa80af8": "स्वामी सांत्वना",
+  "uiAdminNotificationsAreOff115960": "व्यवस्थापक सूचनाएं बंद हैं",
+  "uiOpenAndroidNotificationSettingsToEnableAdmin2c1e68": "व्यवस्थापक अलर्ट सक्षम करने के लिए Android अधिसूचना सेटिंग खोलें।",
+  "uiRECORDEDGROSSREVENUE725aa3": "सकल राजस्व दर्ज किया गया",
+  "uiPlayInstallTotalsArriveInGoogleReports47284b": "प्ले इंस्टॉल का कुल योग Google रिपोर्ट में देरी से आता है। सक्रिय, निःशुल्क और प्रो साइन-इन प्ले उपयोगकर्ताओं की गिनती करते हैं। पहले ऐप लॉन्च पर इंस्टाल अलर्ट सक्रिय हो जाता है।",
+  "uiAdminAlerts1db2f2": "एडमिन अलर्ट",
+  "uiCouldNotAcknowledgeTheAlerte496e7": "चेतावनी स्वीकार नहीं की जा सकी.",
+  "uiCouldnTLoadAlertsRetrybd4bae": "अलर्ट लोड नहीं किया जा सका. पुन: प्रयास करें",
+  "uiAcknowledgedd87cdf": "स्वीकार किया",
+  "uiAlertsModerationcebfe7": "अलर्ट और मॉडरेशन",
+  "uiEnterHowManyGramsYouAte1e4e24c": "दर्ज करें कि आपने कितने ग्राम खाया (1-2000)",
+  "uiViewProPlans04a50a": "प्रो योजनाएँ देखें",
+  "uiKcaladda11": "किलो कैलोरी",
+  "uiResend1f9484": "पुन: भेजें",
+  "uiEnterYourWeightAndHeightToReplaceede34b": "किसी भी नमूना मान को बदलने के लिए अपना वजन और ऊंचाई दर्ज करें।",
+  "uiGuru061d8a": "गुरु",
+  "uiPRO7821a0": "प्रो",
+  "uiDAILYTARGET65da7b": "दैनिक लक्ष्य",
+  "uiJoinOpenDistrictSquad059bc8": "खुले जिला दस्ते में शामिल हों",
+  "uiOWNER0559aa": "मालिक",
+  "uiNoPointsYetLogMealsOrHabitsfd3acf": "अभी तक कोई अंक नहीं. रैंकिंग शुरू करने के लिए भोजन या आदतों को लॉग करें।",
+  "uiPointsUseTheSameMealHabitWaterb77b7d": "पॉइंट सार्वजनिक बोर्ड के समान भोजन, आदत, पानी, वज़न और कदम नियमों का उपयोग करते हैं।",
+  "uiDAILYMISSIONSd0b610": "दैनिक मिशन",
+  "uiTODAYSPROGRESS48284b": "आज की प्रगति",
+  "uiHabitLimit33125a": "आदत की सीमा",
+  "uiActive923406": "सक्रिय",
+  "uiMoreTargetsce9b6d": "अधिक लक्ष्य",
+  "uiACTIVITYENERGYd3083b": "गतिविधि एवं ऊर्जा",
+  "uiTODAYea4171": "आज",
+  "uiFirstMealLoggedTodayNiceStart830d9d": "आज पहला भोजन लॉग किया गया - अच्छी शुरुआत 🔥",
+  "uiTodaySMealse42a6c": "आज का भोजन",
+  "uiNobodyHasScoredOnThisBoardThis0a0d93": "इस सप्ताह अभी तक किसी ने भी इस बोर्ड पर स्कोर नहीं किया है।",
+  "uiYou08b041": "आप",
+  "uiLeague7f06ea": "संघ",
+  "uiRankOnYourLocalStateAndCountry467cb6": "अपने स्थानीय, राज्य और देश बोर्डों पर रैंक करें।",
+  "uiChooseYourArea46a483": "अपना क्षेत्र चुनें",
+  "uiSaveAreadf702d": "क्षेत्र सहेजें",
+  "uiChangeAreaac0223": "क्षेत्र बदलें",
+  "uiChooseMyAreac9ac8f": "मेरा क्षेत्र चुनें",
+  "uiViewMore267e55": "और देखें",
+  "uiChangec0bf75": "परिवर्तन",
+  "uiLogMealsOrHabitsToStartEarning482964": "अंक अर्जित करना शुरू करने के लिए भोजन या आदतों को लॉग करें।",
+  "uiDayWisePointsa30077": "दिनवार अंक",
+  "uiMonSun1c67f5": "सोम-रवि",
+  "uiTodaySPoints6323e3": "आज के अंक",
+  "uiAPrivateWeeklyBoardForThePeopleaa4da5": "जिन लोगों को आप आमंत्रित करते हैं उनके लिए एक निजी साप्ताहिक बोर्ड",
+  "uiHowPointsWork22c0f1": "पॉइंट कैसे काम करते हैं",
+  "uiNotNowa0e63d": "अभी नहीं",
+  "uiUnlockMacroSnapPro83edbf": "मैक्रोस्नैप प्रो को अनलॉक करें",
+  "uiSubmissionFailedRetryOrTurnOffSharing220544": "सबमिशन विफल. स्थानीय स्तर पर इन मानों का उपयोग करने के लिए पुनः प्रयास करें या साझाकरण बंद करें।",
+  "uiAddThisProduct285d2d": "यह उत्पाद जोड़ें",
+  "uiUnknownBarcode4c9c86": "अज्ञात बारकोड",
+  "uiSubmitProductForReviewb947b4": "समीक्षा के लिए उत्पाद सबमिट करें",
+  "uiShareTheBarcodeNameAndNutritionValues7ef7f5": "मैक्रोस्नैप के साथ बारकोड, नाम और पोषण मूल्य साझा करें।",
+  "uiUseTheseValuesba1740": "इन मूल्यों का प्रयोग करें",
+  "uiWeUseYourNameForDailyCheck727e45": "हम दैनिक चेक-इन और आपके वैयक्तिकृत कैलोरी लक्ष्यों के लिए आपके नाम का उपयोग करते हैं।",
+  "uiMACROSNAPeb2be1": "मैक्रोस्नैप",
+  "uiFinalStepToTailorYourDailyCaloriee2bcc5": "अपने दैनिक कैलोरी और मैक्रो लक्ष्यों को तैयार करने का अंतिम चरण।",
+  "uiUsedToCalculateYourDailyCalorieAnd1a4a75": "आपके दैनिक कैलोरी और प्रोटीन लक्ष्य की गणना करने के लिए उपयोग किया जाता है।",
+  "uiYOURDAILYTARGET089b55": "आपका दैनिक लक्ष्य",
+  "uiLoseWeightIsNotSafeAtThis40f43b": "इस बीएमआई पर वजन कम करना सुरक्षित नहीं है",
+  "uiGoBackb8d99d": "वापस जाओ",
+  "uiUseMaintainWeight5a1e51": "वजन बनाए रखें का प्रयोग करें",
+  "uiSavingSetup0e97f9": "सेटअप सहेजा जा रहा है",
+  "uiYouRePro154efe": "आप प्रो हैं",
+  "uiUnlockedFeaturesf05f79": "अनलॉक की गई सुविधाएं",
+  "uiPaymentDidNotGoThrough13214e": "भुगतान नहीं हुआ",
+  "uiNotConfirmedYetThisCanTakeA8c919d": "अभी तक पुष्टि नहीं हुई है - इसमें कुछ मिनट लग सकते हैं।",
+  "uiILlCheckLater29b8bf": "मैं बाद में जांच करूंगा",
+  "uiConfirmingYourPayment0c78a0": "आपके भुगतान की पुष्टि की जा रही है",
+  "uiSignedInSomeAccountDataIsStillb2cb26": "साइन इन किया गया है। कुछ खाता डेटा अभी भी सिंक हो रहा है और पुनः प्रयास किया जाएगा।",
+  "uiWelcomeToMacroSnap86bd20": "मैक्रोस्नैप में आपका स्वागत है",
+  "uiSnapAPhotoGetYourMacrosSync61a300": "एक फोटो खींचें, अपना मैक्रोज़ प्राप्त करें। अपने सभी उपकरणों में भोजन, आहार और वजन के रुझान को सिंक करें।",
+  "uiAutomaticCloudBackupProRestoree9ac83": "स्वचालित क्लाउड बैकअप और प्रो रीस्टोर",
+  "uiEditName28c6cb": "नाम संपादित करें",
+  "uiBodyMetrics3cedee": "बॉडी मेट्रिक्स",
+  "uiTrophies8a925d": "ट्राफी",
+  "uiPlanMetricsdec78c": "योजना और मेट्रिक्स",
+  "uiClearAllRecentFoods5cac91": "सभी हाल के खाद्य पदार्थ साफ़ करें",
+  "uiClear83b12c": "स्पष्ट",
+  "uiThisWillRemoveAllSavedFoodsAre234a7b": "इससे सभी सहेजे गए खाद्य पदार्थ हटा दिए जाएंगे. क्या आपको यकीन है?",
+  "uiRecentFoodsb2686b": "हाल के खाद्य पदार्थ",
+  "uiRemovec3812f": "निकालना",
+  "uiRemoveFood38f5f4": "खाना निकालें?",
+  "uiCouldNotOpenTheShareSheetf73521": "शेयर शीट नहीं खुल सकी.",
+  "uiINVITE96bfc8": "आमंत्रित करना",
+  "uiCouldNotCopyTheAppLink06f6b8": "ऐप लिंक कॉपी नहीं किया जा सका.",
+  "uiInviteFriendsToMacroSnapdf30aa": "मित्रों को MacroSnap पर आमंत्रित करें",
+  "uiShareMacroSnapWithFriendsToTrackMealsd4fad0": "भोजन, आदतों और एक साथ कदमों को ट्रैक करने के लिए दोस्तों के साथ मैक्रोस्नैप साझा करें।",
+  "uiAPPDOWNLOADLINK1bc2df": "ऐप डाउनलोड लिंक",
+  "uiPlayGoogleCom8e08d6": "play.google.com",
+  "uiCouldNotRecheckThePhotoYourPrevious66f25a": "फ़ोटो की पुनः जाँच नहीं की जा सकी. आपका पिछला परिणाम अभी भी यहाँ है. कृपया पुन: प्रयास करें।",
+  "uiCorrectItemNameb69516": "सही आइटम का नाम",
+  "uiRecheckPhoto361614": "फ़ोटो दोबारा जांचें",
+  "uiDeleteThisMeal9999cb": "यह भोजन हटाएं?",
+  "uiHowDidItTaste991947": "इसका स्वाद कैसा लगा?",
+  "uiDishName26d227": "डिश का नाम",
+  "uiHealthScore8263ae": "स्वास्थ्य स्कोर",
+  "uiWhatIsTastiness6fd274": "सुस्वादुता क्या है?",
+  "uiGotIt5ad3db": "समझ गया",
+  "uiManualEntry167125": "मैन्युअल प्रविष्टि",
+  "uiEnterTheFoodDetailsYourself42cc1e": "भोजन का विवरण स्वयं दर्ज करें",
+  "uiAdd9fd728": "जोड़ना",
+  "uiEditNutritiona6918a": "पोषण संपादित करें",
+  "uiPortionbb8a7d": "भाग",
+  "uiNutritionDetailsf5f30b": "पोषण विवरण",
+  "uiDetectedItems522cf6": "पता लगाया गया आइटम",
+  "uiTapEditToFixbb4281": "ठीक करने के लिए संपादित करें टैप करें",
+  "uiWhichDrinkIsIta18d4c": "यह कौन सा पेय है?",
+  "uiHotMilkDrinksCanLookAlikeChoosece0a24": "गर्म दूध वाले पेय एक जैसे दिख सकते हैं। निकटतम मिलान चुनें.",
+  "uiAddedSugarChangesTheEstimate15e351": "अतिरिक्त चीनी अनुमान बदल देती है",
+  "uiDrinkAmounta651f7": "पीने की मात्रा",
+  "uiEstimatedPer100MlMilkRecipesAnd9373cc": "प्रति 100 मि.ली. अनुमानित. दूध, रेसिपी और बूस्ट ब्रांड अलग-अलग होते हैं। यह परिवर्तन किसी अतिरिक्त AI स्कैन का उपयोग नहीं करता है।",
+  "uiFoodNotIdentifiedClearly8012ee": "भोजन की स्पष्ट पहचान नहीं है",
+  "uiTheAICouldnTIdentifyThisFood458dd8": "एआई इस भोजन की स्पष्ट रूप से पहचान नहीं कर सका। इसे आपके फ़ूड लॉग में नहीं जोड़ा जाएगा, लेकिन यह AI प्रयास आज के प्रो स्कैन में से एक का उपयोग करता है।",
+  "uiRetryPhotod703fb": "फ़ोटो पुनः प्रयास करें",
+  "uiEnterManuallye1dac6": "मैन्युअल रूप से दर्ज करें",
+  "uiTRYAGAINd31d3e": "पुनः प्रयास करें",
+  "uiServingWeight710b69": "वज़न परोसना",
+  "uiEnterFoodManually1e1563": "भोजन मैन्युअल रूप से दर्ज करें",
+  "uiCouldNotSaveMealPleaseTryAgainbee054": "भोजन नहीं बचा सका. कृपया पुन: प्रयास करें।",
+  "uiScanHistoryfdd344": "इतिहास स्कैन करें",
+  "uiCouldNotLoadHistoryc4dfa2": "इतिहास लोड नहीं किया जा सका",
+  "uiYourLoggedScansWillAppearHere678b5e": "आपके लॉग किए गए स्कैन यहां दिखाई देंगे",
+  "uiReLogc33535": "पुन: प्रवेश करें",
+  "uiCouldNotPrepareThatPhotoTryAnother407b7a": "वह फोटो तैयार नहीं हो सका. कोई अन्य छवि आज़माएँ.",
+  "uiScanningRequiresPro9c6fda": "स्कैनिंग के लिए प्रो की आवश्यकता है",
+  "uiCameraUnavailable06cc3b": "कैमरा अनुपलब्ध",
+  "uiAllowCameraAccessToScanYourMealscd7fb6": "अपने भोजन को स्कैन करने के लिए कैमरे की पहुंच की अनुमति दें।",
+  "uiOpenSettings3f9401": "खुली सेटिंग",
+  "uiGrantCameraAccessfb2304": "कैमरा एक्सेस प्रदान करें",
+  "uiChooseFromGalleryaa682b": "गैलरी से चयन करो",
+  "uiTapAnywhereToContinueb069fb": "जारी रखने के लिए कहीं भी टैप करें",
+  "uiMealPhoto457d40": "भोजन फोटो",
+  "uiBarcodea401f3": "बारकोड",
+  "uiChooseFromGallery763abb": "गैलरी से चयन करो",
+  "uiCenterYourPlateInFrameForInstant80ba24": "तत्काल मैक्रो अनुमान के लिए अपनी प्लेट को फ्रेम में केन्द्रित करें",
+  "uiGoogleSignInLinked96cd28": "Google साइन-इन लिंक किया गया.",
+  "uiAccountUpgradedYourDataIsNowLinked74cef4": "खाता अपग्रेड किया गया! आपका डेटा अब आपके Google खाते से लिंक हो गया है।",
+  "uiSignInAgainToAccessYourAccount2d5e20": "अपने खाते तक पहुंचने के लिए फिर से साइन इन करें।",
+  "uiPrivacyPolicyba445c": "गोपनीयता नीति",
+  "uiMealLogAndNutritionfcc655": "भोजन लॉग और पोषण",
+  "uiMealsHabitsWaterWeightAndDietProfileb197f6": "भोजन, आदतें, पानी, वजन और आहार प्रोफाइल इस उपकरण पर संग्रहीत हैं",
+  "uiMacroSnapProa3d4b3": "मैक्रोस्नैप प्रो",
+  "uiWhatSNew135e91": "नया क्या है",
+  "uiLatest8730d3": "नवीनतम",
+  "uiPlayStore36da3a": "खेल स्टोर",
+  "uiMacroSnapIsUpToDateb00a01": "मैक्रोस्नैप अद्यतित है",
+  "uiAllowCameraAccessInSettingsToScan1a1608": "बारकोड को स्कैन करने के लिए सेटिंग्स में कैमरा एक्सेस की अनुमति दें, या इसके बजाय लेबल नंबर टाइप करने के लिए नीचे दिए गए बटन का उपयोग करें।",
+  "uiCreateAPrivateWeeklyBoardAndInvite5012a3": "एक निजी साप्ताहिक बोर्ड बनाएं और उन लोगों को आमंत्रित करें जिनके साथ आप वास्तव में प्रतिस्पर्धा करते हैं। केवल सदस्य ही इस पर नाम और बिंदु देखते हैं।",
+  "uiCreateAPrivateWeeklyLeagueJoinWith269eb9": "एक निजी साप्ताहिक लीग बनाएं, आमंत्रण कोड के साथ शामिल हों, या एक ओपन डिस्ट्रिक्ट टीम में शामिल हों। केवल नाम और अंक साझा किए जाते हैं।",
+  "uiOptionalIncludesAWatchSStepsAnde4da45": "वैकल्पिक। इसमें घड़ी के चरण और आपके द्वारा खर्च की जाने वाली कैलोरी शामिल है - आपके फोन का अपना काउंटर पहले से ही इसके बिना काम करता है।",
+  "uiPointTheCameraAtYourPlateCalories076a35": "कैमरे को अपनी प्लेट की ओर इंगित करें - कैलोरी और मैक्रोज़ कुछ ही सेकंड में यहां आ जाते हैं।",
+  "uiJoinedOnThisDeviceYourScoreWill67d11e": "इस डिवाइस पर शामिल हुए. आपके वापस ऑनलाइन आने पर आपका स्कोर बोर्ड पर दिखाई देगा।",
+  "uiCouldNotLeaveTheLeaderboardCheckYourf48d31": "लीडरबोर्ड नहीं छोड़ा जा सका. अपना कनेक्शन जांचें और पुनः प्रयास करें।",
+  "uiYouCanLeaveAnyTimeLeavingRemovesc71577": "आप किसी भी समय जा सकते हैं; छोड़ने से आपकी प्रविष्टि चालू सप्ताह के बोर्ड से हट जाती है।",
+  "uiSignInWithGoogleToSeeThe23d8d1": "बोर्ड देखने और उसमें शामिल होने के लिए Google से साइन इन करें। तब तक आपके अंक इस फ़ोन पर निजी रहेंगे।",
+  "uiOnlyYourNameAndWeeklyPointsAre7376e5": "केवल आपका नाम और साप्ताहिक अंक साझा किए जाते हैं - आपका भोजन, स्वास्थ्य डेटा या संपर्क विवरण कभी नहीं।",
+  "uiScoresAreCalculatedOnTheServerFromc49420": "आपके लॉग किए गए भोजन, आदतों और कदमों से सर्वर पर स्कोर की गणना की जाती है।",
+  "uiPointsAreForDoingTheHabitsNotc3c420": "अंक आदतों को करने के लिए हैं, कम खाने या वजन कम करने के लिए नहीं। किसी लॉग की गई कार्रवाई को संपादित करने या हटाने से कभी भी दो बार भुगतान नहीं मिलता है।",
+  "uiNothingIsChargedTwiceIfMoneyWase81f2f": "किसी भी चीज़ का दो बार शुल्क नहीं लिया जाता. अगर पैसे कट गए तो प्रो कुछ ही मिनटों में अपने आप चालू हो जाता है।",
+  "uiCouldNotTakeThePhotoTryAgain50079f": "फ़ोटो नहीं ले सका. पुनः प्रयास करें, या अपनी गैलरी से कोई एक चुनें।",
+  "uiGooglePlayCancellationCouldNotBeConfirmed55fbf9": "Google Play रद्दीकरण की पुष्टि नहीं की जा सकी. कोई खाता डेटा हटाया नहीं गया. अपनी Play सदस्यताएँ जाँचें और पुनः प्रयास करें।",
+  "uiPhrase9bd3036c459d": "{value0} ने सभी इंस्टॉल पर रेज़रपे भुगतान रिकॉर्ड किया",
+  "uiPhrasee8ec4298ce42": "{value0} को {value1} पर अपडेट किया गया",
+  "uiPhrasedef5b03d7ffb": "सप्ताह {value0}",
+  "uiPhrase39a571af2db2": "स्कैन प्रारंभ नहीं हो सका: {value0}",
+  "uiPhrase79331dfbc132": "{value0} किलो कैलोरी / 100 ग्राम",
+  "uiPhrasea005a12dd6e3": "लॉग {value0}g · {value1} किलो कैलोरी",
+  "uiPhrasefe6d1aea6c87": "{value0} देख रहे हैं",
+  "uiPhraseed485dc06a19": "स्वस्थ रेंज: {value0}",
+  "uiPhrasecadce213366e": "{value0} किलो कैलोरी",
+  "uiPhrase0c663c6bfddf": "{value0} छोड़ें",
+  "uiPhrase6d3cc6e7c38d": "{value0}-दिन के भोजन की श्रृंखला",
+  "uiPhraseec5c88311eb9": "{value0} अंक",
+  "uiPhrase12dde4ad71ab": "{value0}-दिन की लकीर",
+  "uiPhrase1cea6ca47555": "जल लक्ष्य को {value0} गिलास पर सेट किया गया",
+  "uiPhrase3de2977c8ba3": "{value0}/{value1} चश्मा",
+  "uiPhrase9d2b3f47428e": "{value0} के लिए स्ट्रीक रीसेट",
+  "uiPhrase42355b98ccb3": "{value0}/{value1} आदतें पूरी हुईं",
+  "uiPhrase083d964f8448": "सर्वोत्तम {value0}",
+  "uiPhrasebcc7ab3bb6a9": "{value0} चरण",
+  "uiPhrase23beaa633f97": "प्रतिदिन {value0} चरणों तक निःशुल्क रिकॉर्ड।",
+  "uiPhrase0cc16fbf9fc1": "{value0} {value1} किलो कैलोरी गोल के बाएँ",
+  "uiPhrase8632d180d8ca": "{value0} लॉग किया गया",
+  "uiPhrase511947233965": "अद्यतन {value0}",
+  "uiPhrase1ba9257aa74f": "शीर्ष {value0} · साप्ताहिक रैंकिंग",
+  "uiPhraseffd34ade9168": "{value0} हटा दिया गया",
+  "uiPhrase547e826c07cf": "\"{value0}\" का कोई मुकाबला नहीं।",
+  "uiPhrase3150f360a075": "आपकी रैंक: {value0}",
+  "uiPhrasef4e5ff6db72d": "बारकोड {value0}। उत्पाद लेबल से प्रति 100 ग्राम पोषण मूल्य दर्ज करें।",
+  "uiPhrase22825b28ba3c": "{value0} वर्ष",
+  "uiPhrasedbb5d421ffd3": "सदस्यता लें · {value0}/महीना · {value1}/वर्ष",
+  "uiPhrase1e4158c6b01c": "इकाई बदलें ({value0})",
+  "uiPhraseeb0fea7e437e": "{value1} का चरण {value0}",
+  "uiPhrasef37d7a67b7cc": "✅ लॉग किया गया \"{value0}\" ({value1} kcal)",
+  "uiPhrase260ba924defd": "{value0} अनलॉक किया गया",
+  "uiPhrasec87b383232c9": "\"{value0}\" हटा दिया गया",
+  "uiPhrase48bed1f501ae": "हाल के खाद्य पदार्थों से \"{value0}\" हटाएं?",
+  "uiPhrase2c12ff06bb4a": "{value0} {value1} · प्रति 100 {value2} मान",
+  "uiPhrased5763cc0e2ce": "एआई आत्मविश्वास {value0}%",
+  "uiPhrase8adc75c2bba6": "✦ स्कोर {value0}/{value1}",
+  "uiPhrase421c5425cb21": "{value0} स्कैन",
+  "uiPhrasecda46eabe3b7": "{value0} आज के लिए लॉग इन किया गया",
+  "uiPhrase8142d5e91a58": "प्रत्येक दिन {value0} प्रो स्कैन तक भोजन और बारकोड को स्कैन करें।",
+  "uiPhrase2e46d8960f35": "प्रत्येक दिन {value0} AI भोजन और बारकोड स्कैन, गुरु पोषण कोचिंग और स्वास्थ्य ट्रैकिंग प्राप्त करें। किसी भी समय रद्द करें.",
+  "uiPhrase7aeb0b235730": "परोसना: {value0} जी",
+  "uiPhrasebb11f0797dcb": "{value0} · {value1} किलो कैलोरी · {value2}g P",
+  "@uiPhrase9bd3036c459d": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasee8ec4298ce42": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasedef5b03d7ffb": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase39a571af2db2": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase79331dfbc132": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasea005a12dd6e3": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasefe6d1aea6c87": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhraseed485dc06a19": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasecadce213366e": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase0c663c6bfddf": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase6d3cc6e7c38d": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhraseec5c88311eb9": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase12dde4ad71ab": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase1cea6ca47555": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase3de2977c8ba3": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase9d2b3f47428e": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase42355b98ccb3": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase083d964f8448": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasebcc7ab3bb6a9": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase23beaa633f97": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase0cc16fbf9fc1": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase8632d180d8ca": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhraseffd34ade9168": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase511947233965": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase1ba9257aa74f": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase547e826c07cf": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase3150f360a075": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasedbb5d421ffd3": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasef4e5ff6db72d": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase22825b28ba3c": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase1e4158c6b01c": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhraseeb0fea7e437e": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase260ba924defd": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasef37d7a67b7cc": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasec87b383232c9": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase48bed1f501ae": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase2c12ff06bb4a": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrased5763cc0e2ce": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase8adc75c2bba6": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasecda46eabe3b7": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase421c5425cb21": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrasebb11f0797dcb": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      },
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase8142d5e91a58": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase2e46d8960f35": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "@uiPhrase7aeb0b235730": {
+    "placeholders": {
+      "value0": {
+        "type": "String"
+      }
+    }
+  },
+  "playPriceLoading": "कीमत लोड हो रही है…",
+  "playPriceUnavailable": "कीमत उपलब्ध नहीं है",
+  "billingOptionsTitle": "भुगतान के विकल्प",
+  "billingChoiceReady": "अपने देश में उपलब्ध होने पर Google की सुरक्षित भुगतान स्क्रीन में Google Play या Razorpay चुनें।",
+  "billingChoiceSetupNeeded": "बिलिंग विकल्प सेटअप पूरा होने के बाद Razorpay उपलब्ध होगा।",
+  "billingPlanUnavailable": "भुगतान चालू करने के लिए Google Play प्लान सक्रिय करें।",
+  "choosePaymentMethod": "भुगतान का तरीका चुनें",
+  "billingChoiceFooter": "सुरक्षित भुगतान · कभी भी रद्द करें",
+  "playRetryPrices": "Google Play फिर आज़माएँ",
+  "playStoreUnavailable": "इस डिवाइस पर Google Play Billing उपलब्ध नहीं है। Play Store जाँचकर फिर कोशिश करें।",
+  "playPlansUnavailable": "Google Play पर कोई योग्य प्लान नहीं मिला। अपना Play खाता जाँचकर फिर कोशिश करें।",
+  "playQueryFailed": "Google Play से कीमतें लोड नहीं हो सकीं। कनेक्शन जाँचकर फिर कोशिश करें।",
+  "uiLabel1d9605ff4a17": "हाइड्रेशन",
+  "uiLabel49ba63e89af6": "आंदोलन",
+  "uiLabel8044eea3f80f": "वजन की प्रवृत्ति",
+  "uiLabeld612730f16f6": "डैशबोर्ड ताज़ा करें",
+  "uiLabela002e72ab6bc": "कुल उपयोगकर्ता",
+  "uiLabeld8fc11b03820": "सक्रिय उपयोगकर्ता",
+  "uiLabel053ff3c74e20": "निःशुल्क उपयोगकर्ता",
+  "uiLabel16047f055af4": "गूगल प्ले पर प्रो",
+  "uiLabel163f3464fb46": "सक्रिय प्रो उपयोगकर्ता",
+  "uiLabel1124d8709e05": "सभी इंस्टॉल पर सशुल्क या समय-सीमित प्रो एक्सेस",
+  "uiLabel4cb867898cb2": "सक्रिय ग्राहक",
+  "uiLabel635dfeab48e2": "सभी इंस्टॉलों पर वर्तमान सदस्यताएँ",
+  "uiLabel294c5b578e26": "ईमेल द्वारा उपयोगकर्ता खोजें",
+  "uiLabel6aadac2f2b7a": "वापस जाओ",
+  "uiLabel494ca78f7374": "रिवाज़",
+  "uiLabelc23bdf1aff4d": "चने खाए",
+  "uiLabel2140495bf224": "वेट-इन बचाएं",
+  "uiLabel7d9eb7acb13e": "बंद करना",
+  "uiLabel925a8f6f8a36": "भोजन या मैक्रोज़ के बारे में गुरु से पूछें...",
+  "uiLabel93a26b1eaff9": "मेसेज भेजें",
+  "uiLabeld9f321f3b33b": "वजन यूनिट",
+  "uiLabelf9182a8b076b": "ऊंचाई इकाई",
+  "uiLabela04630ef8bc3": "लिंग",
+  "uiLabelcdbf6975e8a3": "लक्ष्य",
+  "uiLabeldf420dc736c0": "गतिविधि स्तर",
+  "uiLabel4a20405c5308": "किलो कैलोरी/दिन",
+  "uiLabel0aec613d3e51": "स्पष्ट प्रपत्र",
+  "uiLabel94d182472b12": "अपनी लीग का नाम बताएं",
+  "uiLabela676db9f1168": "एक लीग में शामिल हों",
+  "uiLabelb91e7fd2501e": "एक लीग बनाएं या उसमें शामिल हों",
+  "uiLabel0e9161011702": "ताज़ा करना",
+  "uiLabel49a0053f3b0d": "कोड कॉपी करें",
+  "uiLabel08a1fcf27700": "आमंत्रण QR दिखाएं",
+  "uiLabela8da10e56a1d": "आमंत्रण साझा करें",
+  "uiLabel69eb49bbc19a": "1 गिलास पानी कम कर दीजिये",
+  "uiLabel4afc383e3544": "1 गिलास पानी डालें",
+  "uiLabelc97808d81c0c": "आदत संपादित करें",
+  "uiLabel4a54dd5f70d7": "नाम, आइकन, शेड्यूल या अनुस्मारक बदलें",
+  "uiLabeld64c471b2263": "स्ट्रीक रीसेट करें",
+  "uiLabele525602ff3d3": "सारी प्रगति साफ़ करें, आदत कायम रखें",
+  "uiLabel28ea1ed45a93": "स्ट्रीक रीसेट करें?",
+  "uiLabel708c43b1a13b": "आदत मिटाओ",
+  "uiLabeldade0ca42c20": "इस आदत को हमेशा के लिए हटा दें",
+  "uiLabel318062f3d18b": "आदत मिटाएं?",
+  "uiLabeled3198efc923": "आप क्या बनाना चाहते हैं?",
+  "uiLabel230586b6013b": "कैलोरी खाया",
+  "uiLabel8ae0bda7a85a": "किलो कैलोरी",
+  "uiLabela8283ade3185": "पूर्ववत",
+  "uiLabel701d021d08c5": "देश",
+  "uiLabelc21e469a5d63": "राज्य या क्षेत्र",
+  "uiLabel77ee0008acca": "शहर या स्थानीय क्षेत्र",
+  "uiLabel2dc20da43cf8": "शहर, जिला या काउंटी",
+  "uiLabel02931f30c24f": "जिला या शहर",
+  "uiLabel9490c5172717": "कोई जिला या शहर दर्ज करें",
+  "uiLabel3b7ea51793e9": "स्पष्ट खोज",
+  "uiLabel8c32e612bdc2": "अंक",
+  "uiLabel6ccaa6415b5e": "शरीर",
+  "uiLabelb5fa534ee9f0": "5,000 कदम चलें",
+  "uiLabel286a326e6191": "भोजन लॉग करें",
+  "uiLabela79fea5a62ad": "अपने कैलोरी लक्ष्य को पूरा करें",
+  "uiLabelf233a7cd6b00": "एक आदत पूरी करें",
+  "uiLabel5bef02a2aee3": "वजन रिकॉर्ड करें",
+  "uiLabel0171e180a043": "अपने जल लक्ष्य तक पहुंचें",
+  "uiLabel5b0a10d3ce82": "एक गिलास पानी लो",
+  "uiLabel9a9269cb981f": "भोजन का नाम",
+  "uiLabel13aa30b185d5": "जैसे मसाला जई",
+  "uiLabeldc2bd3b08313": "कैलोरी (किलो कैलोरी प्रति 100 ग्राम)",
+  "uiLabel127b293e30b2": "प्रोटीन (जी प्रति 100 ग्राम)",
+  "uiLabel03fd3bdab42c": "कार्बोहाइड्रेट (ग्राम प्रति 100 ग्राम)",
+  "uiLabel638cc81d1c23": "वसा (ग्राम प्रति 100 ग्राम)",
+  "uiLabel824f5a19f7fe": "फाइबर (ग्राम प्रति 100 ग्राम) - वैकल्पिक",
+  "uiLabel321730892ca3": "एआई स्कैन",
+  "uiLabel27445f6ab61d": "लक्ष्य",
+  "uiLabel0421de120444": "अपना नाम दर्ज करें",
+  "uiLabel5caef3292fa5": "कैलोरी अनुमान के लिए आयु और लिंग संपादित करें",
+  "uiLabel318c1da8d9da": "पिछला चरण",
+  "uiLabelb34695e55127": "मैक्रोस्नैप का उपयोग प्रारंभ करें",
+  "uiLabel21c021cbc8a3": "प्रति दिन 10 एआई भोजन और बारकोड स्कैन तक",
+  "uiLabel15e982cac19a": "गुरु चैट और एआई भोजन योजना",
+  "uiLabelfb7099ad8e81": "फिर से जाँचो",
+  "uiLabel44365ddf6a75": "जारी रखकर आप मैक्रोस्नैप की शर्तों से सहमत हैं और",
+  "uiLabel69bf3d52abd7": "आपका नाम (अधिकतम 15 अक्षर)",
+  "uiLabel15c4aa13037e": "प्रोफ़ाइल संपादित करें",
+  "uiLabel732392eed462": "परिवर्तन अवतार",
+  "uiLabel8caa38b4f079": "7डी स्ट्रीक",
+  "uiLabel866dcd98eca7": "मैक्रो",
+  "uiLabel3d504833e213": "10k कदम",
+  "uiLabeleeb72416b148": "30डी क्लब",
+  "uiLabel11d0c48ca814": "व्यक्तिगत विवरण और लक्ष्य",
+  "uiLabelebe65e37480d": "दैनिक कैलोरी और स्थूल लक्ष्य",
+  "uiLabel5d1b60c6f30e": "बीएमआई और वजन लॉग",
+  "uiLabel29a390f9237e": "सभी साफ करें",
+  "uiLabele455fd8ea084": "हाल के खाद्य पदार्थ खोजें...",
+  "uiLabel0ca86defa1e7": "खाद्य सामग्री",
+  "uiLabel79d87b8f40e6": "भोजन का सही नाम दर्ज करें",
+  "uiLabela60475e6a3a8": "भोजन हटाएँ",
+  "uiLabel39bb61d568d5": "आपकी फ़ोटो दोबारा जांची जा रही है...",
+  "uiLabelbf394d89c61d": "भोजन का नाम संपादित करें",
+  "uiLabel42b7dd56746d": "कैलोरी",
+  "uiLabeldcd1d5223f73": "नाम",
+  "uiLabel967bf691ba91": "भोजन का नाम",
+  "uiLabelbafda194dde3": "कैलोरी (किलो कैलोरी)",
+  "uiLabel99ba4bd57b57": "प्रोटीन (जी)",
+  "uiLabel693a2d91fa60": "कार्ब्स (जी)",
+  "uiLabelaf3545ae715c": "वसा (जी)",
+  "uiLabel2e3218eab1f5": "पेय की मात्रा कम करें",
+  "uiLabel600596eef136": "पेय की मात्रा बढ़ाएँ",
+  "uiLabel1b0a569b7d74": "आज के लिए भोजन लॉग इन करें",
+  "uiLabeld5a3b5aa3093": "परोसने का आकार कम करें",
+  "uiLabel6a41f85ef3dd": "परोसने का आकार बढ़ाएँ",
+  "uiLabel3e72f51b3e9b": "कुल परोसने का वजन ग्राम में संपादित करें",
+  "uiLabel3d6bd917e41a": "हाल के खाद्य पदार्थ",
+  "uiLabelf02041fe47c6": "मासिक और वार्षिक योजनाएँ देखें",
+  "uiLabel929d4aafa630": "स्कैनर बंद करें",
+  "uiLabel5a3a41d42914": "कैमरा प्रारंभ हो रहा है...",
+  "uiLabel6347465d2a86": "इस फ़ोटो का उपयोग करें",
+  "uiLabelc5e00c629e92": "आपके भोजन का विश्लेषण...",
+  "uiLabelb49a466690fd": "ऐ कैमरा",
+  "uiLabele59fc2607a18": "भोजन स्कैन करें",
+  "uiLabelca381c1e76e6": "खुली सेटिंग",
+  "uiLabel7100ac9979a6": "फोटो लो",
+  "uiLabel2d0a71427cbe": "सभी डेटा साफ़ करें?",
+  "uiLabel2b349464ade6": "खाता हटा दो?",
+  "uiLabelfb39125df6db": "अधिक सेटिंग",
+  "uiLabel4e45378ad62f": "अकाउंट एवं प्रो",
+  "uiLabeldcf5aff4a28c": "रिलीज़ नोट्स और अद्यतन इतिहास",
+  "uiLabel2dbf56d247fc": "अपना खाता सहेजें",
+  "uiLabelf3c67a5c5bca": "अपना डेटा स्थायी रूप से रखने के लिए Google को लिंक करें",
+  "uiLabelbb501d7877eb": "समुदाय",
+  "uiLabel54dd172cf5e1": "अपने दोस्तों के साथ मैक्रोस्नैप साझा करें",
+  "uiLabeleff3a08cf341": "खाता साइन-इन",
+  "uiLabelaf623bffd693": "इस खाते में एक पासवर्ड जोड़ें",
+  "uiLabelc9b1c8715eba": "Google साइन-इन लिंक करें",
+  "uiLabelee3ac85800d3": "Google साइन-इन के साथ उसी ईमेल का उपयोग करें",
+  "uiLabel66962f72a088": "प्राथमिकताएँ",
+  "uiLabel867738361b77": "भोजन की तस्वीरों का बैकअप लें",
+  "uiLabelefb52e7172b7": "विषय",
+  "uiLabel5aac96f20bd7": "ओब्सीडियन अंधेरा",
+  "uiLabel693f0c8eb905": "आहार और कैलोरी लक्ष्य",
+  "uiLabel8547c08a5dbe": "अपने पोषण लक्ष्य प्रबंधित करें",
+  "uiLabela2e20a335700": "खाता हटा दो",
+  "uiLabelb743932eb79d": "प्रतिदिन 10 भोजन और बारकोड स्कैन",
+  "uiLabel52c2241e1cf1": "गुरु पोषण ए.आई",
+  "uiLabel853f5b499b65": "बीएमआई कैलकुलेटर और एआई आहार योजना",
+  "uiLabelc9aa80d78edb": "असीमित आदतें और निजी लीग",
+  "uiLabele759385f69ea": "जैसे टोस्ट के 2 स्लाइस और 1 कप कॉफ़ी",
+  "uiLabel10dceb6abf4a": "उपलब्धियों",
+  "uiLabel458ce294b935": "संगति मानचित्र",
+  "uiLabel6a2769502a5d": "पिछला महीना",
+  "uiLabel74e53211fef4": "अगले महीने",
+  "uiLabelc07c72fa7072": "अपना संगति मानचित्र देखने की आदतें बनाएं",
+  "uiLabelae5239ec63f2": "कम",
+  "uiLabeld47d7cb0e4f8": "अधिक",
+  "uiLabelc50b756eb871": "भोजन का नाम",
+  "uiLabelf55e53f9f5d1": "सेवित",
+  "uiLabeldd0ae7a5cbcf": "परिवर्तनों को सुरक्षित करें",
+  "uiLabel2c0979e16cee": "जैसे मैक्रोचैम्प 💪",
+  "uiLabel6c00f2a268bd": "स्वास्थ्य स्कोर:",
+  "uiLabel73b6e48a1b55": "बाद में",
+  "uiLabel7569c02cadc2": "प्रो सुविधा",
+  "uiLabelf0063b808736": "घंटा",
+  "uiLabel4b78665bec78": "मिनट",
+  "uiLabel283eed2876c3": "लेबल का प्रयोग करें या एक इकाई का वजन करें।",
+  "uiLabel735518f9c9c4": "मैक्रोस्नैप प्रारंभ हो रहा है",
+  "uiLabelc318051f5660": "अपनी प्लेट स्नैप करें. अपने मैक्रोज़ में महारत हासिल करें।",
+  "uiLabelc43553bab613": "पानी का लक्ष्य कम करें",
+  "uiLabel0c1130763027": "जल लक्ष्य बढ़ाएँ",
+  "uiLabel50bf8851c631": "आज कोई भोजन लॉग नहीं किया गया",
+  "uiLabel98df9a59f064": "स्कैन",
+  "uiLabela4130d7d2c3a": "रैंकिंग",
+  "uiLabel80c9a552aaf6": "स्कैन पहुंच सत्यापित नहीं कर सका. अपना कनेक्शन जांचें और पुनः प्रयास करें।",
+  "uiLabelcb42314955f4": "दैनिक स्कैन सीमा पूरी हो गई",
+  "uiLabelf354303f4cb8": "बारकोड स्कैनिंग प्रो है",
+  "uiLabel5c785a4fc3d3": "मांसाहारी",
+  "uiLabel13ba7f842b23": "एआई भोजन योजना एक प्रो सुविधा है। अपनी योजना बनाने के लिए अपग्रेड करें.",
+  "uiLabel6872d3a58b9d": "बहुत अधिक योजना अनुरोध. एक मिनट रुकें और पुनः प्रयास करें।",
+  "uiLabel2c4ec8aa1b97": "योजना सेवा अभी बंद है. कुछ मिनटों में पुनः प्रयास करें.",
+  "uiLabel37fc85c6fcdb": "असीमित आदतों के लिए प्रो में अपग्रेड करें",
+  "uiLabelb44790761aa5": "फ़ोन स्टेप सेंसर अनुपलब्ध है",
+  "uiLabelfc2068b143d4": "चरण गणना सक्षम करें",
+  "uiLabelb234bb456806": "पहली बार पढ़ने का इंतज़ार है...",
+  "uiLabelaab6f4ec0936": "अपने चेक-इन को वैयक्तिकृत करने के लिए एक नाम दर्ज करें।",
+  "uiLabelad406f65c17b": "वर्तमान अवतार",
+  "uiLabel4ac602ecf289": "वजन कम करें",
+  "uiLabel09f27c4f1841": "उच्च प्रोटीन के साथ स्थिर कैलोरी की कमी",
+  "uiLabelcbb096466f0b": "वजन बनाए रखें",
+  "uiLabel2f9b6851399f": "दैनिक ऊर्जा के लिए संतुलित मैक्रोज़",
+  "uiLabel442ea366393f": "मांसपेशियों का निर्माण करें",
+  "uiLabel3a116d2248c3": "लीन सरप्लस रिकवरी पर केंद्रित है",
+  "uiLabelc95965cac6c5": "कम सक्रिय",
+  "uiLabel67c6ef3f6182": "सप्ताह में 1-2 हल्के वर्कआउट के साथ डेस्क जॉब",
+  "uiLabela6dd2e93f0b1": "मामूली सक्रिय",
+  "uiLabelcc36b8d00739": "सप्ताह में 3-5 दिन या 8k+ चरणों का प्रशिक्षण",
+  "uiLabel57c2aae3372d": "बहुत सक्रिय",
+  "uiLabela751bf1de34d": "दैनिक गहन प्रशिक्षण या शारीरिक कार्य",
+  "uiLabel44caab438353": "ज्यादातर बैठे",
+  "uiLabel29fdf7711d40": "सक्रिय नौकरी या प्रशिक्षण",
+  "uiLabelf0c23d4373c2": "अधिकतर थोड़े व्यायाम के साथ बैठे रहते हैं",
+  "uiLabel549ef76ed167": "नियमित प्रशिक्षण या सक्रिय नौकरी",
+  "uiLabelacb320d7f3e3": "प्रो में अपग्रेड",
+  "uiLabel59f15787398d": "मेरी सदस्यता",
+  "uiLabel9041c6aa2c3d": "सदस्यता प्रबंधित करें",
+  "uiLabel1c1242097e7d": "एआई प्रसंस्करण और गोपनीयता अधिकार",
+  "uiLabel872fba086200": "भोजन और आदत अनुस्मारक",
+  "uiLabel8276fc8f3d9a": "सूचनाएं अवरुद्ध हैं",
+  "uiLabel34a3bb6f0e08": "अधिसूचना पहुंच प्रबंधित करें",
+  "uiLabel81a99ae2146e": "प्रो सदस्यता",
+  "uiLabelf9d1b47223ef": "सभी प्रो सुविधाएँ, हमेशा के लिए मुफ़्त।",
+  "uiLabel487c6132867e": "आपकी सदस्यता सक्रिय है और अपनी चयनित योजना पर नवीनीकृत होती है।",
+  "uiLabel99baa06a4554": "सभी प्रो सुविधाओं का आनंद लें।",
+  "uiLabel90a90a48e23d": "शुभ प्रभात",
+  "uiLabeld325e1bbfd1c": "शुभ दोपहर",
+  "uiLabel15a421e4cf76": "शुभ संध्या",
+  "uiLabel52ec2049477e": "केवल Pro",
+  "uiLabelc84c2f465c67": "स्कैन करने के लिए मैक्रोस्नैप प्रो आवश्यक है",
+  "uiLabel7aa4251e2563": "अपनी ऊंचाई और वजन जोड़ें",
+  "uiLabelb15bde49eba1": "गणना करने के लिए टैप करें",
+  "uiLabel659929899c1c": "कैलकुलेटर खोलें",
+  "uiLabel41f9d57c3c4a": "कोई परिवर्तन नहीं होता है",
+  "homeCaloriesOver": "आपके {target} किलो कैलोरी लक्ष्य से अधिक {amount}",
+  "goalProgressPercent": "लक्ष्य का {percent}%",
+  "caloriesLeft": "{amount} किलो कैलोरी शेष",
+  "homeScansRemaining": "{limit} में से {count} स्कैन आज बचे हैं",
+  "settingsWhatsNew": "v{version} में नया क्या है?",
+  "settingsProUntil": "{date} तक प्रो",
+  "settingsSubscribedSince": "{date} से सब्सक्राइब किया गया",
+  "settingsLifetimePro": "लाइफटाइम प्रो · हमेशा के लिए मुफ़्त",
+  "settingsUnlockPro": "एआई भोजन योजनाएं और बहुत कुछ अनलॉक करें",
+  "settingsProActive": "प्रो सदस्यता सक्रिय",
+  "subscribeMonthly": "{price}/माह के लिए सदस्यता लें",
+  "subscribeYearly": "{price}/वर्ष के लिए सदस्यता लें",
+  "renewsMonthly": "मासिक नवीनीकरण · Google Play द्वारा सुरक्षित · किसी भी समय रद्द करें",
+  "renewsYearly": "वार्षिक नवीनीकरण · Google Play द्वारा सुरक्षित · किसी भी समय रद्द करें",
+  "uiLabel913d33c7fd39": "नाश्ता",
+  "uiLabel74b7de10d879": "दोपहर का भोजन",
+  "uiLabel92b105b5c8d9": "शाम का नाश्ता",
+  "uiLabel216713d08860": "रात का खाना",
+  "uiLabel27feb6873e6f": "टोफू भुर्जी और मिली-जुली सब्ज़ियाँ",
+  "uiLabel9b61b7d3ac93": "टोफू भुर्जी, रोटी और फल",
+  "uiLabel1803786bc1ee": "अंडे की सफेदी, रोटी और दही",
+  "uiLabel7d8019ba63cf": "रोटी, दही और मिली-जुली सब्ज़ियाँ",
+  "uiLabel48de044cf51a": "अंडे, रोटी, अंकुरित अनाज और केला",
+  "uiLabela4f6a5c0caca": "पनीर, अंकुरित अनाज और केला",
+  "uiLabelf7ae470b23df": "अंडे, मल्टीग्रेन टोस्ट और फल",
+  "uiLabeld2741f1cd353": "पनीर भुर्जी और मल्टीग्रेन टोस्ट",
+  "uiLabel254a823ceded": "दाल, रोटी, हरी सब्ज़ियाँ और सलाद",
+  "uiLabelaf02fc61f857": "मसूर दाल, टोफू, चावल और सलाद",
+  "uiLabelfc48f66e6c6e": "ग्रिल्ड चिकन, रोटी और हरी सब्ज़ियाँ",
+  "uiLabelf6fb0365a02c": "चिकन करी, चावल, दही और सलाद",
+  "uiLabel5d0dd5cb4186": "पनीर भुर्जी, दाल और चावल",
+  "uiLabel054a56c447f9": "मछली करी, ब्राउन राइस और सलाद",
+  "uiLabel55a14cf361ec": "राजमा, ब्राउन राइस और खीरे का रायता",
+  "uiLabel767a60c9f8c1": "टोफू, सब्ज़ियाँ और दाल का सूप",
+  "uiLabela658f22ce3d6": "टोफू, चावल और सब्ज़ियाँ",
+  "uiLabel0f382f87683f": "ग्रिल्ड चिकन, सब्ज़ियाँ और सूप",
+  "uiLabel777a4432ce61": "पनीर और भूनी हुई सब्ज़ियाँ",
+  "uiLabela9adfc6b3218": "चिकन, चावल और भुनी सब्ज़ियाँ",
+  "uiLabel37bd0af3494e": "पनीर, दाल और चावल",
+  "uiLabelb2c35f95ab2c": "ग्रिल्ड मछली, क्विनोआ और सब्ज़ियाँ",
+  "uiLabele36b89daa68a": "भुने चने और ग्रीन टी",
+  "uiLabel568bf59cd9b0": "उबले अंडे और फल",
+  "uiLabel900d2cf637d8": "ग्रीक योगर्ट, मेवे और फल",
+  "uiLabel6567e3f7f458": "भुना मखाना और ग्रीन टी",
+  "uiLabelddcdda5ac2be": "वसा",
+  "uiLabel7ed0a5e33e7b": "फाइबर",
+  "dietGoalLoss": "वज़न कम करना",
+  "dietGoalMaintain": "वज़न बनाए रखना",
+  "dietGoalMuscle": "मांसपेशियाँ बढ़ाना",
+  "dietVegetarian": "शाकाहारी",
+  "dietNonVegetarian": "मांसाहारी",
+  "dietVegan": "वीगन",
+  "activitySedentary": "निष्क्रिय (डेस्क की नौकरी)",
+  "activityLight": "हल्की (1-2 दिन/सप्ताह)",
+  "activityModerate": "मध्यम (3-5 दिन/सप्ताह)",
+  "activityActive": "सक्रिय (6-7 दिन/सप्ताह)",
+  "activityVeryActive": "बहुत सक्रिय (दिन में दो बार)",
+  "releaseCities": "लीडरबोर्ड में अब दुनिया भर के शहर चुने जा सकते हैं।",
+  "releaseLanguages": "भाषा संसाधन अब स्थिर पहचानकर्ताओं का उपयोग करते हैं और रिलीज़ जाँच में नई व्यवस्था शामिल है।",
+  "releaseAvatars": "शुरुआती सेटअप में अब प्रोफ़ाइल के चित्रित अवतार बेहतर लोडिंग और विकल्पों के साथ दिखते हैं।",
+  "releaseBorders": "पूरे ऐप में कार्ड की बॉर्डर अधिक एकसमान हैं।",
+  "releaseRecheck": "कैलोरी एनीमेशन के दौरान भोजन के नाम स्थिर रहते हैं। सुधारे गए आइटम को दोबारा जाँचने पर परिणाम दिखता रहता है।",
+  "releaseQuantities": "कई आइटम का पोषण, परोसने की मात्रा और सहेजे गए विवरण अब एक जैसी मात्राएँ इस्तेमाल करते हैं।",
+  "releasePlans": "AI से बने भोजन प्लान दोबारा डाइट प्लान पेज खोलने पर उपलब्ध रहते हैं।",
+  "releaseHealth": "स्वास्थ्य रिपोर्ट स्पष्ट हुई हैं, पोषण कार्ड अधिक एकसमान हैं और नेविगेशन व सूचनाओं में सुधार हुआ है।",
+  "razorpayPaymentDetails": "UPI, कार्ड, नेट बैंकिंग या वॉलेट से भुगतान करें",
+  "googlePlayPaymentDetails": "Play बैलेंस, UPI या सेव किए गए कार्ड इस्तेमाल करें",
+  "retryPaymentMethods": "भुगतान के तरीके फिर लोड करें",
+  "subscribeLabel": "सदस्यता लें",
+  "paymentChoiceNotice": "Google Play आपसे भुगतान का तरीका पक्का करने को कह सकता है।",
+  "paymentRenewsMonthly": "हर महीने नवीनीकरण · कभी भी रद्द करें",
+  "paymentRenewsYearly": "हर साल नवीनीकरण · कभी भी रद्द करें"
+}

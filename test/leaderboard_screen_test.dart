@@ -33,7 +33,7 @@ void main() {
     // The hero leads with the points summary. Guests see the join prompt,
     // not a fabricated ranking.
     expect(find.text('Public rankings use weekly points.'), findsOneWidget);
-    expect(find.text('District'), findsOneWidget);
+    expect(find.text('City / district'), findsOneWidget);
     expect(
       find.textContaining('Sign in with Google to see the board'),
       findsOneWidget,

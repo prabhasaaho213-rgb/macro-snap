@@ -27,6 +27,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('First name or nickname')).dy,
+      lessThan(tester.getTopLeft(find.text('Choose your avatar')).dy),
+    );
     final choice = find.bySemanticsLabel('Headphones girl avatar');
     await tester.ensureVisible(choice);
     await tester.tap(choice);
@@ -60,6 +64,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Alex');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+    expect(find.text('Choose your avatar'), findsOneWidget);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     expect(find.text('Your body & goal'), findsOneWidget);

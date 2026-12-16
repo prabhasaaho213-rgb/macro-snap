@@ -46,6 +46,17 @@ class StitchTokens {
   static const Color outline = Color(0xFFA6A6A6);
   static const Color outlineVariant = Color(0xFF333333);
 
+  // Popup edges need more separation than the quieter borders on cards.
+  static const BorderSide popupBorder = BorderSide(color: Color(0xFF505050));
+  static const RoundedRectangleBorder dialogShape = RoundedRectangleBorder(
+    borderRadius: borderXl,
+    side: popupBorder,
+  );
+  static const RoundedRectangleBorder sheetShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(radiusXl)),
+    side: popupBorder,
+  );
+
   /// A quiet edge and a short highlight inside the top of each card.
   /// The highlight stays within the rounded surface and has no outer glow.
   static BoxDecoration cardDecoration({
