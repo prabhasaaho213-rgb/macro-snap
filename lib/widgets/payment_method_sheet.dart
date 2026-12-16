@@ -5,16 +5,23 @@ import '../ui/stitch/stitch_tokens.dart';
 
 enum PaymentMethod { razorpay, googlePlay, retry }
 
+class PaymentSelection {
+  const PaymentSelection(this.method, this.yearly);
+  final PaymentMethod method;
+  final bool yearly;
+}
+
 /// Presents the plan and the methods that can actually be used for this account.
-Future<PaymentMethod?> showPaymentMethodSheet(
+Future<PaymentSelection?> showPaymentMethodSheet(
   BuildContext context, {
-  required String planName,
-  required String renewal,
-  required String playPrice,
-  required String razorPrice,
-  required bool playAvailable,
-  required bool razorAvailable,
-}) => showModalBottomSheet<PaymentMethod>(
+  required String monthlyPlayPrice,
+  required String yearlyPlayPrice,
+  required bool monthlyPlayAvailable,
+  required bool yearlyPlayAvailable,
+  required bool monthlyRazorAvailable,
+  required bool yearlyRazorAvailable,
+  required String unavailableReason,
+}) => showModalBottomSheet<PaymentSelection>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
@@ -22,36 +29,45 @@ Future<PaymentMethod?> showPaymentMethodSheet(
   shape: StitchTokens.sheetShape,
   clipBehavior: Clip.antiAlias,
   builder: (_) => _PaymentMethodSheet(
-    planName: planName,
-    renewal: renewal,
-    playPrice: playPrice,
-    razorPrice: razorPrice,
-    playAvailable: playAvailable,
-    razorAvailable: razorAvailable,
+    monthlyPlayPrice: monthlyPlayPrice,
+    yearlyPlayPrice: yearlyPlayPrice,
+    monthlyPlayAvailable: monthlyPlayAvailable,
+    yearlyPlayAvailable: yearlyPlayAvailable,
+    monthlyRazorAvailable: monthlyRazorAvailable,
+    yearlyRazorAvailable: yearlyRazorAvailable,
+    unavailableReason: unavailableReason,
   ),
 );
 
 class _PaymentMethodSheet extends StatefulWidget {
   const _PaymentMethodSheet({
-    required this.planName,
-    required this.renewal,
-    required this.playPrice,
-    required this.razorPrice,
-    required this.playAvailable,
-    required this.razorAvailable,
+    required this.monthlyPlayPrice,
+    required this.yearlyPlayPrice,
+    required this.monthlyPlayAvailable,
+    required this.yearlyPlayAvailable,
+    required this.monthlyRazorAvailable,
+    required this.yearlyRazorAvailable,
+    required this.unavailableReason,
   });
 
-  final String planName, renewal, playPrice, razorPrice;
-  final bool playAvailable, razorAvailable;
+  final String monthlyPlayPrice, yearlyPlayPrice;
+  final bool monthlyPlayAvailable, yearlyPlayAvailable;
+  final bool monthlyRazorAvailable, yearlyRazorAvailable;
+  final String unavailableReason;
 
   @override
   State<_PaymentMethodSheet> createState() => _PaymentMethodSheetState();
 }
 
 class _PaymentMethodSheetState extends State<_PaymentMethodSheet> {
-  late PaymentMethod? selected = widget.razorAvailable
+  bool yearly = false;
+  bool get razorAvailable =>
+      yearly ? widget.yearlyRazorAvailable : widget.monthlyRazorAvailable;
+  bool get playAvailable =>
+      yearly ? widget.yearlyPlayAvailable : widget.monthlyPlayAvailable;
+  late PaymentMethod? selected = widget.monthlyRazorAvailable
       ? PaymentMethod.razorpay
-      : widget.playAvailable
+      : widget.monthlyPlayAvailable
       ? PaymentMethod.googlePlay
       : null;
 
@@ -60,9 +76,9 @@ class _PaymentMethodSheetState extends State<_PaymentMethodSheet> {
     final strings =
         AppLocalizations.of(context) ??
         lookupAppLocalizations(const Locale('en'));
-    final price = selected == PaymentMethod.razorpay
-        ? widget.razorPrice
-        : widget.playPrice;
+    final price = selected == PaymentMethod.googlePlay
+        ? (yearly ? widget.yearlyPlayPrice : widget.monthlyPlayPrice)
+        : (yearly ? '₹999' : '₹99');
 
     Widget option(
       PaymentMethod method,
@@ -91,7 +107,9 @@ class _PaymentMethodSheetState extends State<_PaymentMethodSheet> {
           ),
           child: InkWell(
             borderRadius: StitchTokens.borderXl,
-            onTap: available ? () => setState(() => selected = method) : null,
+            onTap: available
+                ? () => Navigator.pop(context, PaymentSelection(method, yearly))
+                : null,
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
@@ -203,6 +221,48 @@ class _PaymentMethodSheetState extends State<_PaymentMethodSheet> {
             ],
           ),
           const SizedBox(height: 16),
+          Row(
+            children: [
+              for (final periodIsYearly in [false, true])
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(right: periodIsYearly ? 0 : 8),
+                    child: OutlinedButton(
+                      onPressed: () => setState(() {
+                        yearly = periodIsYearly;
+                        if (selected == PaymentMethod.googlePlay &&
+                            !playAvailable) {
+                          selected = razorAvailable
+                              ? PaymentMethod.razorpay
+                              : null;
+                        } else if (selected == PaymentMethod.razorpay &&
+                            !razorAvailable) {
+                          selected = playAvailable
+                              ? PaymentMethod.googlePlay
+                              : null;
+                        } else if (selected == null && playAvailable) {
+                          selected = PaymentMethod.googlePlay;
+                        }
+                      }),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: StitchTokens.onSurface,
+                        side: BorderSide(
+                          color: yearly == periodIsYearly
+                              ? StitchTokens.primary
+                              : StitchTokens.outlineVariant,
+                        ),
+                      ),
+                      child: Text(
+                        periodIsYearly
+                            ? strings.yearlyPlan
+                            : strings.monthlyPlan,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -222,13 +282,15 @@ class _PaymentMethodSheetState extends State<_PaymentMethodSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        widget.planName,
+                        yearly ? strings.yearlyPlan : strings.monthlyPlan,
                         style: StitchTokens.titleMd.copyWith(
                           color: StitchTokens.onSurface,
                         ),
                       ),
                       Text(
-                        widget.renewal,
+                        yearly
+                            ? strings.paymentRenewsYearly
+                            : strings.paymentRenewsMonthly,
                         style: StitchTokens.bodyMd.copyWith(
                           color: StitchTokens.onSurfaceVariant,
                         ),
@@ -254,25 +316,36 @@ class _PaymentMethodSheetState extends State<_PaymentMethodSheet> {
             PaymentMethod.razorpay,
             Icons.bolt,
             'Razorpay',
-            widget.razorAvailable
+            razorAvailable
                 ? strings.razorpayPaymentDetails
                 : strings.billingChoiceSetupNeeded,
-            widget.razorAvailable,
+            razorAvailable,
           ),
           const SizedBox(height: 8),
           option(
             PaymentMethod.googlePlay,
             Icons.shopping_bag_outlined,
             'Google Play Pay',
-            widget.playAvailable
+            playAvailable
                 ? strings.googlePlayPaymentDetails
                 : strings.billingPlanUnavailable,
-            widget.playAvailable,
+            playAvailable,
           ),
+          if (!playAvailable && !razorAvailable) ...[
+            const SizedBox(height: 12),
+            Text(
+              widget.unavailableReason,
+              style: StitchTokens.bodyMd.copyWith(
+                color: StitchTokens.onSurfaceVariant,
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           FilledButton.icon(
-            onPressed: () =>
-                Navigator.pop(context, selected ?? PaymentMethod.retry),
+            onPressed: () => Navigator.pop(
+              context,
+              PaymentSelection(selected ?? PaymentMethod.retry, yearly),
+            ),
             style: FilledButton.styleFrom(
               backgroundColor: StitchTokens.primaryContainer,
               foregroundColor: StitchTokens.onPrimaryContainer,

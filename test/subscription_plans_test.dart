@@ -9,9 +9,7 @@ import 'package:macro_snap/services/subscription_service.dart';
 import 'package:macro_snap/ui/stitch/stitch_tokens.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The Stitch paywall presents the current Pro offer instead of a Free/Pro
-/// comparison card. Prices come from Google Play. The test environment has
-/// no Play Store connection, so the offer must show an unavailable price.
+/// The Pro page shows advertised prices independently of store availability.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -44,10 +42,9 @@ void main() {
     expect(find.text('Everything in Pro'), findsOneWidget);
     expect(find.text('MONTHLY'), findsOneWidget);
     expect(find.text('YEARLY'), findsOneWidget);
-    expect(
-      find.textContaining('Price unavailable', findRichText: true),
-      findsWidgets,
-    );
+    expect(find.textContaining('₹99', findRichText: true), findsWidgets);
+    expect(find.textContaining('₹999', findRichText: true), findsWidgets);
+    expect(find.textContaining('Price unavailable'), findsNothing);
     expect(find.text('Subscribe'), findsOneWidget);
     expect(find.text('Choose payment method'), findsNothing);
     expect(find.textContaining('Subscribe for'), findsNothing);
@@ -84,27 +81,31 @@ void main() {
         return {PlayBillingService.yearlyId: yearly};
       },
     );
-    expect(find.text('Loading price…'), findsWidgets);
+    expect(find.textContaining('₹99', findRichText: true), findsWidgets);
     pending.completeError(
       const PlayProductException(PlayProductProblem.storeUnavailable),
     );
     await tester.pump();
     await tester.pump();
+    await tester.tap(find.text('Subscribe'));
+    await tester.pumpAndSettle();
     expect(
       find.textContaining('Google Play Billing is unavailable'),
       findsOneWidget,
     );
-    await tester.tap(find.text('Subscribe'));
-    await tester.pumpAndSettle();
     expect(find.text('Razorpay'), findsOneWidget);
     expect(find.text('Google Play Pay'), findsOneWidget);
     await tester.tap(find.text('Retry payment methods'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(attempts, 2);
-    expect(find.text('€19.99'), findsWidgets);
     expect(find.text('Retry payment methods'), findsNothing);
-    expect(find.textContaining('Subscribe for'), findsOneWidget);
+    expect(find.text('Subscribe'), findsOneWidget);
+    await tester.tap(find.text('Subscribe'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yearly plan').last);
+    await tester.pumpAndSettle();
+    expect(find.text('€19.99'), findsOneWidget);
   });
 
   testWidgets('the admin still sees their Lifetime Pro marker', (tester) async {
@@ -122,18 +123,16 @@ void main() {
     expect(find.text('Free'), findsNothing);
   });
 
-  testWidgets('selected plan text stays readable on the dark card', (
-    tester,
-  ) async {
+  testWidgets('plan cards are informational and stay readable', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await pumpPaywall(tester);
     Color? labelColor(String text) =>
         tester.widget<Text>(find.text(text)).style?.color;
-    expect(labelColor('MONTHLY'), StitchTokens.primary);
+    expect(labelColor('MONTHLY'), StitchTokens.onSurfaceVariant);
     expect(labelColor('YEARLY'), StitchTokens.onSurfaceVariant);
     await tester.tap(find.text('YEARLY'));
     await tester.pump(const Duration(milliseconds: 200));
-    expect(labelColor('YEARLY'), StitchTokens.primary);
+    expect(labelColor('YEARLY'), StitchTokens.onSurfaceVariant);
     expect(labelColor('MONTHLY'), StitchTokens.onSurfaceVariant);
   });
 }

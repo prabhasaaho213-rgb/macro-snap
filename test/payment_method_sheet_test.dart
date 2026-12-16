@@ -8,7 +8,7 @@ void main() {
     WidgetTester tester, {
     required bool razorAvailable,
     required bool playAvailable,
-    required ValueChanged<PaymentMethod?> onResult,
+    required ValueChanged<PaymentSelection?> onResult,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -20,12 +20,13 @@ void main() {
               onPressed: () async => onResult(
                 await showPaymentMethodSheet(
                   context,
-                  planName: 'Monthly plan',
-                  renewal: 'Renews monthly · Cancel anytime',
-                  playPrice: '₹109',
-                  razorPrice: '₹99',
-                  playAvailable: playAvailable,
-                  razorAvailable: razorAvailable,
+                  monthlyPlayPrice: '₹109',
+                  yearlyPlayPrice: '₹1099',
+                  monthlyPlayAvailable: playAvailable,
+                  yearlyPlayAvailable: playAvailable,
+                  monthlyRazorAvailable: razorAvailable,
+                  yearlyRazorAvailable: razorAvailable,
+                  unavailableReason: 'Play plans unavailable',
                 ),
               ),
               child: const Text('Subscribe'),
@@ -41,7 +42,7 @@ void main() {
   testWidgets('selects the available provider and returns it on continue', (
     tester,
   ) async {
-    PaymentMethod? result;
+    PaymentSelection? result;
     await openSheet(
       tester,
       razorAvailable: true,
@@ -51,14 +52,12 @@ void main() {
     expect(find.text('₹99'), findsOneWidget);
     await tester.tap(find.text('Google Play Pay'));
     await tester.pumpAndSettle();
-    expect(find.text('₹109'), findsOneWidget);
-    await tester.tap(find.text('Continue · Google Play Pay'));
-    await tester.pumpAndSettle();
-    expect(result, PaymentMethod.googlePlay);
+    expect(result?.method, PaymentMethod.googlePlay);
+    expect(result?.yearly, false);
   });
 
   testWidgets('unavailable providers cannot start checkout', (tester) async {
-    PaymentMethod? result;
+    PaymentSelection? result;
     await openSheet(
       tester,
       razorAvailable: false,
@@ -69,6 +68,25 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Retry payment methods'));
     await tester.pumpAndSettle();
-    expect(result, PaymentMethod.retry);
+    expect(result?.method, PaymentMethod.retry);
+  });
+
+  testWidgets('yearly term reaches Razorpay with the yearly amount', (
+    tester,
+  ) async {
+    PaymentSelection? result;
+    await openSheet(
+      tester,
+      razorAvailable: true,
+      playAvailable: true,
+      onResult: (value) => result = value,
+    );
+    await tester.tap(find.text('Yearly plan').last);
+    await tester.pumpAndSettle();
+    expect(find.text('₹999'), findsOneWidget);
+    await tester.tap(find.text('Razorpay'));
+    await tester.pumpAndSettle();
+    expect(result?.method, PaymentMethod.razorpay);
+    expect(result?.yearly, true);
   });
 }

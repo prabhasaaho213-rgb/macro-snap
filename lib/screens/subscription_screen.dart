@@ -93,13 +93,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         _productProblem = products.isEmpty
             ? PlayProductProblem.noEligiblePlans
             : null;
-        if (!products.containsKey(_selectedId)) {
-          if (products.containsKey(PlayBillingService.monthlyId)) {
-            _selectedYearly = false;
-          } else if (products.containsKey(PlayBillingService.yearlyId)) {
-            _selectedYearly = true;
-          }
-        }
       });
     } catch (error) {
       if (!mounted) return;
@@ -250,26 +243,29 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   Future<void> _showPaymentMethods() async {
-    final product = _products[_selectedId];
     final choice = await showPaymentMethodSheet(
       context,
-      planName: _selectedYearly ? _strings.yearlyPlan : _strings.monthlyPlan,
-      renewal: _selectedYearly
-          ? _strings.paymentRenewsYearly
-          : _strings.paymentRenewsMonthly,
-      playPrice: _price(_selectedYearly),
-      razorPrice: _selectedYearly ? '₹999' : '₹99',
-      playAvailable: product != null,
-      razorAvailable:
-          product != null && product.currencyCode == 'INR' && _choiceAvailable,
+      monthlyPlayPrice: _price(false),
+      yearlyPlayPrice: _price(true),
+      monthlyPlayAvailable: _products.containsKey(PlayBillingService.monthlyId),
+      yearlyPlayAvailable: _products.containsKey(PlayBillingService.yearlyId),
+      monthlyRazorAvailable:
+          _choiceAvailable &&
+          _products[PlayBillingService.monthlyId]?.currencyCode == 'INR',
+      yearlyRazorAvailable:
+          _choiceAvailable &&
+          _products[PlayBillingService.yearlyId]?.currencyCode == 'INR',
+      unavailableReason: _productMessage,
     );
     if (!mounted || choice == null) return;
-    if (choice == PaymentMethod.retry) {
+    if (choice.method == PaymentMethod.retry) {
       unawaited(_loadProducts());
       unawaited(_loadChoice());
-    } else if (choice == PaymentMethod.razorpay) {
+    } else if (choice.method == PaymentMethod.razorpay) {
+      setState(() => _selectedYearly = choice.yearly);
       await _buyWithPlay(requestChoice: true);
     } else {
+      setState(() => _selectedYearly = choice.yearly);
       await _buyWithPlay();
     }
   }
@@ -293,7 +289,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     }
     setState(() => _submitting = true);
     try {
-      if (requestChoice && _choiceAvailable) {
+      if (requestChoice) {
+        if (!_choiceAvailable) {
+          _showError(
+            'Razorpay is unavailable for this purchase. Please retry later.',
+          );
+          if (mounted) setState(() => _submitting = false);
+          return;
+        }
         await _buyWithChoice();
         if (mounted) setState(() => _submitting = false);
         return;
@@ -519,29 +522,19 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               runSpacing: 4,
               children: [
                 Text(
-                  _price(_selectedYearly),
+                  '₹99',
                   style: StitchTokens.displayLgMobile.copyWith(
                     color: StitchTokens.emberOrange,
                   ),
                 ),
-                if (_products.containsKey(_selectedId))
-                  Text(
-                    _selectedYearly ? 'per year' : 'per month',
-                    style: StitchTokens.titleMd.copyWith(
-                      color: StitchTokens.onSurface,
-                    ),
+                Text(
+                  'per month',
+                  style: StitchTokens.titleMd.copyWith(
+                    color: StitchTokens.onSurface,
                   ),
+                ),
               ],
             ),
-            if (!_productsLoading && !_products.containsKey(_selectedId)) ...[
-              const SizedBox(height: 8),
-              Text(
-                _productMessage,
-                style: StitchTokens.bodyMd.copyWith(
-                  color: StitchTokens.onSurfaceVariant,
-                ),
-              ),
-            ],
             const SizedBox(height: 12),
             LocalizedPhrase(
               AppPhrase.uiPhrase2e46d8960f35,
@@ -558,32 +551,22 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
 
   Widget _buildPlanSelector() {
     Widget option({required bool yearly}) {
-      final selected = _selectedYearly == yearly;
-      final price = _price(yearly);
+      final price = yearly ? '₹999' : '₹99';
       final period = yearly ? '/year' : '/month';
       return Expanded(
         child: Semantics(
-          button: true,
-          selected: selected,
+          button: false,
           label: '${yearly ? 'Yearly' : 'Monthly'} plan, $price $period',
           child: InkWell(
             borderRadius: StitchTokens.borderXl,
-            onTap: () {
-              if (_selectedYearly == yearly) return;
-              unawaited(Haptics.tap());
-              setState(() => _selectedYearly = yearly);
-            },
+            onTap: null,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               padding: const EdgeInsets.all(12),
               decoration: StitchTokens.cardDecoration(
                 color: StitchTokens.cardSurface,
                 borderRadius: StitchTokens.borderXl,
-                border: Border.all(
-                  color: selected
-                      ? StitchTokens.emberOrange
-                      : StitchTokens.outlineVariant,
-                ),
+                border: Border.all(color: StitchTokens.outlineVariant),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -591,9 +574,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                   Text(
                     yearly ? 'YEARLY' : 'MONTHLY',
                     style: StitchTokens.labelSm.copyWith(
-                      color: selected
-                          ? StitchTokens.primary
-                          : StitchTokens.onSurfaceVariant,
+                      color: StitchTokens.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -607,18 +588,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                           ),
                         ),
                         TextSpan(
-                          text:
-                              _products.containsKey(
-                                yearly
-                                    ? PlayBillingService.yearlyId
-                                    : PlayBillingService.monthlyId,
-                              )
-                              ? ' $period'
-                              : '',
+                          text: ' $period',
                           style: StitchTokens.bodyMd.copyWith(
-                            color: selected
-                                ? StitchTokens.primary
-                                : StitchTokens.onSurface,
+                            color: StitchTokens.onSurface,
                           ),
                         ),
                       ],
@@ -741,22 +713,15 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   Widget _buildCheckoutBar(BuildContext context) {
-    final isBusy = _checking || _submitting || _productsLoading;
+    final isBusy = _checking || _submitting;
     final needsLogin = _phone == null;
-    final planAvailable = _products.containsKey(_selectedId);
     final label = _checking
         ? 'Checking your plan'
         : _submitting
         ? 'Opening secure checkout'
-        : _productsLoading
-        ? _strings.playPriceLoading
         : needsLogin
         ? 'Log in to continue'
-        : !planAvailable
-        ? _strings.subscribeLabel
-        : _selectedYearly
-        ? appStrings(context).subscribeYearly(_price(_selectedYearly))
-        : appStrings(context).subscribeMonthly(_price(_selectedYearly));
+        : _strings.subscribeLabel;
 
     final terms = _checking
         ? 'Checking your account'
