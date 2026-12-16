@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
@@ -23,6 +24,14 @@ class PlayProductException implements Exception {
   const PlayProductException(this.problem);
   final PlayProductProblem problem;
 }
+
+/// Google may express a yearly base plan as either P1Y or P12M.
+bool matchesPlayBillingPeriod(String productId, String period) =>
+    switch (productId) {
+      PlayBillingService.monthlyId => period == 'P1M',
+      PlayBillingService.yearlyId => period == 'P1Y' || period == 'P12M',
+      _ => false,
+    };
 
 class PlayBillingService {
   PlayBillingService._();
@@ -121,8 +130,12 @@ class PlayBillingService {
         .queryProductDetails({monthlyId, yearlyId})
         .timeout(const Duration(seconds: 20));
     if (response.error != null) {
+      debugPrint('Play product query failed: ${response.error!.code}');
       throw const PlayProductException(PlayProductProblem.queryFailed);
     }
+    // Missing IDs are distinct from returned offers that do not match our
+    // recurring base-plan requirements. Never log purchase or offer tokens.
+    debugPrint('Play product query: missing IDs=${response.notFoundIDs}');
     final plans = <String, ProductDetails>{};
     for (final product in response.productDetails) {
       if (product is! GooglePlayProductDetails ||
@@ -134,13 +147,16 @@ class PlayBillingService {
         continue;
       }
       final offer = offers[product.subscriptionIndex!];
-      final period = product.id == monthlyId ? 'P1M' : 'P1Y';
       // Use the recurring base plan, so an introductory offer cannot be shown
       // as the regular monthly/yearly price.
       if (offer.offerId == null &&
           offer.pricingPhases.length == 1 &&
-          offer.pricingPhases.first.billingPeriod == period) {
+          matchesPlayBillingPeriod(product.id, offer.pricingPhases.first.billingPeriod)) {
         plans[product.id] = product;
+      } else {
+        debugPrint('Play base plan rejected: ${product.id}, '
+            'periods=${offer.pricingPhases.map((p) => p.billingPeriod).toList()}, '
+            'discounted=${offer.offerId != null}');
       }
     }
     if (plans.isEmpty) {

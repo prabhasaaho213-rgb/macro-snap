@@ -78,10 +78,10 @@ class PlayChoiceBilling(private val activity: Activity, messenger: BinaryMesseng
                     )).build()
                     billing.queryProductDetailsAsync(query) { response, products ->
                         val details = products.productDetailsList.firstOrNull()
-                        val period = if (product.endsWith("yearly")) "P1Y" else "P1M"
+                        val periods = if (product.endsWith("yearly")) setOf("P1Y", "P12M") else setOf("P1M")
                         val offer = details?.subscriptionOfferDetails?.firstOrNull {
                             it.offerId == null && it.pricingPhases.pricingPhaseList.size == 1 &&
-                                it.pricingPhases.pricingPhaseList.first().billingPeriod == period
+                                it.pricingPhases.pricingPhaseList.first().billingPeriod in periods
                         }
                         if (response.responseCode != BillingClient.BillingResponseCode.OK || details == null || offer == null) {
                             finish(mapOf("status" to "error"))

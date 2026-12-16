@@ -55,7 +55,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       date: '2026-12-16',
       isLatest: true,
       notes: [
-        'Rebuilt the Android release with the Google Play and Razorpay payment options.',
+        'Improved Google Play subscription period matching and billing diagnostics.',
       ],
     ),
     _UpdateEntry(
