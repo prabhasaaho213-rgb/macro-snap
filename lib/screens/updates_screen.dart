@@ -55,7 +55,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       date: '2026-12-16',
       isLatest: true,
       notes: [
-        'Improved Google Play subscription period matching and billing diagnostics.',
+        'Android release packaging updated for Google Play subscription setup.',
       ],
     ),
     _UpdateEntry(

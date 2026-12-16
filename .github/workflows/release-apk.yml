@@ -133,8 +133,10 @@ jobs:
         working-directory: rules_test
         run: npm run test:rules
 
-      - name: Build APK (release)
-        run: flutter build apk --release
+      - name: Build Android releases
+        run: |
+          flutter build apk --release
+          flutter build appbundle --release
 
       - name: Verify APK
         run: |
@@ -152,6 +154,8 @@ jobs:
         run: |
           VERSION="$APP_VERSION"
           cp build/app/outputs/flutter-apk/app-release.apk "MacroSnap-$VERSION.apk"
+          cp build/app/outputs/bundle/release/app-release.aab "MacroSnap-$VERSION.aab"
+          echo "AAB_PATH=MacroSnap-$VERSION.aab" >> "$GITHUB_ENV"
           echo "APK_PATH=MacroSnap-$VERSION.apk" >> "$GITHUB_ENV"
 
       # The keystore and signing config are build-only inputs: they must not be
@@ -176,7 +180,7 @@ jobs:
           echo "SOURCE_PATH=$SOURCE_PATH" >> "$GITHUB_ENV"
 
       - name: Create artifact checksums
-        run: sha256sum "$APK_PATH" "$SOURCE_PATH" > SHA256SUMS.txt
+        run: sha256sum "$APK_PATH" "$AAB_PATH" "$SOURCE_PATH" > SHA256SUMS.txt
 
       - name: Create Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
@@ -187,11 +191,12 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: MacroSnap ${{ steps.version.outputs.app_version }}
           body: |
-            MacroSnap 1.5.70 improves Google Play subscription period matching and billing diagnostics.
+            MacroSnap 1.5.71 includes a signed Android App Bundle for Google Play subscription setup.
 
             Version code: ${{ steps.version.outputs.version_code }}
           files: |
             ${{ env.APK_PATH }}
+            ${{ env.AAB_PATH }}
             ${{ env.SOURCE_PATH }}
             SHA256SUMS.txt
           draft: false
