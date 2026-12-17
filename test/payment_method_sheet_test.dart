@@ -56,7 +56,7 @@ void main() {
     expect(result?.yearly, false);
   });
 
-  testWidgets('unavailable providers cannot start checkout', (tester) async {
+  testWidgets('unavailable providers explain why checkout cannot start', (tester) async {
     PaymentSelection? result;
     await openSheet(
       tester,
@@ -66,6 +66,12 @@ void main() {
     );
     await tester.tap(find.text('Razorpay'));
     await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(
+      find.text('Razorpay becomes available after billing-choice setup is complete.'),
+      findsNWidgets(2),
+    );
+    expect(result, isNull);
     await tester.tap(find.text('Retry payment methods'));
     await tester.pumpAndSettle();
     expect(result?.method, PaymentMethod.retry);

@@ -90,7 +90,8 @@ class _PaymentMethodSheetState extends State<_PaymentMethodSheet> {
       final active = selected == method;
       return Semantics(
         checked: active,
-        enabled: available,
+        enabled: true,
+        hint: available ? null : description,
         inMutuallyExclusiveGroup: true,
         child: Material(
           color: active
@@ -107,9 +108,15 @@ class _PaymentMethodSheetState extends State<_PaymentMethodSheet> {
           ),
           child: InkWell(
             borderRadius: StitchTokens.borderXl,
-            onTap: available
-                ? () => Navigator.pop(context, PaymentSelection(method, yearly))
-                : null,
+            onTap: () {
+              if (available) {
+                Navigator.pop(context, PaymentSelection(method, yearly));
+                return;
+              }
+              final messenger = ScaffoldMessenger.of(context);
+              messenger.hideCurrentSnackBar();
+              messenger.showSnackBar(SnackBar(content: Text(description)));
+            },
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
