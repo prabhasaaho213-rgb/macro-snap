@@ -56,7 +56,9 @@ void main() {
     expect(result?.yearly, false);
   });
 
-  testWidgets('unavailable providers explain why checkout cannot start', (tester) async {
+  testWidgets('unavailable providers explain why checkout cannot start', (
+    tester,
+  ) async {
     PaymentSelection? result;
     await openSheet(
       tester,
@@ -68,7 +70,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SnackBar), findsOneWidget);
     expect(
-      find.text('Razorpay becomes available after billing-choice setup is complete.'),
+      find.text(
+        'Razorpay becomes available after billing-choice setup is complete.',
+      ),
       findsNWidgets(2),
     );
     expect(result, isNull);
@@ -94,5 +98,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(result?.method, PaymentMethod.razorpay);
     expect(result?.yearly, true);
+  });
+
+  testWidgets('direct Razorpay is selectable when Play plans are unavailable', (
+    tester,
+  ) async {
+    PaymentSelection? result;
+    await openSheet(
+      tester,
+      razorAvailable: true,
+      playAvailable: false,
+      onResult: (value) => result = value,
+    );
+    await tester.tap(find.text('Razorpay'));
+    await tester.pumpAndSettle();
+    expect(result?.method, PaymentMethod.razorpay);
+    expect(result?.yearly, false);
   });
 }

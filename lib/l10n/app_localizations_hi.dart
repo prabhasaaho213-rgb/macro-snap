@@ -1475,6 +1475,10 @@ class AppLocalizationsHi extends AppLocalizations {
       'बिलिंग विकल्प सेटअप पूरा होने के बाद Razorpay उपलब्ध होगा।';
 
   @override
+  String get razorpayTemporarilyUnavailable =>
+      'Razorpay अभी उपलब्ध नहीं है। कृपया बाद में फिर कोशिश करें।';
+
+  @override
   String get billingPlanUnavailable =>
       'भुगतान चालू करने के लिए Google Play प्लान सक्रिय करें।';
 

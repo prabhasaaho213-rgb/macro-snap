@@ -1472,6 +1472,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'سيصبح Razorpay متاحًا بعد اكتمال إعداد الفوترة البديلة.';
 
   @override
+  String get razorpayTemporarilyUnavailable =>
+      'Razorpay غير متاح حاليًا. يُرجى المحاولة مرة أخرى لاحقًا.';
+
+  @override
   String get billingPlanUnavailable => 'فعّل خطة Google Play لإتاحة الدفع.';
 
   @override

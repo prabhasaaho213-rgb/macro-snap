@@ -1470,6 +1470,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Razorpay becomes available after billing-choice setup is complete.';
 
   @override
+  String get razorpayTemporarilyUnavailable =>
+      'Razorpay is unavailable right now. Please try again later.';
+
+  @override
   String get billingPlanUnavailable =>
       'Activate the Google Play plan to enable checkout.';
 

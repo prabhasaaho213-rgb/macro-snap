@@ -785,6 +785,7 @@
   "billingOptionsTitle": "भुगतान के विकल्प",
   "billingChoiceReady": "अपने देश में उपलब्ध होने पर Google की सुरक्षित भुगतान स्क्रीन में Google Play या Razorpay चुनें।",
   "billingChoiceSetupNeeded": "बिलिंग विकल्प सेटअप पूरा होने के बाद Razorpay उपलब्ध होगा।",
+  "razorpayTemporarilyUnavailable": "Razorpay अभी उपलब्ध नहीं है। कृपया बाद में फिर कोशिश करें।",
   "billingPlanUnavailable": "भुगतान चालू करने के लिए Google Play प्लान सक्रिय करें।",
   "choosePaymentMethod": "भुगतान का तरीका चुनें",
   "billingChoiceFooter": "सुरक्षित भुगतान · कभी भी रद्द करें",

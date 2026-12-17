@@ -2698,6 +2698,12 @@ abstract class AppLocalizations {
   /// **'Razorpay becomes available after billing-choice setup is complete.'**
   String get billingChoiceSetupNeeded;
 
+  /// No description provided for @razorpayTemporarilyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Razorpay is unavailable right now. Please try again later.'**
+  String get razorpayTemporarilyUnavailable;
+
   /// No description provided for @billingPlanUnavailable.
   ///
   /// In en, this message translates to:

@@ -1492,6 +1492,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Razorpay sera disponible une fois la configuration de facturation alternative terminée.';
 
   @override
+  String get razorpayTemporarilyUnavailable =>
+      'Razorpay est indisponible pour le moment. Veuillez réessayer plus tard.';
+
+  @override
   String get billingPlanUnavailable =>
       'Activez le forfait Google Play pour activer le paiement.';
 

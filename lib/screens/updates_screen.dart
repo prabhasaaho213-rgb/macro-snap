@@ -55,6 +55,8 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       date: '2026-12-17',
       isLatest: true,
       notes: [
+        'The GitHub APK can open direct Razorpay checkout when the payment server is ready.',
+        'Unavailable payment methods now explain why they cannot open.',
         'Pro plan cards now display prices without selecting a checkout plan.',
         'Subscribe opens plan and payment choices, and tapping an available provider starts checkout.',
       ],

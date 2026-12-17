@@ -785,6 +785,7 @@
   "billingOptionsTitle": "Payment options",
   "billingChoiceReady": "Choose Google Play or Razorpay in Google's secure billing screen when available in your country.",
   "billingChoiceSetupNeeded": "Razorpay becomes available after billing-choice setup is complete.",
+  "razorpayTemporarilyUnavailable": "Razorpay is unavailable right now. Please try again later.",
   "billingPlanUnavailable": "Activate the Google Play plan to enable checkout.",
   "choosePaymentMethod": "Choose payment method",
   "billingChoiceFooter": "Secure billing choice · Cancel anytime",

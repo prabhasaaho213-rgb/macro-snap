@@ -2,19 +2,26 @@ import '../widgets/localized_phrase.dart';
 import '../widgets/localized_text.dart';
 import '../widgets/payment_method_sheet.dart';
 import '../l10n/app_localizations.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+
 import '../services/auth_http.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../ui/stitch/stitch_tokens.dart';
 import '../core/haptics.dart';
 import 'phone_login_screen.dart';
 import '../services/gemini_service.dart';
 import '../services/play_billing_service.dart';
 import '../services/razorpay_service.dart';
+import '../services/billing_distribution.dart';
+
 import 'package:in_app_purchase/in_app_purchase.dart';
+
 import '../services/subscription_service.dart';
 import '../services/account_partition.dart';
 import '../services/scan_gate.dart';
@@ -53,6 +60,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   Map<String, ProductDetails> _products = {};
   bool _productsLoading = true;
   bool _choiceAvailable = false;
+  bool _directRazorpayAvailable = false;
   PlayProductProblem? _productProblem;
   StreamSubscription<PlayBillingEvent>? _billingEvents;
 
@@ -113,6 +121,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     // A hosted payment can finish while the app is in the background.
     unawaited(_loadState());
     if (!_choiceAvailable) unawaited(_loadChoice());
+    if (BillingDistribution.githubDirectBuild) {
+      unawaited(_loadDirectRazorpay());
+    }
     if (!_productsLoading && _products.isEmpty) unawaited(_loadProducts());
   }
 
@@ -135,11 +146,33 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     });
     unawaited(_loadProducts());
     unawaited(_loadChoice());
+    unawaited(_loadDirectRazorpay());
   }
 
   Future<void> _loadChoice() async {
     final available = await _billing.choiceAvailable();
     if (mounted) setState(() => _choiceAvailable = available);
+  }
+
+  Future<void> _loadDirectRazorpay() async {
+    if (!await BillingDistribution.permitsThisInstall()) {
+      if (mounted) setState(() => _directRazorpayAvailable = false);
+      return;
+    }
+    try {
+      final response = await AuthHttp.get(
+        Uri.parse('${GeminiService.serverUrl}/payment/razorpay/direct-config'),
+      ).timeout(const Duration(seconds: 8));
+      if (!mounted) return;
+      setState(() {
+        _directRazorpayAvailable =
+            response.statusCode == 200 &&
+            jsonDecode(response.body)['enabled'] == true;
+      });
+    } catch (error, stackTrace) {
+      logError('SubscriptionScreen._loadDirectRazorpay', error, stackTrace);
+      if (mounted) setState(() => _directRazorpayAvailable = false);
+    }
   }
 
   @override
@@ -247,6 +280,15 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   Future<void> _showPaymentMethods() async {
+    if (BillingDistribution.githubDirectBuild) {
+      setState(() => _submitting = true);
+      try {
+        await _loadDirectRazorpay();
+      } finally {
+        if (mounted) setState(() => _submitting = false);
+      }
+    }
+    if (!mounted) return;
     final choice = await showPaymentMethodSheet(
       context,
       monthlyPlayPrice: _price(false),
@@ -254,12 +296,18 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       monthlyPlayAvailable: _products.containsKey(PlayBillingService.monthlyId),
       yearlyPlayAvailable: _products.containsKey(PlayBillingService.yearlyId),
       monthlyRazorAvailable:
-          _choiceAvailable &&
-          _products[PlayBillingService.monthlyId]?.currencyCode == 'INR',
+          _directRazorpayAvailable ||
+          (_choiceAvailable &&
+              _products[PlayBillingService.monthlyId]?.currencyCode == 'INR'),
       yearlyRazorAvailable:
-          _choiceAvailable &&
-          _products[PlayBillingService.yearlyId]?.currencyCode == 'INR',
+          _directRazorpayAvailable ||
+          (_choiceAvailable &&
+              _products[PlayBillingService.yearlyId]?.currencyCode == 'INR'),
       unavailableReason: _productMessage,
+      razorUnavailableReason: BillingDistribution.githubDirectBuild
+          ? _strings.razorpayTemporarilyUnavailable
+          : null,
+      showPaymentChoiceNotice: !_directRazorpayAvailable,
     );
     if (!mounted || choice == null) return;
     if (choice.method == PaymentMethod.retry) {
@@ -267,10 +315,34 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       unawaited(_loadChoice());
     } else if (choice.method == PaymentMethod.razorpay) {
       setState(() => _selectedYearly = choice.yearly);
-      await _buyWithPlay(requestChoice: true);
+      if (_directRazorpayAvailable) {
+        await _buyDirectRazorpay();
+      } else {
+        await _buyWithPlay(requestChoice: true);
+      }
     } else {
       setState(() => _selectedYearly = choice.yearly);
       await _buyWithPlay();
+    }
+  }
+
+  Future<void> _buyDirectRazorpay() async {
+    if (!_directRazorpayAvailable ||
+        !await BillingDistribution.permitsThisInstall()) {
+      _showError('Razorpay is unavailable for this app install.');
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _submitting = true);
+    try {
+      await _startRazorpay();
+    } catch (error, stackTrace) {
+      logError('SubscriptionScreen._buyDirectRazorpay', error, stackTrace);
+      if (mounted) {
+        _showError('Could not open Razorpay checkout. Please try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
     }
   }
 
@@ -333,47 +405,52 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           if (mounted) await _showSuccess();
         }
       case 'alternative':
-        final token = result['token'] as String;
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Razorpay'),
-            content: Text(
-              _selectedYearly
-                  ? 'MacroSnap Pro · ₹999/year'
-                  : 'MacroSnap Pro · ₹99/month',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(_strings.cancel),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(_strings.continueLabel),
-              ),
-            ],
-          ),
+        await _startRazorpay(
+          externalTransactionToken: result['token'] as String,
         );
-        if (confirmed != true || !mounted) return;
-        final payment = await RazorpayService.purchase(
-          name: 'MacroSnap User',
-          yearly: _selectedYearly,
-          externalTransactionToken: token,
-        );
-        if (!mounted) return;
-        if (payment.outcome == PaymentOutcome.success) {
-          await _loadState();
-          if (mounted) await _showSuccess();
-        } else if (payment.outcome != PaymentOutcome.cancelled) {
-          _showError(payment.message ?? 'Payment could not be confirmed.');
-        }
       case 'cancelled':
         return;
       case 'pending':
         _showError('Your payment is pending. Restore purchases to check it.');
       default:
         _showError('Could not open billing. Please try again.');
+    }
+  }
+
+  Future<void> _startRazorpay({String? externalTransactionToken}) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Razorpay'),
+        content: Text(
+          _selectedYearly
+              ? 'MacroSnap Pro · ₹999/year'
+              : 'MacroSnap Pro · ₹99/month',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(_strings.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(_strings.continueLabel),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final payment = await RazorpayService.purchase(
+      name: 'MacroSnap User',
+      yearly: _selectedYearly,
+      externalTransactionToken: externalTransactionToken,
+    );
+    if (!mounted) return;
+    if (payment.outcome == PaymentOutcome.success) {
+      await _loadState();
+      if (mounted) await _showSuccess();
+    } else if (payment.outcome != PaymentOutcome.cancelled) {
+      _showError(payment.message ?? 'Payment could not be confirmed.');
     }
   }
 
@@ -396,6 +473,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       // This endpoint requires an authenticated user. Its initial request may
       // have run before login, so retry billing choices after login succeeds.
       unawaited(_loadChoice());
+      unawaited(_loadDirectRazorpay());
       unawaited(_loadProducts());
     }
   }
@@ -636,33 +714,33 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     // unlimited custom targets. The old
     // Free-plan comparison also advertised cloud backup and streak tracking,
     // which are available without Pro, plus weekly insights that did not exist.
-    final benefits = <({IconData icon, Color color, String title, String detail})>[
-      (
-        icon: Icons.bolt_rounded,
-        color: StitchTokens.emberOrange,
-        title: appLabel(context, AppText.uiLabelb743932eb79d),
-        detail: 'Photo and barcode scans share one daily allowance',
-      ),
-      (
-        icon: Icons.auto_awesome_rounded,
-        color: StitchTokens.primary,
-        title: appLabel(context, AppText.uiLabel52c2241e1cf1),
-        detail: 'Instant meal ideas tailored to your remaining macros',
-      ),
-      (
-        icon: Icons.speed_rounded,
-        color: StitchTokens.secondary,
-        title: appLabel(context, AppText.uiLabel853f5b499b65),
-        detail: 'Full body composition tracking and custom meal plans',
-      ),
-      (
-        icon: Icons.directions_walk_rounded,
-        color: StitchTokens.success,
-        title: appLabel(context, AppText.uiLabelc9aa80d78edb),
-        detail:
-            'Create more habits and join private leagues with other MacroSnap users.',
-      ),
-    ];
+    final benefits =
+        <({IconData icon, Color color, String title, String detail})>[
+          (
+            icon: Icons.bolt_rounded,
+            color: StitchTokens.emberOrange,
+            title: appLabel(context, AppText.uiLabelb743932eb79d),
+            detail: 'Photo and barcode scans share one daily allowance',
+          ),
+          (
+            icon: Icons.auto_awesome_rounded,
+            color: StitchTokens.primary,
+            title: appLabel(context, AppText.uiLabel52c2241e1cf1),
+            detail: 'Instant meal ideas tailored to your remaining macros',
+          ),
+          (
+            icon: Icons.speed_rounded,
+            color: StitchTokens.secondary,
+            title: appLabel(context, AppText.uiLabel853f5b499b65),
+            detail: 'Full body composition tracking and custom meal plans',
+          ),
+          (
+            icon: Icons.directions_walk_rounded,
+            color: StitchTokens.success,
+            title: appLabel(context, AppText.uiLabelc9aa80d78edb),
+            detail: 'Create more habits and join private leagues with other MacroSnap users.',
+          ),
+        ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

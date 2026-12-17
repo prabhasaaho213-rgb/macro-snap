@@ -21,6 +21,8 @@ Future<PaymentSelection?> showPaymentMethodSheet(
   required bool monthlyRazorAvailable,
   required bool yearlyRazorAvailable,
   required String unavailableReason,
+  String? razorUnavailableReason,
+  bool showPaymentChoiceNotice = true,
 }) => showModalBottomSheet<PaymentSelection>(
   context: context,
   isScrollControlled: true,
@@ -36,6 +38,8 @@ Future<PaymentSelection?> showPaymentMethodSheet(
     monthlyRazorAvailable: monthlyRazorAvailable,
     yearlyRazorAvailable: yearlyRazorAvailable,
     unavailableReason: unavailableReason,
+    razorUnavailableReason: razorUnavailableReason,
+    showPaymentChoiceNotice: showPaymentChoiceNotice,
   ),
 );
 
@@ -48,12 +52,16 @@ class _PaymentMethodSheet extends StatefulWidget {
     required this.monthlyRazorAvailable,
     required this.yearlyRazorAvailable,
     required this.unavailableReason,
+    this.razorUnavailableReason,
+    required this.showPaymentChoiceNotice,
   });
 
   final String monthlyPlayPrice, yearlyPlayPrice;
   final bool monthlyPlayAvailable, yearlyPlayAvailable;
   final bool monthlyRazorAvailable, yearlyRazorAvailable;
   final String unavailableReason;
+  final String? razorUnavailableReason;
+  final bool showPaymentChoiceNotice;
 
   @override
   State<_PaymentMethodSheet> createState() => _PaymentMethodSheetState();
@@ -325,7 +333,8 @@ class _PaymentMethodSheetState extends State<_PaymentMethodSheet> {
             'Razorpay',
             razorAvailable
                 ? strings.razorpayPaymentDetails
-                : strings.billingChoiceSetupNeeded,
+                : (widget.razorUnavailableReason ??
+                      strings.billingChoiceSetupNeeded),
             razorAvailable,
           ),
           const SizedBox(height: 8),
@@ -366,7 +375,8 @@ class _PaymentMethodSheetState extends State<_PaymentMethodSheet> {
                   : '${strings.continueLabel} · ${selected == PaymentMethod.razorpay ? 'Razorpay' : 'Google Play Pay'}',
             ),
           ),
-          if (selected == PaymentMethod.razorpay) ...[
+          if (selected == PaymentMethod.razorpay &&
+              widget.showPaymentChoiceNotice) ...[
             const SizedBox(height: 8),
             Text(
               strings.paymentChoiceNotice,
