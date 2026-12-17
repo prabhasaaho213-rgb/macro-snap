@@ -109,12 +109,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed &&
-        !_subscribed &&
-        !_productsLoading &&
-        !_products.containsKey(_selectedId)) {
-      unawaited(_loadProducts());
-    }
+    if (state != AppLifecycleState.resumed || _checking || _submitting) return;
+    // A hosted payment can finish while the app is in the background.
+    unawaited(_loadState());
+    if (!_choiceAvailable) unawaited(_loadChoice());
+    if (!_productsLoading && _products.isEmpty) unawaited(_loadProducts());
   }
 
   @override
@@ -160,14 +159,15 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   Future<void> _loadState() async {
-    await SubscriptionService.instance.load();
-    final prefs = await SharedPreferences.getInstance();
-    final accountId = AccountPartition.activeFromPrefs(prefs);
-    final subscribed = SubscriptionService.instance.isSubscribed;
-    final date = SubscriptionService.instance.subscribedAt;
-    final proUntil = SubscriptionService.instance.proUntil;
-    final isAdmin = await SubscriptionService.instance.isAdmin();
-    if (mounted) {
+    try {
+      await SubscriptionService.instance.load();
+      final prefs = await SharedPreferences.getInstance();
+      final accountId = AccountPartition.activeFromPrefs(prefs);
+      final subscribed = SubscriptionService.instance.isSubscribed;
+      final date = SubscriptionService.instance.subscribedAt;
+      final proUntil = SubscriptionService.instance.proUntil;
+      final isAdmin = await SubscriptionService.instance.isAdmin();
+      if (!mounted) return;
       setState(() {
         _phone = accountId.isEmpty ? null : accountId;
         _subscribed = subscribed;
@@ -175,9 +175,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         _proUntil = proUntil;
         _isAdmin = isAdmin;
       });
+      if (accountId.isNotEmpty && !subscribed) await _checkPaymentStatus();
+    } catch (error, stackTrace) {
+      logError('SubscriptionScreen._loadState', error, stackTrace);
+      if (mounted) _showError('Could not refresh your plan. Please try again.');
+    } finally {
+      if (mounted) setState(() => _checking = false);
     }
-    if (accountId.isNotEmpty && !subscribed) await _checkPaymentStatus();
-    if (mounted) setState(() => _checking = false);
   }
 
   Future<void> _checkPaymentStatus() async {
@@ -305,10 +309,15 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         setState(() => _submitting = false);
         _showError('Could not open Google Play checkout.');
       }
-    } catch (_) {
+    } catch (error, stackTrace) {
+      logError('SubscriptionScreen._buyWithPlay', error, stackTrace);
       if (mounted) {
         setState(() => _submitting = false);
-        _showError('Could not open Google Play checkout.');
+        _showError(
+          requestChoice
+              ? 'Could not open Razorpay checkout. Please try again.'
+              : 'Could not open Google Play checkout.',
+        );
       }
     }
   }
