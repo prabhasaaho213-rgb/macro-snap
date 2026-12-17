@@ -55,8 +55,8 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       date: '2026-12-17',
       isLatest: true,
       notes: [
-        'Subscribe from MacroSnap Pro to open the payment-method sheet with Razorpay and Google Play options.',
-        'Payment methods show their availability and the selected plan before checkout.',
+        'Pro plan cards now display prices without selecting a checkout plan.',
+        'Subscribe opens plan and payment choices, and tapping an available provider starts checkout.',
       ],
     ),
     _UpdateEntry(
