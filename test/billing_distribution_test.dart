@@ -1,35 +1,16 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macro_snap/services/billing_distribution.dart';
 
 void main() {
-  test('direct Razorpay is limited to the separate non-Play build', () {
+  test('direct checkout requires the GitHub build on Android', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     expect(
-      BillingDistribution.permitsDirect(
-        githubBuild: false,
-        installerStore: null,
-      ),
-      isFalse,
+      await BillingDistribution.permitsThisInstall(),
+      BillingDistribution.githubDirectBuild,
     );
-    expect(
-      BillingDistribution.permitsDirect(
-        githubBuild: true,
-        installerStore: 'com.android.vending',
-      ),
-      isFalse,
-    );
-    expect(
-      BillingDistribution.permitsDirect(
-        githubBuild: true,
-        installerStore: null,
-      ),
-      isTrue,
-    );
-    expect(
-      BillingDistribution.permitsDirect(
-        githubBuild: true,
-        installerStore: 'com.google.android.packageinstaller',
-      ),
-      isTrue,
-    );
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    expect(await BillingDistribution.permitsThisInstall(), isFalse);
   });
 }

@@ -55,6 +55,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       date: '2026-12-19',
       isLatest: true,
       notes: [
+        'Razorpay availability now loads while your sign-in session is restoring.',
         'The GitHub APK offers Razorpay only for monthly and yearly Pro plans.',
         'The Play Store build retains purchase restore and disables new purchases.',
       ],

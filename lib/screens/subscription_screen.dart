@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 
 import 'dart:async';
 import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 import 'package:flutter/material.dart';
 
@@ -106,9 +107,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       return;
     }
     try {
-      final response = await AuthHttp.get(
-        Uri.parse('${GeminiService.serverUrl}/payment/razorpay/direct-config'),
-      ).timeout(const Duration(seconds: 8));
+      final response = await http
+          .get(
+            Uri.parse(
+              '${GeminiService.serverUrl}/payment/razorpay/direct-config',
+            ),
+          )
+          .timeout(const Duration(seconds: 20));
       if (!mounted) return;
       setState(() {
         _directRazorpayAvailable =
