@@ -27,7 +27,11 @@ import 'payment_result_screen.dart' show PaymentSuccessScreen;
 import '../services/crash_reporting.dart';
 
 class SubscriptionScreen extends StatefulWidget {
-  const SubscriptionScreen({super.key});
+  const SubscriptionScreen({super.key, this.checkDirectRazorpay});
+
+  /// Allows a widget test to exercise the ready checkout path without a
+  /// Firebase sign-in or a live payment server.
+  final Future<bool> Function()? checkDirectRazorpay;
 
   @override
   State<SubscriptionScreen> createState() => _SubscriptionScreenState();
@@ -92,6 +96,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   Future<void> _loadDirectRazorpay() async {
+    if (widget.checkDirectRazorpay != null) {
+      final available = await widget.checkDirectRazorpay!();
+      if (mounted) setState(() => _directRazorpayAvailable = available);
+      return;
+    }
     if (!await BillingDistribution.permitsThisInstall()) {
       if (mounted) setState(() => _directRazorpayAvailable = false);
       return;

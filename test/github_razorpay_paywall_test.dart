@@ -19,7 +19,11 @@ void main() {
       buildNumber: '10600',
       buildSignature: '',
     );
-    await tester.pumpWidget(const MaterialApp(home: SubscriptionScreen()));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SubscriptionScreen(checkDirectRazorpay: () async => true),
+      ),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 600));
@@ -28,12 +32,16 @@ void main() {
     expect(find.text('Google Play Pay'), findsNothing);
     await tester.tap(find.text('Subscribe · Razorpay'));
     await tester.pump();
-    await tester.pump(const Duration(seconds: 9));
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Razorpay'), findsWidgets);
     expect(find.text('Google Play Pay'), findsNothing);
     expect(find.text('Monthly plan'), findsWidgets);
     expect(find.text('Yearly plan'), findsWidgets);
+    await tester.tap(find.text('Continue · Razorpay'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('MacroSnap Pro · ₹99/month'), findsOneWidget);
   }, skip: !BillingDistribution.githubDirectBuild);
 }
