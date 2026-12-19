@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'auth_http.dart';
 import 'crash_reporting.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
@@ -42,8 +43,14 @@ class PaymentResult {
   const PaymentResult.failed(this.message) : outcome = PaymentOutcome.failed;
 }
 
+class _CheckoutStartException implements Exception {
+  const _CheckoutStartException(this.result);
+  final PaymentResult result;
+}
+
 class RazorpayService {
   static final Razorpay _razorpay = Razorpay();
+  static const _checkoutChannel = MethodChannel('razorpay_flutter');
   static bool _initialized = false;
 
   /// The open checkout, if any. `null` means no purchase is in flight, so
@@ -54,6 +61,7 @@ class RazorpayService {
   /// The subscription currently being paid for — needed by the hosted-page
   /// fallback and by the verify call when the SDK omits the id.
   static String? _subscriptionId;
+  static Uri? _checkoutUrl;
 
   /// True while a purchase is still being *set up* (server call + sheet open).
   /// A second tap in that window used to create a second Razorpay subscription
@@ -123,27 +131,43 @@ class RazorpayService {
       if (await refreshStatus()) return const PaymentResult.success();
 
       final planType = yearly ? 'yearly' : 'monthly';
-      final created = await _createSubscription(
-        name: name,
-        planType: planType,
-        externalTransactionToken: externalTransactionToken,
-      );
+      Map<String, dynamic> created;
+      try {
+        created = await _createSubscription(
+          name: name,
+          planType: planType,
+          externalTransactionToken: externalTransactionToken,
+        );
+      } on _CheckoutStartException catch (error) {
+        return error.result;
+      } on TimeoutException {
+        return const PaymentResult.pending(
+          'Checkout is taking longer than expected. Check your subscription '
+          'status before trying again.',
+        );
+      } catch (error, stackTrace) {
+        logError('RazorpayService.createSubscription', error, stackTrace);
+        return const PaymentResult.failed(
+          'Could not reach the payment server. Please check your connection.',
+        );
+      }
       final subscriptionId = created['subscription_id'];
       if (subscriptionId is! String || subscriptionId.isEmpty) {
         return const PaymentResult.failed('Could not start the payment.');
       }
       _subscriptionId = subscriptionId;
+      _checkoutUrl = trustedCheckoutUrl(created['checkout_url']);
 
       final key = created['razorpay_key'];
       if (key is! String || key.isEmpty) {
         // No publishable key from the server → the native sheet cannot open.
-        return await _openHostedPage(subscriptionId);
+        return await _openHostedPage();
       }
 
       final pending = Completer<PaymentResult>();
       _pending = pending;
-      try {
-        _razorpay.open({
+      unawaited(
+        _openNativeCheckout({
           'key': key,
           // Subscriptions are charged from the plan, so no amount/currency
           // here: sending them alongside subscription_id is what triggers the
@@ -156,15 +180,8 @@ class RazorpayService {
           'theme': {'color': '#FF6B2B'},
           'send_sms_hash': true,
           'retry': {'enabled': true, 'max_count': 2},
-        });
-      } catch (e) {
-        // Some SDK versions throw instead of reporting the recurrence bug.
-        logDiagnostic(
-          'Razorpay checkout could not open ($e) — using hosted page',
-        );
-        _pending = null;
-        return await _openHostedPage(subscriptionId);
-      }
+        }),
+      );
       // Safety valve: some SDK builds close the sheet without firing either
       // callback, which would leave the caller's button spinning forever.
       //
@@ -240,14 +257,33 @@ class RazorpayService {
         'external_transaction_token': ?externalTransactionToken,
       }),
     ).timeout(const Duration(seconds: 20));
-    if (res.statusCode == 409) {
-      // The account already has an auto-charging subscription. Razorpay will
-      // happily create a second one, so the server refuses — saying "already
-      // Pro" is much better than silently billing the user twice.
-      throw Exception('This account already has an active Pro subscription.');
-    }
     if (res.statusCode != 200) {
-      throw Exception('Could not start the payment (${res.statusCode}).');
+      String? code;
+      try {
+        final body = jsonDecode(res.body);
+        if (body is Map) code = body['error'] as String?;
+      } catch (_) {
+        // An upstream error may have a non-JSON response.
+      }
+      final result = switch (res.statusCode) {
+        401 => const PaymentResult.failed('Please sign in again to continue.'),
+        403 => const PaymentResult.failed(
+          'Please verify your account or check checkout availability.',
+        ),
+        409 when code == 'already_subscribed' => const PaymentResult.pending(
+          'This account already has Pro. Refresh your subscription status.',
+        ),
+        409 => const PaymentResult.pending(
+          'A checkout is already in progress. Please check your subscription status before retrying.',
+        ),
+        429 => const PaymentResult.failed(
+          'Too many attempts. Please try again later.',
+        ),
+        _ => const PaymentResult.failed(
+          'Razorpay could not start the subscription. Please try again later.',
+        ),
+      };
+      throw _CheckoutStartException(result);
     }
     final data = jsonDecode(res.body);
     if (data is! Map<String, dynamic>) {
@@ -336,14 +372,68 @@ class RazorpayService {
     }
   }
 
+  /// Accept only a provider-issued HTTPS link on a Razorpay domain.
+  @visibleForTesting
+  static Uri? trustedCheckoutUrl(dynamic value) {
+    if (value is! String) return null;
+    final uri = Uri.tryParse(value);
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.userInfo.isNotEmpty ||
+        !(uri.host == 'rzp.io' ||
+            uri.host == 'razorpay.com' ||
+            uri.host.endsWith('.razorpay.com'))) {
+      return null;
+    }
+    return uri;
+  }
+
+  // The plugin's open() is async void, so platform exceptions cannot be
+  // caught by the caller. Await its Android channel response to handle launch
+  // failures and preserve the same verification callbacks.
+  static Future<void> _openNativeCheckout(Map<String, dynamic> options) async {
+    try {
+      final response = await _checkoutChannel.invokeMapMethod<dynamic, dynamic>(
+        'open',
+        options,
+      );
+      final data = response?['data'];
+      if (data is! Map) {
+        throw const FormatException('Invalid checkout response');
+      }
+      switch (response?['type']) {
+        case 0:
+          _handlePaymentSuccess(PaymentSuccessResponse.fromMap(data));
+        case 1:
+          _handlePaymentError(PaymentFailureResponse.fromMap(data));
+        case 2:
+          _handleExternalWallet(ExternalWalletResponse.fromMap(data));
+        default:
+          throw const FormatException('Unknown checkout response');
+      }
+    } catch (error, stackTrace) {
+      logError('RazorpayService.openNativeCheckout', error, stackTrace);
+      if (_pending == null) return;
+      _finish(await _openHostedPage());
+    }
+  }
+
   /// Opens the hosted subscription page as the fallback path and waits for
   /// activation. Returns `pending` when the page was opened but nothing has
   /// been confirmed yet (the webhook still activates Pro later).
-  static Future<PaymentResult> _openHostedPage(String subscriptionId) async {
-    final uri = Uri.parse(
-      'https://api.razorpay.com/v1/l/subscriptions/$subscriptionId',
-    );
-    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  static Future<PaymentResult> _openHostedPage() async {
+    final uri = _checkoutUrl;
+    if (uri == null) {
+      return const PaymentResult.failed(
+        'Razorpay checkout could not open. Please try again.',
+      );
+    }
+    bool opened;
+    try {
+      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      opened = false;
+    }
     if (!opened) {
       return const PaymentResult.failed(
         'Could not open the secure payment page. Please try again.',
@@ -397,11 +487,11 @@ class RazorpayService {
       // page in place, keeping the same completer so the caller sees one
       // continuous flow.
       logDiagnostic('SDK recurrence bug hit — falling back to hosted page');
-      unawaited(_openHostedPage(subscriptionId).then(_finish));
+      unawaited(_openHostedPage().then(_finish));
       return;
     }
 
-    if (response.code == 0) {
+    if (response.code == Razorpay.PAYMENT_CANCELLED) {
       _finish(const PaymentResult.cancelled());
       return;
     }
@@ -423,6 +513,7 @@ class RazorpayService {
     final pending = _pending;
     _pending = null;
     _subscriptionId = null;
+    _checkoutUrl = null;
     if (pending != null && !pending.isCompleted) pending.complete(result);
   }
 }
