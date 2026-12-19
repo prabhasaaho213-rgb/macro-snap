@@ -5,7 +5,7 @@ The current version and build number are in [pubspec.yaml](pubspec.yaml).
 ## Stack
 
 - Flutter (Dart 3). Android is the supported release platform.
-- Firebase Auth supports Google and verified email/password sign-in. Cloud Firestore stores synced data. New Android purchases use Google Play Billing; legacy Razorpay entitlements remain supported.
+- Firebase Auth supports Google and verified email/password sign-in. Cloud Firestore stores synced data. New purchases use Razorpay only in the separately distributed GitHub APK. The Play Store build offers no new purchases until an eligible billing programme is configured; existing Play subscriptions can still be restored.
 - The Node backend owns payments, Pro entitlements and the authoritative scan
   allowance. It is a separate deployable service; its source is also included
   in this workspace archive under `../backend/`.
@@ -76,7 +76,9 @@ the Play Sign-In certificate.
 Release checklist: analyze, tests, `aapt dump badging` for versionCode/name,
 `apksigner verify --print-certs` to confirm the upload certificate matches the
 previous release, install from a Play internal track to verify Google Sign-In
-with the Play App Signing certificate, and complete the Play Billing license-tester checklist before public rollout. See backend/README.md for product and push setup.
+with the Play App Signing certificate, and verify that new purchases are absent
+while existing Play subscriptions still restore. Test Razorpay checkout and
+webhook activation with the separately distributed GitHub APK before rollout.
 
 ## Privacy Policy hosting
 
@@ -180,9 +182,10 @@ are per account and are on the account-deletion wipe list.
 
 ## Known gaps
 
-- Play Billing purchase, renewal, cancellation, refund and restore need
-  verification on an internal track with license testers. Confirm authenticated
-  Pub/Sub delivery and the backend Play setup checker before release.
+- Existing Play subscriptions still need restore, renewal, cancellation and
+  refund verification on an internal track with license testers. The Play build
+  currently has no new purchase entry point. Razorpay checkout, webhook
+  delivery and Pro activation need an end-to-end test in the GitHub APK.
 - Cloud data reconciles on launch and app resume. Meals and habits merge by
   record id: the latest `updatedAt` wins for edits to the same record, while
   independent records are retained. Water entries merge by calendar day;

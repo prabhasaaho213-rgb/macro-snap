@@ -192,7 +192,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: MacroSnap ${{ steps.version.outputs.app_version }}
           body: |
-            MacroSnap ${{ steps.version.outputs.app_version }} includes a GitHub APK with direct Razorpay checkout and a Google Play AAB that uses Play billing. Razorpay checkout appears only when the live backend reports it is ready.
+            MacroSnap ${{ steps.version.outputs.app_version }} offers Razorpay as the only new checkout method in the separately distributed GitHub APK. The Google Play AAB offers no new purchases; existing Play subscriptions can still be restored. Razorpay checkout appears only when the live backend reports it is ready.
 
             Version code: ${{ steps.version.outputs.version_code }}
           files: |

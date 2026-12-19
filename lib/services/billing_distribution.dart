@@ -4,7 +4,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'crash_reporting.dart';
 
 /// Only the separately built GitHub APK may offer direct Razorpay checkout.
-/// The Play AAB is built without this flag and continues to use Play billing.
+/// The Play AAB is built without this flag and offers no new purchases until
+/// an eligible alternative billing programme is configured.
 class BillingDistribution {
   BillingDistribution._();
 

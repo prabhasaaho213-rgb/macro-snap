@@ -20,10 +20,11 @@ Sign in with Google or email and password. Email accounts require verification.
   one `habitData/{uid}` document; reminders are re-armed after reboot.
 - **Guru** — an in-app nutrition assistant whose context is built from the
   user's own logged day, sent to Gemini.
-- **Pro** — new Android purchases use Google Play Billing monthly or yearly
-  plans with prices configured in Play Console. Existing Razorpay entitlements
-  remain supported. The backend verifies purchases and enforces 10 combined
-  photo and barcode scans per IST day.
+- **Pro** — the separately distributed GitHub APK offers monthly and yearly
+  Razorpay checkout when the backend reports it ready. The Play Store build
+  currently offers no new purchases; existing Play subscriptions can still be
+  restored. The backend verifies purchases and enforces 10 combined photo and
+  barcode scans per IST day.
 ## Layout
 
 ```

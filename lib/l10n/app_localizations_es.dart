@@ -1512,6 +1512,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Google Play no devolvió ningún plan apto. Revisa tu cuenta de Play e inténtalo de nuevo.';
 
   @override
+  String get playPurchasesUnavailable =>
+      'Las nuevas compras de Pro no están disponibles en esta versión de Play Store. Aún puedes restaurar tus compras anteriores.';
+
+  @override
   String get playQueryFailed =>
       'No se pudieron cargar los precios de Google Play. Revisa tu conexión e inténtalo de nuevo.';
 

@@ -2,12 +2,17 @@
 
 ## Google Play subscriptions
 
-1. In Play Console, create and activate the subscription products `macrosnap_pro_monthly` and `macrosnap_pro_yearly` with their respective auto-renewing base plans. Set prices and availability for each supported region. The app displays the price returned by Play.
+The current Play Store build disables new purchases and retains restore for
+existing Play subscribers. The setup below is for any future decision to
+re-enable Play Billing. Direct Razorpay checkout is available only in the
+separately distributed GitHub APK.
+
+1. In Play Console, create and activate the subscription products `macrosnap_pro_monthly` and `macrosnap_pro_yearly` with their respective auto-renewing base plans. Set prices and availability for each supported region before re-enabling Play purchases.
 2. Enable the Google Play Developer API in the Cloud project. Grant the backend service account access to the MacroSnap app in Play Console, including the permission to view financial data and orders. Configure `FIREBASE_SERVICE_ACCOUNT_JSON` securely on the backend or use Application Default Credentials with the appropriate Play permissions. Set `PLAY_PACKAGE_NAME`, `PLAY_MONTHLY_PRODUCT_ID` and `PLAY_YEARLY_PRODUCT_ID` if the defaults differ.
 3. Configure a Cloud Pub/Sub topic and authenticated push subscription to `/payment/google-play/notifications`. Give the Play notification service account publisher access to the topic. Set `PLAY_PUSH_AUDIENCE` to the exact push audience and `PLAY_PUSH_SERVICE_ACCOUNT` to the push identity email. Enable real-time developer notifications in Play Console and send a test message.
    From the backend directory, run `node tools/check_play_setup.js` with authorized Google credentials. This checks products and push configuration. Confirm notification delivery separately in the backend logs.
 4. Enable Email/Password in Firebase Authentication. Test Google sign-in, email verification, password reset, and linking email sign-in to an existing Google account. Separate accounts are not automatically merged.
-5. Deploy the backend and matching Firestore rules before distributing the updated app. Use an internal testing track and license testers to test purchase, pending, renewal, cancellation, expiry, restore, refund and account switching. Existing Razorpay entitlements remain supported. New Play purchases use Play Billing.
+5. Deploy the backend and matching Firestore rules before distributing an app that re-enables Play purchases. Use an internal testing track and license testers to test purchase, pending, renewal, cancellation, expiry, restore, refund and account switching. Existing Razorpay entitlements remain supported.
 6. Play alternative billing is subject to program eligibility and reporting requirements. The app does not offer a new Razorpay checkout for Play users.
 
 Official guidance: https://developer.android.com/google/play/billing/getting-ready and https://developer.android.com/google/play/billing/backend

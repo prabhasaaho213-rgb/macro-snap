@@ -2740,6 +2740,12 @@ abstract class AppLocalizations {
   /// **'Google Play did not return an eligible plan. Check your Play account and try again.'**
   String get playPlansUnavailable;
 
+  /// No description provided for @playPurchasesUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'New Pro purchases are unavailable in this Play Store version. Existing purchases can still be restored.'**
+  String get playPurchasesUnavailable;
+
   /// No description provided for @playQueryFailed.
   ///
   /// In en, this message translates to:

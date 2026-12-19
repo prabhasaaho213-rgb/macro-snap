@@ -1514,6 +1514,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Google Play hat keinen geeigneten Plan zurückgegeben. Prüfe dein Play-Konto und versuche es erneut.';
 
   @override
+  String get playPurchasesUnavailable =>
+      'Neue Pro-Käufe sind in dieser Play-Store-Version nicht verfügbar. Bestehende Käufe können weiterhin wiederhergestellt werden.';
+
+  @override
   String get playQueryFailed =>
       'Preise konnten nicht von Google Play geladen werden. Prüfe die Verbindung und versuche es erneut.';
 

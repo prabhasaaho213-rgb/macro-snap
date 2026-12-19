@@ -1518,6 +1518,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Google Play n’a renvoyé aucune offre éligible. Vérifiez votre compte et réessayez.';
 
   @override
+  String get playPurchasesUnavailable =>
+      'Les nouveaux achats Pro ne sont pas disponibles dans cette version Play Store. Vous pouvez toujours restaurer vos achats existants.';
+
+  @override
   String get playQueryFailed =>
       'Impossible de charger les prix depuis Google Play. Vérifiez la connexion et réessayez.';
 

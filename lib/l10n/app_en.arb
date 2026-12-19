@@ -792,6 +792,7 @@
   "playRetryPrices": "Retry Google Play",
   "playStoreUnavailable": "Google Play Billing is unavailable on this device. Check the Play Store and try again.",
   "playPlansUnavailable": "Google Play did not return an eligible plan. Check your Play account and try again.",
+  "playPurchasesUnavailable": "New Pro purchases are unavailable in this Play Store version. Existing purchases can still be restored.",
   "playQueryFailed": "Could not load prices from Google Play. Check your connection and try again.",
   "uiLabel1d9605ff4a17": "Hydration",
   "uiLabel49ba63e89af6": "Movement",

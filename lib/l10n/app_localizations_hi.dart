@@ -1500,6 +1500,10 @@ class AppLocalizationsHi extends AppLocalizations {
       'Google Play पर कोई योग्य प्लान नहीं मिला। अपना Play खाता जाँचकर फिर कोशिश करें।';
 
   @override
+  String get playPurchasesUnavailable =>
+      'इस Play Store संस्करण में नई Pro खरीदारी उपलब्ध नहीं है। पुरानी खरीदारी अब भी बहाल की जा सकती है।';
+
+  @override
   String get playQueryFailed =>
       'Google Play से कीमतें लोड नहीं हो सकीं। कनेक्शन जाँचकर फिर कोशिश करें।';
 

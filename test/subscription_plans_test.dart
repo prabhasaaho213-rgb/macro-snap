@@ -1,10 +1,6 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:macro_snap/screens/subscription_screen.dart';
-import 'package:macro_snap/services/play_billing_service.dart';
 import 'package:macro_snap/services/subscription_service.dart';
 import 'package:macro_snap/ui/stitch/stitch_tokens.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,15 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Future<void> pumpPaywall(
-    WidgetTester tester, {
-    Future<Map<String, ProductDetails>> Function()? loadProducts,
-  }) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: SubscriptionScreen(loadProducts: loadProducts ?? () async => {}),
-      ),
-    );
+  Future<void> pumpPaywall(WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: SubscriptionScreen()));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 600));
@@ -45,7 +34,11 @@ void main() {
     expect(find.textContaining('₹99', findRichText: true), findsWidgets);
     expect(find.textContaining('₹999', findRichText: true), findsWidgets);
     expect(find.textContaining('Price unavailable'), findsNothing);
-    expect(find.text('Subscribe'), findsOneWidget);
+    expect(find.text('Subscribe'), findsNothing);
+    expect(
+      find.textContaining('New Pro purchases are unavailable'),
+      findsOneWidget,
+    );
     expect(find.text('Choose payment method'), findsNothing);
     expect(find.textContaining('Subscribe for'), findsNothing);
     expect(find.text('10 meal and barcode scans daily'), findsOneWidget);
@@ -59,53 +52,16 @@ void main() {
     );
   });
 
-  testWidgets('a failed price query can be retried without offering checkout', (
+  testWidgets('Play build keeps restore without a new payment path', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({'phone': 'guest_test'});
-    var attempts = 0;
-    final pending = Completer<Map<String, ProductDetails>>();
-    final yearly = ProductDetails(
-      id: PlayBillingService.yearlyId,
-      title: 'Yearly',
-      description: 'Pro',
-      price: '€19.99',
-      rawPrice: 19.99,
-      currencyCode: 'EUR',
-    );
-    await pumpPaywall(
-      tester,
-      loadProducts: () async {
-        attempts++;
-        if (attempts == 1) return pending.future;
-        return {PlayBillingService.yearlyId: yearly};
-      },
-    );
+    await pumpPaywall(tester);
     expect(find.textContaining('₹99', findRichText: true), findsWidgets);
-    pending.completeError(
-      const PlayProductException(PlayProductProblem.storeUnavailable),
-    );
-    await tester.pump();
-    await tester.pump();
-    await tester.tap(find.text('Subscribe'));
-    await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Google Play Billing is unavailable'),
-      findsOneWidget,
-    );
-    expect(find.text('Razorpay'), findsOneWidget);
-    expect(find.text('Google Play Pay'), findsOneWidget);
-    await tester.tap(find.text('Retry payment methods'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(attempts, 2);
-    expect(find.text('Retry payment methods'), findsNothing);
-    expect(find.text('Subscribe'), findsOneWidget);
-    await tester.tap(find.text('Subscribe'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Yearly plan').last);
-    await tester.pumpAndSettle();
-    expect(find.text('€19.99'), findsOneWidget);
+    expect(find.text('Google Play Pay'), findsNothing);
+    expect(find.text('Razorpay'), findsNothing);
+    expect(find.text('Subscribe'), findsNothing);
+    expect(find.text('Restore purchases'), findsOneWidget);
   });
 
   testWidgets('the admin still sees their Lifetime Pro marker', (tester) async {

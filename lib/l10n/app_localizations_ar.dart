@@ -1496,6 +1496,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'لم يُرجع Google Play خطة مؤهلة. تحقق من حسابك وحاول مجددًا.';
 
   @override
+  String get playPurchasesUnavailable =>
+      'عمليات شراء Pro الجديدة غير متاحة في إصدار متجر Play هذا. لا يزال بإمكانك استعادة مشترياتك السابقة.';
+
+  @override
   String get playQueryFailed =>
       'تعذر تحميل الأسعار من Google Play. تحقق من الاتصال وحاول مجددًا.';
 

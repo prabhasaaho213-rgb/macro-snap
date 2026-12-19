@@ -101,7 +101,7 @@ void main() {
     'Settings': () => const SettingsScreen(),
     'Referral': () => const ReferralScreen(),
     'Home': () => const HomeScreen(),
-    'Subscription': () => SubscriptionScreen(loadProducts: () async => {}),
+    'Subscription': () => const SubscriptionScreen(),
   };
 
   for (final sizeEntry in sizes.entries) {

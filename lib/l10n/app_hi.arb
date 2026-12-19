@@ -792,6 +792,7 @@
   "playRetryPrices": "Google Play फिर आज़माएँ",
   "playStoreUnavailable": "इस डिवाइस पर Google Play Billing उपलब्ध नहीं है। Play Store जाँचकर फिर कोशिश करें।",
   "playPlansUnavailable": "Google Play पर कोई योग्य प्लान नहीं मिला। अपना Play खाता जाँचकर फिर कोशिश करें।",
+  "playPurchasesUnavailable": "इस Play Store संस्करण में नई Pro खरीदारी उपलब्ध नहीं है। पुरानी खरीदारी अब भी बहाल की जा सकती है।",
   "playQueryFailed": "Google Play से कीमतें लोड नहीं हो सकीं। कनेक्शन जाँचकर फिर कोशिश करें।",
   "uiLabel1d9605ff4a17": "हाइड्रेशन",
   "uiLabel49ba63e89af6": "आंदोलन",

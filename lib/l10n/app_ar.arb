@@ -792,6 +792,7 @@
   "playRetryPrices": "إعادة المحاولة عبر Google Play",
   "playStoreUnavailable": "خدمة Google Play Billing غير متاحة على هذا الجهاز. تحقق من المتجر وحاول مجددًا.",
   "playPlansUnavailable": "لم يُرجع Google Play خطة مؤهلة. تحقق من حسابك وحاول مجددًا.",
+  "playPurchasesUnavailable": "عمليات شراء Pro الجديدة غير متاحة في إصدار متجر Play هذا. لا يزال بإمكانك استعادة مشترياتك السابقة.",
   "playQueryFailed": "تعذر تحميل الأسعار من Google Play. تحقق من الاتصال وحاول مجددًا.",
   "uiLabel1d9605ff4a17": "الترطيب",
   "uiLabel49ba63e89af6": "حركة",

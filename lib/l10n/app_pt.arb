@@ -792,6 +792,7 @@
   "playRetryPrices": "Tentar Google Play novamente",
   "playStoreUnavailable": "O Google Play Billing está indisponível neste dispositivo. Verifique a Play Store e tente novamente.",
   "playPlansUnavailable": "O Google Play não retornou um plano elegível. Verifique sua conta e tente novamente.",
+  "playPurchasesUnavailable": "Novas compras do Pro não estão disponíveis nesta versão da Play Store. Você ainda pode restaurar compras anteriores.",
   "playQueryFailed": "Não foi possível carregar os preços do Google Play. Verifique a conexão e tente novamente.",
   "uiLabel1d9605ff4a17": "Hidratação",
   "uiLabel49ba63e89af6": "Movimento",
