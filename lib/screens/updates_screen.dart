@@ -52,13 +52,11 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   static const List<_UpdateEntry> _changelog = [
     _UpdateEntry(
       version: UpdatesScreen.latestVersion,
-      date: '2026-12-17',
+      date: '2026-12-19',
       isLatest: true,
       notes: [
-        'The GitHub APK can open direct Razorpay checkout when the payment server is ready.',
-        'Unavailable payment methods now explain why they cannot open.',
-        'Pro plan cards now display prices without selecting a checkout plan.',
-        'Subscribe opens plan and payment choices, and tapping an available provider starts checkout.',
+        'The GitHub APK offers Razorpay only for monthly and yearly Pro plans.',
+        'The Play Store build retains purchase restore and disables new purchases.',
       ],
     ),
     _UpdateEntry(
