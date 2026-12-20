@@ -54,25 +54,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get googleLogin => 'Iniciar sesión con Google';
 
   @override
-  String get emailLogin => 'Continuar con correo';
-
-  @override
   String get email => 'Correo electrónico';
 
   @override
-  String get password => 'Contraseña';
-
-  @override
   String get signIn => 'Iniciar sesión';
-
-  @override
-  String get createAccount => 'Crear cuenta';
-
-  @override
-  String get resetPassword => 'Restablecer contraseña';
-
-  @override
-  String get restorePurchases => 'Restaurar compras';
 
   @override
   String get monthly => 'Mensual';
@@ -394,16 +379,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get uiCouldNotEstimateThisMealCheckYourConnectionOrRetry =>
       'No se pudo estimar esta comida. Comprueba la conexión o inténtalo de nuevo.';
-
-  @override
-  String get uiSignInWithEmail => 'Iniciar sesión con correo';
-
-  @override
-  String get uiLinkEmailSignIn => 'Vincular acceso por correo';
-
-  @override
-  String get uiVerifyYourEmailUsingTheLinkWeSentThenSignIn =>
-      'Verifica tu correo con el enlace enviado e inicia sesión.';
 
   @override
   String get uiEnterYourEmailFirst => 'Introduce primero tu correo.';
@@ -1148,10 +1123,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Centre su placa en el marco para obtener estimaciones macro instantáneas';
 
   @override
-  String get uiGoogleSignInLinked96cd28 =>
-      'Inicio de sesión de Google vinculado.';
-
-  @override
   String get uiAccountUpgradedYourDataIsNowLinked74cef4 =>
       '¡Cuenta actualizada! Tus datos ahora están vinculados a tu cuenta de Google.';
 
@@ -1239,10 +1210,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get uiCouldNotTakeThePhotoTryAgain50079f =>
       'No se pudo tomar la foto. Inténtalo de nuevo o elige uno de tu galería.';
-
-  @override
-  String get uiGooglePlayCancellationCouldNotBeConfirmed55fbf9 =>
-      'No se pudo confirmar la cancelación de Google Play. No se eliminaron datos de la cuenta. Verifica tus suscripciones a Play y vuelve a intentarlo.';
 
   @override
   String uiPhrase9bd3036c459d(String value0) {
@@ -1473,51 +1440,29 @@ class AppLocalizationsEs extends AppLocalizations {
   String get playPriceLoading => 'Cargando precio…';
 
   @override
+  String get billingRestore => 'Restaurar compras';
+
+  @override
+  String get billingRetryPlay => 'Reintentar Google Play';
+
+  @override
+  String get billingCheckingPlay => 'Comprobando Google Play…';
+
+  @override
+  String get billingSubscribePlay => 'Suscribirse · Google Play';
+
+  @override
+  String get billingLoginContinue => 'Inicia sesión para continuar';
+
+  @override
   String get playPriceUnavailable => 'Precio no disponible';
-
-  @override
-  String get billingOptionsTitle => 'Opciones de pago';
-
-  @override
-  String get billingChoiceReady =>
-      'Elige Google Play o Razorpay en la pantalla de pago segura de Google cuando esté disponible en tu país.';
-
-  @override
-  String get billingChoiceSetupNeeded =>
-      'Razorpay estará disponible cuando se complete la configuración de facturación alternativa.';
 
   @override
   String get razorpayTemporarilyUnavailable =>
       'Razorpay no está disponible en este momento. Inténtalo de nuevo más tarde.';
 
   @override
-  String get billingPlanUnavailable =>
-      'Activa el plan de Google Play para habilitar el pago.';
-
-  @override
   String get choosePaymentMethod => 'Elegir método de pago';
-
-  @override
-  String get billingChoiceFooter => 'Pago seguro · Cancela cuando quieras';
-
-  @override
-  String get playRetryPrices => 'Reintentar Google Play';
-
-  @override
-  String get playStoreUnavailable =>
-      'Google Play Billing no está disponible en este dispositivo. Revisa Play Store e inténtalo de nuevo.';
-
-  @override
-  String get playPlansUnavailable =>
-      'Google Play no devolvió ningún plan apto. Revisa tu cuenta de Play e inténtalo de nuevo.';
-
-  @override
-  String get playPurchasesUnavailable =>
-      'Las nuevas compras de Pro no están disponibles en esta versión de Play Store. Aún puedes restaurar tus compras anteriores.';
-
-  @override
-  String get playQueryFailed =>
-      'No se pudieron cargar los precios de Google Play. Revisa tu conexión e inténtalo de nuevo.';
 
   @override
   String get uiLabel1d9605ff4a17 => 'Hidratación';
@@ -1921,19 +1866,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get uiLabel54dd172cf5e1 => 'Comparte MacroSnap con tus amigos';
 
   @override
-  String get uiLabeleff3a08cf341 => 'Iniciar sesión en la cuenta';
-
-  @override
-  String get uiLabelaf623bffd693 => 'Agregar una contraseña a esta cuenta';
-
-  @override
-  String get uiLabelc9b1c8715eba => 'Vincular el inicio de sesión de Google';
-
-  @override
-  String get uiLabelee3ac85800d3 =>
-      'Utilice el mismo correo electrónico con el inicio de sesión de Google';
-
-  @override
   String get uiLabel66962f72a088 => 'Preferencias';
 
   @override
@@ -2266,14 +2198,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get renewsMonthly =>
-      'Se renueva mensualmente · Asegurado por Google Play · Cancela en cualquier momento';
-
-  @override
-  String get renewsYearly =>
-      'Se renueva anualmente · Asegurado por Google Play · Cancelar en cualquier momento';
-
-  @override
   String get uiLabel913d33c7fd39 => 'Desayuno';
 
   @override
@@ -2451,8 +2375,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get subscribeLabel => 'Suscribirse';
 
   @override
-  String get paymentChoiceNotice =>
-      'Google Play puede pedirte que confirmes el método de pago.';
+  String get slideToSubscribe => 'Desliza para suscribirte';
+
+  @override
+  String get githubUpdateAvailable => 'Actualización disponible';
+
+  @override
+  String get githubUpdateDetail => 'Hay un APK más reciente en GitHub.';
+
+  @override
+  String get githubViewRelease => 'Ver versión';
+
+  @override
+  String get githubUpdateDismiss => 'Descartar';
 
   @override
   String get paymentRenewsMonthly =>

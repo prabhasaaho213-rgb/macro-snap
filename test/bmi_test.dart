@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macro_snap/models/bmi.dart';
 import 'package:macro_snap/screens/bmi_screen.dart';
@@ -78,8 +79,13 @@ void main() {
   });
 
   group('BmiScreen', () {
+    const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
     setUp(() {
       SharedPreferences.setMockInitialValues({});
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(pathProvider, (_) async => null);
+      addTearDown(() => messenger.setMockMethodCallHandler(pathProvider, null));
     });
 
     testWidgets('opens with the calculator, the score and the legend', (

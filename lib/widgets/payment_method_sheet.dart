@@ -11,7 +11,7 @@ class PaymentSelection {
   final bool yearly;
 }
 
-/// Chooses a Razorpay plan for the separately distributed GitHub APK.
+/// Chooses a Razorpay plan for the Android app.
 Future<PaymentSelection?> showPaymentMethodSheet(
   BuildContext context, {
   required bool razorAvailable,

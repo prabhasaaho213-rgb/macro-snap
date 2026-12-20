@@ -54,25 +54,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get googleLogin => 'Entrar com Google';
 
   @override
-  String get emailLogin => 'Continuar com e-mail';
-
-  @override
   String get email => 'E-mail';
 
   @override
-  String get password => 'Senha';
-
-  @override
   String get signIn => 'Entrar';
-
-  @override
-  String get createAccount => 'Criar conta';
-
-  @override
-  String get resetPassword => 'Redefinir senha';
-
-  @override
-  String get restorePurchases => 'Restaurar compras';
 
   @override
   String get monthly => 'Mensal';
@@ -394,16 +379,6 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get uiCouldNotEstimateThisMealCheckYourConnectionOrRetry =>
       'Não foi possível estimar esta refeição. Verifique a conexão ou tente novamente.';
-
-  @override
-  String get uiSignInWithEmail => 'Entrar com e-mail';
-
-  @override
-  String get uiLinkEmailSignIn => 'Vincular acesso por e-mail';
-
-  @override
-  String get uiVerifyYourEmailUsingTheLinkWeSentThenSignIn =>
-      'Verifique seu e-mail pelo link enviado e entre.';
 
   @override
   String get uiEnterYourEmailFirst => 'Digite seu e-mail primeiro.';
@@ -1151,9 +1126,6 @@ class AppLocalizationsPt extends AppLocalizations {
       'Centralize sua placa no quadro para estimativas macro instantâneas';
 
   @override
-  String get uiGoogleSignInLinked96cd28 => 'Login do Google vinculado.';
-
-  @override
   String get uiAccountUpgradedYourDataIsNowLinked74cef4 =>
       'Conta atualizada! Seus dados agora estão vinculados à sua conta do Google.';
 
@@ -1241,10 +1213,6 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get uiCouldNotTakeThePhotoTryAgain50079f =>
       'Não foi possível tirar a foto. Tente novamente ou escolha um da sua galeria.';
-
-  @override
-  String get uiGooglePlayCancellationCouldNotBeConfirmed55fbf9 =>
-      'O cancelamento do Google Play não pôde ser confirmado. Nenhum dado da conta foi excluído. Verifique suas assinaturas do Play e tente novamente.';
 
   @override
   String uiPhrase9bd3036c459d(String value0) {
@@ -1475,51 +1443,29 @@ class AppLocalizationsPt extends AppLocalizations {
   String get playPriceLoading => 'Carregando preço…';
 
   @override
+  String get billingRestore => 'Restaurar compras';
+
+  @override
+  String get billingRetryPlay => 'Tentar Google Play novamente';
+
+  @override
+  String get billingCheckingPlay => 'Verificando o Google Play…';
+
+  @override
+  String get billingSubscribePlay => 'Assinar · Google Play';
+
+  @override
+  String get billingLoginContinue => 'Entre para continuar';
+
+  @override
   String get playPriceUnavailable => 'Preço indisponível';
-
-  @override
-  String get billingOptionsTitle => 'Opções de pagamento';
-
-  @override
-  String get billingChoiceReady =>
-      'Escolha Google Play ou Razorpay na tela de pagamento segura do Google, quando disponível no seu país.';
-
-  @override
-  String get billingChoiceSetupNeeded =>
-      'O Razorpay ficará disponível após a configuração da cobrança alternativa.';
 
   @override
   String get razorpayTemporarilyUnavailable =>
       'O Razorpay não está disponível no momento. Tente novamente mais tarde.';
 
   @override
-  String get billingPlanUnavailable =>
-      'Ative o plano do Google Play para habilitar o pagamento.';
-
-  @override
   String get choosePaymentMethod => 'Escolher forma de pagamento';
-
-  @override
-  String get billingChoiceFooter => 'Pagamento seguro · Cancele quando quiser';
-
-  @override
-  String get playRetryPrices => 'Tentar Google Play novamente';
-
-  @override
-  String get playStoreUnavailable =>
-      'O Google Play Billing está indisponível neste dispositivo. Verifique a Play Store e tente novamente.';
-
-  @override
-  String get playPlansUnavailable =>
-      'O Google Play não retornou um plano elegível. Verifique sua conta e tente novamente.';
-
-  @override
-  String get playPurchasesUnavailable =>
-      'Novas compras do Pro não estão disponíveis nesta versão da Play Store. Você ainda pode restaurar compras anteriores.';
-
-  @override
-  String get playQueryFailed =>
-      'Não foi possível carregar os preços do Google Play. Verifique a conexão e tente novamente.';
 
   @override
   String get uiLabel1d9605ff4a17 => 'Hidratação';
@@ -1922,18 +1868,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get uiLabel54dd172cf5e1 => 'Compartilhe o MacroSnap com seus amigos';
 
   @override
-  String get uiLabeleff3a08cf341 => 'Login da conta';
-
-  @override
-  String get uiLabelaf623bffd693 => 'Adicione uma senha a esta conta';
-
-  @override
-  String get uiLabelc9b1c8715eba => 'Vincular login do Google';
-
-  @override
-  String get uiLabelee3ac85800d3 => 'Use o mesmo e-mail com login do Google';
-
-  @override
   String get uiLabel66962f72a088 => 'Preferências';
 
   @override
@@ -2262,14 +2196,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get renewsMonthly =>
-      'Renovação mensal · Garantido pelo Google Play · Cancele a qualquer momento';
-
-  @override
-  String get renewsYearly =>
-      'Renovado anualmente · Garantido pelo Google Play · Cancele a qualquer momento';
-
-  @override
   String get uiLabel913d33c7fd39 => 'Café da manhã';
 
   @override
@@ -2445,8 +2371,20 @@ class AppLocalizationsPt extends AppLocalizations {
   String get subscribeLabel => 'Assinar';
 
   @override
-  String get paymentChoiceNotice =>
-      'O Google Play pode pedir que confirme a forma de pagamento.';
+  String get slideToSubscribe => 'Deslize para assinar';
+
+  @override
+  String get githubUpdateAvailable => 'Atualização disponível';
+
+  @override
+  String get githubUpdateDetail =>
+      'Um APK mais recente está disponível no GitHub.';
+
+  @override
+  String get githubViewRelease => 'Ver versão';
+
+  @override
+  String get githubUpdateDismiss => 'Dispensar';
 
   @override
   String get paymentRenewsMonthly =>

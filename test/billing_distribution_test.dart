@@ -3,14 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:macro_snap/services/billing_distribution.dart';
 
 void main() {
-  test('direct checkout requires the GitHub build on Android', () async {
+  test('default Android distribution uses Play Billing only', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    expect(
-      await BillingDistribution.permitsThisInstall(),
-      BillingDistribution.githubDirectBuild,
-    );
+    expect(BillingDistribution.playBillingSupported, isTrue);
+    expect(await BillingDistribution.permitsThisInstall(), isFalse);
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    expect(BillingDistribution.playBillingSupported, isFalse);
     expect(await BillingDistribution.permitsThisInstall(), isFalse);
   });
 }

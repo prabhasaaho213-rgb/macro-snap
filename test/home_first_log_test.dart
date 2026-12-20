@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macro_snap/models/meal_record.dart';
 import 'package:macro_snap/screens/home_screen.dart';
@@ -45,6 +46,11 @@ Future<void> scrollTo(WidgetTester tester, Finder finder) async {
 void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
+    messenger.setMockMethodCallHandler(pathProvider, (_) async => null);
+    addTearDown(() => messenger.setMockMethodCallHandler(pathProvider, null));
     await MealStore.instance.reload();
   });
 

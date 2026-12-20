@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:io';
+import '../core/local_preference_write.dart';
 import '../services/account_partition.dart';
 import 'bmi.dart';
 import '../services/meal_sync_service.dart';
@@ -210,6 +211,13 @@ class DietPlanService extends ChangeNotifier {
   })?
   testFetchCloudProfile;
 
+  @visibleForTesting
+  static Future<bool> Function(
+    Map<String, dynamic> fields, {
+    required String account,
+  })?
+  testSyncCloudProfile;
+
   Map<String, dynamic> _data = {};
   DietProfile? _profile;
   DietProfile? get profile => _profile;
@@ -301,8 +309,11 @@ class DietPlanService extends ChangeNotifier {
   }
 
   Future<void>? _operations;
+  Future<void>? _cloudOperations;
   String? _loadedSuffix;
   final Map<String, Future<void>> _restores = {};
+  final Set<String> _deferredLegacyReads = {};
+  static const _legacyReadTimeout = Duration(seconds: 1);
 
   Future<T> _serialize<T>(Future<T> Function() operation) {
     final previous = _operations;
@@ -331,8 +342,10 @@ class DietPlanService extends ChangeNotifier {
 
   Future<void> _removeFileIfPresent(String suffix) async {
     try {
-      final file = await _file(suffix);
-      if (await file.exists()) await file.delete();
+      final file = await _file(suffix).timeout(_legacyReadTimeout);
+      if (await file.exists().timeout(_legacyReadTimeout)) {
+        await file.delete().timeout(_legacyReadTimeout);
+      }
     } catch (e, st) {
       logError('DietPlanService.removeLegacyFile', e, st);
     }
@@ -343,35 +356,53 @@ class DietPlanService extends ChangeNotifier {
     String suffix,
   ) async {
     final key = AccountPartition.key('diet_profile', suffix);
-    final cached = prefs.getString(key);
-    if (cached != null) {
-      try {
+    Map<String, dynamic>? current;
+    try {
+      final cached = prefs.getString(key);
+      if (cached != null) {
         final decoded = jsonDecode(cached);
         if (decoded is Map<String, dynamic> && decoded.isNotEmpty) {
-          return decoded;
+          current = decoded;
+          if (decoded['legacyProfilePending'] != true) {
+            _deferredLegacyReads.remove(suffix);
+            return decoded;
+          }
         }
-      } catch (e, st) {
-        logError('DietPlanService.preferencesRead', e, st);
       }
+    } catch (e, st) {
+      logError('DietPlanService.preferencesRead', e, st);
     }
 
-    // Older releases stored the profile only as a file. Read and migrate that
-    // format when the account-scoped preferences copy is not available.
+    // Legacy path-provider calls can stall on Android. Never let them block
+    // a new profile save indefinitely. Keep the old file and retry migration
+    // when it becomes available; newer local edits take precedence.
     try {
-      final file = await _file(suffix);
-      if (!await file.exists()) return {};
-      final raw = await file.readAsString();
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map<String, dynamic>) return {};
+      final legacy = await (() async {
+        final file = await _file(suffix);
+        if (!await file.exists()) return <String, dynamic>{};
+        final decoded = jsonDecode(await file.readAsString());
+        return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+      })().timeout(_legacyReadTimeout);
+      _deferredLegacyReads.remove(suffix);
+      if (legacy.isEmpty) {
+        final result = {...?current}..remove('legacyProfilePending');
+        return result;
+      }
+      final decoded = {...legacy, ...?current}..remove('legacyProfilePending');
       try {
-        await prefs.setString(key, raw);
+        await writeLocalPreference(
+          'migrated diet profile',
+          () => prefs.setString(key, jsonEncode(decoded)),
+        );
       } catch (e, st) {
         logError('DietPlanService.preferencesMigration', e, st);
+        _deferredLegacyReads.add(suffix);
       }
       return decoded;
     } catch (e, st) {
       logError('DietPlanService.fileRead', e, st);
-      return {};
+      _deferredLegacyReads.add(suffix);
+      return current ?? {};
     }
   }
 
@@ -386,25 +417,20 @@ class DietPlanService extends ChangeNotifier {
       ...data,
       if (cloudChecked) 'cloudProfileChecked': true,
       if (pending.isNotEmpty) 'pendingCloud': pending,
+      if (_deferredLegacyReads.contains(suffix)) 'legacyProfilePending': true,
     });
     final key = AccountPartition.key('diet_profile', suffix);
 
     // The profile is small and account-scoped. Persist it in preferences first
     // so path-provider or file-system failures cannot block onboarding saves.
-    if (!await prefs.setString(key, json)) {
-      throw StateError('Shared preferences rejected the diet profile save');
-    }
+    await writeLocalPreference(
+      'diet profile',
+      () => prefs.setString(key, json),
+    );
 
-    // Preserve the previous file representation as a best-effort mirror for
-    // rollback tools and older builds. It is no longer the only durable copy.
-    try {
-      final file = await _file(suffix);
-      final staged = File('${file.path}.tmp');
-      await staged.writeAsString(json, flush: true);
-      await staged.rename(file.path);
-    } catch (e, st) {
-      logError('DietPlanService.fileMirror', e, st);
-    }
+    // The preferences write is the authoritative local save. Legacy files
+    // are read for migration only; waiting for a mirror here can time out
+    // after the profile has already been saved.
   }
 
   Future<void> load({
@@ -519,7 +545,9 @@ class DietPlanService extends ChangeNotifier {
   Future<bool> saveAvatar(String avatar) => _saveFields({'avatar': avatar});
 
   Future<bool> _saveFields(Map<String, dynamic> fields) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await SharedPreferences.getInstance().timeout(
+      const Duration(seconds: 4),
+    );
     final account = AccountPartition.activeFromPrefs(prefs);
     return _serialize(() async {
       try {
@@ -553,38 +581,81 @@ class DietPlanService extends ChangeNotifier {
     });
   }
 
-  Future<bool> syncToCloud() => _serialize(() async {
+  Future<bool> syncToCloud() {
+    // Serialize network uploads separately from local writes. A slow upload
+    // must never hold the local profile lock during onboarding.
+    final previous = _cloudOperations;
+    final result = previous == null
+        ? _syncToCloud()
+        : previous.then((_) => _syncToCloud());
+    final tail = result.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    _cloudOperations = tail;
+    unawaited(
+      tail.then((_) {
+        if (identical(_cloudOperations, tail)) _cloudOperations = null;
+      }),
+    );
+    return result;
+  }
+
+  Future<bool> _syncToCloud() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final account = AccountPartition.activeFromPrefs(prefs);
-      final suffix = AccountPartition.suffix(account);
-      if (suffix.isEmpty || _restores.containsKey(account)) return false;
-      final stored = await _read(prefs, suffix);
-      if (stored['cloudProfileChecked'] != true) return false;
-      final rawPending = stored['pendingCloud'];
-      final pending = _profileData(
-        rawPending is Map<String, dynamic> ? rawPending : null,
-      );
+      final snapshot = await _serialize(() async {
+        final prefs = await SharedPreferences.getInstance();
+        final account = AccountPartition.activeFromPrefs(prefs);
+        final suffix = AccountPartition.suffix(account);
+        if (suffix.isEmpty || _restores.containsKey(account)) return null;
+        final stored = await _read(prefs, suffix);
+        if (stored['cloudProfileChecked'] != true) return null;
+        final rawPending = stored['pendingCloud'];
+        final pending = _profileData(
+          rawPending is Map<String, dynamic> ? rawPending : null,
+        );
+        return (account: account, suffix: suffix, pending: pending);
+      });
+      if (snapshot == null) return false;
+      final pending = snapshot.pending;
       if (pending.isEmpty) return true;
-      final ok = await MealSyncService.syncDietProfile(
+      final sync = testSyncCloudProfile ?? MealSyncService.syncDietProfile;
+      final ok = await sync(
         pending,
-        account: account,
+        account: snapshot.account,
       ).timeout(const Duration(seconds: 10));
       if (ok) {
-        await _cache(
-          prefs,
-          suffix,
-          _profileData(stored),
-          {},
-          cloudChecked: true,
-        );
+        await _serialize(() async {
+          final prefs = await SharedPreferences.getInstance();
+          if (AccountPartition.activeFromPrefs(prefs) != snapshot.account) {
+            return;
+          }
+          final stored = await _read(prefs, snapshot.suffix);
+          final raw = stored['pendingCloud'];
+          final remaining = _profileData(
+            raw is Map<String, dynamic> ? raw : null,
+          );
+          for (final entry in pending.entries) {
+            // A newer local edit made during the upload must remain pending.
+            if (jsonEncode(remaining[entry.key]) == jsonEncode(entry.value)) {
+              remaining.remove(entry.key);
+            }
+          }
+          await _cache(
+            prefs,
+            snapshot.suffix,
+            _profileData(stored),
+            remaining,
+            cloudChecked: true,
+          );
+        });
       }
       return ok;
     } catch (e, st) {
       logError('DietPlanService.syncToCloud', e, st);
       return false;
     }
-  });
+  }
 
   static String goalLabel(Goal g) {
     switch (g) {

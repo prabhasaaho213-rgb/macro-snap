@@ -6,6 +6,9 @@ import '../core/app_version.dart';
 import '../core/haptics.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../services/rate_us_service.dart';
+import '../services/billing_distribution.dart';
+import '../services/github_release_updates.dart';
+import '../l10n/app_localizations.dart';
 
 /// One release entry in the in-app changelog.
 class _UpdateEntry {
@@ -52,21 +55,27 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   static const List<_UpdateEntry> _changelog = [
     _UpdateEntry(
       version: UpdatesScreen.latestVersion,
-      date: '2026-12-19',
+      date: '2026-12-20',
       isLatest: true,
       notes: [
-        'Razorpay refreshes verified account credentials before retrying checkout and explains email verification when needed.',
-        'Razorpay checkout now handles Android launch failures and reports payment setup errors more clearly.',
-        'Checkout availability checks the live Razorpay API.',
-        'Razorpay availability now loads while your sign-in session is restoring.',
-        'The GitHub APK offers Razorpay only for monthly and yearly Pro plans.',
-        'The Play Store build retains purchase restore and disables new purchases.',
+        'Setup saves no longer wait for legacy files or cloud uploads. Temporary local write failures are retried.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.79',
+      date: '2026-12-20',
+      notes: [
+        'Play Store users can subscribe to Pro with Google Play Billing and restore purchases.',
+        'Existing password accounts can recover and link Google without losing their account.',
+        'The GitHub APK continues to offer Razorpay when the backend is ready.',
       ],
     ),
     _UpdateEntry(
       version: '1.5.71',
       date: '2026-12-16',
-      notes: ['Android release packaging updated for Google Play subscription setup.'],
+      notes: [
+        'Android release packaging updated for Google Play subscription setup.',
+      ],
     ),
     _UpdateEntry(
       version: '1.5.68',
@@ -86,10 +95,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
     _UpdateEntry(
       version: '1.5.65',
       date: '2026-12-15',
-      notes: [
-        AppText.releaseAvatars,
-        AppText.releaseBorders,
-      ],
+      notes: [AppText.releaseAvatars, AppText.releaseBorders],
     ),
     _UpdateEntry(
       version: '1.5.64',
@@ -728,7 +734,10 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
             ),
           ),
         ),
-        title: LocalizedText(AppText.uiWhatSNew135e91, style: StitchTokens.headlineMd),
+        title: LocalizedText(
+          AppText.uiWhatSNew135e91,
+          style: StitchTokens.headlineMd,
+        ),
         actions: const [SizedBox(width: 56)],
       ),
       body: ListView(
@@ -760,7 +769,8 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
                         color: StitchTokens.surfaceContainerHigh,
                         borderRadius: BorderRadius.all(Radius.circular(999)),
                       ),
-                      child: LocalizedText(AppText.uiLatest8730d3,
+                      child: LocalizedText(
+                        AppText.uiLatest8730d3,
                         style: StitchTokens.labelSm.copyWith(
                           color: StitchTokens.success,
                         ),
@@ -770,7 +780,21 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
                     TextButton.icon(
                       onPressed: () async {
                         await Haptics.light();
-                        await RateUsService.openPlayStore();
+                        if (BillingDistribution.githubDirectBuild) {
+                          final opened =
+                              await GitHubReleaseUpdates.openRelease();
+                          if (!opened && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Could not open the release page.',
+                                ),
+                              ),
+                            );
+                          }
+                        } else {
+                          await RateUsService.openPlayStore();
+                        }
                       },
                       style: TextButton.styleFrom(
                         backgroundColor: StitchTokens.surfaceContainerHigh,
@@ -785,18 +809,30 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
                         size: 15,
                         color: StitchTokens.emberOrange,
                       ),
-                      label: const LocalizedText(AppText.uiPlayStore36da3a,
-                        style: StitchTokens.labelSm,
-                      ),
+                      label: BillingDistribution.githubDirectBuild
+                          ? Text(
+                              (AppLocalizations.of(context) ??
+                                      lookupAppLocalizations(
+                                        const Locale('en'),
+                                      ))
+                                  .githubViewRelease,
+                              style: StitchTokens.labelSm,
+                            )
+                          : const LocalizedText(
+                              AppText.uiPlayStore36da3a,
+                              style: StitchTokens.labelSm,
+                            ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                LocalizedText(AppText.uiMacroSnapIsUpToDateb00a01,
-                  style: StitchTokens.bodyMd.copyWith(
-                    color: StitchTokens.onSurfaceVariant,
+                if (!BillingDistribution.githubDirectBuild)
+                  LocalizedText(
+                    AppText.uiMacroSnapIsUpToDateb00a01,
+                    style: StitchTokens.bodyMd.copyWith(
+                      color: StitchTokens.onSurfaceVariant,
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -856,7 +892,9 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      note is AppText ? appLabel(context, note) : note as String,
+                      note is AppText
+                          ? appLabel(context, note)
+                          : note as String,
                       style: StitchTokens.bodyMd.copyWith(
                         color: StitchTokens.onSurface,
                       ),

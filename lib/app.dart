@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core/app_nav.dart';
@@ -224,8 +225,42 @@ class _MacroSnapAppState extends State<MacroSnapApp>
 
   Future<void> _checkOnboardingAndLogin() async {
     try {
+      // Firebase restores its persisted user during startup. Wait for that
+      // initialization before interpreting a missing current user.
+      if (widget.startup != null) {
+        try {
+          await widget.startup!.timeout(kStartupTimeout);
+        } catch (error, stackTrace) {
+          logError('MacroSnapApp.waitForStartup', error, stackTrace);
+        }
+      }
       final prefs = await SharedPreferences.getInstance();
-      final accountIdentifier = AccountPartition.activeFromPrefs(prefs);
+      var accountIdentifier = AccountPartition.activeFromPrefs(prefs);
+      // Return old password sessions to Google sign-in while retaining the
+      // Firebase session long enough to link Google to the same UID.
+      try {
+        if (widget.startup != null && accountIdentifier.isNotEmpty) {
+          final user = FirebaseAuth.instance.currentUser;
+          if (user == null) {
+            accountIdentifier = '';
+          } else {
+            final providers = user.providerData.map((p) => p.providerId).toSet();
+            final passwordOnly = providers.contains('password') &&
+                !providers.contains('google.com') &&
+                !providers.contains('phone');
+            final passwordSession = passwordOnly ||
+                (await user.getIdTokenResult()
+                            .timeout(const Duration(seconds: 4)))
+                        .signInProvider ==
+                    'password';
+            if (passwordSession) {
+              accountIdentifier = '';
+            }
+          }
+        }
+      } catch (error, stackTrace) {
+        logError('MacroSnapApp.checkSignInProvider', error, stackTrace);
+      }
       final onboardingDone =
           accountIdentifier.isNotEmpty ||
           (prefs.getBool('onboarding_v2_done') ?? false);

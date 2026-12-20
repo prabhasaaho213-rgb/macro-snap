@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
 import 'auth_http.dart';
 import 'crash_reporting.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
@@ -22,9 +21,6 @@ enum PaymentOutcome {
 
   /// The attempt did not go through.
   failed,
-
-  /// The account's email must be verified before checkout can start.
-  emailVerificationRequired,
 
   /// Money may still be on its way: the hosted page was opened, or the bank /
   /// webhook has not confirmed yet. Pro switches on by itself when it does.
@@ -47,9 +43,7 @@ class PaymentResult {
     : outcome = PaymentOutcome.pending;
   const PaymentResult.failed(this.message) : outcome = PaymentOutcome.failed;
 
-  const PaymentResult.emailVerificationRequired()
-    : outcome = PaymentOutcome.emailVerificationRequired,
-      message = 'Verify your email to continue with checkout.';
+
 }
 
 class _CheckoutStartException implements Exception {
@@ -121,7 +115,6 @@ class RazorpayService {
   static Future<PaymentResult> purchase({
     required String name,
     bool yearly = false,
-    String? externalTransactionToken,
   }) async {
     // One purchase at a time. Retrying while a checkout is opening, or while
     // the hosted page is still being polled, must never mint a second
@@ -145,7 +138,6 @@ class RazorpayService {
         created = await _createSubscription(
           name: name,
           planType: planType,
-          externalTransactionToken: externalTransactionToken,
         );
       } on _CheckoutStartException catch (error) {
         return error.result;
@@ -253,7 +245,6 @@ class RazorpayService {
   static Future<Map<String, dynamic>> _createSubscription({
     required String name,
     required String planType,
-    String? externalTransactionToken,
   }) async {
     final override = createSubscriptionForTest;
     if (override != null) return override(name: name);
@@ -264,32 +255,15 @@ class RazorpayService {
       );
     }
     final uid = user.uid;
-    Future<http.Response> send() => AuthHttp.post(
+    final res = await AuthHttp.post(
       Uri.parse('${GeminiService.serverUrl}/payment/create-subscription'),
       expectedUid: uid,
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         'name': name,
         'plan_type': planType,
-        'external_transaction_token': ?externalTransactionToken,
       }),
     ).timeout(const Duration(seconds: 20));
-    final res = await retryAfterVerifiedEmail(
-      send: send,
-      refresh: () async {
-        try {
-          await user.reload();
-          final current = FirebaseAuth.instance.currentUser;
-          if (current == null || current.uid != uid || !current.emailVerified) {
-            return false;
-          }
-          return (await current.getIdToken(true))?.isNotEmpty == true;
-        } catch (error, stackTrace) {
-          logError('RazorpayService.refreshVerifiedEmail', error, stackTrace);
-          return false;
-        }
-      },
-    );
     if (res.statusCode != 200) {
       String? code;
       try {
@@ -300,13 +274,14 @@ class RazorpayService {
       }
       final result = switch (res.statusCode) {
         401 => const PaymentResult.failed('Please sign in again to continue.'),
-        403 when code == 'email_not_verified' =>
-          const PaymentResult.emailVerificationRequired(),
         403 => const PaymentResult.failed(
           'Razorpay checkout is currently unavailable. Please try again later.',
         ),
         409 when code == 'already_subscribed' => const PaymentResult.pending(
           'This account already has Pro. Refresh your subscription status.',
+        ),
+        409 when code == 'legacy_subscription_review_required' => const PaymentResult.failed(
+          'Contact support to confirm your previous subscription has ended before starting another.',
         ),
         409 => const PaymentResult.pending(
           'A checkout is already in progress. Please check your subscription status before retrying.',
@@ -325,28 +300,6 @@ class RazorpayService {
       throw Exception('Unexpected response from the payment server.');
     }
     return data;
-  }
-
-  /// A 403 with this exact code occurs in authentication middleware, before
-  /// subscription creation. Refresh once for an already verified account.
-  @visibleForTesting
-  static Future<http.Response> retryAfterVerifiedEmail({
-    required Future<http.Response> Function() send,
-    required Future<bool> Function() refresh,
-  }) async {
-    final response = await send();
-    if (response.statusCode != 403) return response;
-    try {
-      final body = jsonDecode(response.body);
-      if (body is Map &&
-          body['error'] == 'email_not_verified' &&
-          await refresh()) {
-        return await send();
-      }
-    } on FormatException {
-      // Leave non-JSON upstream responses unchanged.
-    }
-    return response;
   }
 
   /// Verifies the payment server-side, then switches Pro on.

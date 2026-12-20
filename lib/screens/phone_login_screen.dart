@@ -1,6 +1,5 @@
 import '../widgets/localized_text.dart';
 import 'privacy_request_screen.dart';
-import '../widgets/email_auth_dialog.dart';
 import '../l10n/app_localizations.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -36,6 +35,8 @@ import '../services/pending_sync_queue.dart';
 import '../widgets/nickname_prompt.dart';
 import 'main_shell.dart';
 import '../services/crash_reporting.dart';
+import '../services/legacy_google_link.dart';
+import '../core/site_links.dart';
 
 class PhoneLoginScreen extends StatefulWidget {
   final String? returnRoute;
@@ -52,6 +53,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
         '562037381-u8bkrnf1mcl7k7ed6njq7ag46fefrera.apps.googleusercontent.com',
   );
   bool _loading = false;
+  bool _legacyAccount = false;
   String _error = '';
   late AnimationController _shakeController;
   late final TapGestureRecognizer _privacyRecognizer;
@@ -65,9 +67,23 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
       duration: const Duration(milliseconds: 400),
     );
     _privacyRecognizer = TapGestureRecognizer()..onTap = _openPrivacyPolicy;
-    _requestsRecognizer = TapGestureRecognizer()..onTap = () {
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PrivacyRequestScreen()));
-    };
+    _requestsRecognizer = TapGestureRecognizer()
+      ..onTap = () {
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const PrivacyRequestScreen()));
+      };
+    try {
+      final providers =
+          FirebaseAuth.instance.currentUser?.providerData
+              .map((p) => p.providerId)
+              .toSet() ??
+          <String>{};
+      _legacyAccount =
+          providers.contains('password') && !providers.contains('google.com');
+    } catch (_) {
+      // Firebase may still be initializing.
+    }
     // Load the saved character profile
     // their own look (gender, skin tone, build).
     _loadProfile();
@@ -87,11 +103,173 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
   }
 
   Future<void> _openPrivacyPolicy() async {
-    final uri = Uri.parse(
-      'https://raw.githubusercontent.com/prabhasaaho213-rgb/macro-snap/master/PRIVACY_POLICY.md',
-    );
+    final uri = Uri.parse(SiteLinks.privacyPolicy);
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  /// Recovery for existing password accounts only. Linking Google preserves
+  /// the original Firebase UID and its associated data.
+  Future<void> _recoverLegacyAccount() async {
+    String email = '';
+    String password = '';
+    String? error;
+    bool busy = false;
+    final recovered = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Recover an older account'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Sign in to your existing account to link Google.'),
+                TextField(
+                  onChanged: (value) => email = value,
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  decoration: const InputDecoration(labelText: 'Email'),
+                ),
+                TextField(
+                  onChanged: (value) => password = value,
+                  obscureText: true,
+                  autofillHints: const [AutofillHints.password],
+                  decoration: const InputDecoration(labelText: 'Password'),
+                ),
+                if (error != null)
+                  Text(
+                    error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      try {
+                        await FirebaseAuth.instance.sendPasswordResetEmail(
+                          email: email.trim(),
+                        );
+                        if (dialogContext.mounted) {
+                          setDialogState(
+                            () => error =
+                                'If the account exists, a reset email was sent.',
+                          );
+                        }
+                      } catch (_) {
+                        if (dialogContext.mounted) {
+                          setDialogState(
+                            () => error =
+                                'Could not send a reset email. Check the address.',
+                          );
+                        }
+                      }
+                    },
+              child: const Text('Reset password'),
+            ),
+            TextButton(
+              onPressed: busy ? null : () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      setDialogState(() {
+                        busy = true;
+                        error = null;
+                      });
+                      try {
+                        final result = await FirebaseAuth.instance
+                            .signInWithEmailAndPassword(
+                              email: email.trim(),
+                              password: password,
+                            );
+                        final user = result.user;
+                        if (user == null) throw StateError('No account');
+                        if (!user.emailVerified) {
+                          try {
+                            await user.sendEmailVerification();
+                          } finally {
+                            await FirebaseAuth.instance.signOut();
+                          }
+                          if (dialogContext.mounted) {
+                            setDialogState(() {
+                              busy = false;
+                              error =
+                                  'Verify your email using the link sent, then try again.';
+                            });
+                          }
+                          return;
+                        }
+                        if (dialogContext.mounted) {
+                          Navigator.pop(dialogContext, true);
+                        }
+                      } catch (_) {
+                        if (dialogContext.mounted) {
+                          setDialogState(() {
+                            busy = false;
+                            error =
+                                'Could not sign in. Check your details and try again.';
+                          });
+                        }
+                      }
+                    },
+              child: const Text('Continue'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (recovered == true && mounted) {
+      setState(() => _legacyAccount = true);
+      await _signInWithGoogle();
+    }
+  }
+
+  Future<void> _useAnotherGoogleAccount() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Use another account?'),
+        content: const Text(
+          'Leaving this session may require support to recover your previous account.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await FirebaseAuth.instance.signOut();
+      if (mounted) {
+        setState(() {
+          _legacyAccount = false;
+          _error = '';
+        });
+      }
+    } catch (error, stackTrace) {
+      logError('PhoneLoginScreen.signOutLegacy', error, stackTrace);
+      if (mounted) {
+        setState(
+          () => _error = 'Could not leave the previous session. Try again.',
+        );
+      }
     }
   }
 
@@ -236,42 +414,6 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
     }
   }
 
-  Future<void> _signInWithEmail() async {
-    final signedIn = await showDialog<bool>(context: context, builder: (_) => const EmailAuthDialog());
-    if (signedIn != true || !mounted) return;
-    final user = FirebaseAuth.instance.currentUser;
-    final email = user?.email;
-    if (user == null || email == null) return;
-    setState(() { _loading = true; _error = ''; });
-    try {
-      await _recoverAfterSignedInRestoreError(
-        email: email, name: user.displayName ?? email.split('@').first, photoUrl: user.photoURL,
-      );
-      if (!mounted) return;
-      final prefs = await SharedPreferences.getInstance();
-      final name = prefs.getString('nickname') ?? prefs.getString('name') ?? user.displayName;
-      if (name != null && name.trim().isNotEmpty) {
-        _launchBackgroundRestore('register', () async {
-          final response = await AuthHttp.post(
-            Uri.parse('${GeminiService.serverUrl}/register'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'name': name.trim()}),
-            expectedUid: user.uid,
-          );
-          if (response.statusCode != 200 && response.statusCode != 201) {
-            throw StateError('Account registration failed');
-          }
-        });
-      }
-      if (mounted) _openSignedInShell(email);
-    } catch (e, st) {
-      logError('PhoneLoginScreen.emailRestore', e, st);
-      if (mounted) setState(() => _error = 'Signed in, but local setup failed. Please retry.');
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
   Future<void> _signInWithGoogle() async {
     setState(() {
       _loading = true;
@@ -305,9 +447,30 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
         idToken: googleAuth.idToken,
       );
 
+      final existing = FirebaseAuth.instance.currentUser;
+      String? linkedUid;
+      if (existing != null) {
+        final action = legacyGoogleLinkAction(
+          providers: existing.providerData.map((p) => p.providerId),
+          currentEmail: existing.email,
+          selectedGoogleEmail: googleUser.email,
+        );
+        if (action == LegacyGoogleLinkAction.differentAccount) {
+          throw FirebaseAuthException(code: 'legacy-account-mismatch');
+        }
+        if (action == LegacyGoogleLinkAction.link) {
+          // Keep the existing UID and its cloud data when linking Google.
+          await existing.linkWithCredential(credential);
+          linkedUid = existing.uid;
+        }
+      }
       final signIn = await FirebaseAuth.instance.signInWithCredential(
         credential,
       );
+      if (linkedUid != null && signIn.user?.uid != linkedUid) {
+        await FirebaseAuth.instance.signOut();
+        throw FirebaseAuthException(code: 'legacy-link-mismatch');
+      }
       firebaseAuthenticated = true;
       final isNewUser = signIn.additionalUserInfo?.isNewUser == true;
       if (!mounted) return;
@@ -451,7 +614,8 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                content: LocalizedText(AppText.uiSignedInSomeAccountDataIsStillb2cb26,
+                content: LocalizedText(
+                  AppText.uiSignedInSomeAccountDataIsStillb2cb26,
                 ),
               ),
             );
@@ -490,7 +654,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
     if (error is PlatformException &&
         error.code == 'sign_in_failed' &&
         (error.message?.contains('ApiException: 10') ?? false)) {
-      return 'Google sign-in is not configured for this app build. Use the Play Store version.';
+      return 'Google sign-in is not configured for this app build. Please contact support.';
     }
     if (error is FirebaseAuthException) {
       return switch (error.code) {
@@ -499,7 +663,15 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
         'operation-not-allowed' =>
           'Google sign-in is disabled for this app. Please contact support.',
         'account-exists-with-different-credential' =>
-          'This Google account is already linked to a different sign-in method.',
+          'This account needs help linking to Google. Please contact support.',
+        'legacy-account-mismatch' =>
+          'Choose the Google account with the same email as your existing account.',
+        'credential-already-in-use' =>
+          'This Google account is linked to another MacroSnap account. Please contact support to recover your data.',
+        'email-already-in-use' || 'legacy-link-mismatch' =>
+          'Your existing account needs help linking to Google. Please contact support.',
+        'requires-recent-login' =>
+          'Your previous session has expired. Please contact support to recover your account.',
         _ => 'Could not sign in with Google. Please try again.',
       };
     }
@@ -525,8 +697,11 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                       constraints: const BoxConstraints(maxWidth: 400),
                       child: Padding(
                         padding: EdgeInsets.only(
-                          top: StitchTokens.gutterXl +
-                              (MediaQuery.sizeOf(context).height > 700 ? 40 : 0),
+                          top:
+                              StitchTokens.gutterXl +
+                              (MediaQuery.sizeOf(context).height > 700
+                                  ? 40
+                                  : 0),
                           bottom: StitchTokens.gutterXl,
                         ),
                         child: Column(
@@ -558,14 +733,16 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                               ),
                             ),
                             const SizedBox(height: StitchTokens.gutterXl),
-                            LocalizedText(AppText.uiWelcomeToMacroSnap86bd20,
+                            LocalizedText(
+                              AppText.uiWelcomeToMacroSnap86bd20,
                               textAlign: TextAlign.center,
                               style: StitchTokens.displayLgMobile.copyWith(
                                 color: StitchTokens.onSurface,
                               ),
                             ),
                             const SizedBox(height: StitchTokens.gutterSm),
-                            LocalizedText(AppText.uiSnapAPhotoGetYourMacrosSync61a300,
+                            LocalizedText(
+                              AppText.uiSnapAPhotoGetYourMacrosSync61a300,
                               textAlign: TextAlign.center,
                               style: StitchTokens.bodyMd.copyWith(
                                 color: StitchTokens.onSurfaceVariant,
@@ -615,14 +792,41 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                                       label: Text(
                                         _loading
                                             ? 'Signing in…'
-                                            : (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).googleLogin,
+                                            : (AppLocalizations.of(context) ??
+                                                      lookupAppLocalizations(
+                                                        const Locale('en'),
+                                                      ))
+                                                  .googleLogin,
                                       ),
                                     ),
                                   ),
-                                  TextButton(
-                                    onPressed: _loading ? null : _signInWithEmail,
-                                    child: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).emailLogin),
-                                  ),
+                                  if (!_legacyAccount)
+                                    TextButton(
+                                      onPressed: _loading
+                                          ? null
+                                          : _recoverLegacyAccount,
+                                      child: const Text(
+                                        'Recover an older account',
+                                      ),
+                                    ),
+                                  if (_legacyAccount) ...[
+                                    const SizedBox(
+                                      height: StitchTokens.gutterMd,
+                                    ),
+                                    Text(
+                                      'Choose the Google account with the same email to keep your existing data.',
+                                      textAlign: TextAlign.center,
+                                      style: StitchTokens.bodyMd.copyWith(
+                                        color: StitchTokens.onSurfaceVariant,
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: _loading
+                                          ? null
+                                          : _useAnotherGoogleAccount,
+                                      child: const Text('Use another account'),
+                                    ),
+                                  ],
                                   if (_error.isNotEmpty) ...[
                                     const SizedBox(
                                       height: StitchTokens.gutterMd,
@@ -689,7 +893,9 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                                         width: StitchTokens.gutterSm,
                                       ),
                                       Flexible(
-                                        child: LocalizedText(AppText.uiAutomaticCloudBackupProRestoree9ac83,
+                                        child: LocalizedText(
+                                          AppText
+                                              .uiAutomaticCloudBackupProRestoree9ac83,
                                           textAlign: TextAlign.center,
                                           style: StitchTokens.bodyMd.copyWith(
                                             color:
@@ -731,7 +937,9 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                       ),
                       const TextSpan(text: ' · '),
                       TextSpan(
-                        text: AppLocalizations.of(context)?.privacyRequests ?? 'Privacy requests',
+                        text:
+                            AppLocalizations.of(context)?.privacyRequests ??
+                            'Privacy requests',
                         style: StitchTokens.labelSm.copyWith(
                           color: StitchTokens.onSurfaceVariant,
                           decoration: TextDecoration.underline,

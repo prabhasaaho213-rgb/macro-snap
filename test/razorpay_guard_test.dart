@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
 import 'package:macro_snap/services/razorpay_service.dart';
 
 /// The money path: a retry must never mint a second subscription, and someone
@@ -16,39 +15,6 @@ void main() {
     RazorpayService.refreshStatusForTest = null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
-  });
-
-  test(
-    'verified email refresh retries only the rejected checkout once',
-    () async {
-      var sends = 0;
-      var refreshes = 0;
-      final response = await RazorpayService.retryAfterVerifiedEmail(
-        send: () async => ++sends == 1
-            ? http.Response('{"error":"email_not_verified"}', 403)
-            : http.Response('{}', 200),
-        refresh: () async {
-          refreshes++;
-          return true;
-        },
-      );
-      expect(response.statusCode, 200);
-      expect(sends, 2);
-      expect(refreshes, 1);
-    },
-  );
-
-  test('checkout eligibility errors do not trigger an email retry', () async {
-    var refreshes = 0;
-    final response = await RazorpayService.retryAfterVerifiedEmail(
-      send: () async => http.Response('{"error":"checkout_disabled"}', 403),
-      refresh: () async {
-        refreshes++;
-        return true;
-      },
-    );
-    expect(response.statusCode, 403);
-    expect(refreshes, 0);
   });
 
   test(

@@ -3,7 +3,7 @@
 A Flutter (Android) calorie-tracking app: photograph or search a meal, get its
 nutrition, and keep a history, habits and streaks that survive a reinstall.
 
-Sign in with Google or email and password. Email accounts require verification.
+Sign in with Google. Existing password-only accounts can recover and link Google through the login screen.
 
 ## What's in it
 
@@ -20,11 +20,11 @@ Sign in with Google or email and password. Email accounts require verification.
   one `habitData/{uid}` document; reminders are re-armed after reboot.
 - **Guru** — an in-app nutrition assistant whose context is built from the
   user's own logged day, sent to Gemini.
-- **Pro** — the separately distributed GitHub APK offers monthly and yearly
-  Razorpay checkout when the backend reports it ready. The Play Store build
-  currently offers no new purchases; existing Play subscriptions can still be
-  restored. The backend verifies purchases and enforces 10 combined photo and
-  barcode scans per IST day.
+- **Pro** — The Play AAB uses Google Play Billing with localized store prices.
+  The separately distributed GitHub APK uses Razorpay when enabled on the
+  backend. The server verifies purchases and enforces 10 combined photo and
+  barcode scans per IST day. See `docs/AUTH_AND_PAYMENTS.md` for setup.
+
 ## Layout
 
 ```

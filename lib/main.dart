@@ -16,6 +16,7 @@ import 'models/diet_profile.dart';
 import 'services/notification_service.dart';
 import 'services/razorpay_service.dart';
 import 'services/play_billing_service.dart';
+import 'services/billing_distribution.dart';
 import 'services/app_locale.dart';
 import 'services/habit_store.dart';
 import 'services/weight_store.dart';
@@ -230,8 +231,12 @@ Future<void> _bootstrap() async {
   ]);
 
   unawaited(_guard(DietPlanService.instance.load, 'DietPlanService restore'));
-  unawaited(_guard(() async => RazorpayService.init(), 'RazorpayService.init'));
-  unawaited(_guard(() async => PlayBillingService.instance.start(), 'PlayBillingService.start'));
+  if (BillingDistribution.razorpayCheckoutSupported) {
+    unawaited(_guard(() async => RazorpayService.init(), 'RazorpayService.init'));
+  }
+  if (BillingDistribution.playBillingSupported) {
+    unawaited(_guard(() async => PlayBillingService.instance.start(), 'PlayBillingService.start'));
+  }
 
   // Cloud writes that failed in an earlier session are replayed from here on:
   // the queue needs the loaded history to do it, and it re-arms itself on

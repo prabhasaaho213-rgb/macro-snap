@@ -27,8 +27,8 @@ const {
 // outside its project directory. This suite runs from rules_test/ so the
 // Flutter checkout does not need a Node workspace of its own.
 const RULES_PATH = [
-  path.join(__dirname, 'firestore.rules'),
   path.join(__dirname, '..', 'firestore.rules'),
+  path.join(__dirname, 'firestore.rules'),
 ].find((p) => fs.existsSync(p));
 if (!RULES_PATH) {
   throw new Error('firestore.rules not found — run npm run test:rules');
@@ -57,6 +57,14 @@ const WEEK = '2026-W47';
 function asUser(uid, token = {}) {
   return env.authenticatedContext(uid, token).firestore();
 }
+
+test('only verified password accounts can recover their own data', async () => {
+  const unverified = asUser('uid-a', { firebase: { sign_in_provider: 'password' }, email_verified: false });
+  const verified = asUser('uid-a', { firebase: { sign_in_provider: 'password' }, email_verified: true });
+  await assertFails(unverified.doc('users/uid-a').get());
+  await assertSucceeds(verified.doc('users/uid-a').get());
+  await assertFails(verified.doc('users/uid-b').get());
+});
 
 async function seed(fn) {
   await env.withSecurityRulesDisabled(async (context) => {

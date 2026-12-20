@@ -1,6 +1,5 @@
 import '../widgets/localized_text.dart';
 import '../services/privacy_choices.dart';
-import '../widgets/email_auth_dialog.dart';
 import '../l10n/app_localizations.dart';
 import '../services/app_locale.dart';
 import 'dart:async';
@@ -282,8 +281,7 @@ Future<void> deleteAccountFlow(
     body:
         'This permanently deletes your account and ALL associated data: '
         'meals, habits, diet plans, subscription and personal info. '
-        'This cannot be undone. Google Play renewals will be stopped where the subscription is linked. '
-        'Your current paid period may remain active in Play; check Google Play subscriptions for its status.\n\n'
+        'This cannot be undone. Check your payment provider for any existing subscriptions and cancel renewals separately.\n\n'
         'Note: a one-way fingerprint of your sign-in email and deletion date '
         'stops counting after 24 months, but may remain stored until a later '
         'account deletion triggers cleanup. You can request earlier erasure.',
@@ -410,19 +408,6 @@ Future<void> deleteAccountFlow(
       ),
     );
     return;
-  }
-
-  if (serverStatus == 503 && reply != null && context.mounted) {
-    try {
-      final data = jsonDecode(reply.body);
-      if (data is Map && data['error'] == 'play_cancellation_failed') {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: LocalizedText(AppText.uiGooglePlayCancellationCouldNotBeConfirmed55fbf9,
-        )));
-        return;
-      }
-    } on FormatException {
-      // Fall through to the normal server error message.
-    }
   }
 
   if (serverStatus != 200 || !context.mounted) {
@@ -569,46 +554,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted) setState(() => _isAdmin = isAdmin);
     } catch (e, st) {
       logError('SettingsScreen._load', e, st);
-    }
-  }
-
-  bool _hasProvider(String provider) {
-    try {
-      return FirebaseAuth.instance.currentUser?.providerData
-          .any((entry) => entry.providerId == provider) == true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  Future<void> _linkGoogle() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return;
-    final signIn = GoogleSignIn(
-      serverClientId: '562037381-u8bkrnf1mcl7k7ed6njq7ag46fefrera.apps.googleusercontent.com',
-    );
-    try {
-      await signIn.signOut();
-      final google = await signIn.signIn();
-      if (google == null) return;
-      if (google.email.toLowerCase() != user.email?.toLowerCase()) {
-        throw StateError('Choose the Google account with the same email address.');
-      }
-      final auth = await google.authentication;
-      if (FirebaseAuth.instance.currentUser?.uid != user.uid) return;
-      await user.linkWithCredential(GoogleAuthProvider.credential(
-        accessToken: auth.accessToken, idToken: auth.idToken,
-      ));
-      if (mounted) {
-        setState(() {});
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: LocalizedText(AppText.uiGoogleSignInLinked96cd28)));
-      }
-    } catch (error) {
-      if (mounted) {
-        final message = error is StateError ? error.message : 'Could not link Google sign-in. Try again.';
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-      }
     }
   }
 
@@ -953,22 +898,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         context,
                         habitFlowRoute(const ReferralScreen()),
                       ),
-                      isDark,
-                    ),
-                  ]),
-                  _settingsGroup(appLabel(context, AppText.uiLabeleff3a08cf341), [
-                    if (!_hasProvider('password')) _settingTile(
-                      Icons.alternate_email,
-                      appLabel(context, AppText.uiLinkEmailSignIn),
-                      appLabel(context, AppText.uiLabelaf623bffd693),
-                      () => showDialog<bool>(context: context, builder: (_) => const EmailAuthDialog(link: true)),
-                      isDark,
-                    ),
-                    if (!_hasProvider('google.com')) _settingTile(
-                      Icons.link,
-                      appLabel(context, AppText.uiLabelc9b1c8715eba),
-                      appLabel(context, AppText.uiLabelee3ac85800d3),
-                      _linkGoogle,
                       isDark,
                     ),
                   ]),

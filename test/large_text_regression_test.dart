@@ -101,7 +101,10 @@ void main() {
     'Settings': () => const SettingsScreen(),
     'Referral': () => const ReferralScreen(),
     'Home': () => const HomeScreen(),
-    'Subscription': () => const SubscriptionScreen(),
+    'Subscription': () => SubscriptionScreen(
+      loadPlayProducts: () async => {},
+      playEvents: const Stream.empty(),
+    ),
   };
 
   for (final sizeEntry in sizes.entries) {

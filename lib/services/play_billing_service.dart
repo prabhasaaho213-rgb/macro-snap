@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
@@ -38,7 +37,6 @@ class PlayBillingService {
   static final instance = PlayBillingService._();
   static const monthlyId = 'macrosnap_pro_monthly';
   static const yearlyId = 'macrosnap_pro_yearly';
-  static const _choiceChannel = MethodChannel('macrosnap/play_choice');
   final _store = InAppPurchase.instance;
   final _events = StreamController<PlayBillingEvent>.broadcast();
   StreamSubscription<List<PurchaseDetails>>? _subscription;
@@ -70,57 +68,6 @@ class PlayBillingService {
   static String accountId(String uid) =>
       sha256.convert(utf8.encode(uid)).toString();
 
-  Future<bool> choiceAvailable() async {
-    try {
-      final response = await AuthHttp.get(
-        Uri.parse('${GeminiService.serverUrl}/payment/google-play/choice-config'),
-      ).timeout(const Duration(seconds: 8));
-      return response.statusCode == 200 && jsonDecode(response.body)['enabled'] == true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  Future<Map<String, dynamic>> launchChoice(String product) async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) throw StateError('Sign in before subscribing.');
-    final response = await AuthHttp.post(
-      Uri.parse('${GeminiService.serverUrl}/payment/google-play/account'),
-      expectedUid: user.uid,
-    ).timeout(const Duration(seconds: 20));
-    if (response.statusCode != 204 ||
-        FirebaseAuth.instance.currentUser?.uid != user.uid) {
-      throw StateError('Could not prepare billing.');
-    }
-    final result = await _choiceChannel.invokeMapMethod<String, dynamic>('launch', {
-      'product': product,
-      'account': accountId(user.uid),
-    });
-    if (FirebaseAuth.instance.currentUser?.uid != user.uid) {
-      throw StateError('Account changed during checkout.');
-    }
-    return result ?? const {'status': 'error'};
-  }
-
-  Future<void> verifyChoicePurchase(String token) async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) throw StateError('Sign in before restoring purchases.');
-    final response = await AuthHttp.post(
-      Uri.parse('${GeminiService.serverUrl}/payment/google-play/verify'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'purchaseToken': token}),
-      expectedUid: user.uid,
-    ).timeout(const Duration(seconds: 25));
-    if (response.statusCode != 200 || FirebaseAuth.instance.currentUser?.uid != user.uid) {
-      throw StateError('Could not verify the purchase.');
-    }
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    if (data['subscribed'] != true || data['pro_until'] is! String) {
-      throw StateError('Subscription is not active.');
-    }
-    await SubscriptionService.instance.acceptVerifiedPlay(data['pro_until'] as String);
-  }
-
   Future<Map<String, ProductDetails>> products() async {
     start();
     if (!await _store.isAvailable().timeout(const Duration(seconds: 20))) {
@@ -151,12 +98,17 @@ class PlayBillingService {
       // as the regular monthly/yearly price.
       if (offer.offerId == null &&
           offer.pricingPhases.length == 1 &&
-          matchesPlayBillingPeriod(product.id, offer.pricingPhases.first.billingPeriod)) {
+          matchesPlayBillingPeriod(
+            product.id,
+            offer.pricingPhases.first.billingPeriod,
+          )) {
         plans[product.id] = product;
       } else {
-        debugPrint('Play base plan rejected: ${product.id}, '
-            'periods=${offer.pricingPhases.map((p) => p.billingPeriod).toList()}, '
-            'discounted=${offer.offerId != null}');
+        debugPrint(
+          'Play base plan rejected: ${product.id}, '
+          'periods=${offer.pricingPhases.map((p) => p.billingPeriod).toList()}, '
+          'discounted=${offer.offerId != null}',
+        );
       }
     }
     if (plans.isEmpty) {

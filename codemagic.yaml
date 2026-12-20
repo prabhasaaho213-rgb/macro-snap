@@ -73,7 +73,7 @@ workflows:
         script: flutter build appbundle --release
 
       - name: Build APK
-        script: flutter build apk --release
+        script: flutter build apk --release --dart-define=MACROSNAP_GITHUB_DIRECT_BILLING=true
 
       - name: Verify the build is signed with the upload key
         script: |

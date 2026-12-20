@@ -198,47 +198,17 @@ abstract class AppLocalizations {
   /// **'Log in with Google'**
   String get googleLogin;
 
-  /// No description provided for @emailLogin.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue with email'**
-  String get emailLogin;
-
   /// No description provided for @email.
   ///
   /// In en, this message translates to:
   /// **'Email'**
   String get email;
 
-  /// No description provided for @password.
-  ///
-  /// In en, this message translates to:
-  /// **'Password'**
-  String get password;
-
   /// No description provided for @signIn.
   ///
   /// In en, this message translates to:
   /// **'Sign in'**
   String get signIn;
-
-  /// No description provided for @createAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Create account'**
-  String get createAccount;
-
-  /// No description provided for @resetPassword.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset password'**
-  String get resetPassword;
-
-  /// No description provided for @restorePurchases.
-  ///
-  /// In en, this message translates to:
-  /// **'Restore purchases'**
-  String get restorePurchases;
 
   /// No description provided for @monthly.
   ///
@@ -859,24 +829,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not estimate this meal. Check your connection or retry.'**
   String get uiCouldNotEstimateThisMealCheckYourConnectionOrRetry;
-
-  /// No description provided for @uiSignInWithEmail.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in with email'**
-  String get uiSignInWithEmail;
-
-  /// No description provided for @uiLinkEmailSignIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Link email sign-in'**
-  String get uiLinkEmailSignIn;
-
-  /// No description provided for @uiVerifyYourEmailUsingTheLinkWeSentThenSignIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Verify your email using the link we sent, then sign in.'**
-  String get uiVerifyYourEmailUsingTheLinkWeSentThenSignIn;
 
   /// No description provided for @uiEnterYourEmailFirst.
   ///
@@ -2242,12 +2194,6 @@ abstract class AppLocalizations {
   /// **'Center your plate in frame for instant macro estimates'**
   String get uiCenterYourPlateInFrameForInstant80ba24;
 
-  /// No description provided for @uiGoogleSignInLinked96cd28.
-  ///
-  /// In en, this message translates to:
-  /// **'Google sign-in linked.'**
-  String get uiGoogleSignInLinked96cd28;
-
   /// No description provided for @uiAccountUpgradedYourDataIsNowLinked74cef4.
   ///
   /// In en, this message translates to:
@@ -2391,12 +2337,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not take the photo. Try again, or pick one from your gallery.'**
   String get uiCouldNotTakeThePhotoTryAgain50079f;
-
-  /// No description provided for @uiGooglePlayCancellationCouldNotBeConfirmed55fbf9.
-  ///
-  /// In en, this message translates to:
-  /// **'Google Play cancellation could not be confirmed. No account data was deleted. Check your Play subscriptions and retry.'**
-  String get uiGooglePlayCancellationCouldNotBeConfirmed55fbf9;
 
   /// No description provided for @uiPhrase9bd3036c459d.
   ///
@@ -2674,29 +2614,41 @@ abstract class AppLocalizations {
   /// **'Loading price…'**
   String get playPriceLoading;
 
+  /// No description provided for @billingRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore purchases'**
+  String get billingRestore;
+
+  /// No description provided for @billingRetryPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry Google Play'**
+  String get billingRetryPlay;
+
+  /// No description provided for @billingCheckingPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking Google Play…'**
+  String get billingCheckingPlay;
+
+  /// No description provided for @billingSubscribePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe · Google Play'**
+  String get billingSubscribePlay;
+
+  /// No description provided for @billingLoginContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in to continue'**
+  String get billingLoginContinue;
+
   /// No description provided for @playPriceUnavailable.
   ///
   /// In en, this message translates to:
   /// **'Price unavailable'**
   String get playPriceUnavailable;
-
-  /// No description provided for @billingOptionsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Payment options'**
-  String get billingOptionsTitle;
-
-  /// No description provided for @billingChoiceReady.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose Google Play or Razorpay in Google\'s secure billing screen when available in your country.'**
-  String get billingChoiceReady;
-
-  /// No description provided for @billingChoiceSetupNeeded.
-  ///
-  /// In en, this message translates to:
-  /// **'Razorpay becomes available after billing-choice setup is complete.'**
-  String get billingChoiceSetupNeeded;
 
   /// No description provided for @razorpayTemporarilyUnavailable.
   ///
@@ -2704,53 +2656,11 @@ abstract class AppLocalizations {
   /// **'Razorpay is unavailable right now. Please try again later.'**
   String get razorpayTemporarilyUnavailable;
 
-  /// No description provided for @billingPlanUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Activate the Google Play plan to enable checkout.'**
-  String get billingPlanUnavailable;
-
   /// No description provided for @choosePaymentMethod.
   ///
   /// In en, this message translates to:
   /// **'Choose payment method'**
   String get choosePaymentMethod;
-
-  /// No description provided for @billingChoiceFooter.
-  ///
-  /// In en, this message translates to:
-  /// **'Secure billing choice · Cancel anytime'**
-  String get billingChoiceFooter;
-
-  /// No description provided for @playRetryPrices.
-  ///
-  /// In en, this message translates to:
-  /// **'Retry Google Play'**
-  String get playRetryPrices;
-
-  /// No description provided for @playStoreUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Google Play Billing is unavailable on this device. Check the Play Store and try again.'**
-  String get playStoreUnavailable;
-
-  /// No description provided for @playPlansUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Google Play did not return an eligible plan. Check your Play account and try again.'**
-  String get playPlansUnavailable;
-
-  /// No description provided for @playPurchasesUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'New Pro purchases are unavailable in this Play Store version. Existing purchases can still be restored.'**
-  String get playPurchasesUnavailable;
-
-  /// No description provided for @playQueryFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load prices from Google Play. Check your connection and try again.'**
-  String get playQueryFailed;
 
   /// No description provided for @uiLabel1d9605ff4a17.
   ///
@@ -3532,30 +3442,6 @@ abstract class AppLocalizations {
   /// **'Share MacroSnap with your friends'**
   String get uiLabel54dd172cf5e1;
 
-  /// No description provided for @uiLabeleff3a08cf341.
-  ///
-  /// In en, this message translates to:
-  /// **'Account sign-in'**
-  String get uiLabeleff3a08cf341;
-
-  /// No description provided for @uiLabelaf623bffd693.
-  ///
-  /// In en, this message translates to:
-  /// **'Add a password to this account'**
-  String get uiLabelaf623bffd693;
-
-  /// No description provided for @uiLabelc9b1c8715eba.
-  ///
-  /// In en, this message translates to:
-  /// **'Link Google sign-in'**
-  String get uiLabelc9b1c8715eba;
-
-  /// No description provided for @uiLabelee3ac85800d3.
-  ///
-  /// In en, this message translates to:
-  /// **'Use the same email with Google sign-in'**
-  String get uiLabelee3ac85800d3;
-
   /// No description provided for @uiLabel66962f72a088.
   ///
   /// In en, this message translates to:
@@ -4138,18 +4024,6 @@ abstract class AppLocalizations {
   /// **'Subscribe for {price}/year'**
   String subscribeYearly(String price);
 
-  /// No description provided for @renewsMonthly.
-  ///
-  /// In en, this message translates to:
-  /// **'Renews monthly · Secured by Google Play · Cancel anytime'**
-  String get renewsMonthly;
-
-  /// No description provided for @renewsYearly.
-  ///
-  /// In en, this message translates to:
-  /// **'Renews yearly · Secured by Google Play · Cancel anytime'**
-  String get renewsYearly;
-
   /// No description provided for @uiLabel913d33c7fd39.
   ///
   /// In en, this message translates to:
@@ -4480,11 +4354,35 @@ abstract class AppLocalizations {
   /// **'Subscribe'**
   String get subscribeLabel;
 
-  /// No description provided for @paymentChoiceNotice.
+  /// No description provided for @slideToSubscribe.
   ///
   /// In en, this message translates to:
-  /// **'Google Play may ask you to confirm your payment choice.'**
-  String get paymentChoiceNotice;
+  /// **'Slide to subscribe'**
+  String get slideToSubscribe;
+
+  /// No description provided for @githubUpdateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Update available'**
+  String get githubUpdateAvailable;
+
+  /// No description provided for @githubUpdateDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'A newer APK is available on GitHub.'**
+  String get githubUpdateDetail;
+
+  /// No description provided for @githubViewRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'View release'**
+  String get githubViewRelease;
+
+  /// No description provided for @githubUpdateDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get githubUpdateDismiss;
 
   /// No description provided for @paymentRenewsMonthly.
   ///

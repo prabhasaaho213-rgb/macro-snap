@@ -54,25 +54,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get googleLogin => 'Se connecter avec Google';
 
   @override
-  String get emailLogin => 'Continuer par e-mail';
-
-  @override
   String get email => 'E-mail';
 
   @override
-  String get password => 'Mot de passe';
-
-  @override
   String get signIn => 'Connexion';
-
-  @override
-  String get createAccount => 'Créer un compte';
-
-  @override
-  String get resetPassword => 'Réinitialiser le mot de passe';
-
-  @override
-  String get restorePurchases => 'Restaurer les achats';
 
   @override
   String get monthly => 'Mensuel';
@@ -395,16 +380,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get uiCouldNotEstimateThisMealCheckYourConnectionOrRetry =>
       'Estimation impossible. Vérifiez la connexion ou réessayez.';
-
-  @override
-  String get uiSignInWithEmail => 'Se connecter par e-mail';
-
-  @override
-  String get uiLinkEmailSignIn => 'Associer la connexion par e-mail';
-
-  @override
-  String get uiVerifyYourEmailUsingTheLinkWeSentThenSignIn =>
-      'Vérifiez votre e-mail avec le lien envoyé, puis connectez-vous.';
 
   @override
   String get uiEnterYourEmailFirst => 'Saisissez d’abord votre e-mail.';
@@ -1154,9 +1129,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Centrez votre plaque dans le cadre pour des estimations macro instantanées';
 
   @override
-  String get uiGoogleSignInLinked96cd28 => 'Connexion à Google liée.';
-
-  @override
   String get uiAccountUpgradedYourDataIsNowLinked74cef4 =>
       'Compte mis à jour ! Vos données sont désormais liées à votre compte Google.';
 
@@ -1244,10 +1216,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get uiCouldNotTakeThePhotoTryAgain50079f =>
       'Impossible de prendre la photo. Réessayez ou choisissez-en un dans votre galerie.';
-
-  @override
-  String get uiGooglePlayCancellationCouldNotBeConfirmed55fbf9 =>
-      'L\'annulation de Google Play n\'a pas pu être confirmée. Aucune donnée du compte n\'a été supprimée. Vérifiez vos abonnements Play et réessayez.';
 
   @override
   String uiPhrase9bd3036c459d(String value0) {
@@ -1478,52 +1446,29 @@ class AppLocalizationsFr extends AppLocalizations {
   String get playPriceLoading => 'Chargement du prix…';
 
   @override
+  String get billingRestore => 'Restaurer les achats';
+
+  @override
+  String get billingRetryPlay => 'Réessayer Google Play';
+
+  @override
+  String get billingCheckingPlay => 'Vérification de Google Play…';
+
+  @override
+  String get billingSubscribePlay => 'S’abonner · Google Play';
+
+  @override
+  String get billingLoginContinue => 'Connectez-vous pour continuer';
+
+  @override
   String get playPriceUnavailable => 'Prix indisponible';
-
-  @override
-  String get billingOptionsTitle => 'Options de paiement';
-
-  @override
-  String get billingChoiceReady =>
-      'Choisissez Google Play ou Razorpay sur l’écran de paiement sécurisé de Google, si disponible dans votre pays.';
-
-  @override
-  String get billingChoiceSetupNeeded =>
-      'Razorpay sera disponible une fois la configuration de facturation alternative terminée.';
 
   @override
   String get razorpayTemporarilyUnavailable =>
       'Razorpay est indisponible pour le moment. Veuillez réessayer plus tard.';
 
   @override
-  String get billingPlanUnavailable =>
-      'Activez le forfait Google Play pour activer le paiement.';
-
-  @override
   String get choosePaymentMethod => 'Choisir le moyen de paiement';
-
-  @override
-  String get billingChoiceFooter =>
-      'Paiement sécurisé · Résiliez à tout moment';
-
-  @override
-  String get playRetryPrices => 'Réessayer Google Play';
-
-  @override
-  String get playStoreUnavailable =>
-      'Google Play Billing est indisponible sur cet appareil. Vérifiez le Play Store et réessayez.';
-
-  @override
-  String get playPlansUnavailable =>
-      'Google Play n’a renvoyé aucune offre éligible. Vérifiez votre compte et réessayez.';
-
-  @override
-  String get playPurchasesUnavailable =>
-      'Les nouveaux achats Pro ne sont pas disponibles dans cette version Play Store. Vous pouvez toujours restaurer vos achats existants.';
-
-  @override
-  String get playQueryFailed =>
-      'Impossible de charger les prix depuis Google Play. Vérifiez la connexion et réessayez.';
 
   @override
   String get uiLabel1d9605ff4a17 => 'Hydratation';
@@ -1929,19 +1874,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get uiLabel54dd172cf5e1 => 'Partagez MacroSnap avec vos amis';
 
   @override
-  String get uiLabeleff3a08cf341 => 'Connexion au compte';
-
-  @override
-  String get uiLabelaf623bffd693 => 'Ajouter un mot de passe à ce compte';
-
-  @override
-  String get uiLabelc9b1c8715eba => 'Associer la connexion Google';
-
-  @override
-  String get uiLabelee3ac85800d3 =>
-      'Utilisez la même adresse e-mail avec la connexion Google';
-
-  @override
   String get uiLabel66962f72a088 => 'Préférences';
 
   @override
@@ -2272,14 +2204,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get renewsMonthly =>
-      'Renouvelle mensuellement · Sécurisé par Google Play · Annuler à tout moment';
-
-  @override
-  String get renewsYearly =>
-      'Renouvelle chaque année · Sécurisé par Google Play · Annuler à tout moment';
-
-  @override
   String get uiLabel913d33c7fd39 => 'Petit-déjeuner';
 
   @override
@@ -2455,8 +2379,20 @@ class AppLocalizationsFr extends AppLocalizations {
   String get subscribeLabel => 'S’abonner';
 
   @override
-  String get paymentChoiceNotice =>
-      'Google Play peut vous demander de confirmer votre choix de paiement.';
+  String get slideToSubscribe => 'Glissez pour vous abonner';
+
+  @override
+  String get githubUpdateAvailable => 'Mise à jour disponible';
+
+  @override
+  String get githubUpdateDetail =>
+      'Un APK plus récent est disponible sur GitHub.';
+
+  @override
+  String get githubViewRelease => 'Voir la version';
+
+  @override
+  String get githubUpdateDismiss => 'Ignorer';
 
   @override
   String get paymentRenewsMonthly =>

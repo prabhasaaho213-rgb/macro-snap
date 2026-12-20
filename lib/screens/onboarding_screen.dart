@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/theme.dart';
+import '../core/local_preference_write.dart';
 import '../core/save_feedback.dart';
 import '../models/bmi.dart';
 import '../models/diet_profile.dart';
@@ -163,13 +164,17 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   /// form is where the numbers get asked for.
   Future<void> _finish({bool saveName = true}) async {
     final prefs = await SharedPreferences.getInstance();
-    final saved = await prefs.setBool('onboarding_v2_done', true);
-    if (!saved) throw StateError('Could not save onboarding completion');
     final name = _nameController.text.trim();
     if (saveName && name.isNotEmpty) {
-      await prefs.setString('name', name);
+      await writeLocalPreference('name', () => prefs.setString('name', name));
       userNameNotifier.value = name;
-      // Auto-save the name to the cloud too (no-op for guests).
+    }
+    // Mark completion only after every requested local value was saved.
+    await writeLocalPreference(
+      'onboarding completion',
+      () => prefs.setBool('onboarding_v2_done', true),
+    );
+    if (saveName && name.isNotEmpty) {
       unawaited(MealSyncService.syncPreferences({'name': name}));
     }
   }
@@ -200,14 +205,12 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         diet: _diet,
         avatar: _selectedAvatar,
       );
-      final profileSaved = await DietPlanService.instance
-          .save(profile)
-          .timeout(const Duration(seconds: 10));
+      final profileSaved = await DietPlanService.instance.save(profile);
       if (!profileSaved) {
         throw StateError('Onboarding profile could not be saved');
       }
       saveStage = 'completion flag';
-      await _finish().timeout(const Duration(seconds: 10));
+      await _finish();
     } catch (error, stack) {
       // Keep the entered values on screen so the person can retry. Leaving
       // here used to discard the only copy of the profile after a failed save
@@ -243,7 +246,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           !await DietPlanService.instance.saveAvatar(_selectedAvatar)) {
         throw StateError('Could not save the selected avatar');
       }
-      await _finish().timeout(const Duration(seconds: 10));
+      await _finish();
       saved = true;
     } catch (error, stack) {
       logError('OnboardingScreen.skip', error, stack);
@@ -327,12 +330,17 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         if (page > 0)
                           StitchIconButton(
                             icon: Icons.arrow_back_rounded,
-                            label: appLabel(context, AppText.uiLabel318c1da8d9da),
+                            label: appLabel(
+                              context,
+                              AppText.uiLabel318c1da8d9da,
+                            ),
                             onTap: _prev,
                           )
                         else
                           Expanded(
-                            child: LocalizedPhrase(AppPhrase.uiPhraseeb0fea7e437e, [(page + 1).toString(), _totalSteps.toString()],
+                            child: LocalizedPhrase(
+                              AppPhrase.uiPhraseeb0fea7e437e,
+                              [(page + 1).toString(), _totalSteps.toString()],
                               style: StitchTokens.numberSm.copyWith(
                                 color: StitchTokens.onSurfaceVariant,
                               ),
@@ -341,7 +349,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         if (page > 0)
                           Expanded(
                             child: Center(
-                              child: LocalizedPhrase(AppPhrase.uiPhraseeb0fea7e437e, [(page + 1).toString(), _totalSteps.toString()],
+                              child: LocalizedPhrase(
+                                AppPhrase.uiPhraseeb0fea7e437e,
+                                [(page + 1).toString(), _totalSteps.toString()],
                                 textAlign: TextAlign.center,
                                 style: StitchTokens.numberSm.copyWith(
                                   color: StitchTokens.onSurfaceVariant,
@@ -363,7 +373,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : const LocalizedText(AppText.skip, style: StitchTokens.labelLg),
+                              : const LocalizedText(
+                                  AppText.skip,
+                                  style: StitchTokens.labelLg,
+                                ),
                         ),
                       ],
                     ),
@@ -434,7 +447,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                 ),
                               ),
                               SizedBox(width: StitchTokens.gutterSm),
-                              LocalizedText(AppText.uiSavingSetup0e97f9, style: StitchTokens.labelLg),
+                              LocalizedText(
+                                AppText.uiSavingSetup0e97f9,
+                                style: StitchTokens.labelLg,
+                              ),
                             ],
                           )
                         : Text(

@@ -22,7 +22,7 @@ jobs:
 
       - name: Fetch pinned backend source
         env:
-          BACKEND_SOURCE_REF: 2bab310bd26bb640cb27afc1c1414ee3577abc1c
+          BACKEND_SOURCE_REF: 4345e606eb6bd64565559ca3d159a0b224cd4397
         run: |
           git init backend-source
           git -C backend-source remote add origin https://github.com/prabhasaaho213-rgb/macro-snap-backend.git
@@ -169,7 +169,7 @@ jobs:
       - name: Create full source ZIP
         env:
           APP_VERSION: ${{ steps.version.outputs.app_version }}
-          BACKEND_SOURCE_REF: 2bab310bd26bb640cb27afc1c1414ee3577abc1c
+          BACKEND_SOURCE_REF: 4345e606eb6bd64565559ca3d159a0b224cd4397
         run: |
           SOURCE_PATH="MacroSnap-$APP_VERSION-source.zip"
           python3 tools/make_source_zip.py \
@@ -192,7 +192,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: MacroSnap ${{ steps.version.outputs.app_version }}
           body: |
-            MacroSnap ${{ steps.version.outputs.app_version }} offers Razorpay as the only new checkout method in the separately distributed GitHub APK. The Google Play AAB offers no new purchases; existing Play subscriptions can still be restored. Razorpay checkout appears only when the live backend reports it is ready.
+            MacroSnap ${{ steps.version.outputs.app_version }} uses Google Play Billing in the Play AAB and Razorpay in the separately distributed GitHub APK. Configure and verify the backend before publishing.
 
             Version code: ${{ steps.version.outputs.version_code }}
           files: |

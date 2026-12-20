@@ -10,7 +10,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   Future<void> pumpPaywall(WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(home: SubscriptionScreen()));
+    await tester.pumpWidget(
+      const MaterialApp(home: SubscriptionScreen(checkoutSupported: false)),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 600));
@@ -36,7 +38,7 @@ void main() {
     expect(find.textContaining('Price unavailable'), findsNothing);
     expect(find.text('Subscribe'), findsNothing);
     expect(
-      find.textContaining('New Pro purchases are unavailable'),
+      find.text('Purchases are unavailable in this build.'),
       findsOneWidget,
     );
     expect(find.text('Choose payment method'), findsNothing);
@@ -52,7 +54,7 @@ void main() {
     );
   });
 
-  testWidgets('Play build keeps restore without a new payment path', (
+  testWidgets('build without direct checkout offers no billing actions', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({'phone': 'guest_test'});
@@ -61,7 +63,11 @@ void main() {
     expect(find.text('Google Play Pay'), findsNothing);
     expect(find.text('Razorpay'), findsNothing);
     expect(find.text('Subscribe'), findsNothing);
-    expect(find.text('Restore purchases'), findsOneWidget);
+    expect(find.text('Restore purchases'), findsNothing);
+    expect(
+      find.text('Purchases are unavailable in this build.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the admin still sees their Lifetime Pro marker', (tester) async {

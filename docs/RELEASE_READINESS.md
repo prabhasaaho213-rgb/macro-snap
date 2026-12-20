@@ -1,0 +1,83 @@
+# Release readiness review
+
+## Play and Razorpay
+
+The Play AAB uses Play Billing and hides external checkout and GitHub update links.
+The separately signed GitHub APK is built with
+`--dart-define=MACROSNAP_GITHUB_DIRECT_BILLING=true` and can show Razorpay when
+the backend enables it. Back up and sync first when switching channels. Different
+signing certificates can require uninstalling the previous app.
+
+Before a public Play release, create and activate the monthly and yearly
+subscriptions and their base plans, configure Android Publisher access and
+authenticated Pub/Sub push, and send a Play test notification. Run
+`node tools/check_play_setup.js` in the backend with its production credentials
+provided securely. A 401 from an unauthenticated request confirms only that the
+notification endpoint rejects that request. It does not verify delivery.
+
+Test purchase, pending, renewal, cancellation, refund, expiry, restore, account
+switching and account deletion with license testers. Check Razorpay checkout and
+webhook delivery with an appropriate test transaction, and confirm live KYC,
+international recurring eligibility and fees in the Razorpay account.
+Keep Email/Password enabled for legacy recovery accounts.
+
+## Data Safety review worksheet
+
+Review this code-based inventory against the shipped SDK versions, production
+configuration and actual data handling before submitting Play's declaration.
+The Play Console declaration and legal review require the publisher's approval.
+
+| Data | Why it may be collected or shared |
+| --- | --- |
+| Email, account ID, display name | Authentication, account sync and optional leaderboard |
+| Meal logs, nutrition targets, weight, height, habits and water | Account sync, personalized nutrition and progress |
+| Steps and active calories | Optional Health Connect access and activity display; daily step totals can sync |
+| Meal photos | Sent to the backend and Gemini for analysis; eligible users can opt into cloud photo backup |
+| Subscription and purchase identifiers, status | Verify access and manage subscriptions through the applicable billing provider |
+| Crash and technical diagnostics | Crashlytics in release builds |
+| Invite events, leaderboard display name and area | Optional community features; leaderboard details are visible to users in the same area |
+
+Confirm whether each category is optional, the purposes, encryption in transit,
+deletion behavior, service-provider processing and any SDK collection in the
+actual build. Check the public policy at the listing URL and monitor the privacy
+contact. Obtain legal review for GDPR and CCPA obligations.
+
+The existing Play declaration is completed and its privacy-policy URL points
+to the updated public policy. Its selected types also include phone number,
+calendar events, installed apps and other financial information. Reconcile
+these with older distributed versions and SDK disclosures before changing the
+declaration. The current app source has no phone-number sign-in or calendar
+permission. Verify whether any SDK or backend still collects these types.
+The existing phone-number entry also selects analytics, developer
+communications, personalization and account management; check those purposes
+against actual handling. Review the remaining per-type purposes and sharing
+choices in Play Console before submitting any changes.
+
+## Language and food evaluation
+
+Review all seven locales with native speakers and test Arabic RTL, large text,
+and navigation on Android. Translate listing text and capture localized
+screenshots using non-personal test accounts.
+
+The food accuracy evaluation needs a licensed, consented, labeled photo set.
+Follow `backend/tools/FOOD_EVALUATION.md` in the combined source archive. Record
+the model, cuisine, reference calories, failures and error metrics. Obtain a
+budget before running the paid API evaluation.
+
+## Gemini cost estimate
+
+The source defaults to `gemini-3.5-flash-lite`; production can override it with
+`GEMINI_MODEL`. Google lists standard paid input at $0.30 and output at $2.50
+per million tokens, including thinking tokens, as checked on 2026-12-20.
+Verify the actual model and current rates at
+https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite.
+
+Example only, using 2,000 input and 600 output tokens per scan, costs $0.0021
+per scan. At 10 scans daily for 30 days that is $0.63 per user, or $630 for
+1,000 users at the maximum. Actual usage, retries, chat and diet generation
+change the total. This is not a measured production cost.
+
+Set `GEMINI_INPUT_USD_PER_MILLION` and `GEMINI_OUTPUT_USD_PER_MILLION` to the
+verified model's rates in the backend. The `gemini_usage` log event includes
+token counts and a cost estimate when rates are configured. Review aggregate
+usage and project quotas before setting a production budget.
