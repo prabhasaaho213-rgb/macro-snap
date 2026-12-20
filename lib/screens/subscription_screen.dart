@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 
 import 'dart:async';
 import 'dart:convert';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 
 import 'package:flutter/material.dart';
@@ -296,10 +297,18 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       ),
     );
     if (confirmed != true || !mounted) return;
-    final payment = await RazorpayService.purchase(
+    var payment = await RazorpayService.purchase(
       name: 'MacroSnap User',
       yearly: _selectedYearly,
     );
+    while (mounted &&
+        payment.outcome == PaymentOutcome.emailVerificationRequired) {
+      if (!await _showCheckoutEmailVerification() || !mounted) return;
+      payment = await RazorpayService.purchase(
+        name: 'MacroSnap User',
+        yearly: _selectedYearly,
+      );
+    }
     if (!mounted) return;
     if (payment.outcome == PaymentOutcome.success) {
       await _loadState();
@@ -307,6 +316,54 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     } else if (payment.outcome != PaymentOutcome.cancelled) {
       _showError(payment.message ?? 'Payment could not be confirmed.');
     }
+  }
+
+  /// Returns true when the user asks to recheck after verifying their email.
+  Future<bool> _showCheckoutEmailVerification() async {
+    final action = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Verify your email'),
+        content: const Text(
+          'Checkout requires a verified email address. If you already verified '
+          'it, check again. Otherwise, send a verification link to your email.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'send'),
+            child: const Text('Send verification email'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, 'check'),
+            child: const Text('Check again'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return false;
+    if (action == 'send') {
+      try {
+        final user = FirebaseAuth.instance.currentUser;
+        if (user?.email == null) throw StateError('No email account');
+        await user!.sendEmailVerification();
+        if (mounted) {
+          _showError(
+            'Verification email sent. Open the link, then return to checkout.',
+          );
+        }
+      } catch (_) {
+        if (mounted) {
+          _showError(
+            'Could not send the verification email. Please try again.',
+          );
+        }
+      }
+    }
+    return action == 'check';
   }
 
   Future<void> _restorePlay() async {

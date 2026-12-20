@@ -55,6 +55,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       date: '2026-12-19',
       isLatest: true,
       notes: [
+        'Razorpay refreshes verified account credentials before retrying checkout and explains email verification when needed.',
         'Razorpay checkout now handles Android launch failures and reports payment setup errors more clearly.',
         'Checkout availability checks the live Razorpay API.',
         'Razorpay availability now loads while your sign-in session is restoring.',
