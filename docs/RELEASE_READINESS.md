@@ -42,16 +42,13 @@ deletion behavior, service-provider processing and any SDK collection in the
 actual build. Check the public policy at the listing URL and monitor the privacy
 contact. Obtain legal review for GDPR and CCPA obligations.
 
-The existing Play declaration is completed and its privacy-policy URL points
-to the updated public policy. Its selected types also include phone number,
-calendar events, installed apps and other financial information. Reconcile
-these with older distributed versions and SDK disclosures before changing the
-declaration. The current app source has no phone-number sign-in or calendar
-permission. Verify whether any SDK or backend still collects these types.
-The existing phone-number entry also selects analytics, developer
-communications, personalization and account management; check those purposes
-against actual handling. Review the remaining per-type purposes and sharing
-choices in Play Console before submitting any changes.
+The Play declaration is completed and its privacy-policy URL points to the
+updated public policy. The form reviewed most recently selected phone number,
+installed apps, in-app messages and purchase information. Razorpay documents
+UPI app detection for its Android SDK. Verify per-type purposes, required
+versus optional collection and sharing against all distributed versions and
+the SDK disclosures before submitting changes. The current app source has no
+phone-number sign-in or calendar permission.
 
 ## Verification notes, 2026-12-22
 
@@ -78,8 +75,9 @@ choices in Play Console before submitting any changes.
 - Production Play Console showed no subscriptions. The local Play checker
   could not obtain credentials. Pub/Sub configuration and environment variable
   names alone do not prove delivery. A real Play test notification and purchase
-  tests remain necessary. Production Vercel is on a different backend commit
-  from the 1.5.80 release snapshot.
+  tests remain necessary. The matching backend commit
+  `4345e606eb6bd64565559ca3d159a0b224cd4397` was deployed to Vercel
+  production and its health endpoint reported Firestore available.
 - No `gemini_usage` events were returned in the available 50-minute production
   log window. Use Google billing data and longer-term aggregate telemetry to
   measure real cost; the example below remains an estimate.
