@@ -55,8 +55,15 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   static const List<_UpdateEntry> _changelog = [
     _UpdateEntry(
       version: UpdatesScreen.latestVersion,
-      date: '2026-12-20',
+      date: '2026-11-29',
       isLatest: true,
+      notes: [
+        'Includes the setup saving fixes, with local writes retried and stalled legacy or cloud operations kept out of the setup flow.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.80',
+      date: '2026-12-20',
       notes: [
         'Setup saves no longer wait for legacy files or cloud uploads. Temporary local write failures are retried.',
       ],

@@ -12,6 +12,24 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test(
+    'a preferences initialization failure is reported as a failed save',
+    () async {
+      SharedPreferences.resetStatic();
+      const channel = MethodChannel('plugins.flutter.io/shared_preferences');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (_) async {
+        throw PlatformException(code: 'storage_unavailable');
+      });
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(channel, null);
+        SharedPreferences.setMockInitialValues({});
+      });
+      expect(await DietPlanService.instance.saveAvatar('art:panda'), isFalse);
+    },
+  );
+
   test('a rejected preference write is retried', () async {
     var attempts = 0;
     await writeLocalPreference('test', () async => ++attempts == 2);

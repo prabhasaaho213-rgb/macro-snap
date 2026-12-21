@@ -564,12 +564,12 @@ class DietPlanService extends ChangeNotifier {
   Future<bool> saveAvatar(String avatar) => _saveFields({'avatar': avatar});
 
   Future<bool> _saveFields(Map<String, dynamic> fields) async {
-    final prefs = await SharedPreferences.getInstance().timeout(
-      const Duration(seconds: 4),
-    );
-    final account = AccountPartition.activeFromPrefs(prefs);
-    return _serialize(() async {
-      try {
+    try {
+      final prefs = await SharedPreferences.getInstance().timeout(
+        const Duration(seconds: 4),
+      );
+      final account = AccountPartition.activeFromPrefs(prefs);
+      return await _serialize(() async {
         if (AccountPartition.activeFromPrefs(prefs) != account) return false;
         final suffix = AccountPartition.suffix(account);
         final stored = await _read(prefs, suffix);
@@ -593,11 +593,11 @@ class DietPlanService extends ChangeNotifier {
           }
         }
         return true;
-      } catch (e, st) {
-        logError('DietPlanService.save', e, st);
-        return false;
-      }
-    });
+      });
+    } catch (e, st) {
+      logError('DietPlanService.save', e, st);
+      return false;
+    }
   }
 
   Future<bool> syncToCloud() {
