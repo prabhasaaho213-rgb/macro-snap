@@ -42,13 +42,25 @@ deletion behavior, service-provider processing and any SDK collection in the
 actual build. Check the public policy at the listing URL and monitor the privacy
 contact. Obtain legal review for GDPR and CCPA obligations.
 
-The Play declaration is completed and its privacy-policy URL points to the
+The Play declaration has a saved draft and its privacy-policy URL points to the
 updated public policy. The form reviewed most recently selected phone number,
 installed apps, in-app messages and purchase information. Razorpay documents
 UPI app detection for its Android SDK. Verify per-type purposes, required
 versus optional collection and sharing against all distributed versions and
 the SDK disclosures before submitting changes. The current app source has no
 phone-number sign-in or calendar permission.
+
+## 1.5.81 verification
+
+The setup save now also handles preferences initialization errors through the
+normal retry path. A regression test simulates that failure. Local verification
+covered Flutter analysis and tests, backend lint and tests, and both Firestore
+rules suites. Real-device offline setup remains to be checked.
+
+The pinned backend includes `websocket-driver` 0.8.3 to address the reported
+transitive advisories. The production-only npm audit still reports moderate
+advisories in upstream dependencies. Review those with upstream upgrades and
+retest before changing major Firebase Admin versions.
 
 ## Verification notes, 2026-12-22
 
