@@ -163,7 +163,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   /// name they actually typed and leaves the profile empty — Diet Plan's own
   /// form is where the numbers get asked for.
   Future<void> _finish({bool saveName = true}) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await SharedPreferences.getInstance().timeout(
+      const Duration(seconds: 4),
+    );
     final name = _nameController.text.trim();
     if (saveName && name.isNotEmpty) {
       await writeLocalPreference('name', () => prefs.setString('name', name));

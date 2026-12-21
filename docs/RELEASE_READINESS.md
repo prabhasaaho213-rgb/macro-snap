@@ -53,6 +53,37 @@ communications, personalization and account management; check those purposes
 against actual handling. Review the remaining per-type purposes and sharing
 choices in Play Console before submitting any changes.
 
+## Verification notes, 2026-12-22
+
+- Play Console reports production 1.5.62. The current source and its merged
+  release manifest contain no calendar or contacts permission. The 1.5.62
+  source tag also has no calendar permission or phone-auth flow. Older test
+  tracks and SDK behavior still need review before final certification.
+- A Data Safety draft was saved removing calendar events, contacts, email
+  messages, SMS/MMS, web browsing history and other financial info. Phone
+  collection was changed to optional and its analytics, developer-communication
+  and personalization purposes were removed. The draft has not been submitted.
+  Razorpay can collect contact and payment information at checkout, so phone
+  number was retained. Confirm SDK-specific handling, installed-app collection,
+  sharing and all older distributed tracks before submitting.
+- The merged release manifest includes READ_BASIC_PHONE_STATE from Razorpay and
+  legacy external-storage permissions from CameraX. Permission names alone do
+  not establish which data is collected. Firebase Crashlytics and installations
+  collect diagnostic and installation identifiers. Review the SDK disclosures:
+  https://firebase.google.com/docs/android/play-data-disclosure and
+  https://razorpay.com/privacy-policy/.
+- Offline setup was tested with a deliberately stalled cloud fetch in a Flutter
+  widget test. Device airplane-mode testing remains unverified without a device.
+  Preference initialization and legacy cleanup have bounded waits.
+- Production Play Console showed no subscriptions. The local Play checker
+  could not obtain credentials. Pub/Sub configuration and environment variable
+  names alone do not prove delivery. A real Play test notification and purchase
+  tests remain necessary. Production Vercel is on a different backend commit
+  from the 1.5.80 release snapshot.
+- No `gemini_usage` events were returned in the available 50-minute production
+  log window. Use Google billing data and longer-term aggregate telemetry to
+  measure real cost; the example below remains an estimate.
+
 ## Language and food evaluation
 
 Review all seven locales with native speakers and test Arabic RTL, large text,

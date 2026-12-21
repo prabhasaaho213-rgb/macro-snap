@@ -315,6 +315,19 @@ class DietPlanService extends ChangeNotifier {
   final Set<String> _deferredLegacyReads = {};
   static const _legacyReadTimeout = Duration(seconds: 1);
 
+  // Legacy cleanup is optional once the new account-scoped copy is durable.
+  // A stalled platform preference call must never hold the profile write lock.
+  Future<void> _removeLegacyPreference(
+    SharedPreferences prefs,
+    String key,
+  ) async {
+    try {
+      await prefs.remove(key).timeout(_legacyReadTimeout);
+    } catch (e, st) {
+      logError('DietPlanService.removeLegacyPreference', e, st);
+    }
+  }
+
   Future<T> _serialize<T>(Future<T> Function() operation) {
     final previous = _operations;
     final result = previous == null
@@ -438,7 +451,9 @@ class DietPlanService extends ChangeNotifier {
     bool restoreCloud = true,
   }) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await SharedPreferences.getInstance().timeout(
+        const Duration(seconds: 4),
+      );
       final account = AccountPartition.activeFromPrefs(prefs);
       final suffix = AccountPartition.suffix(account);
       final shouldRestore = await _serialize(() async {
@@ -462,7 +477,8 @@ class DietPlanService extends ChangeNotifier {
               ),
               cloudChecked: stored['cloudProfileChecked'] == true,
             );
-            await prefs.remove(
+            await _removeLegacyPreference(
+              prefs,
               AccountPartition.key('diet_profile', legacySuffix),
             );
             await _removeFileIfPresent(legacySuffix);
@@ -522,7 +538,10 @@ class DietPlanService extends ChangeNotifier {
             AccountPartition.activeFromPrefs(prefs) == account) {
           // Claim pre-login data once the server confirms no saved profile.
           await _cache(prefs, suffix, data, data, cloudChecked: true);
-          await prefs.remove(AccountPartition.key('diet_profile', ''));
+          await _removeLegacyPreference(
+            prefs,
+            AccountPartition.key('diet_profile', ''),
+          );
           await _removeFileIfPresent('');
         }
         pending = data;
@@ -604,7 +623,9 @@ class DietPlanService extends ChangeNotifier {
   Future<bool> _syncToCloud() async {
     try {
       final snapshot = await _serialize(() async {
-        final prefs = await SharedPreferences.getInstance();
+        final prefs = await SharedPreferences.getInstance().timeout(
+          const Duration(seconds: 4),
+        );
         final account = AccountPartition.activeFromPrefs(prefs);
         final suffix = AccountPartition.suffix(account);
         if (suffix.isEmpty || _restores.containsKey(account)) return null;
@@ -626,7 +647,9 @@ class DietPlanService extends ChangeNotifier {
       ).timeout(const Duration(seconds: 10));
       if (ok) {
         await _serialize(() async {
-          final prefs = await SharedPreferences.getInstance();
+          final prefs = await SharedPreferences.getInstance().timeout(
+            const Duration(seconds: 4),
+          );
           if (AccountPartition.activeFromPrefs(prefs) != snapshot.account) {
             return;
           }

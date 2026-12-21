@@ -31,6 +31,51 @@ void main() {
   });
 
   test(
+    'offline onboarding saves locally while cloud requests are stalled',
+    () async {
+      const account = 'offline@example.com';
+      final key = AccountPartition.key(
+        'diet_profile',
+        AccountPartition.suffix(account),
+      );
+      SharedPreferences.setMockInitialValues({
+        AccountPartition.accountIdentifierPreferenceKey: account,
+      });
+      final fetchStarted = Completer<void>();
+      final fetch = Completer<({bool available, Map<String, dynamic>? data})>();
+      DietPlanService.testFetchCloudProfile = ({required account}) {
+        if (!fetchStarted.isCompleted) fetchStarted.complete();
+        return fetch.future;
+      };
+      addTearDown(() {
+        DietPlanService.testFetchCloudProfile = null;
+        if (!fetch.isCompleted) fetch.complete((available: false, data: null));
+      });
+      final profile = DietProfile(
+        weightKg: 70,
+        heightCm: 180,
+        age: 25,
+        gender: Gender.male,
+        goal: Goal.maintain,
+        activity: ActivityLevel.sedentary,
+      );
+      expect(
+        await DietPlanService.instance
+            .save(profile)
+            .timeout(const Duration(seconds: 4)),
+        isTrue,
+      );
+      await fetchStarted.future.timeout(const Duration(seconds: 4));
+      final prefs = await SharedPreferences.getInstance();
+      final stored = jsonDecode(prefs.getString(key)!) as Map<String, dynamic>;
+      expect(stored['weightKg'], 70);
+      expect(stored['pendingCloud']['heightCm'], 180);
+      expect(fetch.isCompleted, isFalse);
+      fetch.complete((available: false, data: null));
+    },
+  );
+
+  test(
     'a stalled legacy path cannot block setup or discard legacy data',
     () async {
       SharedPreferences.setMockInitialValues({});

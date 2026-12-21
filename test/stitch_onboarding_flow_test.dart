@@ -1,13 +1,66 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macro_snap/core/theme.dart';
 import 'package:macro_snap/screens/onboarding_screen.dart';
 import 'package:macro_snap/models/diet_profile.dart';
+import 'package:macro_snap/services/account_partition.dart';
 import 'package:macro_snap/widgets/snap_avatar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('setup completes while cloud is unreachable', (tester) async {
+    const account = 'offline@example.com';
+    SharedPreferences.setMockInitialValues({
+      AccountPartition.accountIdentifierPreferenceKey: account,
+    });
+    final fetch = Completer<({bool available, Map<String, dynamic>? data})>();
+    DietPlanService.testFetchCloudProfile = ({required account}) =>
+        fetch.future;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
+    messenger.setMockMethodCallHandler(pathProvider, (_) async {
+      throw MissingPluginException();
+    });
+    addTearDown(() {
+      DietPlanService.testFetchCloudProfile = null;
+      if (!fetch.isCompleted) fetch.complete((available: false, data: null));
+      messenger.setMockMethodCallHandler(pathProvider, null);
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MacroSnapTheme.dark,
+        home: const OnboardingScreen(nextScreen: Scaffold(body: Text('Done'))),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Alex');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Build my plan'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Start tracking'));
+    await tester.tap(find.text('Start tracking'));
+    await tester.pumpAndSettle();
+    expect(find.text('Done'), findsOneWidget);
+    expect(fetch.isCompleted, isFalse);
+    final prefs = await SharedPreferences.getInstance();
+    final key = AccountPartition.key(
+      'diet_profile',
+      AccountPartition.suffix(account),
+    );
+    expect(jsonDecode(prefs.getString(key)!)['pendingCloud'], isNotEmpty);
+    expect(prefs.getBool('onboarding_v2_done'), isTrue);
+    fetch.complete((available: false, data: null));
+    await tester.pump();
+  });
+
   testWidgets('chosen setup avatar survives skipping', (tester) async {
     SharedPreferences.setMockInitialValues({
       'diet_profile': '{"avatar":"art:sprinter"}',
