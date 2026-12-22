@@ -8,9 +8,8 @@ The separately signed GitHub APK is built with
 the backend enables it. Back up and sync first when switching channels. Different
 signing certificates can require uninstalling the previous app.
 
-Before a public Play release, create and activate the monthly and yearly
-subscriptions and their base plans, configure Android Publisher access and
-authenticated Pub/Sub push, and send a Play test notification. Run
+Before a public Play release, verify the monthly and yearly subscriptions,
+Android Publisher access and authenticated Pub/Sub push. Run
 `node tools/check_play_setup.js` in the backend with its production credentials
 provided securely. A 401 from an unauthenticated request confirms only that the
 notification endpoint rejects that request. It does not verify delivery.
@@ -84,12 +83,22 @@ retest before changing major Firebase Admin versions.
 - Offline setup was tested with a deliberately stalled cloud fetch in a Flutter
   widget test. Device airplane-mode testing remains unverified without a device.
   Preference initialization and legacy cleanup have bounded waits.
-- Production Play Console showed no subscriptions. The local Play checker
-  could not obtain credentials. Pub/Sub configuration and environment variable
-  names alone do not prove delivery. A real Play test notification and purchase
-  tests remain necessary. The matching backend commit
-  `4345e606eb6bd64565559ca3d159a0b224cd4397` was deployed to Vercel
-  production and its health endpoint reported Firestore available.
+- The 1.5.81 AAB (10607) was uploaded and saved in the production release
+  review queue. Submission and publication were still pending at verification.
+- `macrosnap_pro_monthly` and `macrosnap_pro_yearly` have active auto-renewing
+  base plans. India prices are INR 99 and INR 999 respectively, with Play
+  regional pricing configured for other selected markets.
+- Play real-time notifications use `projects/macrosnap-cfde3/topics/macrosnap-play-rtdn`.
+  A Play test notification reached the authenticated production endpoint,
+  confirmed by the `Authenticated Play test notification received` log.
+- The existing Firebase service account was granted View financial data and
+  Manage orders and subscriptions for MacroSnap. Both grants were checked in
+  Play Console after saving. Allow for permission propagation, then run the
+  production Play checker securely and verify purchases with license testers.
+- The matching backend commit `b835dd05a26be36c8f90217c0083004efd0869d9`
+  was deployed to Vercel production and its health endpoint reported Firestore
+  available. Purchase, renewal, cancellation, refund, restore and account
+  deletion flows remain unverified with a real Play purchase.
 - No `gemini_usage` events were returned in the available 50-minute production
   log window. Use Google billing data and longer-term aggregate telemetry to
   measure real cost; the example below remains an estimate.
