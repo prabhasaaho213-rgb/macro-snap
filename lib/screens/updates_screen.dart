@@ -58,9 +58,8 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       date: '2026-12-22',
       isLatest: true,
       notes: [
-        'Improved typed meal logging with adjustable serving units.',
-        'Added slide-to-subscribe controls and clearer Pro checkout.',
-        'Admin revenue now includes recorded Google Play payments.',
+        'Setup now recovers when the usual local storage rejects a save.',
+        'Your name, avatar and body measurements are preserved during setup.',
       ],
     ),
     _UpdateEntry(

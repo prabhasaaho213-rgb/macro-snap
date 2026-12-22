@@ -15,6 +15,7 @@ import 'screens/onboarding_screen.dart';
 import 'screens/phone_login_screen.dart';
 import 'services/admin_dashboard_service.dart';
 import 'services/account_partition.dart';
+import 'services/onboarding_recovery_store.dart';
 import 'services/invite_analytics.dart';
 import 'services/league_invite.dart';
 import 'widgets/startup_splash.dart';
@@ -236,6 +237,10 @@ class _MacroSnapAppState extends State<MacroSnapApp>
       }
       final prefs = await SharedPreferences.getInstance();
       var accountIdentifier = AccountPartition.activeFromPrefs(prefs);
+      final setupRecovery = await OnboardingRecoveryStore.recover(
+        prefs,
+        AccountPartition.suffix(accountIdentifier),
+      );
       // Return old password sessions to Google sign-in while retaining the
       // Firebase session long enough to link Google to the same UID.
       try {
@@ -263,6 +268,7 @@ class _MacroSnapAppState extends State<MacroSnapApp>
       }
       final onboardingDone =
           accountIdentifier.isNotEmpty ||
+          setupRecovery?['completed'] == true ||
           (prefs.getBool('onboarding_v2_done') ?? false);
       await _waitForIntro();
       if (mounted) {

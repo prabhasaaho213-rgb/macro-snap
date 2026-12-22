@@ -12,6 +12,7 @@ import '../models/bmi.dart';
 import '../models/diet_profile.dart';
 import '../services/crash_reporting.dart';
 import '../services/meal_sync_service.dart';
+import '../services/onboarding_recovery_store.dart';
 import '../services/measurement_units.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../ui/stitch/stitch_widgets.dart';
@@ -182,6 +183,23 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     }
   }
 
+  /// The legacy preference backend can reject writes even after it has
+  /// updated its in-memory cache. Save the whole setup to the independent
+  /// recovery store before allowing navigation in that case.
+  Future<bool> _recoverSetup(Map<String, dynamic> profile) async {
+    final suffix = await OnboardingRecoveryStore.currentSuffix();
+    final name = _nameController.text.trim();
+    final saved = await OnboardingRecoveryStore.save(
+      suffix: suffix,
+      profile: profile,
+      name: name,
+    );
+    if (!saved) return false;
+    DietPlanService.instance.applyRecoveredSetup(suffix, profile);
+    if (name.isNotEmpty) userNameNotifier.value = name;
+    return true;
+  }
+
   Future<void> _complete() async {
     if (_isFinishing) return;
     _dismissKeyboard();
@@ -189,6 +207,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     setState(() => _isFinishing = true);
     var leave = true;
     var saveStage = 'profile';
+    DietProfile? profile;
     try {
       // The safe-goal check cannot be bypassed by jumping to the last step.
       if (_goal == Goal.loseWeight && _isUnderweight) {
@@ -198,7 +217,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         }
       }
 
-      final profile = DietProfile(
+      profile = DietProfile(
         weightKg: _weight,
         heightCm: _height,
         age: _age,
@@ -218,9 +237,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       // Keep the entered values on screen so the person can retry. Leaving
       // here used to discard the only copy of the profile after a failed save
       // and send the user straight to login with setup still incomplete.
-      leave = false;
       logError('OnboardingScreen.complete ($saveStage)', error, stack);
-      if (mounted) {
+      leave = profile != null && await _recoverSetup(profile.toJson());
+      if (!leave && mounted) {
         showSaveFailed(
           context,
           message: 'Your details are still here. Tap Continue to retry saving.',
@@ -253,7 +272,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       saved = true;
     } catch (error, stack) {
       logError('OnboardingScreen.skip', error, stack);
-      if (mounted) {
+      saved = await _recoverSetup({
+        if (_avatarChanged) 'avatar': _selectedAvatar,
+      });
+      if (!saved && mounted) {
         showSaveFailed(
           context,
           message: 'Setup could not be saved. Please try again.',

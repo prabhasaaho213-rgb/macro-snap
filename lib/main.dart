@@ -37,6 +37,7 @@ import 'services/friends_league_service.dart';
 import 'services/leaderboard_service.dart';
 import 'services/step_counter_service.dart';
 import 'services/account_partition.dart';
+import 'services/onboarding_recovery_store.dart';
 import 'core/app_nav.dart';
 import 'core/theme.dart';
 
@@ -186,7 +187,14 @@ Future<void> _bootstrap() async {
   // missing from the other, once, before any screen reads it.
   await _guardStartup(() async {
     final prefs = await SharedPreferences.getInstance();
-    final name = (prefs.getString('name') ?? '').trim();
+    final setupRecovery = await OnboardingRecoveryStore.recover(
+      prefs,
+      AccountPartition.suffix(AccountPartition.activeFromPrefs(prefs)),
+    );
+    final recoveredName = setupRecovery?['name'];
+    final name = (recoveredName is String && recoveredName.isNotEmpty
+        ? recoveredName
+        : prefs.getString('name') ?? '').trim();
     final nickname = (prefs.getString('nickname') ?? '').trim();
     if (name.isEmpty && nickname.isNotEmpty) {
       await prefs.setString('name', nickname);

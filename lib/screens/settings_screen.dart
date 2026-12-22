@@ -30,6 +30,7 @@ import '../ui/stitch/stitch_widgets.dart';
 import '../widgets/snap_avatar.dart';
 import '../services/badge_service.dart';
 import '../services/account_partition.dart';
+import '../services/onboarding_recovery_store.dart';
 import '../services/account_export_service.dart';
 import '../services/meal_streak_service.dart';
 import '../services/meal_store.dart';
@@ -116,6 +117,11 @@ Future<void> _wipeAccountData(SharedPreferences prefs) async {
   await BadgeService.instance.clear();
 
   await AccountPartition.removeAccountData(prefs, suffix: suffix);
+  try {
+    await OnboardingRecoveryStore.clear(suffix);
+  } catch (e, st) {
+    logError('_wipeAccountData(setup recovery)', e, st);
+  }
 
   // The two stores that live in files rather than prefs.
   try {

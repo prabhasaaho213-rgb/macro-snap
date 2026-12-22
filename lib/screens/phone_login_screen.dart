@@ -30,6 +30,7 @@ import '../services/step_counter_service.dart';
 import '../services/weight_store.dart';
 import '../services/subscription_service.dart';
 import '../services/account_partition.dart';
+import '../services/onboarding_recovery_store.dart';
 import '../services/meal_streak_service.dart';
 import '../services/pending_sync_queue.dart';
 import '../widgets/nickname_prompt.dart';
@@ -99,6 +100,10 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
 
   Future<SharedPreferences> _prepareAccountIdentity(String email) async {
     final prefs = await SharedPreferences.getInstance();
+    await OnboardingRecoveryStore.recover(
+      prefs,
+      AccountPartition.suffix(AccountPartition.activeFromPrefs(prefs)),
+    );
 
     // Clear the previous account's identity before any account-scoped store
     // reloads. This is the boundary that keeps a shared phone from showing
@@ -120,6 +125,10 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
       throw StateError('Could not save the signed-in account on this device');
     }
     await AccountPartition.ensureCurrent(prefs);
+    await OnboardingRecoveryStore.recover(
+      prefs,
+      AccountPartition.suffix(email),
+    );
     return prefs;
   }
 

@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:io';
 import '../core/local_preference_write.dart';
 import '../services/account_partition.dart';
+import '../services/onboarding_recovery_store.dart';
 import 'bmi.dart';
 import '../services/meal_sync_service.dart';
 import '../services/crash_reporting.dart';
@@ -308,6 +309,14 @@ class DietPlanService extends ChangeNotifier {
     if (changed) notifyListeners();
   }
 
+  /// Reflect a durably journaled setup immediately, even if legacy preferences
+  /// are still unavailable. Recovery replays it on the next local load.
+  void applyRecoveredSetup(String suffix, Map<String, dynamic> fields) {
+    final previous = _loadedSuffix == suffix ? _data : <String, dynamic>{};
+    _loadedSuffix = suffix;
+    _apply({...previous, ..._profileData(fields)});
+  }
+
   Future<void>? _operations;
   Future<void>? _cloudOperations;
   String? _loadedSuffix;
@@ -456,6 +465,7 @@ class DietPlanService extends ChangeNotifier {
       );
       final account = AccountPartition.activeFromPrefs(prefs);
       final suffix = AccountPartition.suffix(account);
+      final recovery = await OnboardingRecoveryStore.recover(prefs, suffix);
       final shouldRestore = await _serialize(() async {
         if (AccountPartition.activeFromPrefs(prefs) != account) return false;
         if (_loadedSuffix != suffix) _apply({});
@@ -485,7 +495,15 @@ class DietPlanService extends ChangeNotifier {
           }
         }
         if (AccountPartition.activeFromPrefs(prefs) != account) return false;
-        _apply(_profileData(stored));
+        final recoveredProfile = recovery?['profile'];
+        _apply({
+          ..._profileData(stored),
+          if (recoveredProfile is Map<String, dynamic>)
+            ..._profileData(recoveredProfile),
+        });
+        // A cloud restore must not replace a newer journaled setup while
+        // local replay is still failing.
+        if (recovery != null) return false;
         if (!restoreCloud || suffix.isEmpty) return false;
         if (preferCloud || stored['cloudProfileChecked'] != true) return true;
         if (stored.containsKey('pendingCloud')) unawaited(syncToCloud());
@@ -569,11 +587,22 @@ class DietPlanService extends ChangeNotifier {
         const Duration(seconds: 4),
       );
       final account = AccountPartition.activeFromPrefs(prefs);
+      final suffix = AccountPartition.suffix(account);
+      final recovery = await OnboardingRecoveryStore.recover(prefs, suffix);
+      if (recovery != null) {
+        // Keep subsequent edits in the journal while the legacy store fails.
+        await OnboardingRecoveryStore.updateProfile(suffix, fields);
+      }
       return await _serialize(() async {
         if (AccountPartition.activeFromPrefs(prefs) != account) return false;
-        final suffix = AccountPartition.suffix(account);
         final stored = await _read(prefs, suffix);
-        final data = {..._profileData(stored), ...fields};
+        final recoveredProfile = recovery?['profile'];
+        final data = {
+          ..._profileData(stored),
+          if (recoveredProfile is Map<String, dynamic>)
+            ..._profileData(recoveredProfile),
+          ...fields,
+        };
         final rawPending = stored['pendingCloud'];
         final pending = {
           ..._profileData(
@@ -582,10 +611,21 @@ class DietPlanService extends ChangeNotifier {
           if (suffix.isNotEmpty) ...fields,
         };
         final cloudChecked = stored['cloudProfileChecked'] == true;
-        await _cache(prefs, suffix, data, pending, cloudChecked: cloudChecked);
+        try {
+          await _cache(
+            prefs,
+            suffix,
+            data,
+            pending,
+            cloudChecked: cloudChecked,
+          );
+        } catch (_) {
+          if (recovery == null) rethrow;
+          // updateProfile already durably saved these fields in the journal.
+        }
         _loadedSuffix = suffix;
         _apply(data);
-        if (pending.isNotEmpty) {
+        if (pending.isNotEmpty && recovery == null) {
           if (cloudChecked) {
             unawaited(syncToCloud());
           } else {
