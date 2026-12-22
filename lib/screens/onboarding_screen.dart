@@ -18,6 +18,7 @@ import '../ui/stitch/stitch_widgets.dart';
 import '../widgets/snap_avatar.dart';
 
 part 'onboarding_pages.dart';
+part 'onboarding_activity_pages.dart';
 part 'onboarding_measurements.dart';
 
 /// Three onboarding steps for identity, body metrics, and nutrition preferences.

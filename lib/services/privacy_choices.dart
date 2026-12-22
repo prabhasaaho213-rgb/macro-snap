@@ -1,6 +1,7 @@
 import '../screens/privacy_request_screen.dart';
 import 'account_export_service.dart';
 import '../widgets/localized_text.dart';
+import '../l10n/app_localizations.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -90,7 +91,7 @@ class _PrivacyChoicesScreenState extends State<PrivacyChoicesScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const LocalizedText(AppText.consent)),
     body: ListView(padding: const EdgeInsets.all(20), children: [
-      const Text('Manage your data choices and privacy rights. You can export or delete your account data in Settings.'),
+      Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).privacyChoicesIntro),
       SwitchListTile(title: const LocalizedText(AppText.allowAiNutritionProcessing),
         subtitle: const LocalizedText(AppText.sendMealPhotosOrDescriptionsToGoogleGeminiForEstimates),
         value: _allowed ?? false, onChanged: _allowed == null ? null : (v) async {
@@ -117,13 +118,13 @@ class _PrivacyChoicesScreenState extends State<PrivacyChoicesScreen> {
       ListTile(
         leading: const Icon(Icons.download_outlined),
         title: const LocalizedText(AppText.exportData),
-        subtitle: const Text('Share locally available records as JSON'),
+        subtitle: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).privacyExportSubtitle),
         onTap: () async {
           try { await shareAccountExport(AccountExportFormat.json); }
           catch (_) {
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Could not export data. Please retry.')));
+                SnackBar(content: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).privacyExportError)));
             }
           }
         },

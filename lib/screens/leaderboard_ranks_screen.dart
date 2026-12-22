@@ -286,7 +286,7 @@ class _RankRow extends StatelessWidget {
               ),
               child: LocalizedText(AppText.uiYou08b041,
                 style: TextStyle(
-                  fontSize: 9.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w900,
                   color: MacroSnapTheme.accentText(
                     context,

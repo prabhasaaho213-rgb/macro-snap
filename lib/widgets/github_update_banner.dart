@@ -74,7 +74,7 @@ class _GitHubUpdateBannerState extends State<GitHubUpdateBanner>
     final opened = await GitHubReleaseUpdates.openRelease();
     if (!opened && mounted) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        const SnackBar(content: Text('Could not open the release page.')),
+        SnackBar(content: Text((AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en'))).releaseOpenError)),
       );
     }
   }

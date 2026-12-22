@@ -150,7 +150,7 @@ extension _HealthDashboardCards on _HealthDashboardScreenState {
               ),
               child: LocalizedPhrase(AppPhrase.uiPhrase083d964f8448, [best.toString()],
                 style: TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w800,
                   color: MacroSnapTheme.accentText(
                     context,

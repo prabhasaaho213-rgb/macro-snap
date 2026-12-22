@@ -555,7 +555,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
             ),
             child: LocalizedText(AppText.uiPRO7821a0,
               style: TextStyle(
-                fontSize: 9.5,
+                fontSize: 12,
                 letterSpacing: 0.8,
                 fontWeight: FontWeight.w900,
                 color: MacroSnapTheme.accentText(
@@ -822,7 +822,7 @@ class _FriendsLeagueScreenState extends State<FriendsLeagueScreen> {
                   ),
                   child: LocalizedText(AppText.uiOWNER0559aa,
                     style: TextStyle(
-                      fontSize: 8.5,
+                      fontSize: 12,
                       letterSpacing: 0.6,
                       fontWeight: FontWeight.w900,
                       color: Theme.of(context).colorScheme.onSurface,

@@ -338,7 +338,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
                                 row.hint,
                                 softWrap: true,
                                 style: TextStyle(
-                                  fontSize: 10.5,
+                                  fontSize: 12,
                                   color: MacroSnapTheme.textTertiary(context),
                                 ),
                               ),
@@ -444,7 +444,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
                           ),
                           child: LocalizedText(AppText.uiPRO7821a0,
                             style: TextStyle(
-                              fontSize: 8.5,
+                              fontSize: 12,
                               letterSpacing: 0.6,
                               fontWeight: FontWeight.w900,
                               color: MacroSnapTheme.accentText(
@@ -574,7 +574,7 @@ extension _LeaderboardSummary on _LeaderboardScreenState {
                       rule.limit,
                       textAlign: TextAlign.right,
                       style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 12,
                         color: MacroSnapTheme.textTertiary(context),
                       ),
                     ),

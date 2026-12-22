@@ -1079,5 +1079,10 @@
   "stepsHistoryYesterday": "أمس",
   "stepsHistoryGoalHit": "تم تحقيق الهدف",
   "stepsHistoryCount": "{value} خطوة",
-  "stepsHistorySummary": "{percent}٪ من هدف {goal} · ~{kcal} سعرة"
+  "stepsHistorySummary": "{percent}٪ من هدف {goal} · ~{kcal} سعرة",
+  "privacyChoicesIntro": "إدارة خيارات البيانات وحقوق الخصوصية. يمكنك تصدير بيانات حسابك أو حذفها في الإعدادات.",
+  "privacyExportSubtitle": "مشاركة السجلات المحلية بصيغة JSON",
+  "privacyExportError": "تعذر تصدير البيانات. حاول مجددًا.",
+  "releaseOpenError": "تعذر فتح صفحة الإصدار.",
+  "unexpectedAppError": "حدث خطأ. إذا لم يعمل التطبيق جيدًا، فأعد تشغيله."
 }

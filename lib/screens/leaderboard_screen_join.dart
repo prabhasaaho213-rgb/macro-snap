@@ -299,7 +299,7 @@ class _JoinSheetState extends State<_JoinSheet> {
                   ),
                   const SizedBox(height: 10),
                   LocalizedText(AppText.uiYouCanLeaveAnyTimeLeavingRemovesc71577,
-                    style: TextStyle(fontSize: 10.5, color: subtle),
+                    style: TextStyle(fontSize: 12, color: subtle),
                   ),
                 ],
               ),
@@ -366,7 +366,7 @@ class _LocationField extends StatelessWidget {
                       Text(
                         label,
                         style: TextStyle(
-                          fontSize: 10.5,
+                          fontSize: 12,
                           height: 1.1,
                           letterSpacing: 0.2,
                           fontWeight: FontWeight.w700,

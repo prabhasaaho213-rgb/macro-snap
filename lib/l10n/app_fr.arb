@@ -1079,5 +1079,10 @@
   "stepsHistoryYesterday": "Hier",
   "stepsHistoryGoalHit": "Objectif atteint",
   "stepsHistoryCount": "{value} pas",
-  "stepsHistorySummary": "{percent} % de l’objectif de {goal} · ~{kcal} kcal"
+  "stepsHistorySummary": "{percent} % de l’objectif de {goal} · ~{kcal} kcal",
+  "privacyChoicesIntro": "Gérez vos choix de données et vos droits de confidentialité. Vous pouvez exporter ou supprimer vos données dans les paramètres.",
+  "privacyExportSubtitle": "Partager les données locales au format JSON",
+  "privacyExportError": "Impossible d’exporter les données. Réessayez.",
+  "releaseOpenError": "Impossible d’ouvrir la page de version.",
+  "unexpectedAppError": "Une erreur est survenue. Si l’application fonctionne mal, redémarrez-la."
 }

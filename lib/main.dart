@@ -9,6 +9,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'services/admin_dashboard_service.dart';
 import 'app.dart';
+import 'l10n/app_localizations.dart';
 import 'services/currency_service.dart';
 import 'services/meal_image_store.dart';
 import 'services/meal_store.dart';
@@ -433,8 +434,8 @@ void _announceUncaughtError() {
   if (messenger == null) return;
   _uncaughtErrorAnnounced = true;
   messenger.showSnackBar(
-    const SnackBar(
-      content: Text('Something went wrong. If the app misbehaves, restart it.'),
+    SnackBar(
+      content: Text((AppLocalizations.of(messenger.context) ?? lookupAppLocalizations(const Locale('en'))).unexpectedAppError),
     ),
   );
 }

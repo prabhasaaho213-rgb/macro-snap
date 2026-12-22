@@ -4467,6 +4467,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{percent}% of {goal} goal · ~{kcal} kcal'**
   String stepsHistorySummary(String percent, String goal, String kcal);
+
+  /// No description provided for @privacyChoicesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your data choices and privacy rights. You can export or delete your account data in Settings.'**
+  String get privacyChoicesIntro;
+
+  /// No description provided for @privacyExportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share locally available records as JSON'**
+  String get privacyExportSubtitle;
+
+  /// No description provided for @privacyExportError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export data. Please retry.'**
+  String get privacyExportError;
+
+  /// No description provided for @releaseOpenError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the release page.'**
+  String get releaseOpenError;
+
+  /// No description provided for @unexpectedAppError.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. If the app misbehaves, restart it.'**
+  String get unexpectedAppError;
 }
 
 class _AppLocalizationsDelegate

@@ -2438,4 +2438,22 @@ class AppLocalizationsEs extends AppLocalizations {
   String stepsHistorySummary(String percent, String goal, String kcal) {
     return '$percent% de la meta de $goal · ~$kcal kcal';
   }
+
+  @override
+  String get privacyChoicesIntro =>
+      'Gestiona tus opciones de datos y derechos de privacidad. Puedes exportar o eliminar tus datos en Ajustes.';
+
+  @override
+  String get privacyExportSubtitle => 'Compartir registros locales como JSON';
+
+  @override
+  String get privacyExportError =>
+      'No se pudieron exportar los datos. Inténtalo de nuevo.';
+
+  @override
+  String get releaseOpenError => 'No se pudo abrir la página de la versión.';
+
+  @override
+  String get unexpectedAppError =>
+      'Algo salió mal. Si la aplicación falla, reiníciala.';
 }

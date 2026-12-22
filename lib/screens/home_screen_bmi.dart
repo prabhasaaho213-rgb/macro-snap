@@ -218,7 +218,7 @@ extension _HomeBmi on _HomeScreenState {
         Text(
           period.isEmpty ? '30 days' : period,
           style: TextStyle(
-            fontSize: 10.5,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
             color: MacroSnapTheme.textTertiary(context),
           ),

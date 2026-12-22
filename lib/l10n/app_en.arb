@@ -1175,5 +1175,10 @@
         "type": "String"
       }
     }
-  }
+  },
+  "privacyChoicesIntro": "Manage your data choices and privacy rights. You can export or delete your account data in Settings.",
+  "privacyExportSubtitle": "Share locally available records as JSON",
+  "privacyExportError": "Could not export data. Please retry.",
+  "releaseOpenError": "Could not open the release page.",
+  "unexpectedAppError": "Something went wrong. If the app misbehaves, restart it."
 }

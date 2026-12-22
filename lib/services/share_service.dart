@@ -408,7 +408,7 @@ class WeeklyShareCard extends StatelessWidget {
                     Text(
                       'Scan to install MacroSnap',
                       style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: Colors.white.withValues(alpha: 0.8),
                       ),
@@ -477,7 +477,7 @@ class _StatBlock extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontSize: 9,
+                fontSize: 12,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.6,
                 color: color,
@@ -498,7 +498,7 @@ class _StatBlock extends StatelessWidget {
             Text(
               unit,
               style: TextStyle(
-                fontSize: 10,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: Colors.white.withValues(alpha: 0.8),
               ),

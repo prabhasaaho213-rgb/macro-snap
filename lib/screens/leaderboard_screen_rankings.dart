@@ -196,7 +196,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
               ),
               const SizedBox(height: 10),
               LocalizedText(AppText.uiOnlyYourNameAndWeeklyPointsAre7376e5,
-                style: TextStyle(fontSize: 10.5, height: 1.4, color: subtle),
+                style: TextStyle(fontSize: 12, height: 1.4, color: subtle),
               ),
             ] else if (joined) ...[
               // ── Your row ──────────────────────────────────────────
@@ -221,7 +221,7 @@ extension _LeaderboardRankings on _LeaderboardScreenState {
                 children: [
                   Expanded(
                     child: LocalizedText(AppText.uiScoresAreCalculatedOnTheServerFromc49420,
-                      style: TextStyle(fontSize: 10.5, color: subtle),
+                      style: TextStyle(fontSize: 12, color: subtle),
                     ),
                   ),
                   TextButton(
