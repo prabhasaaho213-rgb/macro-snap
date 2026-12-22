@@ -9,6 +9,46 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get scanPhotoMode => 'Foto';
+
+  @override
+  String get scanBarcodeMode => 'Barcode';
+
+  @override
+  String get scanTextMode => 'Textprotokoll';
+
+  @override
+  String get textVoiceLogTitle => 'Text- und Sprachprotokoll';
+
+  @override
+  String get estimatedTotals => 'Geschätzte Gesamtwerte';
+
+  @override
+  String get reviewEditBeforeLogging =>
+      'Vor dem Speichern prüfen und bearbeiten';
+
+  @override
+  String get speakAction => 'Sprechen';
+
+  @override
+  String get estimateAction => 'Schätzen';
+
+  @override
+  String get caloriesLabel => 'Kalorien';
+
+  @override
+  String get aiCameraLabel => 'KI-Kamera';
+
+  @override
+  String get scanMealTitle => 'Mahlzeit scannen';
+
+  @override
+  String get servingCup => 'Tasse';
+
+  @override
+  String get servingSlice => 'Scheibe';
+
+  @override
   String get home => 'Startseite';
 
   @override
@@ -1216,7 +1256,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String uiPhrase9bd3036c459d(String value0) {
-    return '$value0 erfasste Razorpay-Zahlungen über alle Installationen hinweg';
+    return '$value0 erfasste Zahlungen in INR';
   }
 
   @override

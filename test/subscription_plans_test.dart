@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:macro_snap/screens/subscription_screen.dart';
+import 'package:macro_snap/services/account_partition.dart';
+import 'package:macro_snap/services/auth_http.dart';
+import 'package:macro_snap/services/play_billing_service.dart';
 import 'package:macro_snap/services/subscription_service.dart';
 import 'package:macro_snap/ui/stitch/stitch_tokens.dart';
+import 'package:macro_snap/widgets/glow_subscribe_slider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The Pro page shows advertised prices independently of store availability.
@@ -96,5 +103,43 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(labelColor('YEARLY'), StitchTokens.onSurfaceVariant);
     expect(labelColor('MONTHLY'), StitchTokens.onSurfaceVariant);
+  });
+
+  testWidgets('eligible Google Play checkout uses the subscribe slider', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      AccountPartition.accountIdentifierPreferenceKey: 'test@example.com',
+    });
+    AuthHttp.tokenOverride = ({required forceRefresh}) async => 'test';
+    AuthHttp.client = MockClient(
+      (_) async => http.Response('{"subscribed":false}', 200),
+    );
+    addTearDown(() {
+      AuthHttp.tokenOverride = null;
+      AuthHttp.client = http.Client();
+    });
+    final product = ProductDetails(
+      id: PlayBillingService.monthlyId,
+      title: 'Monthly',
+      description: 'Pro',
+      price: '₹99',
+      rawPrice: 99,
+      currencyCode: 'INR',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SubscriptionScreen(
+          githubBuild: false,
+          checkoutSupported: true,
+          loadPlayProducts: () async => {product.id: product},
+          playEvents: const Stream.empty(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(GlowSubscribeSlider), findsOneWidget);
+    expect(find.text('Slide to subscribe'), findsOneWidget);
   });
 }

@@ -55,6 +55,16 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   static const List<_UpdateEntry> _changelog = [
     _UpdateEntry(
       version: UpdatesScreen.latestVersion,
+      date: '2026-12-22',
+      isLatest: true,
+      notes: [
+        'Improved typed meal logging with adjustable serving units.',
+        'Added slide-to-subscribe controls and clearer Pro checkout.',
+        'Admin revenue now includes recorded Google Play payments.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.81',
       date: '2026-11-29',
       isLatest: true,
       notes: [

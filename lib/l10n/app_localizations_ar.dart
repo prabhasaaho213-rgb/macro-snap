@@ -9,6 +9,45 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get scanPhotoMode => 'صورة';
+
+  @override
+  String get scanBarcodeMode => 'باركود';
+
+  @override
+  String get scanTextMode => 'سجل نصي';
+
+  @override
+  String get textVoiceLogTitle => 'السجل النصي والصوتي';
+
+  @override
+  String get estimatedTotals => 'الإجماليات المقدرة';
+
+  @override
+  String get reviewEditBeforeLogging => 'راجع وعدّل قبل التسجيل';
+
+  @override
+  String get speakAction => 'تحدث';
+
+  @override
+  String get estimateAction => 'تقدير';
+
+  @override
+  String get caloriesLabel => 'السعرات الحرارية';
+
+  @override
+  String get aiCameraLabel => 'كاميرا الذكاء الاصطناعي';
+
+  @override
+  String get scanMealTitle => 'مسح الوجبة';
+
+  @override
+  String get servingCup => 'كوب';
+
+  @override
+  String get servingSlice => 'شريحة';
+
+  @override
   String get home => 'الرئيسية';
 
   @override
@@ -1199,7 +1238,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String uiPhrase9bd3036c459d(String value0) {
-    return 'سجلت $value0 مدفوعات Razorpay عبر جميع عمليات التثبيت';
+    return '$value0 دفعات مسجلة بالروبية الهندية';
   }
 
   @override

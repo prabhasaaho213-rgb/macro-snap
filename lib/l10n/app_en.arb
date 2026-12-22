@@ -1,4 +1,17 @@
 {
+  "scanPhotoMode": "Photo",
+  "scanBarcodeMode": "Barcode",
+  "scanTextMode": "Text log",
+  "textVoiceLogTitle": "Text & voice log",
+  "estimatedTotals": "Estimated totals",
+  "reviewEditBeforeLogging": "Review and edit before logging",
+  "speakAction": "Speak",
+  "estimateAction": "Estimate",
+  "caloriesLabel": "Calories",
+  "aiCameraLabel": "AI Camera",
+  "scanMealTitle": "Scan meal",
+  "servingCup": "cup",
+  "servingSlice": "slice",
   "@@locale": "en",
   "home": "Home",
   "scan": "Scan",
@@ -371,7 +384,7 @@
   "uiPointsAreForDoingTheHabitsNotc3c420": "Points are for doing the habits, not for eating less or losing weight. Editing or deleting a logged action never pays twice.",
   "uiNothingIsChargedTwiceIfMoneyWase81f2f": "Nothing is charged twice. If money was deducted, Pro switches on by itself within a few minutes.",
   "uiCouldNotTakeThePhotoTryAgain50079f": "Could not take the photo. Try again, or pick one from your gallery.",
-  "uiPhrase9bd3036c459d": "{value0} recorded Razorpay payments across all installs",
+  "uiPhrase9bd3036c459d": "{value0} recorded INR payments",
   "@uiPhrase9bd3036c459d": {
     "placeholders": {
       "value0": {

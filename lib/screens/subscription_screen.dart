@@ -58,7 +58,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     with WidgetsBindingObserver {
   bool get _checkoutSupported =>
       _directBuild &&
-      (widget.checkoutSupported ?? BillingDistribution.razorpayCheckoutSupported);
+      (widget.checkoutSupported ??
+          BillingDistribution.razorpayCheckoutSupported);
   bool get _directBuild =>
       widget.githubBuild ?? BillingDistribution.githubDirectBuild;
   bool get _playSupported =>
@@ -550,7 +551,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               runSpacing: 4,
               children: [
                 Text(
-                  _playSupported ? (_playPrice ?? _strings.playPriceUnavailable) : '₹99',
+                  _playSupported
+                      ? (_playPrice ?? _strings.playPriceUnavailable)
+                      : '₹99',
                   style: StitchTokens.displayLgMobile.copyWith(
                     color: StitchTokens.emberOrange,
                   ),
@@ -772,28 +775,33 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           children: [
             SizedBox(
               width: double.infinity,
-              child: FilledButton(
-                onPressed: busy
-                    ? null
-                    : () {
-                        if (needsLogin) {
-                          _startLogin();
-                        } else if (_playPrice == null) {
-                          unawaited(_loadPlayProducts());
-                        } else {
-                          unawaited(_buyPlay());
-                        }
-                      },
-                child: Text(
-                  busy
-                      ? _strings.billingCheckingPlay
-                      : needsLogin
-                      ? _strings.billingLoginContinue
-                      : _playPrice == null
-                      ? _strings.billingRetryPlay
-                      : _strings.billingSubscribePlay,
-                ),
-              ),
+              child: !busy && !needsLogin && _playPrice != null
+                  ? GlowSubscribeSlider(
+                      label: _strings.slideToSubscribe,
+                      onConfirm: () => unawaited(_buyPlay()),
+                    )
+                  : FilledButton(
+                      onPressed: busy
+                          ? null
+                          : () {
+                              if (needsLogin) {
+                                _startLogin();
+                              } else if (_playPrice == null) {
+                                unawaited(_loadPlayProducts());
+                              } else {
+                                unawaited(_buyPlay());
+                              }
+                            },
+                      child: Text(
+                        busy
+                            ? _strings.billingCheckingPlay
+                            : needsLogin
+                            ? _strings.billingLoginContinue
+                            : _playPrice == null
+                            ? _strings.billingRetryPlay
+                            : _strings.billingSubscribePlay,
+                      ),
+                    ),
             ),
             TextButton(
               onPressed: busy || needsLogin

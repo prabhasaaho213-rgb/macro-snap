@@ -108,6 +108,84 @@ abstract class AppLocalizations {
     Locale('pt'),
   ];
 
+  /// No description provided for @scanPhotoMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get scanPhotoMode;
+
+  /// No description provided for @scanBarcodeMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode'**
+  String get scanBarcodeMode;
+
+  /// No description provided for @scanTextMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Text log'**
+  String get scanTextMode;
+
+  /// No description provided for @textVoiceLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Text & voice log'**
+  String get textVoiceLogTitle;
+
+  /// No description provided for @estimatedTotals.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated totals'**
+  String get estimatedTotals;
+
+  /// No description provided for @reviewEditBeforeLogging.
+  ///
+  /// In en, this message translates to:
+  /// **'Review and edit before logging'**
+  String get reviewEditBeforeLogging;
+
+  /// No description provided for @speakAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak'**
+  String get speakAction;
+
+  /// No description provided for @estimateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimate'**
+  String get estimateAction;
+
+  /// No description provided for @caloriesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Calories'**
+  String get caloriesLabel;
+
+  /// No description provided for @aiCameraLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Camera'**
+  String get aiCameraLabel;
+
+  /// No description provided for @scanMealTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan meal'**
+  String get scanMealTitle;
+
+  /// No description provided for @servingCup.
+  ///
+  /// In en, this message translates to:
+  /// **'cup'**
+  String get servingCup;
+
+  /// No description provided for @servingSlice.
+  ///
+  /// In en, this message translates to:
+  /// **'slice'**
+  String get servingSlice;
+
   /// No description provided for @home.
   ///
   /// In en, this message translates to:
@@ -2341,7 +2419,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiPhrase9bd3036c459d.
   ///
   /// In en, this message translates to:
-  /// **'{value0} recorded Razorpay payments across all installs'**
+  /// **'{value0} recorded INR payments'**
   String uiPhrase9bd3036c459d(String value0);
 
   /// No description provided for @uiPhrasee8ec4298ce42.

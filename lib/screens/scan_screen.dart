@@ -3,6 +3,7 @@ import '../widgets/localized_text.dart';
 import 'text_meal_screen.dart';
 import 'dart:async';
 import 'dart:io';
+import '../l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -396,7 +397,8 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const LocalizedText(AppText.uiCouldNotTakeThePhotoTryAgain50079f,
+            content: const LocalizedText(
+              AppText.uiCouldNotTakeThePhotoTryAgain50079f,
             ),
             backgroundColor: MacroSnapTheme.neonPink,
           ),
@@ -432,7 +434,8 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const LocalizedText(AppText.uiCouldNotPrepareThatPhotoTryAnother407b7a,
+              content: const LocalizedText(
+                AppText.uiCouldNotPrepareThatPhotoTryAnother407b7a,
               ),
               backgroundColor: MacroSnapTheme.neonPink,
             ),
@@ -508,14 +511,17 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                         size: 36,
                       ),
                       const SizedBox(height: StitchTokens.gutterMd),
-                      LocalizedText(AppText.uiScanningRequiresPro9c6fda,
+                      LocalizedText(
+                        AppText.uiScanningRequiresPro9c6fda,
                         style: StitchTokens.titleMd.copyWith(
                           color: StitchTokens.onSurface,
                         ),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: StitchTokens.gutterSm),
-                      LocalizedPhrase(AppPhrase.uiPhrase8142d5e91a58, [ScanGate.dailyLimit.toString()],
+                      LocalizedPhrase(
+                        AppPhrase.uiPhrase8142d5e91a58,
+                        [ScanGate.dailyLimit.toString()],
                         style: StitchTokens.bodyMd.copyWith(
                           color: StitchTokens.onSurfaceVariant,
                         ),
@@ -569,7 +575,8 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                   size: 64,
                 ),
                 const SizedBox(height: 16),
-                LocalizedText(AppText.uiCameraUnavailable06cc3b,
+                LocalizedText(
+                  AppText.uiCameraUnavailable06cc3b,
                   style: TextStyle(
                     color: isDark
                         ? Colors.white.withValues(alpha: 0.8)
@@ -579,7 +586,8 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                   ),
                 ),
                 const SizedBox(height: 8),
-                LocalizedText(AppText.uiAllowCameraAccessToScanYourMealscd7fb6,
+                LocalizedText(
+                  AppText.uiAllowCameraAccessToScanYourMealscd7fb6,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: MacroSnapTheme.textSecondary(context),
@@ -601,7 +609,9 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                   FilledButton.icon(
                     onPressed: _retryCamera,
                     icon: const Icon(Icons.camera_alt_rounded),
-                    label: const LocalizedText(AppText.uiGrantCameraAccessfb2304),
+                    label: const LocalizedText(
+                      AppText.uiGrantCameraAccessfb2304,
+                    ),
                     style: FilledButton.styleFrom(
                       backgroundColor: MacroSnapTheme.neonGreen,
                       foregroundColor: Colors.black,
@@ -714,7 +724,10 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                                   ),
                                   SizedBox(width: 8),
                                   Text(
-                                    appLabel(context, AppText.uiLabelc5e00c629e92),
+                                    appLabel(
+                                      context,
+                                      AppText.uiLabelc5e00c629e92,
+                                    ),
                                     style: TextStyle(
                                       color: Colors.white,
                                       fontSize: 14,
@@ -725,7 +738,8 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            LocalizedText(AppText.uiTapAnywhereToContinueb069fb,
+                            LocalizedText(
+                              AppText.uiTapAnywhereToContinueb069fb,
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 12,
@@ -746,6 +760,9 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   }
 
   Widget _buildLiveCamera() {
+    final strings =
+        AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('en'));
     final scans = SubscriptionService.instance.isPro
         ? '$_scansLeft left today'
         : 'Pro only';
@@ -757,8 +774,8 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
           padding: const EdgeInsets.only(bottom: StitchTokens.gutterMd),
           children: [
             StitchHeader(
-              label: appLabel(context, AppText.uiLabelb49a466690fd),
-              headline: appLabel(context, AppText.uiLabele59fc2607a18),
+              label: strings.aiCameraLabel,
+              headline: strings.scanMealTitle,
               actions: [
                 StitchBadge(value: scans, label: scans),
                 StitchIconButton(
@@ -777,36 +794,8 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
               ),
               child: Column(
                 children: [
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: StitchTokens.gutterXs,
-                    children: [
-                      Semantics(
-                        selected: true,
-                        child: Chip(
-                          backgroundColor: StitchTokens.surfaceContainerHigh,
-                          side: BorderSide.none,
-                          shape: const StadiumBorder(),
-                          avatar: const Icon(
-                            Icons.photo_camera_rounded,
-                            color: StitchTokens.emberOrange,
-                          ),
-                          label: const LocalizedText(AppText.uiMealPhoto457d40),
-                        ),
-                      ),
-                      TextButton.icon(
-                        onPressed: () => Navigator.push(context, habitFlowRoute(const TextMealScreen())),
-                        icon: const Icon(Icons.edit_note_rounded),
-                        label: const LocalizedText(AppText.textLog),
-                      ),
-                      TextButton.icon(
-                        onPressed: _openBarcode,
-                        icon: const Icon(Icons.qr_code_scanner_rounded),
-                        label: const LocalizedText(AppText.uiBarcodea401f3),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: StitchTokens.gutterLg),
+                  _scanModeSelector(),
+                  const SizedBox(height: StitchTokens.gutterXl),
                   _buildViewfinder(),
                   const SizedBox(height: StitchTokens.gutterMd),
                   Row(
@@ -848,7 +837,9 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                   TextButton.icon(
                     onPressed: _pickFromGallery,
                     icon: const Icon(Icons.photo_library_outlined),
-                    label: const LocalizedText(AppText.uiChooseFromGallery763abb),
+                    label: const LocalizedText(
+                      AppText.uiChooseFromGallery763abb,
+                    ),
                   ),
                 ],
               ),
@@ -859,17 +850,91 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     );
   }
 
+  Widget _scanModeSelector() {
+    final strings =
+        AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('en'));
+    Widget option(
+      IconData icon,
+      Widget label, {
+      bool selected = false,
+      VoidCallback? onTap,
+    }) {
+      return Semantics(
+        selected: selected,
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(StitchTokens.radiusFull),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 16,
+                  color: selected
+                      ? StitchTokens.emberOrange
+                      : StitchTokens.onSurfaceVariant,
+                ),
+                const SizedBox(width: 4),
+                DefaultTextStyle(
+                  style: StitchTokens.labelLg.copyWith(
+                    color: selected
+                        ? StitchTokens.onSurface
+                        : StitchTokens.onSurfaceVariant,
+                  ),
+                  child: label,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: StitchTokens.cardSurface,
+        borderRadius: BorderRadius.circular(StitchTokens.radiusFull),
+      ),
+      padding: const EdgeInsets.all(4),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              color: StitchTokens.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(StitchTokens.radiusFull),
+            ),
+            child: option(
+              Icons.photo_camera_rounded,
+              Text(strings.scanPhotoMode),
+              selected: true,
+            ),
+          ),
+          option(
+            Icons.qr_code_scanner_rounded,
+            Text(strings.scanBarcodeMode),
+            onTap: _openBarcode,
+          ),
+          option(
+            Icons.edit_note_rounded,
+            Text(strings.scanTextMode),
+            onTap: () =>
+                Navigator.push(context, habitFlowRoute(const TextMealScreen())),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildViewfinder() {
     final camera = _controller;
     final previewSize = camera?.value.previewSize;
     final portrait = MediaQuery.orientationOf(context) == Orientation.portrait;
-    const edge = BorderSide(color: StitchTokens.primary, width: 2);
-    const corners = [
-      (Alignment.topLeft, Border(top: edge, left: edge)),
-      (Alignment.topRight, Border(top: edge, right: edge)),
-      (Alignment.bottomLeft, Border(bottom: edge, left: edge)),
-      (Alignment.bottomRight, Border(bottom: edge, right: edge)),
-    ];
     return ClipRRect(
       borderRadius: StitchTokens.borderXl,
       child: AspectRatio(
@@ -889,22 +954,8 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                   child: CameraPreview(camera),
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.all(StitchTokens.gutterXl),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  for (final (alignment, border) in corners)
-                    Align(
-                      alignment: alignment,
-                      child: Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(border: border),
-                      ),
-                    ),
-                ],
-              ),
+            const IgnorePointer(
+              child: CustomPaint(painter: _ViewfinderFramePainter()),
             ),
             const Align(
               alignment: Alignment.bottomCenter,
@@ -921,7 +972,8 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                 ),
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(20, 24, 20, 12),
-                  child: LocalizedText(AppText.uiCenterYourPlateInFrameForInstant80ba24,
+                  child: LocalizedText(
+                    AppText.uiCenterYourPlateInFrameForInstant80ba24,
                     textAlign: TextAlign.center,
                     style: StitchTokens.bodyMd,
                   ),
@@ -933,4 +985,50 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       ),
     );
   }
+}
+
+/// Paints the rounded Stitch frame over the live camera without intercepting taps.
+class _ViewfinderFramePainter extends CustomPainter {
+  const _ViewfinderFramePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final border = Paint()
+      ..color = StitchTokens.outlineVariant
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        (Offset.zero & size).deflate(0.5),
+        const Radius.circular(24),
+      ),
+      border,
+    );
+    final edge = Paint()
+      ..color = StitchTokens.primary
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    const inset = StitchTokens.gutterXl;
+    final path = Path()
+      ..moveTo(0, 28)
+      ..lineTo(0, 8)
+      ..quadraticBezierTo(0, 0, 8, 0)
+      ..lineTo(28, 0);
+    for (final (x, y, sx, sy) in [
+      (inset, inset, 1.0, 1.0),
+      (size.width - inset, inset, -1.0, 1.0),
+      (inset, size.height - inset, 1.0, -1.0),
+      (size.width - inset, size.height - inset, -1.0, -1.0),
+    ]) {
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.scale(sx, sy);
+      canvas.drawPath(path, edge);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ViewfinderFramePainter oldDelegate) => false;
 }

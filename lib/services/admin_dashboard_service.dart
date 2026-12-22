@@ -28,15 +28,50 @@ class DashboardPeriodTotals {
   const DashboardPeriodTotals({
     required this.grossRevenuePaise,
     required this.recordedPayments,
+    this.playGrossRevenuePaise = 0,
+    this.playRecordedPayments = 0,
+    this.playOtherCurrencies = const {},
   });
 
   factory DashboardPeriodTotals.fromJson(Map<String, dynamic> json) =>
       DashboardPeriodTotals(
         grossRevenuePaise: json['grossRevenuePaise'] as int,
         recordedPayments: json['recordedPayments'] as int,
+        playGrossRevenuePaise: json['playGrossRevenuePaise'] as int? ?? 0,
+        playRecordedPayments: json['playRecordedPayments'] as int? ?? 0,
+        playOtherCurrencies: {
+          for (final entry
+              in (json['playOtherCurrencies'] as Map<String, dynamic>? ??
+                      const {})
+                  .entries)
+            if (entry.value is Map<String, dynamic>)
+              entry.key: PlayCurrencyTotal.fromJson(
+                entry.value as Map<String, dynamic>,
+              ),
+        },
       );
 
   final int grossRevenuePaise;
+  final int recordedPayments;
+  final int playGrossRevenuePaise;
+  final int playRecordedPayments;
+  final Map<String, PlayCurrencyTotal> playOtherCurrencies;
+}
+
+class PlayCurrencyTotal {
+  const PlayCurrencyTotal(
+    this.amountMinor,
+    this.minorDigits,
+    this.recordedPayments,
+  );
+  factory PlayCurrencyTotal.fromJson(Map<String, dynamic> json) =>
+      PlayCurrencyTotal(
+        json['amountMinor'] as int,
+        json['minorDigits'] as int,
+        json['recordedPayments'] as int,
+      );
+  final int amountMinor;
+  final int minorDigits;
   final int recordedPayments;
 }
 
@@ -156,8 +191,12 @@ class AdminDashboardService {
     final response = await AuthHttp.get(
       _url('/admin/moderation/user').replace(queryParameters: {'email': email}),
     ).timeout(_timeout);
-    if (response.statusCode == 404) throw StateError('No account with that email');
-    if (response.statusCode != 200) throw StateError('Could not find that account');
+    if (response.statusCode == 404) {
+      throw StateError('No account with that email');
+    }
+    if (response.statusCode != 200) {
+      throw StateError('Could not find that account');
+    }
     final data = jsonDecode(response.body) as Map<String, dynamic>;
     return ModerationUser.fromJson(data['user'] as Map<String, dynamic>);
   }
@@ -168,7 +207,9 @@ class AdminDashboardService {
       headers: const {'Content-Type': 'application/json'},
       body: jsonEncode({'uid': uid, 'action': action}),
     ).timeout(_timeout);
-    if (response.statusCode != 200) throw StateError('Moderation action failed');
+    if (response.statusCode != 200) {
+      throw StateError('Moderation action failed');
+    }
   }
 
   /// Null means access could not be checked temporarily.

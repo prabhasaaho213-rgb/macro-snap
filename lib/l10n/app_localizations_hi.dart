@@ -9,6 +9,46 @@ class AppLocalizationsHi extends AppLocalizations {
   AppLocalizationsHi([String locale = 'hi']) : super(locale);
 
   @override
+  String get scanPhotoMode => 'फ़ोटो';
+
+  @override
+  String get scanBarcodeMode => 'बारकोड';
+
+  @override
+  String get scanTextMode => 'टेक्स्ट लॉग';
+
+  @override
+  String get textVoiceLogTitle => 'टेक्स्ट और वॉइस लॉग';
+
+  @override
+  String get estimatedTotals => 'अनुमानित कुल';
+
+  @override
+  String get reviewEditBeforeLogging =>
+      'लॉग करने से पहले जाँचें और संपादित करें';
+
+  @override
+  String get speakAction => 'बोलें';
+
+  @override
+  String get estimateAction => 'अनुमान लगाएँ';
+
+  @override
+  String get caloriesLabel => 'कैलोरी';
+
+  @override
+  String get aiCameraLabel => 'AI कैमरा';
+
+  @override
+  String get scanMealTitle => 'भोजन स्कैन करें';
+
+  @override
+  String get servingCup => 'कप';
+
+  @override
+  String get servingSlice => 'स्लाइस';
+
+  @override
   String get home => 'होम';
 
   @override
@@ -1202,7 +1242,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String uiPhrase9bd3036c459d(String value0) {
-    return '$value0 ने सभी इंस्टॉल पर रेज़रपे भुगतान रिकॉर्ड किया';
+    return 'INR में $value0 दर्ज भुगतान';
   }
 
   @override
