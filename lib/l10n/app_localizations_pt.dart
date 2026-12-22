@@ -2392,4 +2392,46 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get paymentRenewsYearly => 'Renova anualmente · Cancele quando quiser';
+
+  @override
+  String get stepsHistoryTitle => 'Histórico de passos';
+
+  @override
+  String get stepsHistoryLastSevenDays => 'Últimos 7 dias';
+
+  @override
+  String get stepsHistoryPreviousWeek => 'Semana anterior';
+
+  @override
+  String get stepsHistoryNextWeek => 'Próxima semana';
+
+  @override
+  String get stepsHistoryNoRecordedDays => 'Nenhum dia registrado';
+
+  @override
+  String get stepsHistoryNoRecordedSteps => 'Nenhum passo registrado';
+
+  @override
+  String stepsHistoryAverage(String value) {
+    return 'Média $value / dia';
+  }
+
+  @override
+  String get stepsHistoryToday => 'Hoje';
+
+  @override
+  String get stepsHistoryYesterday => 'Ontem';
+
+  @override
+  String get stepsHistoryGoalHit => 'Meta atingida';
+
+  @override
+  String stepsHistoryCount(String value) {
+    return '$value passos';
+  }
+
+  @override
+  String stepsHistorySummary(String percent, String goal, String kcal) {
+    return '$percent% da meta de $goal · ~$kcal kcal';
+  }
 }

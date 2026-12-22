@@ -2401,4 +2401,46 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get paymentRenewsYearly =>
       'Renouvellement annuel · Annulez à tout moment';
+
+  @override
+  String get stepsHistoryTitle => 'Historique des pas';
+
+  @override
+  String get stepsHistoryLastSevenDays => '7 derniers jours';
+
+  @override
+  String get stepsHistoryPreviousWeek => 'Semaine précédente';
+
+  @override
+  String get stepsHistoryNextWeek => 'Semaine suivante';
+
+  @override
+  String get stepsHistoryNoRecordedDays => 'Aucun jour enregistré';
+
+  @override
+  String get stepsHistoryNoRecordedSteps => 'Aucun pas enregistré';
+
+  @override
+  String stepsHistoryAverage(String value) {
+    return 'Moy. $value / jour';
+  }
+
+  @override
+  String get stepsHistoryToday => 'Aujourd’hui';
+
+  @override
+  String get stepsHistoryYesterday => 'Hier';
+
+  @override
+  String get stepsHistoryGoalHit => 'Objectif atteint';
+
+  @override
+  String stepsHistoryCount(String value) {
+    return '$value pas';
+  }
+
+  @override
+  String stepsHistorySummary(String percent, String goal, String kcal) {
+    return '$percent % de l’objectif de $goal · ~$kcal kcal';
+  }
 }

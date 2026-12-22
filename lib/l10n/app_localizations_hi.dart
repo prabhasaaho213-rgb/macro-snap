@@ -2362,4 +2362,46 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get paymentRenewsYearly => 'हर साल नवीनीकरण · कभी भी रद्द करें';
+
+  @override
+  String get stepsHistoryTitle => 'कदमों का इतिहास';
+
+  @override
+  String get stepsHistoryLastSevenDays => 'पिछले 7 दिन';
+
+  @override
+  String get stepsHistoryPreviousWeek => 'पिछला सप्ताह';
+
+  @override
+  String get stepsHistoryNextWeek => 'अगला सप्ताह';
+
+  @override
+  String get stepsHistoryNoRecordedDays => 'कोई दिन दर्ज नहीं';
+
+  @override
+  String get stepsHistoryNoRecordedSteps => 'कोई कदम दर्ज नहीं';
+
+  @override
+  String stepsHistoryAverage(String value) {
+    return 'औसत $value / दिन';
+  }
+
+  @override
+  String get stepsHistoryToday => 'आज';
+
+  @override
+  String get stepsHistoryYesterday => 'कल';
+
+  @override
+  String get stepsHistoryGoalHit => 'लक्ष्य पूरा';
+
+  @override
+  String stepsHistoryCount(String value) {
+    return '$value कदम';
+  }
+
+  @override
+  String stepsHistorySummary(String percent, String goal, String kcal) {
+    return '$goal के लक्ष्य का $percent% · ~$kcal kcal';
+  }
 }

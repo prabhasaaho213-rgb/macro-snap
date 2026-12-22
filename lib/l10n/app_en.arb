@@ -1136,5 +1136,44 @@
   "githubViewRelease": "View release",
   "githubUpdateDismiss": "Dismiss",
   "paymentRenewsMonthly": "Renews monthly · Cancel anytime",
-  "paymentRenewsYearly": "Renews yearly · Cancel anytime"
+  "paymentRenewsYearly": "Renews yearly · Cancel anytime",
+  "stepsHistoryTitle": "Steps history",
+  "stepsHistoryLastSevenDays": "Last 7 days",
+  "stepsHistoryPreviousWeek": "Previous week",
+  "stepsHistoryNextWeek": "Next week",
+  "stepsHistoryNoRecordedDays": "No recorded days",
+  "stepsHistoryNoRecordedSteps": "No recorded steps",
+  "stepsHistoryAverage": "Avg {value} / day",
+  "stepsHistoryToday": "Today",
+  "stepsHistoryYesterday": "Yesterday",
+  "stepsHistoryGoalHit": "Goal hit",
+  "stepsHistoryCount": "{value} steps",
+  "stepsHistorySummary": "{percent}% of {goal} goal · ~{kcal} kcal",
+  "@stepsHistoryAverage": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@stepsHistoryCount": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@stepsHistorySummary": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      },
+      "kcal": {
+        "type": "String"
+      }
+    }
+  }
 }

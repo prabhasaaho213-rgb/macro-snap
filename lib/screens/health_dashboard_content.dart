@@ -169,6 +169,16 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
                 estimated: _health._usesPhoneCalorieEstimate,
               ),
             ),
+            const SizedBox(height: StitchTokens.gutterLg),
+            ListenableBuilder(
+              listenable: LeaderboardService.instance,
+              builder: (context, _) => StepsHistoryCard(
+                days: LeaderboardService.instance.stepDays,
+                goal: goal,
+                todaySteps: _health._stepsNow,
+                weightKg: DietPlanService.instance.profile?.weightKg,
+              ),
+            ),
             const SizedBox(height: StitchTokens.gutterMd),
             AnimatedEntrance(delayMs: 160, child: _buildStepTargetRow()),
             const SizedBox(height: StitchTokens.gutterMd),

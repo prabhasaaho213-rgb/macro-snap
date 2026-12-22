@@ -1067,5 +1067,17 @@
   "githubViewRelease": "रिलीज़ देखें",
   "githubUpdateDismiss": "बंद करें",
   "paymentRenewsMonthly": "हर महीने नवीनीकरण · कभी भी रद्द करें",
-  "paymentRenewsYearly": "हर साल नवीनीकरण · कभी भी रद्द करें"
+  "paymentRenewsYearly": "हर साल नवीनीकरण · कभी भी रद्द करें",
+  "stepsHistoryTitle": "कदमों का इतिहास",
+  "stepsHistoryLastSevenDays": "पिछले 7 दिन",
+  "stepsHistoryPreviousWeek": "पिछला सप्ताह",
+  "stepsHistoryNextWeek": "अगला सप्ताह",
+  "stepsHistoryNoRecordedDays": "कोई दिन दर्ज नहीं",
+  "stepsHistoryNoRecordedSteps": "कोई कदम दर्ज नहीं",
+  "stepsHistoryAverage": "औसत {value} / दिन",
+  "stepsHistoryToday": "आज",
+  "stepsHistoryYesterday": "कल",
+  "stepsHistoryGoalHit": "लक्ष्य पूरा",
+  "stepsHistoryCount": "{value} कदम",
+  "stepsHistorySummary": "{goal} के लक्ष्य का {percent}% · ~{kcal} kcal"
 }

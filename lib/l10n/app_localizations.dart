@@ -4395,6 +4395,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Renews yearly · Cancel anytime'**
   String get paymentRenewsYearly;
+
+  /// No description provided for @stepsHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps history'**
+  String get stepsHistoryTitle;
+
+  /// No description provided for @stepsHistoryLastSevenDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get stepsHistoryLastSevenDays;
+
+  /// No description provided for @stepsHistoryPreviousWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous week'**
+  String get stepsHistoryPreviousWeek;
+
+  /// No description provided for @stepsHistoryNextWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Next week'**
+  String get stepsHistoryNextWeek;
+
+  /// No description provided for @stepsHistoryNoRecordedDays.
+  ///
+  /// In en, this message translates to:
+  /// **'No recorded days'**
+  String get stepsHistoryNoRecordedDays;
+
+  /// No description provided for @stepsHistoryNoRecordedSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'No recorded steps'**
+  String get stepsHistoryNoRecordedSteps;
+
+  /// No description provided for @stepsHistoryAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg {value} / day'**
+  String stepsHistoryAverage(String value);
+
+  /// No description provided for @stepsHistoryToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get stepsHistoryToday;
+
+  /// No description provided for @stepsHistoryYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get stepsHistoryYesterday;
+
+  /// No description provided for @stepsHistoryGoalHit.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal hit'**
+  String get stepsHistoryGoalHit;
+
+  /// No description provided for @stepsHistoryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} steps'**
+  String stepsHistoryCount(String value);
+
+  /// No description provided for @stepsHistorySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of {goal} goal · ~{kcal} kcal'**
+  String stepsHistorySummary(String percent, String goal, String kcal);
 }
 
 class _AppLocalizationsDelegate

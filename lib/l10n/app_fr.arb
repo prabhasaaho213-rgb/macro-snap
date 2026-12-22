@@ -1067,5 +1067,17 @@
   "githubViewRelease": "Voir la version",
   "githubUpdateDismiss": "Ignorer",
   "paymentRenewsMonthly": "Renouvellement mensuel · Annulez à tout moment",
-  "paymentRenewsYearly": "Renouvellement annuel · Annulez à tout moment"
+  "paymentRenewsYearly": "Renouvellement annuel · Annulez à tout moment",
+  "stepsHistoryTitle": "Historique des pas",
+  "stepsHistoryLastSevenDays": "7 derniers jours",
+  "stepsHistoryPreviousWeek": "Semaine précédente",
+  "stepsHistoryNextWeek": "Semaine suivante",
+  "stepsHistoryNoRecordedDays": "Aucun jour enregistré",
+  "stepsHistoryNoRecordedSteps": "Aucun pas enregistré",
+  "stepsHistoryAverage": "Moy. {value} / jour",
+  "stepsHistoryToday": "Aujourd’hui",
+  "stepsHistoryYesterday": "Hier",
+  "stepsHistoryGoalHit": "Objectif atteint",
+  "stepsHistoryCount": "{value} pas",
+  "stepsHistorySummary": "{percent} % de l’objectif de {goal} · ~{kcal} kcal"
 }

@@ -1067,5 +1067,17 @@
   "githubViewRelease": "عرض الإصدار",
   "githubUpdateDismiss": "تجاهل",
   "paymentRenewsMonthly": "يتجدد شهريًا · ألغِ في أي وقت",
-  "paymentRenewsYearly": "يتجدد سنويًا · ألغِ في أي وقت"
+  "paymentRenewsYearly": "يتجدد سنويًا · ألغِ في أي وقت",
+  "stepsHistoryTitle": "سجل الخطوات",
+  "stepsHistoryLastSevenDays": "آخر 7 أيام",
+  "stepsHistoryPreviousWeek": "الأسبوع السابق",
+  "stepsHistoryNextWeek": "الأسبوع التالي",
+  "stepsHistoryNoRecordedDays": "لا توجد أيام مسجلة",
+  "stepsHistoryNoRecordedSteps": "لا توجد خطوات مسجلة",
+  "stepsHistoryAverage": "المتوسط {value} / يوم",
+  "stepsHistoryToday": "اليوم",
+  "stepsHistoryYesterday": "أمس",
+  "stepsHistoryGoalHit": "تم تحقيق الهدف",
+  "stepsHistoryCount": "{value} خطوة",
+  "stepsHistorySummary": "{percent}٪ من هدف {goal} · ~{kcal} سعرة"
 }

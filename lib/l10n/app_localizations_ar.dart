@@ -2364,4 +2364,46 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get paymentRenewsYearly => 'يتجدد سنويًا · ألغِ في أي وقت';
+
+  @override
+  String get stepsHistoryTitle => 'سجل الخطوات';
+
+  @override
+  String get stepsHistoryLastSevenDays => 'آخر 7 أيام';
+
+  @override
+  String get stepsHistoryPreviousWeek => 'الأسبوع السابق';
+
+  @override
+  String get stepsHistoryNextWeek => 'الأسبوع التالي';
+
+  @override
+  String get stepsHistoryNoRecordedDays => 'لا توجد أيام مسجلة';
+
+  @override
+  String get stepsHistoryNoRecordedSteps => 'لا توجد خطوات مسجلة';
+
+  @override
+  String stepsHistoryAverage(String value) {
+    return 'المتوسط $value / يوم';
+  }
+
+  @override
+  String get stepsHistoryToday => 'اليوم';
+
+  @override
+  String get stepsHistoryYesterday => 'أمس';
+
+  @override
+  String get stepsHistoryGoalHit => 'تم تحقيق الهدف';
+
+  @override
+  String stepsHistoryCount(String value) {
+    return '$value خطوة';
+  }
+
+  @override
+  String stepsHistorySummary(String percent, String goal, String kcal) {
+    return '$percent٪ من هدف $goal · ~$kcal سعرة';
+  }
 }
