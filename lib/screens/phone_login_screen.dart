@@ -53,7 +53,6 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
         '562037381-u8bkrnf1mcl7k7ed6njq7ag46fefrera.apps.googleusercontent.com',
   );
   bool _loading = false;
-  bool _legacyAccount = false;
   String _error = '';
   late AnimationController _shakeController;
   late final TapGestureRecognizer _privacyRecognizer;
@@ -73,17 +72,6 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
           context,
         ).push(MaterialPageRoute(builder: (_) => const PrivacyRequestScreen()));
       };
-    try {
-      final providers =
-          FirebaseAuth.instance.currentUser?.providerData
-              .map((p) => p.providerId)
-              .toSet() ??
-          <String>{};
-      _legacyAccount =
-          providers.contains('password') && !providers.contains('google.com');
-    } catch (_) {
-      // Firebase may still be initializing.
-    }
     // Load the saved character profile
     // their own look (gender, skin tone, build).
     _loadProfile();
@@ -106,170 +94,6 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
     final uri = Uri.parse(SiteLinks.privacyPolicy);
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
-  }
-
-  /// Recovery for existing password accounts only. Linking Google preserves
-  /// the original Firebase UID and its associated data.
-  Future<void> _recoverLegacyAccount() async {
-    String email = '';
-    String password = '';
-    String? error;
-    bool busy = false;
-    final recovered = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Recover an older account'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('Sign in to your existing account to link Google.'),
-                TextField(
-                  onChanged: (value) => email = value,
-                  keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.email],
-                  decoration: const InputDecoration(labelText: 'Email'),
-                ),
-                TextField(
-                  onChanged: (value) => password = value,
-                  obscureText: true,
-                  autofillHints: const [AutofillHints.password],
-                  decoration: const InputDecoration(labelText: 'Password'),
-                ),
-                if (error != null)
-                  Text(
-                    error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: busy
-                  ? null
-                  : () async {
-                      try {
-                        await FirebaseAuth.instance.sendPasswordResetEmail(
-                          email: email.trim(),
-                        );
-                        if (dialogContext.mounted) {
-                          setDialogState(
-                            () => error =
-                                'If the account exists, a reset email was sent.',
-                          );
-                        }
-                      } catch (_) {
-                        if (dialogContext.mounted) {
-                          setDialogState(
-                            () => error =
-                                'Could not send a reset email. Check the address.',
-                          );
-                        }
-                      }
-                    },
-              child: const Text('Reset password'),
-            ),
-            TextButton(
-              onPressed: busy ? null : () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: busy
-                  ? null
-                  : () async {
-                      setDialogState(() {
-                        busy = true;
-                        error = null;
-                      });
-                      try {
-                        final result = await FirebaseAuth.instance
-                            .signInWithEmailAndPassword(
-                              email: email.trim(),
-                              password: password,
-                            );
-                        final user = result.user;
-                        if (user == null) throw StateError('No account');
-                        if (!user.emailVerified) {
-                          try {
-                            await user.sendEmailVerification();
-                          } finally {
-                            await FirebaseAuth.instance.signOut();
-                          }
-                          if (dialogContext.mounted) {
-                            setDialogState(() {
-                              busy = false;
-                              error =
-                                  'Verify your email using the link sent, then try again.';
-                            });
-                          }
-                          return;
-                        }
-                        if (dialogContext.mounted) {
-                          Navigator.pop(dialogContext, true);
-                        }
-                      } catch (_) {
-                        if (dialogContext.mounted) {
-                          setDialogState(() {
-                            busy = false;
-                            error =
-                                'Could not sign in. Check your details and try again.';
-                          });
-                        }
-                      }
-                    },
-              child: const Text('Continue'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (recovered == true && mounted) {
-      setState(() => _legacyAccount = true);
-      await _signInWithGoogle();
-    }
-  }
-
-  Future<void> _useAnotherGoogleAccount() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Use another account?'),
-        content: const Text(
-          'Leaving this session may require support to recover your previous account.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Continue'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    try {
-      await FirebaseAuth.instance.signOut();
-      if (mounted) {
-        setState(() {
-          _legacyAccount = false;
-          _error = '';
-        });
-      }
-    } catch (error, stackTrace) {
-      logError('PhoneLoginScreen.signOutLegacy', error, stackTrace);
-      if (mounted) {
-        setState(
-          () => _error = 'Could not leave the previous session. Try again.',
-        );
-      }
     }
   }
 
@@ -800,33 +624,6 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
                                       ),
                                     ),
                                   ),
-                                  if (!_legacyAccount)
-                                    TextButton(
-                                      onPressed: _loading
-                                          ? null
-                                          : _recoverLegacyAccount,
-                                      child: const Text(
-                                        'Recover an older account',
-                                      ),
-                                    ),
-                                  if (_legacyAccount) ...[
-                                    const SizedBox(
-                                      height: StitchTokens.gutterMd,
-                                    ),
-                                    Text(
-                                      'Choose the Google account with the same email to keep your existing data.',
-                                      textAlign: TextAlign.center,
-                                      style: StitchTokens.bodyMd.copyWith(
-                                        color: StitchTokens.onSurfaceVariant,
-                                      ),
-                                    ),
-                                    TextButton(
-                                      onPressed: _loading
-                                          ? null
-                                          : _useAnotherGoogleAccount,
-                                      child: const Text('Use another account'),
-                                    ),
-                                  ],
                                   if (_error.isNotEmpty) ...[
                                     const SizedBox(
                                       height: StitchTokens.gutterMd,
