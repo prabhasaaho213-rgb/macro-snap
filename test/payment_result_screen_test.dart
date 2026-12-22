@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macro_snap/screens/payment_result_screen.dart';
-import 'package:macro_snap/services/currency_service.dart';
-import 'package:macro_snap/services/razorpay_service.dart';
 
 /// The purchase now happens inside the app, so the three outcomes each get a
 /// full screen. These tests pin what the user sees and what each screen hands
@@ -37,7 +35,7 @@ void main() {
     expect(find.text("You're Pro"), findsOneWidget);
     expect(
       find.text(
-        '${CurrencyService.instance.monthlyLabel}/month · renews automatically · cancel anytime',
+        'Monthly plan · renews automatically · cancel anytime',
       ),
       findsOneWidget,
     );
@@ -118,31 +116,5 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  group('Razorpay recurring-plan fallback', () {
-    test('the SDK recurrence bug is recognised', () {
-      // The message razorpay_flutter returns on affected builds — the reason
-      // the app used to send everyone to a browser page instead of checkout.
-      expect(
-        RazorpayService.looksLikeRecurrenceBug(
-          'INCORRECT RECURRENCE PATTERN RULE',
-        ),
-        isTrue,
-      );
-      expect(
-        RazorpayService.looksLikeRecurrenceBug(
-          'Incorrect pattern for recurring payment',
-        ),
-        isTrue,
-      );
-    });
 
-    test('ordinary declines are not mistaken for the bug', () {
-      // A real decline must reach the failure screen, not a silent fallback.
-      expect(
-        RazorpayService.looksLikeRecurrenceBug('Payment failed: card declined'),
-        isFalse,
-      );
-      expect(RazorpayService.looksLikeRecurrenceBug(''), isFalse);
-    });
-  });
 }

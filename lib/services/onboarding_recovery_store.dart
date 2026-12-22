@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/local_preference_write.dart';
@@ -12,13 +13,16 @@ import 'meal_sync_service.dart';
 
 /// A durable recovery journal for setup when legacy preferences cannot write.
 ///
-/// Android's async preferences use a separate DataStore by default. A single
-/// journal entry keeps the selected profile, name and completion flag together.
+/// Android stores one atomic private file per account. A single journal entry
+/// keeps the selected profile, name and completion flag together.
 /// Entries are scoped to the same account partition as the diet profile.
 class OnboardingRecoveryStore {
   OnboardingRecoveryStore._();
 
   static const _timeout = Duration(seconds: 4);
+  static const _native = MethodChannel('macrosnap/setup_journal');
+  static bool get _useNative =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
   static String _key(String suffix) =>
       AccountPartition.key('onboarding_recovery_v1', suffix);
 
@@ -47,23 +51,84 @@ class OnboardingRecoveryStore {
     }
   }
 
-  static Future<String?> _readRaw(String suffix) =>
-      (testRead ?? SharedPreferencesAsync().getString)(
-        _key(suffix),
-      ).timeout(_timeout);
+  static Future<String?> _readRaw(String suffix) async {
+    final key = _key(suffix);
+    if (testRead != null) return testRead!(key).timeout(_timeout);
+    if (_useNative) {
+      final value = await _native
+          .invokeMethod<String>('read', {'key': key})
+          .timeout(_timeout);
+      if (value != null) return value;
+      // Import journals written by the previous release, if any.
+      final old = await SharedPreferencesAsync()
+          .getString(key)
+          .timeout(_timeout);
+      if (old != null) {
+        final imported = await _native
+            .invokeMethod<String>('importIfAbsent', {'key': key, 'value': old})
+            .timeout(_timeout);
+        unawaited(_clearLegacy(key));
+        return imported;
+      }
+      return old;
+    }
+    return SharedPreferencesAsync().getString(key).timeout(_timeout);
+  }
 
-  static Future<void> _writeRaw(String suffix, String value) =>
-      (testWrite ?? SharedPreferencesAsync().setString)(
-        _key(suffix),
-        value,
-      ).timeout(_timeout);
+  static Future<void> _writeRaw(String suffix, String value) async {
+    final key = _key(suffix);
+    if (testWrite != null) {
+      await testWrite!(key, value).timeout(_timeout);
+    } else if (_useNative) {
+      await _native
+          .invokeMethod<void>('write', {'key': key, 'value': value})
+          .timeout(_timeout);
+    } else {
+      await SharedPreferencesAsync().setString(key, value).timeout(_timeout);
+    }
+  }
 
-  static Future<void> _removeRaw(String suffix) =>
-      (testRemove ?? SharedPreferencesAsync().remove)(
-        _key(suffix),
-      ).timeout(_timeout);
+  static Future<void> _clearLegacy(String key) async {
+    try {
+      await SharedPreferencesAsync().remove(key).timeout(_timeout);
+    } catch (e, st) {
+      logError('OnboardingRecoveryStore.clearLegacy', e, st);
+    }
+  }
+
+  static Future<void> _removeRaw(String suffix) async {
+    final key = _key(suffix);
+    if (testRemove != null) {
+      await testRemove!(key).timeout(_timeout);
+    } else if (_useNative) {
+      await _native.invokeMethod<void>('clear', {'key': key}).timeout(_timeout);
+      unawaited(_clearLegacy(key));
+    } else {
+      await SharedPreferencesAsync().remove(key).timeout(_timeout);
+    }
+  }
 
   static Future<void> clear(String suffix) => _removeRaw(suffix);
+
+  // A replay can overlap a later edit. Only remove the exact record replayed.
+  static Future<bool> _clearIfUnchanged(String suffix, String expected) async {
+    final key = _key(suffix);
+    if (testRead != null || testRemove != null) {
+      if (await _readRaw(suffix) != expected) return false;
+      await _removeRaw(suffix);
+      return true;
+    }
+    if (_useNative) {
+      final cleared = await _native.invokeMethod<bool>(
+        'clearIfUnchanged', {'key': key, 'value': expected},
+      ).timeout(_timeout);
+      if (cleared == true) unawaited(_clearLegacy(key));
+      return cleared == true;
+    }
+    if (await _readRaw(suffix) != expected) return false;
+    await _removeRaw(suffix);
+    return true;
+  }
 
   static Future<Map<String, dynamic>?> read(String suffix) async {
     try {
@@ -110,9 +175,13 @@ class OnboardingRecoveryStore {
     SharedPreferences prefs,
     String suffix,
   ) async {
-    final record = await read(suffix);
-    if (record == null) return null;
+    Map<String, dynamic>? record;
     try {
+      final raw = await _readRaw(suffix);
+      if (raw == null) return null;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return null;
+      record = decoded;
       final rawProfile = record['profile'];
       if (rawProfile is Map<String, dynamic> && rawProfile.isNotEmpty) {
         final key = AccountPartition.key('diet_profile', suffix);
@@ -148,13 +217,15 @@ class OnboardingRecoveryStore {
         'recovered onboarding completion',
         () => prefs.setBool('onboarding_v2_done', true),
       );
-      await _removeRaw(suffix);
+      if (!await _clearIfUnchanged(suffix, raw)) return record;
       final account = AccountPartition.activeFromPrefs(prefs);
       if (name is String &&
           name.isNotEmpty &&
           account.isNotEmpty &&
           AccountPartition.suffix(account) == suffix) {
-        unawaited(MealSyncService.syncPreferences({'name': name}, account: account));
+        unawaited(
+          MealSyncService.syncPreferences({'name': name}, account: account),
+        );
       }
       return null;
     } catch (e, st) {

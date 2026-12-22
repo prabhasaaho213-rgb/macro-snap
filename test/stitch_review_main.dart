@@ -37,7 +37,6 @@ import 'package:macro_snap/screens/subscription_screen.dart';
 import 'package:macro_snap/screens/updates_screen.dart';
 import 'package:macro_snap/services/auth_http.dart';
 import 'package:macro_snap/services/barcode_db.dart';
-import 'package:macro_snap/services/currency_service.dart';
 import 'package:macro_snap/services/habit_store.dart';
 import 'package:macro_snap/services/gemini_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -48,7 +47,6 @@ Future<void> main() async {
   // review-only state and never enters production data.
   SharedPreferences.setMockInitialValues({
     'phone': '+919999999999',
-    CurrencyService.marketPrefKey: 'IN',
   });
   try {
     await Firebase.initializeApp();
@@ -91,7 +89,6 @@ Future<void> main() async {
     }
     return http.Response('{}', 404);
   });
-  await CurrencyService.instance.refresh();
   runApp(const _ReviewApp());
 }
 

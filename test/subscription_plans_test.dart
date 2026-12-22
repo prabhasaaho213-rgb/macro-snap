@@ -12,7 +12,7 @@ import 'package:macro_snap/ui/stitch/stitch_tokens.dart';
 import 'package:macro_snap/widgets/glow_subscribe_slider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The Pro page shows advertised prices independently of store availability.
+/// Prices come from the store; unavailable builds cannot start checkout.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -40,9 +40,8 @@ void main() {
     expect(find.text('Everything in Pro'), findsOneWidget);
     expect(find.text('MONTHLY'), findsOneWidget);
     expect(find.text('YEARLY'), findsOneWidget);
-    expect(find.textContaining('₹99', findRichText: true), findsWidgets);
-    expect(find.textContaining('₹999', findRichText: true), findsWidgets);
-    expect(find.textContaining('Price unavailable'), findsNothing);
+    expect(find.textContaining('Unavailable', findRichText: true), findsWidgets);
+    expect(find.textContaining('₹99', findRichText: true), findsNothing);
     expect(find.text('Subscribe'), findsNothing);
     expect(
       find.text('Purchases are unavailable in this build.'),
@@ -61,12 +60,13 @@ void main() {
     );
   });
 
-  testWidgets('build without direct checkout offers no billing actions', (
+  testWidgets('unsupported build offers no billing actions', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({'phone': 'guest_test'});
     await pumpPaywall(tester);
-    expect(find.textContaining('₹99', findRichText: true), findsWidgets);
+    expect(find.textContaining('Unavailable', findRichText: true), findsWidgets);
+    expect(find.textContaining('₹99', findRichText: true), findsNothing);
     expect(find.text('Google Play Pay'), findsNothing);
     expect(find.text('Razorpay'), findsNothing);
     expect(find.text('Subscribe'), findsNothing);
@@ -130,7 +130,6 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: SubscriptionScreen(
-          githubBuild: false,
           checkoutSupported: true,
           loadPlayProducts: () async => {product.id: product},
           playEvents: const Stream.empty(),

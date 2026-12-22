@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -134,6 +135,26 @@ void main() {
     expect(legacy['flutter.onboarding_v2_done'], isTrue);
   });
 
+  test('a newer journal survives an older replay', () async {
+    rejectWrites = false;
+    final prefs = await SharedPreferences.getInstance();
+    await OnboardingRecoveryStore.save(
+      suffix: suffix, profile: {'weightKg': 80}, name: 'Alex',
+    );
+    var reads = 0;
+    OnboardingRecoveryStore.testRead = (key) async {
+      if (++reads == 2) {
+        journal[key] = jsonEncode({
+          'profile': {'weightKg': 90}, 'name': 'Alex', 'completed': true,
+        });
+      }
+      return journal[key];
+    };
+    expect(await OnboardingRecoveryStore.recover(prefs, suffix), isNotNull);
+    final saved = await OnboardingRecoveryStore.read(suffix);
+    expect((saved!['profile'] as Map)['weightKg'], 90);
+  });
+
   testWidgets('setup stays open when both stores reject the save', (
     tester,
   ) async {
@@ -151,8 +172,92 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Done'), findsNothing);
     expect(
-      find.text('Setup could not be saved. Please try again.'),
+      find.text('Device storage is unavailable. Check free space and try again.'),
       findsOneWidget,
     );
   });
+
+  for (final skip in [true, false]) {
+    testWidgets(
+      '${skip ? 'Skip' : 'Start tracking'} navigates before legacy writes finish',
+      (tester) async {
+        const native = MethodChannel('macrosnap/setup_journal');
+        final nativeRecords = <String, String>{};
+        final stalledWrite = Completer<bool>();
+        final events = <String>[];
+        OnboardingRecoveryStore.testRead = null;
+        OnboardingRecoveryStore.testWrite = null;
+        OnboardingRecoveryStore.testRemove = null;
+        messenger.setMockMethodCallHandler(native, (call) async {
+          final args = call.arguments as Map;
+          final key = args['key'] as String;
+          events.add('native:${call.method}');
+          switch (call.method) {
+            case 'read':
+              return nativeRecords[key];
+            case 'write':
+              nativeRecords[key] = args['value'] as String;
+              return null;
+            case 'clearIfUnchanged':
+              if (nativeRecords[key] != args['value']) return false;
+              nativeRecords[key] = 'null';
+              return true;
+            case 'clear':
+              nativeRecords[key] = 'null';
+              return null;
+            default:
+              throw MissingPluginException();
+          }
+        });
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'getAll' ||
+              call.method == 'getAllWithParameters') {
+            return Map<String, Object>.from(legacy);
+          }
+          if (call.method.startsWith('set')) {
+            events.add('legacy:write');
+            return stalledWrite.future;
+          }
+          return true;
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(native, null));
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: MacroSnapTheme.dark,
+            home: const OnboardingScreen(
+              nextScreen: Scaffold(body: Text('Done')),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'Alex');
+        if (skip) {
+          await tester.tap(find.text('Skip'));
+        } else {
+          await tester.testTextInput.receiveAction(TextInputAction.next);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Continue'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Build my plan'));
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.text('Start tracking'));
+          await tester.tap(find.text('Start tracking'));
+        }
+        await tester.pumpAndSettle();
+        expect(find.text('Done'), findsOneWidget);
+        expect(events, contains('native:write'));
+        expect(
+          events.indexOf('native:write'),
+          lessThan(
+            !events.contains('legacy:write')
+                ? events.length
+                : events.indexOf('legacy:write'),
+          ),
+        );
+        expect(jsonDecode(nativeRecords.values.first)['name'], 'Alex');
+        stalledWrite.complete(false);
+        await tester.pump();
+      },
+    );
+  }
 }

@@ -58,8 +58,9 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       date: '2026-12-22',
       isLatest: true,
       notes: [
-        'Setup now recovers when the usual local storage rejects a save.',
-        'Your name, avatar and body measurements are preserved during setup.',
+        'Skip and Start tracking now save setup through an independent Android journal.',
+        'Setup changes are retained while older local storage is unavailable.',
+        'New subscriptions use Google Play Billing. Existing Razorpay subscriptions remain supported.',
       ],
     ),
     _UpdateEntry(

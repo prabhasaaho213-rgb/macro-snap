@@ -21,8 +21,8 @@ Sign in with Google. Existing password-only accounts can recover and link Google
 - **Guru** — an in-app nutrition assistant whose context is built from the
   user's own logged day, sent to Gemini.
 - **Pro** — The Play AAB uses Google Play Billing with localized store prices.
-  The separately distributed GitHub APK uses Razorpay when enabled on the
-  backend. The server verifies purchases and enforces 10 combined photo and
+  The separately distributed GitHub APK does not offer new purchases.
+  The server verifies purchases and enforces 10 combined photo and
   barcode scans per IST day. See `docs/AUTH_AND_PAYMENTS.md` for setup.
 
 ## Layout
@@ -32,7 +32,7 @@ lib/
   core/        theme, haptics, shared formatting
   models/      MealRecord, DietProfile, habit models
   screens/     screen entry points and their view components
-  services/    Firestore backup, auth, Gemini, Razorpay, notifications, crash reporting
+  services/    Firestore backup, auth, Gemini, billing, notifications, crash reporting
   widgets/     reusable cards, sheets, animations
 android/       Gradle config, manifest, signing (key.properties is NOT in git)
 docs/          privacy policy + account deletion pages served by GitHub Pages

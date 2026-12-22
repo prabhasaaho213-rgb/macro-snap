@@ -4,7 +4,6 @@ import '../core/haptics.dart';
 import '../core/theme.dart';
 import '../ui/stitch/stitch_widgets.dart';
 import '../ui/stitch/stitch_tokens.dart';
-import '../services/currency_service.dart';
 import '../widgets/animations.dart';
 import '../widgets/confetti_celebration.dart';
 import '../widgets/gradient_button.dart';
@@ -157,8 +156,8 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen>
               const SizedBox(height: 8),
               Text(
                 widget.yearly
-                    ? '${CurrencyService.instance.yearlyLabel}/year · renews automatically · cancel anytime'
-                    : '${CurrencyService.instance.monthlyLabel}/month · renews automatically · cancel anytime',
+                    ? 'Yearly plan · renews automatically · cancel anytime'
+                    : 'Monthly plan · renews automatically · cancel anytime',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,

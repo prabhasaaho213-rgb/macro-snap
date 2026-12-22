@@ -9,8 +9,8 @@ accounts exist. Unverified password sessions cannot access account data.
 ## Distribution
 
 The Play AAB uses Google Play Billing with monthly and yearly prices returned
-by Play. The separately distributed GitHub APK uses Razorpay when enabled on
-the backend. Build the latter with
+by Play. The separately distributed GitHub APK does not offer new purchases.
+Build the latter with
 `--dart-define=MACROSNAP_GITHUB_DIRECT_BILLING=true`. Do not add external
 checkout links to the Play build. Alternative billing in Play requires
 applicable program enrollment and implementation of its requirements.
@@ -41,11 +41,13 @@ and processes authenticated renewal notifications. Account deletion stops
 known Play renewals before removing the token index. If cancellation cannot be
 confirmed, deletion can be retried after support resolves the subscription.
 
-## Razorpay
+## Existing Razorpay subscriptions
 
-Configure live keys, webhook secret and `RAZORPAY_DIRECT_ENABLED` securely for
-the external APK. Run `node tools/check_razorpay.js` and test checkout and
-webhook delivery. Confirm KYC and recurring-payment availability with Razorpay.
+New Razorpay checkout is disabled. Keep the backend webhook secret and API
+credentials configured securely while existing mandates are active. Signed
+webhooks and account-deletion cancellation continue to support those users.
+Review and cancel any remaining mandates in Razorpay before retiring these
+credentials and the webhook.
 
 ## Updates and signing
 

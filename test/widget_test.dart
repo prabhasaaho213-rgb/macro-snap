@@ -5,7 +5,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('App renders without crashing', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MacroSnapApp());
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
     await tester.pump();
     expect(find.byType(MaterialApp), findsOneWidget);
   });

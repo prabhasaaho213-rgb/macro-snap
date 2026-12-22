@@ -1,8 +1,4 @@
 allprojects {
-    // Keep the Razorpay Android SDK reproducible across release builds.
-    configurations.configureEach {
-        resolutionStrategy.force("com.razorpay:checkout:1.6.41")
-    }
     repositories {
         google()
         mavenCentral()

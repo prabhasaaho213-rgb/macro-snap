@@ -6,12 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/theme.dart';
-import '../core/local_preference_write.dart';
 import '../core/save_feedback.dart';
 import '../models/bmi.dart';
 import '../models/diet_profile.dart';
 import '../services/crash_reporting.dart';
-import '../services/meal_sync_service.dart';
 import '../services/onboarding_recovery_store.dart';
 import '../services/measurement_units.dart';
 import '../ui/stitch/stitch_tokens.dart';
@@ -156,37 +154,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     return true;
   }
 
-  /// Finishes onboarding without inventing a profile.
-  ///
-  /// Skip used to run the full [_complete], which SAVED the dial defaults
-  /// (25 years, 70 kg, 170 cm, maintain, vegetarian) as if the user had entered
-  /// them: Home then showed "personalized" targets nobody chose, and Diet Plan
-  /// could not tell a real profile from a default. Now Skip stores only the
-  /// name they actually typed and leaves the profile empty — Diet Plan's own
-  /// form is where the numbers get asked for.
-  Future<void> _finish({bool saveName = true}) async {
-    final prefs = await SharedPreferences.getInstance().timeout(
-      const Duration(seconds: 4),
-    );
-    final name = _nameController.text.trim();
-    if (saveName && name.isNotEmpty) {
-      await writeLocalPreference('name', () => prefs.setString('name', name));
-      userNameNotifier.value = name;
-    }
-    // Mark completion only after every requested local value was saved.
-    await writeLocalPreference(
-      'onboarding completion',
-      () => prefs.setBool('onboarding_v2_done', true),
-    );
-    if (saveName && name.isNotEmpty) {
-      unawaited(MealSyncService.syncPreferences({'name': name}));
-    }
-  }
-
-  /// The legacy preference backend can reject writes even after it has
-  /// updated its in-memory cache. Save the whole setup to the independent
-  /// recovery store before allowing navigation in that case.
-  Future<bool> _recoverSetup(Map<String, dynamic> profile) async {
+  /// Commit one durable setup record before navigation. Legacy preferences and
+  /// cloud synchronization can replay it later without holding the buttons.
+  Future<bool> _commitSetup(Map<String, dynamic> profile) async {
     final suffix = await OnboardingRecoveryStore.currentSuffix();
     final name = _nameController.text.trim();
     final saved = await OnboardingRecoveryStore.save(
@@ -194,10 +164,33 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       profile: profile,
       name: name,
     );
-    if (!saved) return false;
-    DietPlanService.instance.applyRecoveredSetup(suffix, profile);
+    if (!saved) {
+      if (mounted) {
+        showSaveFailed(
+          context,
+          message: 'Device storage is unavailable. Check free space and try again.',
+        );
+      }
+      return false;
+    }
+    if (profile.isNotEmpty) {
+      DietPlanService.instance.applyRecoveredSetup(suffix, profile);
+    }
     if (name.isNotEmpty) userNameNotifier.value = name;
+    unawaited(_replaySetup(suffix));
     return true;
+  }
+
+  Future<void> _replaySetup(String suffix) async {
+    try {
+      final prefs = await SharedPreferences.getInstance().timeout(
+        const Duration(seconds: 4),
+      );
+      await OnboardingRecoveryStore.recover(prefs, suffix);
+    } catch (error, stack) {
+      // The journal remains durable and will be retried at startup.
+      logError('OnboardingScreen.replay', error, stack);
+    }
   }
 
   Future<void> _complete() async {
@@ -205,19 +198,12 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     _dismissKeyboard();
     unawaited(HapticFeedback.heavyImpact());
     setState(() => _isFinishing = true);
-    var leave = true;
-    var saveStage = 'profile';
-    DietProfile? profile;
+    var saved = false;
     try {
-      // The safe-goal check cannot be bypassed by jumping to the last step.
       if (_goal == Goal.loseWeight && _isUnderweight) {
-        if (!await _confirmHealthyGoal()) {
-          leave = false;
-          return;
-        }
+        if (!await _confirmHealthyGoal()) return;
       }
-
-      profile = DietProfile(
+      final profile = DietProfile(
         weightKg: _weight,
         heightCm: _height,
         age: _age,
@@ -227,27 +213,15 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         diet: _diet,
         avatar: _selectedAvatar,
       );
-      final profileSaved = await DietPlanService.instance.save(profile);
-      if (!profileSaved) {
-        throw StateError('Onboarding profile could not be saved');
-      }
-      saveStage = 'completion flag';
-      await _finish();
+      saved = await _commitSetup(profile.toJson());
     } catch (error, stack) {
-      // Keep the entered values on screen so the person can retry. Leaving
-      // here used to discard the only copy of the profile after a failed save
-      // and send the user straight to login with setup still incomplete.
-      logError('OnboardingScreen.complete ($saveStage)', error, stack);
-      leave = profile != null && await _recoverSetup(profile.toJson());
-      if (!leave && mounted) {
-        showSaveFailed(
-          context,
-          message: 'Your details are still here. Tap Continue to retry saving.',
-        );
+      logError('OnboardingScreen.complete', error, stack);
+      if (mounted) {
+        showSaveFailed(context, message: 'Your details are still here. Please try again.');
       }
     } finally {
       if (mounted) {
-        if (leave) {
+        if (saved) {
           _leave();
         } else {
           setState(() => _isFinishing = false);
@@ -256,7 +230,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     }
   }
 
-  /// Skip: no profile is written, only the fact that onboarding is done.
+  /// Skip preserves the chosen name and avatar without inventing measurements.
   Future<void> _skip() async {
     if (_isFinishing) return;
     _dismissKeyboard();
@@ -264,22 +238,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     setState(() => _isFinishing = true);
     var saved = false;
     try {
-      if (_avatarChanged &&
-          !await DietPlanService.instance.saveAvatar(_selectedAvatar)) {
-        throw StateError('Could not save the selected avatar');
-      }
-      await _finish();
-      saved = true;
-    } catch (error, stack) {
-      logError('OnboardingScreen.skip', error, stack);
-      saved = await _recoverSetup({
+      saved = await _commitSetup({
         if (_avatarChanged) 'avatar': _selectedAvatar,
       });
-      if (!saved && mounted) {
-        showSaveFailed(
-          context,
-          message: 'Setup could not be saved. Please try again.',
-        );
+    } catch (error, stack) {
+      logError('OnboardingScreen.skip', error, stack);
+      if (mounted) {
+        showSaveFailed(context, message: 'Your details are still here. Please try again.');
       }
     } finally {
       if (mounted) {

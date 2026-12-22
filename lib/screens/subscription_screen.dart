@@ -1,12 +1,10 @@
 import '../widgets/localized_phrase.dart';
 import '../widgets/localized_text.dart';
-import '../widgets/payment_method_sheet.dart';
 import '../widgets/glow_subscribe_slider.dart';
 import '../l10n/app_localizations.dart';
 
 import 'dart:async';
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 
 import 'package:flutter/material.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
@@ -16,10 +14,8 @@ import '../services/auth_http.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ui/stitch/stitch_tokens.dart';
-import '../core/haptics.dart';
 import 'phone_login_screen.dart';
 import '../services/gemini_service.dart';
-import '../services/razorpay_service.dart';
 import '../services/billing_distribution.dart';
 import '../services/play_billing_service.dart';
 
@@ -32,23 +28,16 @@ import '../services/crash_reporting.dart';
 class SubscriptionScreen extends StatefulWidget {
   const SubscriptionScreen({
     super.key,
-    this.checkDirectRazorpay,
     this.checkoutSupported,
-    this.githubBuild,
     this.loadPlayProducts,
     this.playEvents,
   });
 
-  final bool? githubBuild;
   final Future<Map<String, ProductDetails>> Function()? loadPlayProducts;
   final Stream<PlayBillingEvent>? playEvents;
 
   /// Allows tests to exercise both supported and unsupported platforms.
   final bool? checkoutSupported;
-
-  /// Allows a widget test to exercise the ready checkout path without a
-  /// Firebase sign-in or a live payment server.
-  final Future<bool> Function()? checkDirectRazorpay;
 
   @override
   State<SubscriptionScreen> createState() => _SubscriptionScreenState();
@@ -56,15 +45,7 @@ class SubscriptionScreen extends StatefulWidget {
 
 class _SubscriptionScreenState extends State<SubscriptionScreen>
     with WidgetsBindingObserver {
-  bool get _checkoutSupported =>
-      _directBuild &&
-      (widget.checkoutSupported ??
-          BillingDistribution.razorpayCheckoutSupported);
-  bool get _directBuild =>
-      widget.githubBuild ?? BillingDistribution.githubDirectBuild;
-  bool get _playSupported =>
-      !_directBuild &&
-      (widget.checkoutSupported ?? BillingDistribution.playBillingSupported);
+  bool get _playSupported => widget.checkoutSupported ?? BillingDistribution.playBillingSupported;
   String? _phone;
   Map<String, ProductDetails> _playProducts = {};
   bool _playLoading = false;
@@ -88,7 +69,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   /// the admin's lifetime grant â€” neither has an end date to show.
   String? _proUntil;
 
-  bool _directRazorpayAvailable = false;
 
   AppLocalizations get _strings =>
       AppLocalizations.of(context) ??
@@ -99,9 +79,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     if (state != AppLifecycleState.resumed || _checking || _submitting) return;
     // A hosted payment can finish while the app is in the background.
     unawaited(_loadState());
-    if (_checkoutSupported) {
-      unawaited(_loadDirectRazorpay());
-    }
     if (_playSupported && _playProducts.isEmpty) {
       unawaited(_loadPlayProducts());
     }
@@ -112,9 +89,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadState();
-    if (_checkoutSupported) {
-      unawaited(_loadDirectRazorpay());
-    }
     if (_playSupported) {
       _playEvents = (widget.playEvents ?? PlayBillingService.instance.events)
           .listen((event) {
@@ -191,36 +165,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       }
     } finally {
       if (mounted) setState(() => _submitting = false);
-    }
-  }
-
-  Future<void> _loadDirectRazorpay() async {
-    if (widget.checkDirectRazorpay != null) {
-      final available = await widget.checkDirectRazorpay!();
-      if (mounted) setState(() => _directRazorpayAvailable = available);
-      return;
-    }
-    if (!await BillingDistribution.permitsThisInstall()) {
-      if (mounted) setState(() => _directRazorpayAvailable = false);
-      return;
-    }
-    try {
-      final response = await http
-          .get(
-            Uri.parse(
-              '${GeminiService.serverUrl}/payment/razorpay/direct-config',
-            ),
-          )
-          .timeout(const Duration(seconds: 20));
-      if (!mounted) return;
-      setState(() {
-        _directRazorpayAvailable =
-            response.statusCode == 200 &&
-            jsonDecode(response.body)['enabled'] == true;
-      });
-    } catch (error, stackTrace) {
-      logError('SubscriptionScreen._loadDirectRazorpay', error, stackTrace);
-      if (mounted) setState(() => _directRazorpayAvailable = false);
     }
   }
 
@@ -328,84 +272,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     );
   }
 
-  Future<void> _showRazorpayPlans() async {
-    if (!_checkoutSupported) return;
-    setState(() => _submitting = true);
-    try {
-      await _loadDirectRazorpay();
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
-    if (!mounted) return;
-    final choice = await showPaymentMethodSheet(
-      context,
-      razorAvailable: _directRazorpayAvailable,
-      unavailableReason: _strings.razorpayTemporarilyUnavailable,
-    );
-    if (!mounted || choice == null) return;
-    if (choice.method == PaymentMethod.retry) {
-      unawaited(_loadDirectRazorpay());
-    } else {
-      setState(() => _selectedYearly = choice.yearly);
-      await _buyDirectRazorpay();
-    }
-  }
-
-  Future<void> _buyDirectRazorpay() async {
-    if (!_directRazorpayAvailable || !_directBuild) {
-      _showError('Razorpay is unavailable for this app install.');
-      return;
-    }
-    if (!mounted) return;
-    setState(() => _submitting = true);
-    try {
-      await _startRazorpay();
-    } catch (error, stackTrace) {
-      logError('SubscriptionScreen._buyDirectRazorpay', error, stackTrace);
-      if (mounted) {
-        _showError('Could not open Razorpay checkout. Please try again.');
-      }
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
-  }
-
-  Future<void> _startRazorpay() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Razorpay'),
-        content: Text(
-          _selectedYearly
-              ? 'MacroSnap Pro · ₹999/year'
-              : 'MacroSnap Pro · ₹99/month',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(_strings.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(_strings.continueLabel),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    final payment = await RazorpayService.purchase(
-      name: 'MacroSnap User',
-      yearly: _selectedYearly,
-    );
-    if (!mounted) return;
-    if (payment.outcome == PaymentOutcome.success) {
-      await _loadState();
-      if (mounted) await _showSuccess();
-    } else if (payment.outcome != PaymentOutcome.cancelled) {
-      _showError(payment.message ?? 'Payment could not be confirmed.');
-    }
-  }
-
   void _startLogin() async {
     final phone = await Navigator.push<String>(
       context,
@@ -413,10 +279,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     );
     if (phone != null && mounted) {
       setState(() => _phone = phone);
-      if (_checkoutSupported) {
-        // The readiness request may have run before sign-in.
-        unawaited(_loadDirectRazorpay());
-      }
     }
   }
 
@@ -551,9 +413,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               runSpacing: 4,
               children: [
                 Text(
-                  _playSupported
-                      ? (_playPrice ?? _strings.playPriceUnavailable)
-                      : '₹99',
+                  _playPrice ?? _strings.playPriceUnavailable,
                   style: StitchTokens.displayLgMobile.copyWith(
                     color: StitchTokens.emberOrange,
                   ),
@@ -585,10 +445,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       final id = yearly
           ? PlayBillingService.yearlyId
           : PlayBillingService.monthlyId;
-      final price = _playSupported
-          ? (_playProducts[id]?.price ??
-                (_playLoading ? 'Loading…' : 'Unavailable'))
-          : (yearly ? '₹999' : '₹99');
+      final price = _playProducts[id]?.price ??
+          (_playLoading ? 'Loading…' : 'Unavailable');
       final selected = _playSupported && _selectedYearly == yearly;
       final period = yearly ? '/year' : '/month';
       return Expanded(
@@ -823,107 +681,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
 
   Widget _buildCheckoutBar(BuildContext context) {
     if (_playSupported) return _buildPlayCheckoutBar(context);
-    final isBusy = _checking || _submitting;
-    final needsLogin = _phone == null;
-    final directBuild = _checkoutSupported;
-    final label = _checking
-        ? 'Checking your plan'
-        : _submitting
-        ? 'Opening secure checkout'
-        : needsLogin
-        ? 'Log in to continue'
-        : '${_strings.subscribeLabel} · Razorpay';
-
-    final terms = _checking
-        ? 'Checking your account'
-        : needsLogin
-        ? 'Sign in required · Secure checkout'
-        : 'Razorpay · ${_strings.cancelAnytime}';
-
-    return Container(
-      decoration: BoxDecoration(
-        color: StitchTokens.surfaceContainerLowest,
-        border: Border(top: BorderSide(color: StitchTokens.outlineVariant)),
-      ),
-      child: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (!directBuild)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  'Purchases are unavailable in this build.',
-                  textAlign: TextAlign.center,
-                  style: StitchTokens.bodyMd.copyWith(
-                    color: StitchTokens.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            if (directBuild)
-              SizedBox(
-                width: double.infinity,
-                child: !isBusy && !needsLogin
-                    ? GlowSubscribeSlider(
-                        label: _strings.slideToSubscribe,
-                        onConfirm: () => unawaited(_showRazorpayPlans()),
-                      )
-                    : FilledButton(
-                        onPressed: isBusy
-                            ? null
-                            : () {
-                                unawaited(Haptics.light());
-                                _startLogin();
-                              },
-                        style: FilledButton.styleFrom(
-                          backgroundColor: StitchTokens.primaryContainer,
-                          foregroundColor: StitchTokens.onPrimaryContainer,
-                          shape: const StadiumBorder(),
-                          minimumSize: const Size.fromHeight(40),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 12,
-                          ),
-                          textStyle: StitchTokens.labelLg,
-                        ),
-                        child: isBusy
-                            ? Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: StitchTokens.onPrimaryContainer,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Flexible(
-                                    child: Text(
-                                      label,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : Text(label, textAlign: TextAlign.center),
-                      ),
-              ),
-            if (directBuild) ...[
-              const SizedBox(height: 4),
-              Text(
-                terms,
-                textAlign: TextAlign.center,
-                style: StitchTokens.labelSm.copyWith(
-                  color: StitchTokens.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ],
-        ),
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.all(20),
+      child: Text(
+        'Purchases are unavailable in this build.',
+        textAlign: TextAlign.center,
+        style: StitchTokens.bodyMd.copyWith(color: StitchTokens.onSurfaceVariant),
       ),
     );
   }

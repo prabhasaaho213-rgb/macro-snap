@@ -10,12 +10,10 @@ import 'package:firebase_app_check/firebase_app_check.dart';
 import 'services/admin_dashboard_service.dart';
 import 'app.dart';
 import 'l10n/app_localizations.dart';
-import 'services/currency_service.dart';
 import 'services/meal_image_store.dart';
 import 'services/meal_store.dart';
 import 'models/diet_profile.dart';
 import 'services/notification_service.dart';
-import 'services/razorpay_service.dart';
 import 'services/play_billing_service.dart';
 import 'services/billing_distribution.dart';
 import 'services/app_locale.dart';
@@ -123,13 +121,6 @@ Future<void> _bootstrap() async {
   // ── Phase 1: plugins and account state ───────────────────────────
   await Future.wait<void>([
     _guardStartup(_initFirebase, 'Firebase.initializeApp'),
-    // Which currency the Pro price is shown in. Read once here so every
-    // submit price label on the paywall (and in the reminder copy) is already
-    // resolved when the first screen builds.
-    _guardStartup(
-      () => CurrencyService.instance.refresh(),
-      'CurrencyService.refresh',
-    ),
     _guardStartup(
       () => MealImageStore.loadRetention(),
       'MealImageStore.loadRetention',
@@ -187,10 +178,9 @@ Future<void> _bootstrap() async {
   // missing from the other, once, before any screen reads it.
   await _guardStartup(() async {
     final prefs = await SharedPreferences.getInstance();
-    final setupRecovery = await OnboardingRecoveryStore.recover(
-      prefs,
-      AccountPartition.suffix(AccountPartition.activeFromPrefs(prefs)),
-    );
+    final setupSuffix = AccountPartition.suffix(AccountPartition.activeFromPrefs(prefs));
+    final setupRecovery = await OnboardingRecoveryStore.read(setupSuffix);
+    unawaited(OnboardingRecoveryStore.recover(prefs, setupSuffix));
     final recoveredName = setupRecovery?['name'];
     final name = (recoveredName is String && recoveredName.isNotEmpty
         ? recoveredName
@@ -240,9 +230,6 @@ Future<void> _bootstrap() async {
   ]);
 
   unawaited(_guard(DietPlanService.instance.load, 'DietPlanService restore'));
-  if (BillingDistribution.razorpayCheckoutSupported) {
-    unawaited(_guard(() async => RazorpayService.init(), 'RazorpayService.init'));
-  }
   if (BillingDistribution.playBillingSupported) {
     unawaited(_guard(() async => PlayBillingService.instance.start(), 'PlayBillingService.start'));
   }

@@ -43,6 +43,7 @@ import java.io.File
  * permissions — that API contract requires the FragmentActivity base.
  */
 class MainActivity : FlutterFragmentActivity() {
+    private var setupJournalBridge: SetupJournalBridge? = null
     private var speechResult: MethodChannel.Result? = null
     private val speechLauncher = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
@@ -99,6 +100,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        setupJournalBridge = SetupJournalBridge(this, flutterEngine.dartExecutor.binaryMessenger)
         playUpdateBridge = PlayUpdateBridge(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "macrosnap/speech")
             .setMethodCallHandler { call, result ->
@@ -330,6 +332,8 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     override fun onDestroy() {
+        setupJournalBridge?.detach()
+        setupJournalBridge = null
         playUpdateBridge?.close()
         playUpdateBridge = null
         stopStepSensor()

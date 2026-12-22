@@ -436,7 +436,7 @@ class SubscriptionService extends ChangeNotifier {
   /// change notifier so scan counts update), and notifies listeners.
   ///
   /// Centralizing the side effects here removes the duplication that used to
-  /// live in both [RazorpayService] and the subscription screen.
+  /// live in the billing service and the subscription screen.
   /// Called only after the backend verifies a Play purchase for this account.
   Future<void> acceptVerifiedPlay(String until) async {
     final p = await SharedPreferences.getInstance();

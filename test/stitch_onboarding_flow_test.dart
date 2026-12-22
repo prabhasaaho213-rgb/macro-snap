@@ -12,6 +12,35 @@ import 'package:macro_snap/widgets/snap_avatar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const journal = MethodChannel('macrosnap/setup_journal');
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  setUp(() {
+    final records = <String, String>{};
+    messenger.setMockMethodCallHandler(journal, (call) async {
+      final args = call.arguments as Map;
+      final key = args['key'] as String;
+      switch (call.method) {
+        case 'read':
+          return records[key] ?? 'null';
+        case 'write':
+          records[key] = args['value'] as String;
+          return null;
+        case 'clearIfUnchanged':
+          if (records[key] != args['value']) return false;
+          records[key] = 'null';
+          return true;
+        case 'clear':
+          records[key] = 'null';
+          return null;
+        default:
+          throw MissingPluginException();
+      }
+    });
+  });
+  tearDown(() => messenger.setMockMethodCallHandler(journal, null));
+
   testWidgets('setup completes while cloud is unreachable', (tester) async {
     const account = 'offline@example.com';
     SharedPreferences.setMockInitialValues({

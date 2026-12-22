@@ -235,12 +235,14 @@ class _MacroSnapAppState extends State<MacroSnapApp>
           logError('MacroSnapApp.waitForStartup', error, stackTrace);
         }
       }
-      final prefs = await SharedPreferences.getInstance();
-      var accountIdentifier = AccountPartition.activeFromPrefs(prefs);
-      final setupRecovery = await OnboardingRecoveryStore.recover(
-        prefs,
-        AccountPartition.suffix(accountIdentifier),
+      final prefs = await SharedPreferences.getInstance().timeout(
+        const Duration(seconds: 4),
       );
+      var accountIdentifier = AccountPartition.activeFromPrefs(prefs);
+      final setupSuffix = AccountPartition.suffix(accountIdentifier);
+      final setupRecovery = await OnboardingRecoveryStore.read(setupSuffix);
+      // Replaying legacy preferences must not hold the startup gate.
+      unawaited(OnboardingRecoveryStore.recover(prefs, setupSuffix));
       // Return old password sessions to Google sign-in while retaining the
       // Firebase session long enough to link Google to the same UID.
       try {
@@ -280,11 +282,13 @@ class _MacroSnapAppState extends State<MacroSnapApp>
       }
     } catch (e) {
       logDiagnostic('Error checking onboarding/login: $e');
+      final suffix = await OnboardingRecoveryStore.currentSuffix();
+      final recovery = await OnboardingRecoveryStore.read(suffix);
       await _waitForIntro();
       if (mounted) {
         setState(() {
           _savedPhone = null;
-          _onboardingDone = false;
+          _onboardingDone = recovery?['completed'] == true;
           _loading = false;
         });
       }

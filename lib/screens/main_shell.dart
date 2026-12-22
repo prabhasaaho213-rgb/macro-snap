@@ -1,4 +1,3 @@
-import '../widgets/localized_phrase.dart';
 import '../widgets/localized_text.dart';
 import '../l10n/app_localizations.dart';
 import 'dart:async';
@@ -13,7 +12,6 @@ import '../core/haptics.dart';
 import '../core/theme.dart';
 import '../services/admin_dashboard_service.dart';
 import '../services/account_partition.dart';
-import '../services/currency_service.dart';
 import '../services/league_invite.dart';
 import '../services/habit_store.dart';
 import '../services/meal_store.dart';
@@ -423,7 +421,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                     Flexible(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: LocalizedPhrase(AppPhrase.uiPhrasedbb5d421ffd3, [CurrencyService.instance.monthlyLabel.toString(), CurrencyService.instance.yearlyLabel.toString()],
+                        child: Text('View Pro plans',
                           maxLines: 1,
                           softWrap: false,
                           textAlign: TextAlign.center,

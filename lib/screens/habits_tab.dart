@@ -9,7 +9,6 @@ import '../core/haptics.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../ui/stitch/stitch_widgets.dart' show StitchHeaderLayout;
 import '../models/habit.dart';
-import '../services/currency_service.dart';
 import '../services/habit_store.dart';
 import '../services/subscription_service.dart';
 import '../widgets/animations.dart';

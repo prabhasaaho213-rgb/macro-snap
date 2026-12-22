@@ -21,7 +21,6 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: SubscriptionScreen(
-          githubBuild: false,
           checkoutSupported: true,
           playEvents: const Stream<PlayBillingEvent>.empty(),
           loadPlayProducts: () async => {

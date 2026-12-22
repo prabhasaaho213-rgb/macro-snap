@@ -33,22 +33,6 @@
 # intact (they are serialized to/from JSON and referenced from the manifest).
 -keep class com.dexterous.flutterlocalnotifications.** { *; }
 
-# Razorpay checkout --------------------------------------------------------
-# Release builds run R8 with minify + shrink enabled. The Razorpay SDK is
-# driven from Dart through reflection and serializes its own models, so
-# shrinking it breaks checkout in release APKs only — the exact class of bug
-# that never shows up in a debug build. Keep the SDK and the WebView bridge.
--keep class com.razorpay.** { *; }
--keep interface com.razorpay.** { *; }
--dontwarn com.razorpay.**
--keepclassmembers class * {
-  @android.webkit.JavascriptInterface <methods>;
-}
--keepclassmembers class * {
-  public static final <fields>;
-}
--keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
-
 # Play Install Referrer ----------------------------------------------------
 # The referrer is what carries a friends-league invite through the store
 # install. It is only ever reached through the Play Store's bound service, so

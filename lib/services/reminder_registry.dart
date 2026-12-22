@@ -4,7 +4,6 @@ import 'package:timezone/timezone.dart' as tz;
 import '../models/diet_profile.dart';
 import 'crash_reporting.dart';
 import '../models/habit.dart';
-import 'currency_service.dart';
 import 'habit_reminder_service.dart';
 import 'meal_store.dart';
 import 'notification_branding.dart';
@@ -173,7 +172,7 @@ class ReminderRegistry {
       copy: (_) async => (
         title: 'Your Pro subscription has expired',
         body:
-            'Renew now for ${CurrencyService.instance.monthlyLabel}/month to '
+            'Renew your Pro plan to '
             'get full access again.',
       ),
     ),

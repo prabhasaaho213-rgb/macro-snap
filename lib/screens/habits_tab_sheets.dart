@@ -425,7 +425,7 @@ extension _HabitsSheets on _HabitsTabState {
               const SizedBox(height: 24),
               GradientButton(
                 label:
-                    'GO PRO · ${CurrencyService.instance.monthlyLabel}/mo or ${CurrencyService.instance.yearlyLabel}/yr',
+                    'GO PRO',
                 onPressed: () {
                   Navigator.of(ctx).pop();
                   Navigator.push(

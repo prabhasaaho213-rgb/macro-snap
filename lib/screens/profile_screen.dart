@@ -17,7 +17,6 @@ import '../models/diet_profile.dart';
 import '../services/badge_service.dart';
 import '../services/account_partition.dart';
 import '../services/crash_reporting.dart';
-import '../services/currency_service.dart';
 import '../services/friends_league_service.dart';
 import '../services/leaderboard_remote.dart';
 import '../services/leaderboard_service.dart';
@@ -762,7 +761,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final subscription = _isAdmin
         ? 'Lifetime Pro'
         : _subscribed
-        ? 'Active · ${CurrencyService.instance.monthlyLabel}/month'
+        ? 'Active'
         : 'View plans';
     final activity = switch (profile?.activity) {
       ActivityLevel.sedentary => 'Sedentary',

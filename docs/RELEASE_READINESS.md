@@ -1,11 +1,11 @@
 # Release readiness review
 
-## Play and Razorpay
+## Billing and distribution
 
 The Play AAB uses Play Billing and hides external checkout and GitHub update links.
 The separately signed GitHub APK is built with
-`--dart-define=MACROSNAP_GITHUB_DIRECT_BILLING=true` and can show Razorpay when
-the backend enables it. Back up and sync first when switching channels. Different
+`--dart-define=MACROSNAP_GITHUB_DIRECT_BILLING=true` for update notifications
+and does not offer new purchases. Back up and sync first when switching channels. Different
 signing certificates can require uninstalling the previous app.
 
 Before a public Play release, verify the monthly and yearly subscriptions,
@@ -15,9 +15,9 @@ provided securely. A 401 from an unauthenticated request confirms only that the
 notification endpoint rejects that request. It does not verify delivery.
 
 Test purchase, pending, renewal, cancellation, refund, expiry, restore, account
-switching and account deletion with license testers. Check Razorpay checkout and
-webhook delivery with an appropriate test transaction, and confirm live KYC,
-international recurring eligibility and fees in the Razorpay account.
+switching and account deletion with license testers. Verify signed webhook
+delivery and cancellation for any existing Razorpay mandates before retiring
+the legacy backend integration.
 Keep Email/Password enabled for legacy recovery accounts.
 
 ## Data Safety review worksheet
