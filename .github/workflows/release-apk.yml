@@ -24,11 +24,12 @@ jobs:
         env:
           BACKEND_SOURCE_REF: 62b02a5f476329e0e710823d8db4d1be16a06b3b
         run: |
-          git init backend-source
-          git -C backend-source remote add origin https://github.com/prabhasaaho213-rgb/macro-snap-backend.git
-          git -C backend-source fetch --depth 1 origin "$BACKEND_SOURCE_REF"
-          git -C backend-source checkout --detach FETCH_HEAD
-          test "$(git -C backend-source rev-parse HEAD)" = "$BACKEND_SOURCE_REF"
+          BACKEND_DIR="$RUNNER_TEMP/macrosnap-backend"
+          git init "$BACKEND_DIR"
+          git -C "$BACKEND_DIR" remote add origin https://github.com/prabhasaaho213-rgb/macro-snap-backend.git
+          git -C "$BACKEND_DIR" fetch --depth 1 origin "$BACKEND_SOURCE_REF"
+          git -C "$BACKEND_DIR" checkout --detach FETCH_HEAD
+          test "$(git -C "$BACKEND_DIR" rev-parse HEAD)" = "$BACKEND_SOURCE_REF"
 
       - name: Set up Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -116,10 +117,10 @@ jobs:
           java-version: '25'
 
       - name: Backend lint and tests
-        working-directory: backend-source
         env:
           APP_FIRESTORE_RULES: ${{ github.workspace }}/firestore.rules
         run: |
+          cd "$RUNNER_TEMP/macrosnap-backend"
           npm ci
           npm run lint
           npm test
@@ -192,7 +193,7 @@ jobs:
           SOURCE_PATH="MacroSnap-$APP_VERSION-source.zip"
           python3 tools/make_source_zip.py \
             --version "$APP_VERSION" \
-            --backend-root backend-source \
+            --backend-root "$RUNNER_TEMP/macrosnap-backend" \
             --source-commit "$GITHUB_SHA" \
             --backend-commit "$BACKEND_SOURCE_REF" \
             --output "$SOURCE_PATH"
