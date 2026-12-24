@@ -55,6 +55,11 @@ class HabitStore extends ChangeNotifier {
   Future<void> load() async {
     if (_loaded) return;
     final p = await SharedPreferences.getInstance();
+    try {
+      await p.reload();
+    } catch (e, st) {
+      logError('HabitStore.reloadPreferences', e, st);
+    }
     final suffix = AccountPartition.suffix(AccountPartition.activeFromPrefs(p));
     await _migrateLegacy(p, suffix);
 

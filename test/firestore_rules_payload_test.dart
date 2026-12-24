@@ -76,6 +76,14 @@ void main() {
       }
     });
 
+    test(
+      'user preferences allow all current account fields with a safe cap',
+      () {
+        final body = blockBody('userPreferences/{uid}');
+        expect(body, contains('request.resource.data.size() <= 30'));
+      },
+    );
+
     test('a meal bounds the item breakdown and the serving weight', () {
       expect(rules, contains("(!('items' in d) || (d.items is list"));
       expect(rules, contains('d.items.size() <= 40'));

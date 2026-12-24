@@ -65,6 +65,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
   /// moment, so one package does not fire five lookups and five dialogs.
   bool _lookingUp = false;
   String? _pendingCode;
+  String? _lastFailedCode;
   bool _scanAccessChecked = false;
   bool _hasScanAccess = false;
 
@@ -140,7 +141,10 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
     if (!_scanning || _lookingUp) return;
     final code = capture.barcodes.firstOrNull?.rawValue;
     if (code == null || code.trim().isEmpty) return;
-    _resolve(code.trim());
+    final normalized = code.trim();
+    if (_lastFailedCode == normalized) return;
+    _lastFailedCode = null;
+    _resolve(normalized);
   }
 
   /// Bundled table → Open Food Facts → manual entry.
@@ -158,11 +162,13 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
 
     BarcodeFood? food;
     try {
-      // Barcode lookups share the same 10/day allowance as photo analysis.
-      await ScanGate.consumeBarcodeScan();
+      // A missing product does not consume a scan. Charge only when a
+      // lookup succeeds or the user completes manual entry.
       food = await BarcodeService.lookup(code);
+      if (food != null) await ScanGate.consumeBarcodeScan();
     } catch (error) {
       if (!mounted) return;
+      _lastFailedCode = code;
       final message = error.toString();
       final accessEnded =
           message.contains('required to scan') ||
@@ -180,6 +186,16 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
                 : appLabel(context, AppText.uiLabel80c9a552aaf6),
           ),
           behavior: SnackBarBehavior.floating,
+          action: accessEnded
+              ? null
+              : SnackBarAction(
+                  label: 'Retry',
+                  onPressed: () {
+                    if (!mounted) return;
+                    _lastFailedCode = null;
+                    _resolve(code);
+                  },
+                ),
         ),
       );
       return;
@@ -196,17 +212,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
     }
 
     setState(() => _lookingUp = false);
-    final manual = await Navigator.push<BarcodeFood>(
-      context,
-      habitFlowRoute<BarcodeFood>(ManualBarcodeEntryScreen(barcode: code)),
-    );
-    if (!mounted) return;
-    setState(() {
-      _found = manual;
-      // Cancel means "scan something else", not a dead end.
-      _scanning = manual == null;
-      _pendingCode = null;
-    });
+    await _enterManually(code);
   }
 
   Future<void> _log() async {
@@ -260,7 +266,8 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
             onPressed: () => Navigator.maybePop(context),
           ),
           Expanded(
-            child: LocalizedText(AppText.scanBarcode,
+            child: LocalizedText(
+              AppText.scanBarcode,
               textAlign: TextAlign.center,
               style: StitchTokens.headlineMd.copyWith(
                 color: StitchTokens.onSurface,
@@ -320,9 +327,13 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
         children: [
           _buildLiveViewfinder(),
           const Spacer(),
-          LocalizedText(AppText.pointCameraAtBarcode, style: StitchTokens.titleMd),
+          LocalizedText(
+            AppText.pointCameraAtBarcode,
+            style: StitchTokens.titleMd,
+          ),
           const SizedBox(height: 8),
-          LocalizedText(AppText.uiKeepTheBarcodeInsideTheFrame,
+          LocalizedText(
+            AppText.uiKeepTheBarcodeInsideTheFrame,
             textAlign: TextAlign.center,
             style: StitchTokens.bodyMd.copyWith(
               color: StitchTokens.onSurfaceVariant,
@@ -476,7 +487,8 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
                   color: StitchTokens.success,
                 ),
                 const SizedBox(width: 4),
-                LocalizedText(AppText.productMatched,
+                LocalizedText(
+                  AppText.productMatched,
                   style: StitchTokens.labelSm.copyWith(
                     color: StitchTokens.success,
                   ),
@@ -506,14 +518,16 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
               color: StitchTokens.onSurface,
             ),
             SizedBox(height: 14),
-            LocalizedText(AppText.uiTheCameraIsNotAvailable,
+            LocalizedText(
+              AppText.uiTheCameraIsNotAvailable,
               textAlign: TextAlign.center,
               style: StitchTokens.titleLg.copyWith(
                 color: StitchTokens.onSurface,
               ),
             ),
             SizedBox(height: 8),
-            LocalizedText(AppText.uiAllowCameraAccessInSettingsToScan1a1608,
+            LocalizedText(
+              AppText.uiAllowCameraAccessInSettingsToScan1a1608,
               textAlign: TextAlign.center,
               style: StitchTokens.bodyMd.copyWith(
                 color: StitchTokens.onSurfaceVariant,
@@ -528,23 +542,6 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
   /// Manual entry is part of the barcode scan flow and uses the shared daily
   /// Pro allowance too.
   Future<void> _enterManually([String barcode = '']) async {
-    try {
-      await ScanGate.consumeBarcodeScan();
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _scanning = false;
-        _hasScanAccess = false;
-        _scanAccessChecked = true;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: LocalizedPhrase(AppPhrase.uiPhrase39a571af2db2, [error.toString()]),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
     if (!mounted) return;
     setState(() => _scanning = false);
     final manual = await Navigator.push<BarcodeFood>(
@@ -552,8 +549,25 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
       habitFlowRoute<BarcodeFood>(ManualBarcodeEntryScreen(barcode: barcode)),
     );
     if (!mounted) return;
+    if (manual != null) {
+      try {
+        await ScanGate.consumeBarcodeScan();
+      } catch (error) {
+        if (!mounted) return;
+        setState(() => _scanning = true);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error.toString()),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+    }
+    if (!mounted) return;
     setState(() {
       _found = manual;
+      _pendingCode = null;
       // Cancel means "back to scanning", not a dead end.
       _scanning = manual == null;
     });
@@ -656,7 +670,8 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
                             color: StitchTokens.emberOrange,
                           ),
                         ),
-                        LocalizedText(AppText.uiKcaladda11,
+                        LocalizedText(
+                          AppText.uiKcaladda11,
                           style: StitchTokens.labelSm.copyWith(
                             color: StitchTokens.onSurfaceVariant,
                           ),
@@ -696,13 +711,16 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    LocalizedText(AppText.portionEaten,
+                    LocalizedText(
+                      AppText.portionEaten,
                       style: StitchTokens.labelLg.copyWith(
                         color: StitchTokens.onSurface,
                       ),
                     ),
                     const Spacer(),
-                    LocalizedPhrase(AppPhrase.uiPhrase79331dfbc132, [(f.caloriesPer100g.round()).toString()],
+                    LocalizedPhrase(
+                      AppPhrase.uiPhrase79331dfbc132,
+                      [(f.caloriesPer100g.round()).toString()],
                       style: StitchTokens.monoSm.copyWith(
                         color: StitchTokens.onSurfaceVariant,
                       ),
@@ -751,7 +769,10 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
                 textStyle: StitchTokens.labelLg,
                 padding: const EdgeInsets.symmetric(horizontal: 24),
               ),
-              child: LocalizedPhrase(AppPhrase.uiPhrasea005a12dd6e3, [_grams.toString(), calories.toString()]),
+              child: LocalizedPhrase(AppPhrase.uiPhrasea005a12dd6e3, [
+                _grams.toString(),
+                calories.toString(),
+              ]),
             ),
           ),
           TextButton(
@@ -958,7 +979,9 @@ class _LookupCard extends StatelessWidget {
             ),
             const SizedBox(width: 14),
             Flexible(
-              child: LocalizedPhrase(AppPhrase.uiPhrasefe6d1aea6c87, [code.toString()],
+              child: LocalizedPhrase(
+                AppPhrase.uiPhrasefe6d1aea6c87,
+                [code.toString()],
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 15,

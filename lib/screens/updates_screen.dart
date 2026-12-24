@@ -55,8 +55,17 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   static const List<_UpdateEntry> _changelog = [
     _UpdateEntry(
       version: UpdatesScreen.latestVersion,
-      date: '2026-12-22',
+      date: '2026-12-24',
       isLatest: true,
+      notes: [
+        'Daily reminders repeat reliably and notification actions refresh habit progress.',
+        'Edited meal nutrition, barcode retries, and synced achievements are more reliable.',
+        'Health calorie totals avoid duplicate sources, and subscriptions can be managed from Pro.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.84',
+      date: '2026-12-22',
       notes: [
         'Skip and Start tracking now save setup through an independent Android journal.',
         'Setup changes are retained while older local storage is unavailable.',
@@ -66,7 +75,6 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
     _UpdateEntry(
       version: '1.5.81',
       date: '2026-11-29',
-      isLatest: true,
       notes: [
         'Includes the setup saving fixes, with local writes retried and stalled legacy or cloud operations kept out of the setup flow.',
       ],

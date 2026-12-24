@@ -7,6 +7,7 @@ import 'package:macro_snap/services/habit_reminder_service.dart';
 import 'package:macro_snap/services/habit_store.dart';
 import 'package:macro_snap/services/reminder_copy.dart';
 import 'package:macro_snap/services/reminder_registry.dart';
+import 'package:macro_snap/services/notification_scheduler.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -137,7 +138,10 @@ void main() {
       );
       expect(
         scheduledIds,
-        contains(ReminderRegistry.streakId),
+        containsAll([
+          for (var d = 1; d <= 7; d++)
+            reminderDayId(ReminderRegistry.streakId, d),
+        ]),
         reason: 'the streak reminder must be re-armed from tomorrow',
       );
     },
@@ -239,7 +243,10 @@ void main() {
       );
       expect(
         scheduledIds,
-        contains(ReminderRegistry.dailyMealId),
+        containsAll([
+          for (var d = 1; d <= 7; d++)
+            reminderDayId(ReminderRegistry.dailyMealId, d),
+        ]),
         reason: 'the daily meal reminder must be re-armed from tomorrow',
       );
     },
@@ -380,7 +387,7 @@ void main() {
     );
 
     expect(
-      cancelledIds,
+      cancelledIds.where((id) => {2, 3, 5}.contains(id)),
       isEmpty,
       reason: 'a subscribed user must keep their gated reminders',
     );
@@ -404,7 +411,12 @@ void main() {
       // The streak reminder (id 6) must be re-armed for TOMORROW — a restore
       // must never silently undo the suppression by re-arming today.
       final streakEntry = scheduledDates
-          .where((e) => e.$1 == ReminderRegistry.streakId)
+          .where(
+            (e) => {
+              for (var d = 1; d <= 7; d++)
+                reminderDayId(ReminderRegistry.streakId, d),
+            }.contains(e.$1),
+          )
           .toList();
       expect(
         streakEntry,
@@ -437,8 +449,14 @@ void main() {
     expect(plan.join('\n'), contains('#4 Meal Reminders'));
     expect(plan.join('\n'), contains('#5 Weekly Summary (subscriber only)'));
     expect(plan.join('\n'), contains('#6 Streak Reminders'));
-    expect(plan.join('\n'), contains('#2 Expiry Reminder (subscriber only) (one-off)'));
-    expect(plan.join('\n'), contains('#3 Expiry Reminder (subscriber only) (one-off)'));
+    expect(
+      plan.join('\n'),
+      contains('#2 Expiry Reminder (subscriber only) (one-off)'),
+    );
+    expect(
+      plan.join('\n'),
+      contains('#3 Expiry Reminder (subscriber only) (one-off)'),
+    );
     expect(ReminderRegistry.subscriberGatedIds, <int>{2, 3, 5});
   });
 

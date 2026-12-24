@@ -109,6 +109,14 @@ class _EditMealSheetState extends State<_EditMealSheet> {
         protein: protein,
         carbs: carbs,
         fats: fats,
+        updatedAt: DateTime.now(),
+        items: widget.meal.rescaleItems(
+          name: name,
+          calories: calories,
+          protein: protein,
+          carbs: carbs,
+          fats: fats,
+        ),
         // An edited meal is no longer a guess, so a confidence-driven "maybe
         // this is wrong" state on the card no longer applies. Nothing else on
         // the record is touched.
@@ -150,7 +158,10 @@ class _EditMealSheetState extends State<_EditMealSheet> {
               Row(
                 children: [
                   const Expanded(
-                    child: LocalizedText(AppText.uiEditMeal, style: StitchTokens.headlineMd),
+                    child: LocalizedText(
+                      AppText.uiEditMeal,
+                      style: StitchTokens.headlineMd,
+                    ),
                   ),
                   IconButton(
                     tooltip: appLabel(context, AppText.uiLabel7d9eb7acb13e),
@@ -177,7 +188,10 @@ class _EditMealSheetState extends State<_EditMealSheet> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: _field(controller: _serving, label: appLabel(context, AppText.uiLabelf55e53f9f5d1)),
+                    child: _field(
+                      controller: _serving,
+                      label: appLabel(context, AppText.uiLabelf55e53f9f5d1),
+                    ),
                   ),
                 ],
               ),
@@ -227,7 +241,10 @@ class _EditMealSheetState extends State<_EditMealSheet> {
                 ),
               ],
               const SizedBox(height: 20),
-              GradientButton(label: appLabel(context, AppText.uiLabeldd0ae7a5cbcf), onPressed: _save),
+              GradientButton(
+                label: appLabel(context, AppText.uiLabeldd0ae7a5cbcf),
+                onPressed: _save,
+              ),
             ],
           ),
         ),

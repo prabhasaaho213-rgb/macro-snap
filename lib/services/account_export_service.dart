@@ -33,7 +33,15 @@ Future<void> shareAccountExport(AccountExportFormat format) async {
       for (final entry in savedMeals.whereType<Map<String, dynamic>>())
         Map<String, dynamic>.from(entry)..remove('imagePath'),
   ];
-  final profile = await readFile('diet_profile');
+  Object? profile = readPreference('diet_profile');
+  // Older installations may still have a profile in the legacy file.
+  profile ??= await readFile('diet_profile');
+  if (profile is Map) {
+    profile = Map<String, dynamic>.from(profile)
+      ..remove('pendingCloud')
+      ..remove('cloudProfileChecked')
+      ..remove('legacyProfilePending');
+  }
   final records = {
     'meals': meals,
     'habits': readPreference('habits') ?? [],

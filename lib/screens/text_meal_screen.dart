@@ -30,6 +30,7 @@ class _TextMealScreenState extends State<TextMealScreen> {
   final _protein = TextEditingController();
   final _carbs = TextEditingController();
   final _fat = TextEditingController();
+  final _perGram = <TextEditingController, double>{};
   int _grams = 100;
   int _baseGrams = 100;
   String _selectedUnit = 'g';
@@ -121,6 +122,14 @@ class _TextMealScreenState extends State<TextMealScreen> {
         _fat.text = (e['fat'] as num).toStringAsFixed(1);
         _grams = (e['grams'] as num).round().clamp(1, 5000);
         _baseGrams = _grams;
+        for (final pair in [
+          (_calories, 'calories'),
+          (_protein, 'protein'),
+          (_carbs, 'carbs'),
+          (_fat, 'fat'),
+        ]) {
+          _perGram[pair.$1] = (e[pair.$2] as num).toDouble() / _grams;
+        }
         _selectedUnit = 'g';
       });
     } catch (_) {
@@ -560,6 +569,14 @@ class _TextMealScreenState extends State<TextMealScreen> {
           Text(label, style: StitchTokens.labelSm.copyWith(color: color)),
           TextField(
             controller: controller,
+            onChanged: (text) {
+              final value = double.tryParse(text);
+              if (value == null) {
+                _perGram.remove(controller);
+              } else {
+                _perGram[controller] = value / _grams;
+              }
+            },
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             style: StitchTokens.monoLg.copyWith(color: StitchTokens.onSurface),
             decoration: const InputDecoration(
@@ -590,11 +607,11 @@ class _TextMealScreenState extends State<TextMealScreen> {
     if (grams == null || !mounted || grams <= 0) return;
     final nextGrams = grams;
     setState(() {
-      final ratio = nextGrams / _grams;
       for (final controller in [_calories, _protein, _carbs, _fat]) {
         final value = double.tryParse(controller.text);
         if (value != null) {
-          controller.text = (value * ratio).toStringAsFixed(
+          final basis = _perGram.putIfAbsent(controller, () => value / _grams);
+          controller.text = (basis * nextGrams).toStringAsFixed(
             controller == _calories ? 0 : 1,
           );
         }

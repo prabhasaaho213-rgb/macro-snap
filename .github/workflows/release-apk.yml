@@ -22,13 +22,18 @@ jobs:
 
       - name: Fetch pinned backend source
         env:
-          BACKEND_SOURCE_REF: 27996a3ee6bd950f9043552868a7cefd82637d6f
+          BACKEND_SOURCE_REF: 62b02a5f476329e0e710823d8db4d1be16a06b3b
         run: |
           git init backend-source
           git -C backend-source remote add origin https://github.com/prabhasaaho213-rgb/macro-snap-backend.git
           git -C backend-source fetch --depth 1 origin "$BACKEND_SOURCE_REF"
           git -C backend-source checkout --detach FETCH_HEAD
           test "$(git -C backend-source rev-parse HEAD)" = "$BACKEND_SOURCE_REF"
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
 
       - name: Set up Java
         uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
@@ -169,7 +174,7 @@ jobs:
       - name: Create full source ZIP
         env:
           APP_VERSION: ${{ steps.version.outputs.app_version }}
-          BACKEND_SOURCE_REF: 27996a3ee6bd950f9043552868a7cefd82637d6f
+          BACKEND_SOURCE_REF: 62b02a5f476329e0e710823d8db4d1be16a06b3b
         run: |
           SOURCE_PATH="MacroSnap-$APP_VERSION-source.zip"
           python3 tools/make_source_zip.py \

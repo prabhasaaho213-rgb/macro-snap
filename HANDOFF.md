@@ -5,7 +5,7 @@ The current version and build number are in [pubspec.yaml](pubspec.yaml).
 ## Stack
 
 - Flutter (Dart 3). Android is the supported release platform.
-- Google sign-in is primary. Verified legacy password accounts can recover and link Google. The Play AAB uses Google Play Billing and the GitHub APK uses Razorpay. See docs/AUTH_AND_PAYMENTS.md for setup and migration.
+- Google sign-in is the app's sign-in option. Play AAB subscriptions use Google Play Billing. New Razorpay checkout is disabled; the backend retains webhook and cancellation support for existing Razorpay mandates. See docs/AUTH_AND_PAYMENTS.md.
 - The Node backend owns payments, Pro entitlements and the authoritative scan
   allowance. It is a separate deployable service; its source is also included
   in this workspace archive under `../backend/`.
@@ -17,7 +17,7 @@ lib/
   core/        theme, navigation, haptics, shared limits
   models/      MealRecord, Habit, DietProfile, BMI
   screens/     Home, Scan, Result, Habits, BMI, Profile, Settings, Subscription…
-  services/    stores (meal/habit/weight/recent), Gemini, Razorpay,
+  services/    stores (meal/habit/weight/recent), Gemini, billing,
                SubscriptionService, ScanGate, BadgeService, ShareService,
                notification + reminder registry
   widgets/     animation primitives, cards, gauge, charts, splash, badge board
@@ -76,10 +76,8 @@ the Play Sign-In certificate.
 Release checklist: analyze, tests, `aapt dump badging` for versionCode/name,
 `apksigner verify --print-certs` to confirm the upload certificate matches the
 previous release, install from a Play internal track to verify Google Sign-In
-with the Play App Signing certificate. Verify Play Billing on an internal track and test
-Razorpay checkout and webhook activation
-before rollout. Confirm the Play build meets the applicable alternative billing
-program requirements before publishing it on Google Play.
+with the Play App Signing certificate. Verify Play Billing on an internal
+track before rollout. Review existing Razorpay mandate webhooks separately.
 
 ## Privacy Policy hosting
 
@@ -183,11 +181,10 @@ are per account and are on the account-deletion wipe list.
 
 ## Known gaps
 
-- Retired Play subscriptions may continue renewing outside the app. Review
-  existing subscriptions in Play Console and handle cancellation or migration
-  before retiring the old backend. The app cannot renew or cancel legacy Play subscriptions.
-  Razorpay checkout, webhook
-  delivery and Pro activation need an end-to-end test in the GitHub APK.
+- Existing Play and Razorpay subscriptions can continue renewing outside the
+  app. Validate their status and cancellation paths before retiring any backend
+  integration. New purchases in Play use Google Play Billing. New Razorpay
+  checkout is disabled.
 - Cloud data reconciles on launch and app resume. Meals and habits merge by
   record id: the latest `updatedAt` wins for edits to the same record, while
   independent records are retained. Water entries merge by calendar day;

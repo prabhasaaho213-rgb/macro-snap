@@ -191,27 +191,20 @@ class ReminderRegistry {
       // still armed so a one-off expiry/expired alarm can never fire
       // again after its moment, and a stale recurring alarm goes quiet.
       await _plugin.cancel(spec.id);
+      await cancelReminderDays(_plugin, spec.id);
       return;
     }
-    // Non-nullable copy: the suppression block below reassigns the schedule
-    // time, which would otherwise demote a `var when` back to TZDateTime? and
-    // break the zonedSchedule call.
-    var when = nullableWhen;
-
+    final when = nullableWhen;
+    final match = spec.match;
+    var suppressed = false;
     if (spec.suppressMarkerKey != null) {
       try {
         final prefs = await SharedPreferences.getInstance();
-        if (prefs.getString(spec.suppressMarkerKey!) ==
-            ReminderCopy.dateStr(DateTime.now())) {
-          final now = DateTime.now();
-          if (when.year == now.year &&
-              when.month == now.month &&
-              when.day == now.day) {
-            when = when.add(const Duration(days: 1));
-          }
-        }
+        suppressed =
+            prefs.getString(spec.suppressMarkerKey!) ==
+            ReminderCopy.dateStr(DateTime.now());
       } catch (_) {
-        // If the marker can't be read, arm as normal — never fail scheduling.
+        // A missing marker should not prevent scheduling.
       }
     }
 
@@ -224,6 +217,23 @@ class ReminderRegistry {
       priority: spec.priority,
     );
 
+    final notificationDetails = NotificationDetails(
+      android: details,
+      iOS: const DarwinNotificationDetails(),
+    );
+    if (suppressed && match == DateTimeComponents.time) {
+      await scheduleReminderDays(
+        plugin: _plugin,
+        base: spec.id,
+        hour: when.hour,
+        minute: when.minute,
+        title: copy.title,
+        body: copy.body,
+        details: notificationDetails,
+      );
+      return;
+    }
+    await cancelReminderDays(_plugin, spec.id);
     await scheduleZoned(
       plugin: _plugin,
       id: spec.id,
@@ -234,7 +244,7 @@ class ReminderRegistry {
         android: details,
         iOS: const DarwinNotificationDetails(),
       ),
-      matchDateTimeComponents: spec.match,
+      matchDateTimeComponents: match,
     );
   }
 
@@ -263,7 +273,10 @@ class ReminderRegistry {
       // Skip expiry/expired reminders for lifetime subscribers.
       if (skipExpiryForPaid &&
           (spec.id == expiryReminderId || spec.id == expiredId)) {
-        await _safe(() => _plugin.cancel(spec.id));
+        await _safe(() async {
+          await _plugin.cancel(spec.id);
+          await cancelReminderDays(_plugin, spec.id);
+        });
         continue;
       }
       if (isLifetime && (spec.id == expiryReminderId || spec.id == expiredId)) {
@@ -299,7 +312,10 @@ class ReminderRegistry {
     // Orphan sweep: cancel anything we armed that is no longer desired.
     for (final id in _armedHabitIds.toList()) {
       if (!desired.contains(id)) {
-        await _safe(() => _plugin.cancel(id));
+        await _safe(() async {
+          await _plugin.cancel(id);
+          await cancelReminderDays(_plugin, id);
+        });
         _armedHabitIds.remove(id);
       }
     }
@@ -354,7 +370,10 @@ class ReminderRegistry {
       // A FREE user must never carry subscriber-only alarms (admin-strip on
       // a shared device, cancelled subscription, etc.).
       for (final id in _subscriberGatedIds) {
-        await _safe(() => _plugin.cancel(id));
+        await _safe(() async {
+          await _plugin.cancel(id);
+          await cancelReminderDays(_plugin, id);
+        });
       }
       await _scheduleBuiltIns(null, paidSubscription: false, proUntil: null);
     }
@@ -421,16 +440,6 @@ class ReminderRegistry {
   /// [hour]:[minute]. The next day's occurrence is armed with the same
   /// personalized copy path as a fresh schedule.
   Future<void> _suppressReminder(int id, int hour, int minute) async {
-    await _plugin.cancel(id);
-    final now = tz.TZDateTime.now(tz.local);
-    final tomorrow = tz.TZDateTime(
-      tz.local,
-      now.year,
-      now.month,
-      now.day + 1,
-      hour,
-      minute,
-    );
     final spec = _reminders.firstWhere((s) => s.id == id);
     final copy = await spec.copy(null);
     final details = await NotificationBranding.androidDetails(
@@ -440,17 +449,17 @@ class ReminderRegistry {
       importance: spec.importance,
       priority: spec.priority,
     );
-    await scheduleZoned(
+    await scheduleReminderDays(
       plugin: _plugin,
-      id: id,
+      base: id,
+      hour: hour,
+      minute: minute,
       title: copy.title,
       body: copy.body,
-      when: tomorrow,
       details: NotificationDetails(
         android: details,
         iOS: const DarwinNotificationDetails(),
       ),
-      matchDateTimeComponents: spec.match,
     );
   }
 

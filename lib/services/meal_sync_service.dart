@@ -9,6 +9,7 @@ import '../models/meal_record.dart';
 import '../models/water_history.dart';
 import 'account_backup_queue.dart';
 import 'account_partition.dart';
+import 'badge_merge.dart';
 import 'crash_reporting.dart';
 import 'firebase_identity.dart';
 import 'sync_status_service.dart';
@@ -475,67 +476,89 @@ class MealSyncService {
         'deletedHabits': deletedHabits,
         'updatedAt': DateTime.now(),
       };
-      final pendingArchives = _waterArchiveWriteCache
-          .archivesNeedingWrite(
-            userId,
-            water.archivesByYear,
-            updatedAt: waterUpdatedAt,
-          )
-          .entries
-          .toList();
-
       await _db
           .runTransaction((transaction) async {
             final remote = await transaction.get(ref);
             final remoteData = remote.data() ?? const <String, dynamic>{};
             final merged = mergeHabitBackup(parentData, remoteData);
+            // A legacy remote parent can contain more than the rolling window.
+            // Archive the *merged* days before removing them from the parent.
+            final mergedWater = WaterHistory.partition(
+              _readWaterLog(merged['waterLog']),
+            );
+            final times = _readWaterLog(merged['waterUpdatedAt']);
+            final archives = <String, Map<String, int>>{
+              ..._waterArchiveWriteCache.archivesNeedingWrite(
+                userId,
+                water.archivesByYear,
+                updatedAt: waterUpdatedAt,
+              ),
+            };
+            for (final archive in mergedWater.archivesByYear.entries) {
+              archives[archive.key] = {
+                ...?archives[archive.key],
+                ...archive.value,
+              };
+            }
+            final archiveWrites =
+                <
+                  DocumentReference<Map<String, dynamic>>,
+                  Map<String, dynamic>
+                >{};
+            for (final archive in archives.entries) {
+              final archiveRef = ref
+                  .collection('waterHistory')
+                  .doc(archive.key);
+              final snap = await transaction.get(archiveRef);
+              final data = snap.data() ?? const <String, dynamic>{};
+              final days = _readWaterLog(data['days']);
+              final oldTimes = _readWaterLog(data['dayUpdatedAt']);
+              final combined = _mergeWater(
+                archive.value,
+                {
+                  for (final day in archive.value.keys)
+                    if (times[day] != null || waterUpdatedAt[day] != null)
+                      day: times[day] ?? waterUpdatedAt[day]!,
+                },
+                days,
+                oldTimes,
+                remoteFallbackAt: _timestampMillis(data['updatedAt']),
+              );
+              if (!_sameIntMap(combined.values, days) ||
+                  !_sameIntMap(combined.updatedAt, oldTimes)) {
+                archiveWrites[archiveRef] = {
+                  'days': combined.values,
+                  'dayUpdatedAt': combined.updatedAt,
+                  'updatedAt': FieldValue.serverTimestamp(),
+                };
+              }
+            }
+            merged['waterLog'] = mergedWater.current;
+            merged['waterUpdatedAt'] = {
+              for (final day in mergedWater.current.keys)
+                if (times[day] != null) day: times[day]!,
+            };
             final remoteHabitsAt =
                 (remoteData['habitsUpdatedAt'] as num?)?.toInt() ?? 0;
             merged['habitsUpdatedAt'] = max(
-              _latestHabitTimestamp(merged['habits'] as List<dynamic>? ?? const []),
+              _latestHabitTimestamp(
+                merged['habits'] as List<dynamic>? ?? const [],
+              ),
               remoteHabitsAt + 1,
             );
             merged['updatedAt'] = DateTime.now();
+            for (final entry in archiveWrites.entries) {
+              transaction.set(entry.key, entry.value);
+            }
             transaction.set(ref, merged);
           })
           .timeout(const Duration(seconds: 12));
 
-      // Archive years are independent records too. Merge each day using its
-      // own timestamp instead of replacing an entire year from a stale device.
-      for (final archive in pendingArchives) {
-        final archiveRef = ref.collection('waterHistory').doc(archive.key);
-        final archiveTimes = {
-          for (final day in archive.value.keys)
-            if (waterUpdatedAt[day] != null) day: waterUpdatedAt[day]!,
-        };
-        await _db
-            .runTransaction((transaction) async {
-              final remote = await transaction.get(archiveRef);
-              final remoteData = remote.data() ?? const <String, dynamic>{};
-              final remoteDays = _readWaterLog(remoteData['days']);
-              final remoteTimes = _readWaterLog(remoteData['dayUpdatedAt']);
-              final merged = _mergeWater(
-                archive.value,
-                archiveTimes,
-                remoteDays,
-                remoteTimes,
-                remoteFallbackAt: _timestampMillis(remoteData['updatedAt']),
-              );
-              if (_sameIntMap(merged.values, remoteDays) &&
-                  _sameIntMap(merged.updatedAt, remoteTimes)) {
-                return;
-              }
-              transaction.set(archiveRef, {
-                'days': merged.values,
-                'dayUpdatedAt': merged.updatedAt,
-                'updatedAt': FieldValue.serverTimestamp(),
-              });
-            })
-            .timeout(const Duration(seconds: 12));
-        _waterArchiveWriteCache.markWritten(userId, {
-          archive.key: archive.value,
-        }, updatedAt: waterUpdatedAt);
-      }
+      _waterArchiveWriteCache.markWritten(
+        userId,
+        water.archivesByYear,
+        updatedAt: waterUpdatedAt,
+      );
       SyncStatusService.instance.reportSuccess();
       return true;
     } catch (e, st) {
@@ -555,8 +578,9 @@ class MealSyncService {
       final value = record['updatedAt'];
       final timestamp = value is num
           ? value.toInt()
-          : DateTime.tryParse(value?.toString() ?? '')
-                    ?.millisecondsSinceEpoch ??
+          : DateTime.tryParse(
+                  value?.toString() ?? '',
+                )?.millisecondsSinceEpoch ??
                 0;
       if (timestamp > latest) latest = timestamp;
     }
@@ -935,15 +959,31 @@ class MealSyncService {
       // MERGE, not replace: a plain set() writes exactly these keys and drops
       // every other preference on the document. Adding `streakDates` to this
       // call would otherwise have deleted the user's saved name.
-      await _db
-          .collection('userPreferences')
-          .doc(uid)
-          .set({
-            ...prefs,
-            'uid': uid,
-            'updatedAt': DateTime.now(),
-          }, SetOptions(merge: true))
-          .timeout(const Duration(seconds: 12));
+      final ref = _db.collection('userPreferences').doc(uid);
+      if (prefs.containsKey('badges')) {
+        await _db
+            .runTransaction((tx) async {
+              final current = await tx.get(ref);
+              tx.set(ref, {
+                ...prefs,
+                'badges': mergeBadgeJson(
+                  current.data()?['badges'],
+                  prefs['badges'],
+                ),
+                'uid': uid,
+                'updatedAt': DateTime.now(),
+              }, SetOptions(merge: true));
+            })
+            .timeout(const Duration(seconds: 12));
+      } else {
+        await ref
+            .set({
+              ...prefs,
+              'uid': uid,
+              'updatedAt': DateTime.now(),
+            }, SetOptions(merge: true))
+            .timeout(const Duration(seconds: 12));
+      }
       SyncStatusService.instance.reportSuccess();
       return true;
     } catch (e, st) {

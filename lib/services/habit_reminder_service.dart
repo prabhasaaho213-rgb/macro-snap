@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
-import 'package:timezone/data/latest.dart' as tz_data;
+import 'package:timezone/data/latest_all.dart' as tz_data;
 
 import '../models/habit.dart';
 import 'account_partition.dart';
@@ -52,8 +52,9 @@ class HabitReminderService {
   static Future<void> _scheduleDailyAt(
     Habit h,
     tz.TZDateTime when,
-    FlutterLocalNotificationsPlugin notifications,
-  ) async {
+    FlutterLocalNotificationsPlugin notifications, {
+    bool repeatDaily = true,
+  }) async {
     final details = await _details();
     await scheduleZoned(
       plugin: notifications,
@@ -62,7 +63,7 @@ class HabitReminderService {
       body: 'Tap to mark this habit done and keep your streak going.',
       when: when,
       details: details,
-      matchDateTimeComponents: DateTimeComponents.time,
+      matchDateTimeComponents: repeatDaily ? DateTimeComponents.time : null,
       payload: h.id,
     );
   }
@@ -82,15 +83,25 @@ class HabitReminderService {
       h.reminderHour,
       h.reminderMinute,
     );
-    if (when.isBefore(now)) when = when.add(const Duration(days: 1));
+    if (when.isBefore(now)) {
+      when = tz.TZDateTime(
+        tz.local,
+        now.year,
+        now.month,
+        now.day + 1,
+        h.reminderHour,
+        h.reminderMinute,
+      );
+    }
     // "Mark done" clears today's alarm, but a cold launch/resume re-arm
     // runs applyHabitPlan and would schedule today again. Skip to tomorrow
     // when the habit is already completed for today.
     final todayKey = dateKey(DateTime.now());
-    if (h.completedDates.contains(todayKey) && !_isTomorrow(when, now)) {
-      when = when.add(const Duration(days: 1));
+    if (h.completedDates.contains(todayKey)) {
+      await rescheduleTomorrow(h, notifications);
+      return;
     }
-
+    await cancelReminderDays(notifications, notificationId(h));
     await _scheduleDailyAt(h, when, notifications);
   }
 
@@ -118,6 +129,7 @@ class HabitReminderService {
     FlutterLocalNotificationsPlugin notifications,
   ) async {
     await notifications.cancel(notificationId(h));
+    await cancelReminderDays(notifications, notificationId(h));
     await notifications.cancel(snoozeId(h));
   }
 
@@ -138,22 +150,16 @@ class HabitReminderService {
     FlutterLocalNotificationsPlugin notifications,
   ) async {
     if (!h.reminderEnabled) return;
-    await notifications.cancel(notificationId(h));
-    final now = tz.TZDateTime.now(tz.local);
-    final tomorrow = tz.TZDateTime(
-      tz.local,
-      now.year,
-      now.month,
-      now.day + 1,
-      h.reminderHour,
-      h.reminderMinute,
+    await scheduleReminderDays(
+      plugin: notifications,
+      base: notificationId(h),
+      hour: h.reminderHour,
+      minute: h.reminderMinute,
+      title: 'Time for ${h.name} ${h.emoji}',
+      body: 'Tap to mark this habit done and keep your streak going.',
+      details: await _details(),
+      payload: h.id,
     );
-    await _scheduleDailyAt(h, tomorrow, notifications);
-  }
-
-  static bool _isTomorrow(tz.TZDateTime when, tz.TZDateTime now) {
-    final t = tz.TZDateTime(tz.local, now.year, now.month, now.day + 1);
-    return when.year == t.year && when.month == t.month && when.day == t.day;
   }
 }
 
@@ -175,12 +181,13 @@ Future<void> handleHabitReminderActionBackground(
   try {
     tz_data.initializeTimeZones();
     final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
     // Match the main isolate: tz.local must be the device timezone or the
     // snoozed reminder fires at the wrong wall-clock time.
     final savedTz = prefs.getString('device_timezone_name');
     if (savedTz != null && savedTz.isNotEmpty) {
       try {
-        tz.setLocalLocation(tz.getLocation(savedTz));
+        setDeviceTimezone(savedTz);
       } catch (e, st) {
         logError('handleHabitReminderActionBackground', e, st);
       }

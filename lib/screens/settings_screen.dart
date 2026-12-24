@@ -482,11 +482,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!_subscribed) return appStrings(context).settingsUnlockPro;
     final expiry = DateTime.tryParse(_proUntil ?? '');
     if (expiry != null) {
-      return appStrings(context).settingsProUntil(expiry.toIso8601String().split('T').first);
+      return appStrings(
+        context,
+      ).settingsProUntil(expiry.toIso8601String().split('T').first);
     }
     final started = DateTime.tryParse(_subscribedDate ?? '');
     if (started != null) {
-      return appStrings(context).settingsSubscribedSince(started.toIso8601String().split('T').first);
+      return appStrings(
+        context,
+      ).settingsSubscribedSince(started.toIso8601String().split('T').first);
     }
     return appStrings(context).settingsProActive;
   }
@@ -624,7 +628,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: LocalizedText(AppText.uiAccountUpgradedYourDataIsNowLinked74cef4,
+            content: LocalizedText(
+              AppText.uiAccountUpgradedYourDataIsNowLinked74cef4,
             ),
           ),
         );
@@ -643,7 +648,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         icon: const Icon(Icons.logout_outlined, color: StitchTokens.primary),
         title: const LocalizedText(AppText.uiSignOutOfMacroSnap),
-        content: const LocalizedText(AppText.uiSignInAgainToAccessYourAccount2d5e20),
+        content: const LocalizedText(
+          AppText.uiSignInAgainToAccessYourAccount2d5e20,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -679,6 +686,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await prefs.remove(AccountPartition.legacyAccountIdentifierPreferenceKey);
     await prefs.remove('email');
     await prefs.remove('photo_url');
+    await prefs.remove('name');
+    await prefs.remove('nickname');
     // The greeting name belongs to the account that just left; a stale value
     // here is how the next account briefly saw the previous one's name.
     userNameNotifier.value = '';
@@ -713,7 +722,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final strings = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
+    final strings =
+        (AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('en')));
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -736,7 +747,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     onTap: () => Navigator.of(context).maybePop(),
                   ),
                   const Expanded(
-                    child: LocalizedText(AppText.settings,
+                    child: LocalizedText(
+                      AppText.settings,
                       textAlign: TextAlign.center,
                       style: StitchTokens.headlineMd,
                     ),
@@ -749,7 +761,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         value: 'support',
                         child: LocalizedText(AppText.uiContactSupport),
                       ),
-                      PopupMenuItem(value: 'rate', child: LocalizedText(AppText.uiRateUs)),
+                      PopupMenuItem(
+                        value: 'rate',
+                        child: LocalizedText(AppText.uiRateUs),
+                      ),
                       PopupMenuItem(
                         value: 'privacy',
                         child: LocalizedText(AppText.uiPrivacyPolicyba445c),
@@ -857,123 +872,158 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                   ),
-                  _settingsGroup(appLabel(context, AppText.uiLabel4e45378ad62f), [
-                    _settingTile(
-                      Icons.workspace_premium_outlined,
-                      _isAdmin
-                          ? appLabel(context, AppText.uiLabel59f15787398d)
-                          : (_subscribed
-                                ? appLabel(context, AppText.uiLabel9041c6aa2c3d)
-                                : appLabel(context, AppText.uiLabelacb320d7f3e3)),
-                      _subscriptionSubtitle,
-                      () => Navigator.push(
-                        context,
-                        habitFlowRoute(const SubscriptionScreen()),
-                      ),
-                      isDark,
-                    ),
-                    _settingTile(
-                      Icons.auto_awesome_outlined,
-                      appStrings(context).settingsWhatsNew(UpdatesScreen.latestVersion),
-                      appLabel(context, AppText.uiLabeldcf5aff4a28c),
-                      () async {
-                        await Navigator.push(
+                  _settingsGroup(
+                    appLabel(context, AppText.uiLabel4e45378ad62f),
+                    [
+                      _settingTile(
+                        Icons.workspace_premium_outlined,
+                        _isAdmin
+                            ? appLabel(context, AppText.uiLabel59f15787398d)
+                            : (_subscribed
+                                  ? appLabel(
+                                      context,
+                                      AppText.uiLabel9041c6aa2c3d,
+                                    )
+                                  : appLabel(
+                                      context,
+                                      AppText.uiLabelacb320d7f3e3,
+                                    )),
+                        _subscriptionSubtitle,
+                        () => Navigator.push(
                           context,
-                          habitFlowRoute(const UpdatesScreen()),
-                        );
-                        if (mounted) setState(() => _hasUnseenUpdate = false);
-                      },
-                      isDark,
-                      showBadge: _hasUnseenUpdate,
-                    ),
-                    if (_isGuest)
-                      _settingTile(
-                        Icons.person_add_rounded,
-                        appLabel(context, AppText.uiLabel2dbf56d247fc),
-                        appLabel(context, AppText.uiLabelf3c67a5c5bca),
-                        _upgradeFromGuest,
+                          habitFlowRoute(const SubscriptionScreen()),
+                        ),
                         isDark,
                       ),
-                  ]),
-                  _settingsGroup(appLabel(context, AppText.uiLabelbb501d7877eb), [
-                    _settingTile(
-                      Icons.group_add_rounded,
-                      appLabel(context, AppText.inviteFriends),
-                      appLabel(context, AppText.uiLabel54dd172cf5e1),
-                      () => Navigator.push(
-                        context,
-                        habitFlowRoute(const ReferralScreen()),
-                      ),
-                      isDark,
-                    ),
-                  ]),
-                  _settingsGroup(appLabel(context, AppText.uiLabel66962f72a088), [
-                    _settingTile(
-                      Icons.privacy_tip_outlined,
-                      strings.consent,
-                      appLabel(context, AppText.uiLabel1c1242097e7d),
-                      () => Navigator.push(context, habitFlowRoute(const PrivacyChoicesScreen())),
-                      isDark,
-                    ),
-                    if (!_isGuest)
                       _settingTile(
-                        Icons.cloud_upload_outlined,
-                        appLabel(context, AppText.uiLabel867738361b77),
-                        '',
-                        () => unawaited(_toggleMealPhotoBackup()),
+                        Icons.auto_awesome_outlined,
+                        appStrings(
+                          context,
+                        ).settingsWhatsNew(UpdatesScreen.latestVersion),
+                        appLabel(context, AppText.uiLabeldcf5aff4a28c),
+                        () async {
+                          await Navigator.push(
+                            context,
+                            habitFlowRoute(const UpdatesScreen()),
+                          );
+                          if (mounted) setState(() => _hasUnseenUpdate = false);
+                        },
                         isDark,
-                        switchValue: _backUpMealPhotos,
+                        showBadge: _hasUnseenUpdate,
                       ),
-                    _settingTile(
-                      Icons.language,
-                      strings.language,
-                      AppLocale.choices[AppLocale.instance.locale.value?.languageCode] ?? strings.systemDefault,
-                      () async {
-                        final selected = await showDialog<String>(
-                          context: context,
-                          builder: (dialogContext) => SimpleDialog(
-                            title: Text(strings.language),
-                            children: [
-                              SimpleDialogOption(onPressed: () => Navigator.pop(dialogContext, 'system'), child: Text(strings.systemDefault)),
-                              for (final entry in AppLocale.choices.entries)
-                                SimpleDialogOption(onPressed: () => Navigator.pop(dialogContext, entry.key), child: Text(entry.value)),
-                            ],
-                          ),
-                        );
-                        if (selected != null) {
-                          await AppLocale.instance.setLanguage(selected == 'system' ? null : selected);
-                          if (mounted) setState(() {});
-                        }
-                      },
-                      isDark,
-                    ),
-                    _settingTile(
-                      Icons.dark_mode_outlined,
-                      appLabel(context, AppText.uiLabelefb52e7172b7),
-                      appLabel(context, AppText.uiLabel5aac96f20bd7),
-                      null,
-                      isDark,
-                    ),
-                    _settingTile(
-                      Icons.notifications_outlined,
-                      appLabel(context, AppText.uiLabel872fba086200),
-                      _notificationsBlocked
-                          ? appLabel(context, AppText.uiLabel8276fc8f3d9a)
-                          : appLabel(context, AppText.uiLabel34a3bb6f0e08),
-                      () => unawaited(openAppSettings()),
-                      isDark,
-                    ),
-                    _settingTile(
-                      Icons.tune_rounded,
-                      appLabel(context, AppText.uiLabel693f0c8eb905),
-                      appLabel(context, AppText.uiLabel8547c08a5dbe),
-                      () => Navigator.push(
-                        context,
-                        habitFlowRoute(const DietPlanScreen()),
+                      if (_isGuest)
+                        _settingTile(
+                          Icons.person_add_rounded,
+                          appLabel(context, AppText.uiLabel2dbf56d247fc),
+                          appLabel(context, AppText.uiLabelf3c67a5c5bca),
+                          _upgradeFromGuest,
+                          isDark,
+                        ),
+                    ],
+                  ),
+                  _settingsGroup(
+                    appLabel(context, AppText.uiLabelbb501d7877eb),
+                    [
+                      _settingTile(
+                        Icons.group_add_rounded,
+                        appLabel(context, AppText.inviteFriends),
+                        appLabel(context, AppText.uiLabel54dd172cf5e1),
+                        () => Navigator.push(
+                          context,
+                          habitFlowRoute(const ReferralScreen()),
+                        ),
+                        isDark,
                       ),
-                      isDark,
-                    ),
-                  ]),
+                    ],
+                  ),
+                  _settingsGroup(
+                    appLabel(context, AppText.uiLabel66962f72a088),
+                    [
+                      _settingTile(
+                        Icons.privacy_tip_outlined,
+                        strings.consent,
+                        appLabel(context, AppText.uiLabel1c1242097e7d),
+                        () => Navigator.push(
+                          context,
+                          habitFlowRoute(const PrivacyChoicesScreen()),
+                        ),
+                        isDark,
+                      ),
+                      if (!_isGuest)
+                        _settingTile(
+                          Icons.cloud_upload_outlined,
+                          appLabel(context, AppText.uiLabel867738361b77),
+                          '',
+                          () => unawaited(_toggleMealPhotoBackup()),
+                          isDark,
+                          switchValue: _backUpMealPhotos,
+                        ),
+                      _settingTile(
+                        Icons.language,
+                        strings.language,
+                        AppLocale.choices[AppLocale
+                                .instance
+                                .locale
+                                .value
+                                ?.languageCode] ??
+                            strings.systemDefault,
+                        () async {
+                          final selected = await showDialog<String>(
+                            context: context,
+                            builder: (dialogContext) => SimpleDialog(
+                              title: Text(strings.language),
+                              children: [
+                                SimpleDialogOption(
+                                  onPressed: () =>
+                                      Navigator.pop(dialogContext, 'system'),
+                                  child: Text(strings.systemDefault),
+                                ),
+                                for (final entry in AppLocale.choices.entries)
+                                  SimpleDialogOption(
+                                    onPressed: () =>
+                                        Navigator.pop(dialogContext, entry.key),
+                                    child: Text(entry.value),
+                                  ),
+                              ],
+                            ),
+                          );
+                          if (selected != null) {
+                            await AppLocale.instance.setLanguage(
+                              selected == 'system' ? null : selected,
+                            );
+                            if (mounted) setState(() {});
+                          }
+                        },
+                        isDark,
+                      ),
+                      _settingTile(
+                        Icons.dark_mode_outlined,
+                        appLabel(context, AppText.uiLabelefb52e7172b7),
+                        appLabel(context, AppText.uiLabel5aac96f20bd7),
+                        null,
+                        isDark,
+                      ),
+                      _settingTile(
+                        Icons.notifications_outlined,
+                        appLabel(context, AppText.uiLabel872fba086200),
+                        _notificationsBlocked
+                            ? appLabel(context, AppText.uiLabel8276fc8f3d9a)
+                            : appLabel(context, AppText.uiLabel34a3bb6f0e08),
+                        () => unawaited(openAppSettings()),
+                        isDark,
+                      ),
+                      _settingTile(
+                        Icons.tune_rounded,
+                        appLabel(context, AppText.uiLabel693f0c8eb905),
+                        appLabel(context, AppText.uiLabel8547c08a5dbe),
+                        () => Navigator.push(
+                          context,
+                          habitFlowRoute(const DietPlanScreen()),
+                        ),
+                        isDark,
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: StitchTokens.gutterSm),
                   _settingsGroup('', [
                     _settingTile(
@@ -1009,7 +1059,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         final opened = await RateUsService.rateNowFromSettings();
         if (!opened && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: LocalizedText(AppText.uiCouldNotOpenGooglePlay)),
+            const SnackBar(
+              content: LocalizedText(AppText.uiCouldNotOpenGooglePlay),
+            ),
           );
         }
       case 'privacy':
@@ -1032,18 +1084,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           children: [
-            const LocalizedText(AppText.exportYourData, style: StitchTokens.headlineMd),
+            const LocalizedText(
+              AppText.exportYourData,
+              style: StitchTokens.headlineMd,
+            ),
             const SizedBox(height: StitchTokens.gutterMd),
             ListTile(
               leading: const Icon(Icons.table_chart_outlined),
               title: const LocalizedText(AppText.uiExportCSV),
-              subtitle: const LocalizedText(AppText.uiMealLogAndNutritionfcc655),
+              subtitle: const LocalizedText(
+                AppText.uiMealLogAndNutritionfcc655,
+              ),
               onTap: () => Navigator.pop(sheetContext, AccountExportFormat.csv),
             ),
             ListTile(
               leading: const Icon(Icons.code_rounded),
               title: const LocalizedText(AppText.uiExportJSON),
-              subtitle: const LocalizedText(AppText.uiMealsHabitsWaterWeightAndDietProfileb197f6,
+              subtitle: const LocalizedText(
+                AppText.uiMealsHabitsWaterWeightAndDietProfileb197f6,
               ),
               onTap: () =>
                   Navigator.pop(sheetContext, AccountExportFormat.json),
@@ -1133,7 +1191,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     bool? switchValue,
   }) {
     final destructive = title == 'Delete account';
-    final notifications = title == appLabel(context, AppText.uiLabel872fba086200);
+    final notifications =
+        title == appLabel(context, AppText.uiLabel872fba086200);
     final iconColor = destructive
         ? StitchTokens.error
         : title == 'Invite friends'

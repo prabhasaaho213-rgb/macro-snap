@@ -320,9 +320,8 @@ class PendingSyncQueue with WidgetsBindingObserver {
   /// Replays every queued write. Safe to call repeatedly and concurrently: a
   /// second call while a drain is running is a no-op.
   ///
-  /// Stops at the first failed write — that is the offline case, and hammering
-  /// the remaining entries would only repeat the same failure. Everything left
-  /// stays queued for the next launch or resume.
+  /// Failed entries stay queued while independent entries can still sync.
+  /// The drain budget bounds work when the device is offline.
   Future<void> drain() {
     final running = _drainCompleter;
     if (running != null) {
@@ -369,29 +368,39 @@ class PendingSyncQueue with WidgetsBindingObserver {
         if (AccountPartition.activeFromPrefs(prefs) != account) break;
         if (DateTime.now().difference(started) > drainBudget) break;
         final id = entry.key;
-        final operation = entry.value.split(':').first;
-        if (operation == 'del') {
-          final ok = await MealSyncService.removeMeal(id, account: account);
-          if (!ok) break;
-          if (!await MealPhotoSyncService.removeForMeal(id, uid: uid)) continue;
-          await forget(id, account: account);
-        } else {
-          final meal = byId[id];
-          if (meal != null) {
-            if (operation != 'photo') {
-              final ok = await MealSyncService.syncMeal(meal, account: account);
-              if (!ok) break;
-              await markSynced(id, account: account);
+        try {
+          final operation = entry.value.split(':').first;
+          if (operation == 'del') {
+            final ok = await MealSyncService.removeMeal(id, account: account);
+            if (!ok) continue;
+            if (!await MealPhotoSyncService.removeForMeal(id, uid: uid)) {
+              continue;
             }
-            if (!await _backupPhoto(meal, account, uid)) continue;
+            await forget(id, account: account);
+          } else {
+            final meal = byId[id];
+            if (meal != null) {
+              if (operation != 'photo') {
+                final ok = await MealSyncService.syncMeal(
+                  meal,
+                  account: account,
+                );
+                if (!ok) continue;
+                await markSynced(id, account: account);
+              }
+              if (!await _backupPhoto(meal, account, uid)) continue;
+            }
           }
+          await _synchronized(() async {
+            final current = await _readPending(account);
+            if (current[id] != entry.value) return;
+            current.remove(id);
+            await _writePending(current, account);
+          });
+        } catch (e, st) {
+          logError('PendingSyncQueue.entry', e, st);
+          // Keep this entry queued and attempt the remaining independent writes.
         }
-        await _synchronized(() async {
-          final current = await _readPending(account);
-          if (current[id] != entry.value) return;
-          current.remove(id);
-          await _writePending(current, account);
-        });
       }
     } catch (e, st) {
       logError('PendingSyncQueue.drain', e, st);

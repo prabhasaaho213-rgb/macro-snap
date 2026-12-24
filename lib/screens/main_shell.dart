@@ -47,6 +47,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   StreamSubscription<User?>? _authSubscription;
   Timer? _accessRetry;
   Timer? _launchPromptTimer;
+  bool _verifyingSubscriptionOnResume = false;
 
   int get _tabCount =>
       _dashboardAllowed ? _tabPages.length : _tabPages.length - 1;
@@ -202,8 +203,21 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && Firebase.apps.isNotEmpty) {
       unawaited(_updateDashboardAccess(FirebaseAuth.instance.currentUser));
+      if (FirebaseAuth.instance.currentUser != null) {
+        unawaited(_verifySubscriptionOnResume());
+      }
       unawaited(MealStore.instance.refreshCloudBackup());
       unawaited(HabitStore.instance.refreshBackup());
+    }
+  }
+
+  Future<void> _verifySubscriptionOnResume() async {
+    if (_verifyingSubscriptionOnResume) return;
+    _verifyingSubscriptionOnResume = true;
+    try {
+      await SubscriptionService.instance.verifyServerSubscription();
+    } finally {
+      _verifyingSubscriptionOnResume = false;
     }
   }
 
@@ -345,7 +359,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
               ),
             ),
             const SizedBox(height: 18),
-            LocalizedText(AppText.uiUnlockMacroSnapPro83edbf,
+            LocalizedText(
+              AppText.uiUnlockMacroSnapPro83edbf,
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w900,
@@ -421,7 +436,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                     Flexible(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text('View Pro plans',
+                        child: Text(
+                          'View Pro plans',
                           maxLines: 1,
                           softWrap: false,
                           textAlign: TextAlign.center,
@@ -438,7 +454,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             // Dismiss
             TextButton(
               onPressed: () => Navigator.of(dialogCtx).pop(),
-              child: LocalizedText(AppText.uiNotNowa0e63d,
+              child: LocalizedText(
+                AppText.uiNotNowa0e63d,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -569,7 +586,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   /// surface-container-lowest, the active one in ember orange and every
   /// destination labelled — no expanding pill.
   Widget _buildBottomNav(BuildContext context) {
-    final strings = (AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('en')));
+    final strings =
+        (AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('en')));
     final tabs = [
       (icon: Icons.home_rounded, label: strings.home),
       (icon: Icons.document_scanner_rounded, label: strings.scan),

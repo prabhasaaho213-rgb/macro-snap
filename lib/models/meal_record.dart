@@ -160,6 +160,7 @@ class MealRecord {
   /// can never detach a meal from its history or its picture.
   MealRecord copyWith({
     String? name,
+    List<MealItem>? items,
     String? category,
     int? calories,
     double? protein,
@@ -182,10 +183,49 @@ class MealRecord {
     fiber: fiber ?? this.fiber,
     serving: serving ?? this.serving,
     tastiness: tastiness ?? this.tastiness,
-    items: items,
+    items: items ?? this.items,
     servingGrams: servingGrams,
     imagePath: imagePath,
   );
+
+  /// Reconcile per-100g detail rows with edited meal totals.
+  List<MealItem> rescaleItems({
+    required String name,
+    required int calories,
+    required double protein,
+    required double carbs,
+    required double fats,
+  }) {
+    if (items.isEmpty) return items;
+    double weight(MealItem i) => i.grams > 0 ? i.grams / 100 : 1;
+    double total(double Function(MealItem) field) =>
+        items.fold(0.0, (sum, i) => sum + weight(i) * field(i));
+    final oldCalories = total((i) => i.calories.toDouble());
+    final oldProtein = total((i) => i.protein);
+    final oldCarbs = total((i) => i.carbs);
+    final oldFats = total((i) => i.fats);
+    final weights = items.fold(0.0, (sum, i) => sum + weight(i));
+    double scale(double value, double old, double target) =>
+        old > 0 ? value * target / old : target / weights;
+    return [
+      for (final i in items)
+        MealItem(
+          name: items.length == 1 && name != this.name ? name : i.name,
+          serving: i.serving,
+          grams: i.grams,
+          calories: scale(
+            i.calories.toDouble(),
+            oldCalories,
+            calories.toDouble(),
+          ).round(),
+          protein: scale(i.protein, oldProtein, protein),
+          carbs: scale(i.carbs, oldCarbs, carbs),
+          fats: scale(i.fats, oldFats, fats),
+          fiber: i.fiber,
+          ingredients: i.ingredients,
+        ),
+    ];
+  }
 
   /// A copy of this record with a different (or cleared) photo path. Used by
   /// the store when the file behind [imagePath] has aged out.

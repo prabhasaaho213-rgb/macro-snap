@@ -8,8 +8,7 @@ import 'package:flutter/widgets.dart'
     show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
-import 'package:timezone/timezone.dart' as tz;
-import 'package:timezone/data/latest.dart' as tz_data;
+import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/app_nav.dart';
@@ -19,6 +18,7 @@ import 'habit_reminder_service.dart';
 import 'habit_store.dart';
 import 'meal_store.dart';
 import 'notification_branding.dart';
+import 'notification_scheduler.dart';
 import 'reminder_registry.dart';
 import 'subscription_service.dart';
 import 'crash_reporting.dart';
@@ -78,12 +78,13 @@ class NotificationService with WidgetsBindingObserver {
       tz_data.initializeTimeZones();
       // CRITICAL: without this, tz.local stays UTC and every scheduled
       // reminder fires at the wrong wall-clock time (e.g. 5.5h late in IST).
-      final tzName = (await FlutterTimezone.getLocalTimezone()).identifier;
-      tz.setLocalLocation(tz.getLocation(tzName));
       try {
+        final tzName = (await FlutterTimezone.getLocalTimezone()).identifier;
+        setDeviceTimezone(tzName);
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(_keyTz, tzName);
       } catch (e, st) {
+        // A timezone plugin failure must not skip notification initialization.
         logError('NotificationService.init', e, st);
       }
 
@@ -196,7 +197,7 @@ class NotificationService with WidgetsBindingObserver {
     // restore — the alarms still need re-creating even if the tz read fails.
     try {
       final tzName = (await FlutterTimezone.getLocalTimezone()).identifier;
-      tz.setLocalLocation(tz.getLocation(tzName));
+      setDeviceTimezone(tzName);
       try {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(_keyTz, tzName);
@@ -205,6 +206,14 @@ class NotificationService with WidgetsBindingObserver {
       }
     } catch (e) {
       logDiagnostic('⚠️ resume tz refresh failed (continuing restore): $e');
+    }
+    // Background notification actions write preferences in another isolate.
+    // Refresh this singleton before rebuilding alarms or the UI can see stale
+    // completion state and re-arm today's reminder.
+    try {
+      await HabitStore.instance.reload();
+    } catch (e, st) {
+      logError('NotificationService._rearmAfterResume.habits', e, st);
     }
     try {
       await restoreAllReminders(
@@ -324,7 +333,11 @@ class NotificationService with WidgetsBindingObserver {
   /// What a built-in (non-habit) notification tap should open, decided by
   /// notification id. Pure — unit-tested in isolation.
   static NotificationTapDestination notificationTapDestination(int? id) {
-    switch (id) {
+    // Dated alarms encode their original built-in reminder ID.
+    final base = id != null && (id & 0x40000000) != 0
+        ? (id & 0x3fffffff) >> 3
+        : id;
+    switch (base) {
       case ReminderRegistry.dailyMealId:
       case ReminderRegistry.streakId:
       case ReminderRegistry.weeklySummaryId:
@@ -380,6 +393,7 @@ class NotificationService with WidgetsBindingObserver {
   Future<Habit?> _findHabitFromPrefs(String habitId) async {
     try {
       final p = await SharedPreferences.getInstance();
+      await p.reload();
       final suffix = AccountPartition.suffix(
         AccountPartition.activeFromPrefs(p),
       );
@@ -399,7 +413,7 @@ class NotificationService with WidgetsBindingObserver {
 
   Future<void> _snoozeHabit(String habitId) async {
     try {
-      await HabitStore.instance.load();
+      await HabitStore.instance.reload();
       var habit = _findHabit(habitId);
       habit ??= await _findHabitFromPrefs(habitId);
       if (habit == null) {
@@ -416,7 +430,7 @@ class NotificationService with WidgetsBindingObserver {
 
   Future<void> _completeHabit(String habitId) async {
     try {
-      await HabitStore.instance.load();
+      await HabitStore.instance.reload();
       var habit = _findHabit(habitId);
       final fromPrefs = habit == null;
       habit ??= await _findHabitFromPrefs(habitId);
@@ -451,6 +465,7 @@ class NotificationService with WidgetsBindingObserver {
   /// store, whose `save()` serializes its own (empty) list.
   Future<void> _persistCompletionToPrefs(Habit habit) async {
     final p = await SharedPreferences.getInstance();
+    await p.reload();
     final suffix = AccountPartition.suffix(AccountPartition.activeFromPrefs(p));
     final habitsKey = AccountPartition.key('habits', suffix);
     final raw = p.getString(habitsKey);

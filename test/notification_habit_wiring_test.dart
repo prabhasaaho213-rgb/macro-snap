@@ -135,6 +135,7 @@ void main() {
     () async {
       final h = habit('wired-mark-done');
       HabitStore.instance.habits.add(h);
+      await HabitStore.instance.save();
       final calls = captureCalls();
 
       await NotificationService().init();

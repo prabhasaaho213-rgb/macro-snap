@@ -9,6 +9,7 @@ import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:macro_snap/models/habit.dart';
 import 'package:macro_snap/services/habit_reminder_service.dart';
 import 'package:macro_snap/services/habit_store.dart';
+import 'package:macro_snap/services/notification_scheduler.dart';
 
 /// The method channel the local-notifications plugin invokes on Android.
 const _channel = MethodChannel('dexterous.com/flutter/local_notifications');
@@ -168,12 +169,22 @@ void main() {
       // Step 1: cancel the existing daily reminder for today.
       expect(_cancelIds(), contains(HabitReminderService.notificationId(h)));
 
-      // Step 2: re-create the daily repeating schedule starting tomorrow.
+      // Step 2: create a date-specific one-off for tomorrow. The plugin
+      // ignores the scheduled date whenever a repeat component is supplied.
       // NOTE: the service computes dates in tz.local (UTC in tests), so the
       // expectation must be built in UTC too — comparing against local
       // DateTime.now() would be off by a day during early-morning local hours.
       final args = _firstSchedule();
-      expect(args['id'], HabitReminderService.notificationId(h));
+      final schedules = _calls.where((c) => c.$1 == 'zonedSchedule').toList();
+      expect(schedules, hasLength(7));
+      expect(schedules.map((c) => c.$2['id']).toSet(), hasLength(7));
+      expect(
+        args['id'],
+        reminderDayId(
+          HabitReminderService.notificationId(h),
+          DateTime.now().toUtc().add(const Duration(days: 1)).weekday,
+        ),
+      );
       expect(args['payload'], h.id);
       final scheduled = DateTime.parse(
         args['scheduledDateTimeISO8601'] as String,
@@ -187,7 +198,12 @@ void main() {
         reason:
             'after Mark done, the next daily reminder must be tomorrow, not today',
       );
-      expect(args['matchDateTimeComponents'], DateTimeComponents.time.index);
+      expect(
+        args['matchDateTimeComponents'],
+        isNull,
+        reason:
+            'a shifted schedule must be one-off because repeating components ignore the target date',
+      );
     },
   );
 
@@ -198,11 +214,9 @@ void main() {
       FlutterLocalNotificationsPlugin(),
     );
 
-    expect(
-      _cancelIds(),
-      [HabitReminderService.snoozeId(h)],
-      reason: 'cancelSnooze must cancel only the snooze notification',
-    );
+    expect(_cancelIds(), [
+      HabitReminderService.snoozeId(h),
+    ], reason: 'cancelSnooze must cancel only the snooze notification');
   });
 
   // ─── BACKGROUND ISOLATE ACTIONS (app killed) ───────────────
@@ -237,7 +251,7 @@ void main() {
     // Snoozed reminder cleared AND today's daily reminder pushed to tomorrow.
     expect(_cancelIds(), contains(HabitReminderService.snoozeId(h)));
     expect(_cancelIds(), contains(HabitReminderService.notificationId(h)));
-    expect(_calls.where((c) => c.$1 == 'zonedSchedule'), hasLength(1));
+    expect(_calls.where((c) => c.$1 == 'zonedSchedule'), hasLength(7));
   });
 
   test('background Snooze schedules a one-off +10 min', () async {

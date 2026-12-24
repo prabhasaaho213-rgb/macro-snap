@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -8,7 +7,6 @@ import 'auth_http.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'account_partition.dart';
 import 'crash_reporting.dart';
-import 'firebase_identity.dart';
 import 'meal_store.dart';
 import 'gemini_service.dart';
 import 'sync_status_service.dart';
@@ -356,35 +354,9 @@ class SubscriptionService extends ChangeNotifier {
       return;
     }
 
-    // ── Firestore first: users/{uid}.subscribed ────────────────────────
-    try {
-      final uid = await FirebaseIdentity.currentUid();
-      if (uid != null) {
-        final doc = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(uid)
-            .get()
-            .timeout(const Duration(seconds: 8));
-        if (doc.exists) {
-          final subscribed = doc.data()?['subscribed'] == true;
-          if (subscribed && !_subscribed) {
-            // Activation from Firestore is authoritative.
-            await activate();
-            return;
-          }
-          // `subscribed == false` is NOT authoritative during the migration
-          // window (a Firestore doc can be stale while the backend says
-          // paid) — fall through to the backend check below to confirm.
-        }
-      }
-    } catch (_) {
-      // Firestore unavailable — fall through to the backend check.
-    }
-
-    // ── Backend fallback: /subscription/status ──────────────────────────
-    // Kept for accounts whose Firestore user doc was never backfilled. The
-    // server reads its own database (Firestore + Razorpay), so this is a
-    // confirmation call, not a second source of truth.
+    // Always ask the backend on resume. A cached users/{uid}.subscribed flag
+    // cannot distinguish a Play renewal from an expired subscription, while
+    // the backend checks the current Play expiry and grants.
     final p = await SharedPreferences.getInstance();
     final email = p.getString('email');
     final accountId = AccountPartition.activeFromPrefs(p);

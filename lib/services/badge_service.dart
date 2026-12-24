@@ -170,7 +170,17 @@ class BadgeService extends ChangeNotifier {
   Future<void> syncToCloud() async {
     if (_earnedAt.isEmpty) return; // never overwrite a cloud copy with nothing
     try {
-      await MealSyncService.syncPreferences({cloudKey: jsonEncode(_earnedAt)});
+      final prefs = await SharedPreferences.getInstance();
+      final account = AccountPartition.activeFromPrefs(prefs);
+      final backup = await MealSyncService.fetchPreferencesBackup(
+        account: account,
+      );
+      if (!backup.available) return;
+      if (AccountPartition.activeFromPrefs(prefs) != account) return;
+      await mergeFromCloud(backup.data?[cloudKey]);
+      await MealSyncService.syncPreferences({
+        cloudKey: jsonEncode(_earnedAt),
+      }, account: account);
     } catch (e, st) {
       logError('BadgeService.syncToCloud', e, st);
     }

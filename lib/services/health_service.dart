@@ -193,20 +193,17 @@ class HealthAccess {
   final bool? steps;
   final bool? activeEnergy;
   final bool? totalEnergy;
-  final bool? nutritionWrite;
 
   const HealthAccess({
     this.steps = false,
     this.activeEnergy = false,
     this.totalEnergy = false,
-    this.nutritionWrite = false,
   });
 
   const HealthAccess.none()
     : steps = false,
       activeEnergy = false,
-      totalEnergy = false,
-      nutritionWrite = false;
+      totalEnergy = false;
 
   /// True when at least one activity figure can be read. This — not
   /// "everything was granted" — is what makes the dashboard connected.
@@ -230,10 +227,9 @@ class HealthAccess {
 /// HealthKit on iOS) so the rest of the app never touches HealthDataType
 /// constants directly.
 ///
-/// MacroSnap needs three things from health data:
+/// MacroSnap reads two things from health data:
 ///   * read today's step count
 ///   * read today's calories burned (total, falling back to active energy)
-///   * write a nutrition meal log (food intake)
 ///
 /// Everything is best-effort: if Health Connect is unavailable, denied, or
 /// the device is too old, the service returns sensible nulls / false and the
@@ -292,7 +288,7 @@ class HealthService implements HealthStatusSource {
     }
   }
 
-  /// Which of the three activity permissions (and the nutrition write) are
+  /// Which of the three activity permissions (for activity) are
   /// currently granted.
   @override
   Future<HealthAccess> checkAccess() async {
@@ -300,13 +296,7 @@ class HealthService implements HealthStatusSource {
     final steps = await _has(HealthDataType.STEPS);
     final active = await _has(HealthDataType.ACTIVE_ENERGY_BURNED);
     final total = await _has(HealthDataType.TOTAL_CALORIES_BURNED);
-    final nutrition = await _has(HealthDataType.NUTRITION);
-    return HealthAccess(
-      steps: steps,
-      activeEnergy: active,
-      totalEnergy: total,
-      nutritionWrite: nutrition,
-    );
+    return HealthAccess(steps: steps, activeEnergy: active, totalEnergy: total);
   }
 
   /// Whether the user has already granted MacroSnap read access to steps and
@@ -341,8 +331,6 @@ class HealthService implements HealthStatusSource {
   /// one type this device does not support can do that — steps is asked for on
   /// its own, because a dashboard that shows steps is still useful.
   ///
-  /// The nutrition write is requested too, but a refused write never makes the
-  /// read side look disconnected.
   Future<bool> requestReadPermissions() async {
     if (!isPlatformSupported) return false;
     final access = await checkAccess();
@@ -361,10 +349,6 @@ class HealthService implements HealthStatusSource {
     if (access.totalEnergy != true) {
       types.add(HealthDataType.TOTAL_CALORIES_BURNED);
       grants.add(HealthDataAccess.READ);
-    }
-    if (access.nutritionWrite != true) {
-      types.add(HealthDataType.NUTRITION);
-      grants.add(HealthDataAccess.WRITE);
     }
     if (types.isEmpty) return true;
 
@@ -447,18 +431,23 @@ class HealthService implements HealthStatusSource {
           endTime: now,
         );
         if (data.isEmpty) return null;
-        var sum = 0.0;
-        var found = false;
+        final sums = <String, double>{};
+        final seen = <String>{};
         for (final d in data) {
           final v = d.value is NumericHealthValue
-              ? (d.value as NumericHealthValue).numericValue
+              ? (d.value as NumericHealthValue).numericValue.toDouble()
               : null;
           if (v != null) {
-            sum += v;
-            found = true;
+            final source = d.sourceId.isNotEmpty ? d.sourceId : d.sourceName;
+            final key = d.uuid.isNotEmpty ? d.uuid : '$source|$v|$d';
+            if (seen.add(key)) {
+              sums.update(source, (n) => n + v, ifAbsent: () => v);
+            }
           }
         }
-        return found ? sum : null;
+        // Avoid adding the same activity from multiple fitness apps.
+        if (sums.isEmpty) return null;
+        return sums.values.reduce((a, b) => a > b ? a : b);
       } catch (e, st) {
         readError = true;
         debugHealthError('fetchToday(${type.name})', e, st);
@@ -490,45 +479,6 @@ class HealthService implements HealthStatusSource {
       ok: ok,
       readError: readError,
     );
-  }
-
-  /// Write a nutrition (food) log into Health Connect / HealthKit.
-  ///
-  /// [mealName] is the display name (e.g. "Oatmeal + banana").
-  /// [calories] is kilocalories for the logged portion.
-  /// [protein], [carbs], [fat] are grams.
-  ///
-  /// Returns true when the write was accepted by the health platform. Returns
-  /// false when permission is missing, the platform is unavailable, or the
-  /// write was rejected.
-  ///
-  /// MacroSnap writes nutrition for its own logging; it does not overwrite
-  /// other apps' food logs. The meal is recorded as a SNACK by default —
-  /// MacroSnap does not split its scans into breakfast / lunch / dinner.
-  Future<bool> writeNutrition({
-    required String mealName,
-    required double calories,
-    required double protein,
-    required double carbs,
-    required double fat,
-  }) async {
-    if (!isPlatformSupported) return false;
-    try {
-      final now = DateTime.now();
-      return await _health.writeMeal(
-        mealType: MealType.SNACK,
-        startTime: now,
-        endTime: now,
-        name: mealName,
-        caloriesConsumed: calories,
-        protein: protein,
-        carbohydrates: carbs,
-        fatTotal: fat,
-      );
-    } catch (e, st) {
-      debugHealthError('writeNutrition', e, st);
-      return false;
-    }
   }
 }
 

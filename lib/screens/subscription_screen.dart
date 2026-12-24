@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
 import '../services/auth_http.dart';
@@ -45,7 +46,8 @@ class SubscriptionScreen extends StatefulWidget {
 
 class _SubscriptionScreenState extends State<SubscriptionScreen>
     with WidgetsBindingObserver {
-  bool get _playSupported => widget.checkoutSupported ?? BillingDistribution.playBillingSupported;
+  bool get _playSupported =>
+      widget.checkoutSupported ?? BillingDistribution.playBillingSupported;
   String? _phone;
   Map<String, ProductDetails> _playProducts = {};
   bool _playLoading = false;
@@ -68,7 +70,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   /// for a renewing subscription and
   /// the admin's lifetime grant â€” neither has an end date to show.
   String? _proUntil;
-
 
   AppLocalizations get _strings =>
       AppLocalizations.of(context) ??
@@ -404,6 +405,34 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                 color: StitchTokens.onSurfaceVariant,
               ),
             ),
+            if (!_isAdmin && _subscribedDate?.startsWith('1900') != true)
+              TextButton.icon(
+                onPressed: () async {
+                  final uri = Uri.parse(
+                    'https://play.google.com/store/account/subscriptions?package=com.macrosnap.macro_snap',
+                  );
+                  var opened = false;
+                  try {
+                    opened = await launchUrl(
+                      uri,
+                      mode: LaunchMode.externalApplication,
+                    );
+                  } catch (e, st) {
+                    logError('SubscriptionScreen.manageSubscription', e, st);
+                  }
+                  if (!opened && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Could not open Google Play subscriptions.',
+                        ),
+                      ),
+                    );
+                  }
+                },
+                icon: const Icon(Icons.manage_accounts_outlined),
+                label: const Text('Manage Google Play subscription'),
+              ),
           ] else ...[
             _buildPlanSelector(),
             const SizedBox(height: 18),
@@ -445,7 +474,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       final id = yearly
           ? PlayBillingService.yearlyId
           : PlayBillingService.monthlyId;
-      final price = _playProducts[id]?.price ??
+      final price =
+          _playProducts[id]?.price ??
           (_playLoading ? 'Loading…' : 'Unavailable');
       final selected = _playSupported && _selectedYearly == yearly;
       final period = yearly ? '/year' : '/month';
@@ -687,7 +717,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       child: Text(
         'Purchases are unavailable in this build.',
         textAlign: TextAlign.center,
-        style: StitchTokens.bodyMd.copyWith(color: StitchTokens.onSurfaceVariant),
+        style: StitchTokens.bodyMd.copyWith(
+          color: StitchTokens.onSurfaceVariant,
+        ),
       ),
     );
   }
