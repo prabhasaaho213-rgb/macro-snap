@@ -1,9 +1,9 @@
-name: Recover signed MacroSnap release assets
+name: Recover signed MacroSnap assets
 
 on:
   push:
     branches:
-      - 'release-assets/v1.5.66'
+      - 'release-assets/v1.5.87'
 
 permissions:
   contents: read
@@ -18,18 +18,24 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: refs/tags/v1.5.66
+          ref: refs/tags/v1.5.87
           fetch-depth: 0
 
       - name: Fetch pinned backend source
         env:
-          BACKEND_SOURCE_REF: 9d41001aa711d3727432d7b252bdd55f4fdb0ecc
+          BACKEND_SOURCE_REF: 62b02a5f476329e0e710823d8db4d1be16a06b3b
         run: |
-          git init backend-source
-          git -C backend-source remote add origin https://github.com/prabhasaaho213-rgb/macro-snap-backend.git
-          git -C backend-source fetch --depth 1 origin "$BACKEND_SOURCE_REF"
-          git -C backend-source checkout --detach FETCH_HEAD
-          test "$(git -C backend-source rev-parse HEAD)" = "$BACKEND_SOURCE_REF"
+          BACKEND_DIR="$RUNNER_TEMP/macrosnap-backend"
+          git init "$BACKEND_DIR"
+          git -C "$BACKEND_DIR" remote add origin https://github.com/prabhasaaho213-rgb/macro-snap-backend.git
+          git -C "$BACKEND_DIR" fetch --depth 1 origin "$BACKEND_SOURCE_REF"
+          git -C "$BACKEND_DIR" checkout --detach FETCH_HEAD
+          test "$(git -C "$BACKEND_DIR" rev-parse HEAD)" = "$BACKEND_SOURCE_REF"
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
 
       - name: Set up Java
         uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
@@ -53,23 +59,13 @@ jobs:
       # The tag must match what the archive says it is. A v1.5.30 tag built from
       # a pubspec still at 1.5.29 used to publish an artifact that could never
       # install over (or update) the previous release.
-      - name: Verify release ref matches pubspec version
+      - name: Verify recovery tag and version
         id: version
         run: |
-          VERSION_VALUE="$(sed -n 's/^version: *//p' pubspec.yaml | head -n1)"
-          APP_VERSION="${VERSION_VALUE%%+*}"
-          VERSION_CODE="${VERSION_VALUE#*+}"
-          echo "pubspec version: $APP_VERSION+$VERSION_CODE / ref: $GITHUB_REF_NAME"
-          if [ -z "$APP_VERSION" ] || ! [[ "$VERSION_CODE" =~ ^[0-9]+$ ]]; then
-            echo "ERROR: could not read version from pubspec.yaml"
-            exit 1
-          fi
-          if [ "$APP_VERSION" != "1.5.66" ] || [ "$(git rev-parse HEAD)" != "$(git rev-parse 'refs/tags/v1.5.66^{commit}')" ]; then
-            echo "ERROR: recovery checkout does not match v1.5.66"
-            exit 1
-          fi
-          echo "app_version=$APP_VERSION" >> "$GITHUB_OUTPUT"
-          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          test "$(git rev-parse HEAD)" = "$(git rev-parse 'refs/tags/v1.5.87^{commit}')"
+          test "$(sed -n 's/^version: *//p' pubspec.yaml | head -n1)" = "1.5.87+10614"
+          echo "app_version=1.5.87" >> "$GITHUB_OUTPUT"
+          echo "version_code=10614" >> "$GITHUB_OUTPUT"
 
       # Secrets reach the shell as environment variables, never as inline
       # `${{ secrets.* }}` interpolations: an interpolated value is substituted
@@ -96,15 +92,28 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      # Firebase CLI 16 requires Java 25 for the Firestore emulator.
+      - name: Set up Java 25 for Firestore rules
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: 'zulu'
+          java-version: '25'
+
       - name: Backend lint and tests
-        working-directory: backend-source
         env:
           APP_FIRESTORE_RULES: ${{ github.workspace }}/firestore.rules
         run: |
+          cd "$RUNNER_TEMP/macrosnap-backend"
           npm ci
           npm run lint
           npm test
           npm run test:rules
+
+      - name: Restore Java 17 for Android
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
 
       # Gates run BEFORE the signed artifacts, so a tag can never publish a
       # build that fails static analysis or the test suite. Codemagic already
@@ -126,11 +135,11 @@ jobs:
         working-directory: rules_test
         run: npm run test:rules
 
-      - name: Build APK (release)
-        run: flutter build apk --release
-
-      - name: Build AAB (release)
-        run: flutter build appbundle --release
+      - name: Build Android releases
+        run: |
+          # This APK is published on GitHub. The Play AAB omits direct billing.
+          flutter build apk --release --dart-define=MACROSNAP_GITHUB_DIRECT_BILLING=true
+          flutter build appbundle --release
 
       - name: Verify APK
         run: |
@@ -142,16 +151,6 @@ jobs:
             exit 1
           fi
 
-      - name: Verify AAB
-        run: |
-          AAB_PATH="build/app/outputs/bundle/release/app-release.aab"
-          if [ -f "$AAB_PATH" ]; then
-            echo "AAB built: $(ls -lh "$AAB_PATH" | awk '{print $5}')"
-          else
-            echo "ERROR: AAB not found"
-            exit 1
-          fi
-
       - name: Rename artifact
         env:
           APP_VERSION: ${{ steps.version.outputs.app_version }}
@@ -159,8 +158,8 @@ jobs:
           VERSION="$APP_VERSION"
           cp build/app/outputs/flutter-apk/app-release.apk "MacroSnap-$VERSION.apk"
           cp build/app/outputs/bundle/release/app-release.aab "MacroSnap-$VERSION.aab"
-          echo "APK_PATH=MacroSnap-$VERSION.apk" >> "$GITHUB_ENV"
           echo "AAB_PATH=MacroSnap-$VERSION.aab" >> "$GITHUB_ENV"
+          echo "APK_PATH=MacroSnap-$VERSION.apk" >> "$GITHUB_ENV"
 
       # The keystore and signing config are build-only inputs: they must not be
       # left where a later step (or an uploaded artifact) could pick them up.
@@ -172,12 +171,12 @@ jobs:
       - name: Create full source ZIP
         env:
           APP_VERSION: ${{ steps.version.outputs.app_version }}
-          BACKEND_SOURCE_REF: 9d41001aa711d3727432d7b252bdd55f4fdb0ecc
+          BACKEND_SOURCE_REF: 62b02a5f476329e0e710823d8db4d1be16a06b3b
         run: |
           SOURCE_PATH="MacroSnap-$APP_VERSION-source.zip"
           python3 tools/make_source_zip.py \
             --version "$APP_VERSION" \
-            --backend-root backend-source \
+            --backend-root "$RUNNER_TEMP/macrosnap-backend" \
             --source-commit "$(git rev-parse HEAD)" \
             --backend-commit "$BACKEND_SOURCE_REF" \
             --output "$SOURCE_PATH"
@@ -186,14 +185,14 @@ jobs:
       - name: Create artifact checksums
         run: sha256sum "$APK_PATH" "$AAB_PATH" "$SOURCE_PATH" > SHA256SUMS.txt
 
-      - name: Preserve signed release assets
+      - name: Preserve signed assets
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: MacroSnap-1.5.66-signed
+          name: MacroSnap-1.5.87-signed
           path: |
             ${{ env.APK_PATH }}
             ${{ env.AAB_PATH }}
             ${{ env.SOURCE_PATH }}
             SHA256SUMS.txt
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 7
