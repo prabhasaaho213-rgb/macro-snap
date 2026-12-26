@@ -36,7 +36,9 @@ extension _DietPlanActions on _DietPlanScreenState {
               side: StitchTokens.popupBorder,
               borderRadius: BorderRadius.circular(24),
             ),
-            title: const LocalizedText(AppText.uiWeightLossIsNotSafeAtThisWeight),
+            title: const LocalizedText(
+              AppText.uiWeightLossIsNotSafeAtThisWeight,
+            ),
             content: Text(
               'Your BMI is ${BmiCalculator.displayValue(bmi).toStringAsFixed(1)}, '
               'below the healthy range (18.5–24.9). A calorie deficit can do more '
@@ -108,24 +110,7 @@ extension _DietPlanActions on _DietPlanScreenState {
         if (current()) _ai.value = (generating: false, plan: null, error: '');
         return;
       }
-      final resp = await AuthHttp.post(
-        Uri.parse('${GeminiService.serverUrl}/generate-diet-plan'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'weight': profile.weightKg,
-          'height': profile.heightCm,
-          'age': profile.age,
-          'gender': profile.gender.name,
-          'goal': profile.goal.name,
-          'activity': profile.activity.name,
-          // The generated plan has to respect the food preference too. Read
-          // the toggle, not a saved field, so the request can never disagree
-          // with what the screen shows.
-          'diet': diet.name,
-        }),
-        // Plan generation is a model call on the server: it is slow, and a
-        // hung request used to sit on the spinner forever.
-      ).timeout(const Duration(seconds: 45));
+      final resp = await widget.repository.generate(profile, diet);
 
       // Status first, body second: a gateway 502/504 answers with HTML, and
       // decoding before checking turned "the server is down" into raw
@@ -147,8 +132,7 @@ extension _DietPlanActions on _DietPlanScreenState {
             generating: false,
             plan: null,
             error:
-                serverMessage ??
-                appLabel(context, AppText.uiLabel13ba7f842b23),
+                serverMessage ?? appLabel(context, AppText.uiLabel13ba7f842b23),
           );
           Navigator.push(
             context,
@@ -158,14 +142,11 @@ extension _DietPlanActions on _DietPlanScreenState {
         }
         if (resp.statusCode == 429) {
           throw Exception(
-            serverMessage ??
-                appLabel(context, AppText.uiLabel6872d3a58b9d),
+            serverMessage ?? appLabel(context, AppText.uiLabel6872d3a58b9d),
           );
         }
         if (resp.statusCode >= 500) {
-          throw Exception(
-            appLabel(context, AppText.uiLabel2c4ec8aa1b97),
-          );
+          throw Exception(appLabel(context, AppText.uiLabel2c4ec8aa1b97));
         }
         throw Exception(serverMessage ?? 'Failed to generate');
       }

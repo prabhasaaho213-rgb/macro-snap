@@ -11,7 +11,7 @@ import 'package:flutter/material.dart';
 // Keep the explicit relative import for the login screen; onboarding is
 // imported further down (see below the widget imports).
 
-import '../services/auth_http.dart';
+import '../data/account_api_repository.dart';
 
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -43,14 +43,13 @@ import '../services/leaderboard_service.dart';
 import '../services/recent_food_service.dart';
 import '../services/rate_us_service.dart';
 import '../services/subscription_service.dart';
-import '../services/gemini_service.dart';
 import 'subscription_screen.dart';
 import 'phone_login_screen.dart';
 import 'onboarding_screen.dart';
 import 'updates_screen.dart';
 import 'profile_screen.dart';
 import 'diet_plan_screen.dart';
-import 'referral_screen.dart';
+import 'invite_friends_screen.dart';
 import '../services/crash_reporting.dart';
 
 /// The account-deletion flow, as top-level functions so it can be opened from
@@ -260,6 +259,7 @@ String _deleteFailureMessage(int status) {
 Future<void> deleteAccountFlow(
   BuildContext context, {
   bool isDark = false,
+  AccountApiRepository repository = const BackendAccountApiRepository(),
 }) async {
   final prefs = await SharedPreferences.getInstance();
   final phone = AccountPartition.activeFromPrefs(prefs);
@@ -316,13 +316,7 @@ Future<void> deleteAccountFlow(
   Future<({int status, String body})?> sendDelete() async {
     try {
       // The token identifies the account being deleted — nothing else is sent.
-      final uri = Uri.parse('${GeminiService.serverUrl}/account/delete');
-      final res = await AuthHttp.post(
-        uri,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(const <String, dynamic>{}),
-      ).timeout(const Duration(seconds: 20));
-      return (status: res.statusCode, body: utf8.decode(res.bodyBytes));
+      return await repository.deleteAccount();
     } on TimeoutException catch (e, st) {
       timedOut = true;
       logError('deleteAccountFlow.server', e, st);
@@ -930,7 +924,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         appLabel(context, AppText.uiLabel54dd172cf5e1),
                         () => Navigator.push(
                           context,
-                          habitFlowRoute(const ReferralScreen()),
+                          habitFlowRoute(const InviteFriendsScreen()),
                         ),
                         isDark,
                       ),

@@ -15,12 +15,14 @@ import '../ui/stitch/stitch_tokens.dart';
 import '../models/health_score.dart';
 import '../models/milk_drink_estimate.dart';
 import '../models/meal_record.dart';
+import '../data/meal_repository.dart';
+import '../data/scan_analysis_repository.dart';
 import '../services/gemini_service.dart';
 import '../services/meal_image_store.dart';
-import '../services/meal_store.dart';
 import '../services/recent_food_service.dart';
 import '../services/scan_error_copy.dart';
 import '../services/scan_gate.dart';
+import '../services/scan_image_preparer.dart' show scanImageMaxEdge;
 import '../widgets/animations.dart';
 import '../widgets/calorie_reveal.dart';
 import '../widgets/gradient_button.dart';
@@ -46,12 +48,18 @@ class ResultScreen extends StatefulWidget {
 
   /// A local fixture for Android design review; production scan routes omit it.
   final NutritionResult? reviewResult;
+  final ScanAnalysisRepository scanRepository;
+  final ScanAllowance scanAllowance;
+  final MealRepository mealRepository;
 
   const ResultScreen({
     super.key,
     required this.imagePath,
     this.existingMeal,
     this.reviewResult,
+    this.scanRepository = const GeminiScanAnalysisRepository(),
+    this.scanAllowance = const LocalScanAllowance(),
+    this.mealRepository = const LocalMealRepository(),
   });
 
   @override
@@ -199,7 +207,7 @@ class _ResultScreenState extends State<ResultScreen>
   }
 
   Future<void> _loadMealPhoto(String id) async {
-    final restored = await MealStore.instance.restorePhoto(id);
+    final restored = await widget.mealRepository.restorePhoto(id);
     if (!mounted || restored?.imagePath == null) return;
     setState(() => _restoredMealPhoto = restored);
   }
@@ -245,7 +253,7 @@ class _ResultScreenState extends State<ResultScreen>
     // AI is the ONLY identifier — there is no offline fallback. If the AI
     // can't be reached or fails, show a clear error instead of a wrong
     // offline guess.
-    if (!GeminiService.hasServerUrl) {
+    if (!widget.scanRepository.isAvailable) {
       if (mounted) {
         setState(() {
           // Build misconfiguration, not a user error: say so plainly instead of
@@ -266,7 +274,7 @@ class _ResultScreenState extends State<ResultScreen>
     }
     if (!mounted) return;
     try {
-      final analyzedResult = await GeminiService.analyzeFoodImage(
+      final analyzedResult = await widget.scanRepository.analyze(
         _stagedImagePath ?? widget.imagePath,
       );
       if (!mounted) return;
@@ -281,7 +289,7 @@ class _ResultScreenState extends State<ResultScreen>
         // but do not become meal or leaderboard evidence. Mirror the server's
         // count so the daily cap stays consistent across photo and barcode.
         if (result.serverScansKnown) {
-          await ScanGate.recordServerCounts(
+          await widget.scanAllowance.recordServerCounts(
             used: result.scansUsed,
             limit: result.scansLimit,
             resetAt: result.serverResetAt,
@@ -299,9 +307,9 @@ class _ResultScreenState extends State<ResultScreen>
         // Good identification — the scan counts. The SERVER is the authority
         // (it has already incremented its own per-IST-day counter), so mirror
         // the numbers it reported; the local counter stays a display estimate.
-        await ScanGate.incrementScan();
+        await widget.scanAllowance.incrementScan();
         if (result.serverScansKnown) {
-          await ScanGate.recordServerCounts(
+          await widget.scanAllowance.recordServerCounts(
             used: result.scansUsed,
             limit: result.scansLimit,
             resetAt: result.serverResetAt,
@@ -365,7 +373,7 @@ class _ResultScreenState extends State<ResultScreen>
       // upsell message.
       if (e.toString().contains('Daily Pro scan limit')) {
         // The backend owns the shared photo and barcode allowance.
-        await ScanGate.markLimitReached();
+        await widget.scanAllowance.markLimitReached();
         if (!mounted) return;
         setState(() {
           _error =
@@ -410,7 +418,7 @@ class _ResultScreenState extends State<ResultScreen>
     if (!await PrivacyChoices.ensureAiConsent(context) || !mounted) return;
     setState(() => _isRechecking = true);
     try {
-      final result = await GeminiService.analyzeFoodImage(
+      final result = await widget.scanRepository.analyze(
         _stagedImagePath ?? widget.imagePath,
         itemNameCorrection: {
           'index': index,
@@ -425,9 +433,9 @@ class _ResultScreenState extends State<ResultScreen>
               name.toLowerCase()) {
         throw Exception('The corrected item could not be verified.');
       }
-      await ScanGate.incrementScan();
+      await widget.scanAllowance.incrementScan();
       if (result.serverScansKnown) {
-        await ScanGate.recordServerCounts(
+        await widget.scanAllowance.recordServerCounts(
           used: result.scansUsed,
           limit: result.scansLimit,
           resetAt: result.serverResetAt,
@@ -905,7 +913,7 @@ class _ResultScreenState extends State<ResultScreen>
       ),
     );
     if (confirmed != true) return;
-    await MealStore.instance.remove(meal.id);
+    await widget.mealRepository.remove(meal.id);
     if (!mounted) return;
     Navigator.of(context).popUntil((route) => route.isFirst);
   }

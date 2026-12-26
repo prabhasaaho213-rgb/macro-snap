@@ -11,7 +11,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../services/auth_http.dart';
+import '../data/diet_plan_repository.dart';
 import '../core/save_feedback.dart';
 import '../core/haptics.dart';
 import '../core/theme.dart';
@@ -19,7 +19,6 @@ import '../ui/stitch/stitch_tokens.dart';
 import '../models/bmi.dart';
 import '../models/diet_profile.dart';
 import '../services/crash_reporting.dart';
-import '../services/gemini_service.dart';
 import '../services/subscription_service.dart';
 import '../services/measurement_units.dart';
 import '../widgets/app_text_field.dart';
@@ -31,7 +30,13 @@ part 'diet_plan_ai_cards.dart';
 part 'diet_plan_summary.dart';
 
 class DietPlanScreen extends StatefulWidget {
-  const DietPlanScreen({super.key, this.editDetailsOnly = false});
+  const DietPlanScreen({
+    super.key,
+    this.editDetailsOnly = false,
+    this.repository = const BackendDietPlanRepository(),
+  });
+
+  final DietPlanRepository repository;
 
   final bool editDetailsOnly;
 
@@ -64,6 +69,7 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
     error: '',
   ));
   int _aiRequest = 0;
+  VoidCallback? _profileListener;
 
   String _weightInput(double kg) => MeasurementUnits.instance
       .weightForDisplay(kg)
@@ -76,46 +82,100 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
   @override
   void initState() {
     super.initState();
-    _loadProfile();
+    // The app normally loads these stores at startup. Show the cached profile
+    // on the first frame instead of waiting for a cloud or admin-claim check.
+    _applyProfile();
+    _subscribed = SubscriptionService.instance.isSubscribed;
+    unawaited(_loadProfile());
+    unawaited(_loadSubscription());
+  }
+
+  void _applyProfile() {
+    final plan = DietPlanService.instance;
+    final p = plan.profile;
+    _profile = p;
+    _avatar = p?.avatar ?? plan.avatar ?? _avatar;
+    final kg = p?.weightKg ?? plan.weightKg;
+    final cm = p?.heightCm ?? plan.heightCm;
+    _weightCtrl.text = kg == null ? '' : _weightInput(kg);
+    _heightCtrl.text = cm == null ? '' : _heightInput(cm);
+    _ageCtrl.text = p?.age.toString() ?? '';
+    if (p != null) {
+      _gender = p.gender;
+      _goal = p.goal;
+      _activity = p.activity;
+      _diet = p.diet;
+    }
+    _ai.value = (
+      generating: false,
+      plan: p == null ? null : plan.aiMealPlanFor(p),
+      error: '',
+    );
+  }
+
+  // A cloud restore may finish after the user starts editing. Never replace
+  // their in-progress input with the restored snapshot.
+  Object get _formSnapshot => (
+    _weightCtrl.text,
+    _heightCtrl.text,
+    _ageCtrl.text,
+    _gender,
+    _goal,
+    _activity,
+    _diet,
+    _avatar,
+    _aiRequest,
+  );
+
+  String _storedSnapshot() {
+    final plan = DietPlanService.instance;
+    final profile = plan.profile;
+    return jsonEncode([
+      profile?.toJson(),
+      plan.weightKg,
+      plan.heightCm,
+      plan.avatar,
+      profile == null ? null : plan.aiMealPlanFor(profile),
+    ]);
   }
 
   Future<void> _loadProfile() async {
-    await DietPlanService.instance.load();
-    final p = DietPlanService.instance.profile;
-    await SubscriptionService.instance.load();
-    // The admin's lifetime grant: the claim check is cached per process, so
-    // this stays cheap while keeping the label truthful on a cold start.
-    final subscribed =
-        SubscriptionService.instance.isSubscribed ||
-        await SubscriptionService.instance.isAdmin();
-    if (mounted) {
-      setState(() => _subscribed = subscribed);
-      final plan = DietPlanService.instance;
-      if (p == null) {
-        _avatar = plan.avatar ?? _avatar;
-        if (_weightCtrl.text.isEmpty) {
-          final kg = plan.weightKg;
-          _weightCtrl.text = kg == null ? '' : _weightInput(kg);
-        }
-        if (_heightCtrl.text.isEmpty) {
-          final cm = plan.heightCm;
-          _heightCtrl.text = cm == null ? '' : _heightInput(cm);
+    Object form = _formSnapshot;
+    String stored = _storedSnapshot();
+    void updateFromStore() {
+      if (mounted && form == _formSnapshot) {
+        final latest = _storedSnapshot();
+        if (stored != latest) {
+          setState(_applyProfile);
+          form = _formSnapshot;
+          stored = latest;
         }
       }
-      if (p != null) {
-        setState(() {
-          _profile = p;
-          _avatar = p.avatar;
-          _weightCtrl.text = _weightInput(p.weightKg);
-          _heightCtrl.text = _heightInput(p.heightCm);
-          _ageCtrl.text = p.age.toString();
-          _gender = p.gender;
-          _goal = p.goal;
-          _activity = p.activity;
-          _diet = p.diet;
-        });
-        _ai.value = (generating: false, plan: plan.aiMealPlanFor(p), error: '');
+    }
+
+    _profileListener = updateFromStore;
+    DietPlanService.instance.addListener(updateFromStore);
+    try {
+      // The store publishes the local profile before the cloud restore ends.
+      await DietPlanService.instance.load();
+      updateFromStore();
+    } finally {
+      DietPlanService.instance.removeListener(updateFromStore);
+      if (identical(_profileListener, updateFromStore)) _profileListener = null;
+    }
+  }
+
+  Future<void> _loadSubscription() async {
+    try {
+      await SubscriptionService.instance.load();
+      final subscribed =
+          SubscriptionService.instance.isSubscribed ||
+          await SubscriptionService.instance.isAdmin();
+      if (mounted && subscribed != _subscribed) {
+        setState(() => _subscribed = subscribed);
       }
+    } catch (error, stack) {
+      logError('DietPlanScreen.loadSubscription', error, stack);
     }
   }
 
@@ -207,6 +267,8 @@ class _DietPlanScreenState extends State<DietPlanScreen> {
 
   @override
   void dispose() {
+    final listener = _profileListener;
+    if (listener != null) DietPlanService.instance.removeListener(listener);
     _persistIfChanged();
     _weightCtrl.dispose();
     _heightCtrl.dispose();

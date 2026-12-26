@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/theme.dart';
+import 'decorative_animation_gate.dart';
 
 /// Animated streak flames that grow with your best habit streak:
 /// 🔥 1–2 days · 🔥🔥 3–6 days · 🔥🔥🔥 7+ days.
@@ -106,12 +107,30 @@ class _StreakFlameState extends State<StreakFlame>
     _flicker = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
-    )..repeat();
+    );
+  }
+
+  late final _gate = DecorativeAnimationGate((_) => _syncFlicker());
+
+  void _syncFlicker() {
+    if (_gate.enabled && _flameCount > 0) {
+      if (!_flicker.isAnimating) _flicker.repeat();
+    } else {
+      _flicker.stop();
+      _flicker.value = 0;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _gate.update(context);
   }
 
   @override
   void didUpdateWidget(covariant StreakFlame oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _syncFlicker();
     final oldLevel = oldWidget.streak >= 7 ? (oldWidget.streak / 7).floor() : 0;
     if (_level > oldLevel) {
       HapticFeedback.mediumImpact();
@@ -120,6 +139,7 @@ class _StreakFlameState extends State<StreakFlame>
 
   @override
   void dispose() {
+    _gate.dispose();
     _flicker.dispose();
     super.dispose();
   }
@@ -128,94 +148,99 @@ class _StreakFlameState extends State<StreakFlame>
   Widget build(BuildContext context) {
     final count = _flameCount;
     final level = _level;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        // The AnimatedSwitcher sits OUTSIDE the per-frame flicker builder: it
-        // should only rebuild/transition when the tier (count) changes. Each
-        // flame below owns its own tiny AnimatedBuilder so the 900ms flicker
-        // tick only rebuilds the flame's Transform.scale, not the switcher's
-        // transition machinery.
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 350),
-          transitionBuilder: (child, anim) => ScaleTransition(
-            scale: CurvedAnimation(parent: anim, curve: Curves.easeOutBack),
-            child: FadeTransition(opacity: anim, child: child),
-          ),
-          child: Row(
-            key: ValueKey<int>(count),
-            mainAxisSize: MainAxisSize.min,
-            children: List.generate(count, (i) {
-              return AnimatedBuilder(
-                animation: _flicker,
-                builder: (context, _) {
-                  // Phase-shifted sine so flames flicker out of sync.
-                  final t = _flicker.value * 2 * math.pi;
-                  final flicker = 0.5 + 0.5 * math.sin(t + i * 1.1);
-                  final scale = 1 + 0.09 * flicker;
-                  return Transform.scale(
-                    scale: scale,
-                    child: _Flame(
-                      size: widget.fontSize * 1.35,
-                      flicker: flicker,
-                    ),
-                  );
-                },
-              );
-            }),
-          ),
-        ),
-        if (level > 0) ...[
-          const SizedBox(height: 3),
+    return RepaintBoundary(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          // The AnimatedSwitcher sits OUTSIDE the per-frame flicker builder: it
+          // should only rebuild/transition when the tier (count) changes. Each
+          // flame below owns its own tiny AnimatedBuilder so the 900ms flicker
+          // tick only rebuilds the flame's Transform.scale, not the switcher's
+          // transition machinery.
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 400),
+            duration: const Duration(milliseconds: 350),
             transitionBuilder: (child, anim) => ScaleTransition(
-              scale: CurvedAnimation(parent: anim, curve: Curves.elasticOut),
+              scale: CurvedAnimation(parent: anim, curve: Curves.easeOutBack),
               child: FadeTransition(opacity: anim, child: child),
             ),
-            child: Container(
-              key: ValueKey<int>(level),
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [MacroSnapTheme.neonOrange, MacroSnapTheme.neonPink],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: MacroSnapTheme.neonOrange.withValues(alpha: 0.45),
-                    blurRadius: 10,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.military_tech_rounded,
-                    color: Colors.black,
-                    size: 12,
-                  ),
-                  const SizedBox(width: 3),
-                  Text(
-                    'Lv $level',
-                    style: const TextStyle(
-                      color: Colors.black,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.3,
-                    ),
-                  ),
-                ],
-              ),
+            child: Row(
+              key: ValueKey<int>(count),
+              mainAxisSize: MainAxisSize.min,
+              children: List.generate(count, (i) {
+                return AnimatedBuilder(
+                  animation: _flicker,
+                  builder: (context, _) {
+                    // Phase-shifted sine so flames flicker out of sync.
+                    final t = _flicker.value * 2 * math.pi;
+                    final flicker = 0.5 + 0.5 * math.sin(t + i * 1.1);
+                    final scale = 1 + 0.09 * flicker;
+                    return Transform.scale(
+                      scale: scale,
+                      child: _Flame(
+                        size: widget.fontSize * 1.35,
+                        flicker: flicker,
+                      ),
+                    );
+                  },
+                );
+              }),
             ),
           ),
+          if (level > 0) ...[
+            const SizedBox(height: 3),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 400),
+              transitionBuilder: (child, anim) => ScaleTransition(
+                scale: CurvedAnimation(parent: anim, curve: Curves.elasticOut),
+                child: FadeTransition(opacity: anim, child: child),
+              ),
+              child: Container(
+                key: ValueKey<int>(level),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [
+                      MacroSnapTheme.neonOrange,
+                      MacroSnapTheme.neonPink,
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: MacroSnapTheme.neonOrange.withValues(alpha: 0.45),
+                      blurRadius: 10,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.military_tech_rounded,
+                      color: Colors.black,
+                      size: 12,
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      'Lv $level',
+                      style: const TextStyle(
+                        color: Colors.black,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

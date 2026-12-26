@@ -382,10 +382,9 @@ packages:
   flutter_local_notifications:
     dependency: "direct main"
     description:
-      name: flutter_local_notifications
-      sha256: ef41ae901e7529e52934feba19ed82827b11baa67336829564aeab3129460610
-      url: "https://pub.dev"
-    source: hosted
+      path: "third_party/flutter_local_notifications"
+      relative: true
+    source: path
     version: "18.0.1"
   flutter_local_notifications_linux:
     dependency: transitive

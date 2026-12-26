@@ -10,13 +10,12 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
-import '../services/auth_http.dart';
+import '../data/subscription_api_repository.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ui/stitch/stitch_tokens.dart';
 import 'phone_login_screen.dart';
-import '../services/gemini_service.dart';
 import '../services/billing_distribution.dart';
 import '../services/play_billing_service.dart';
 
@@ -29,11 +28,13 @@ import '../services/crash_reporting.dart';
 class SubscriptionScreen extends StatefulWidget {
   const SubscriptionScreen({
     super.key,
+    this.repository = const BackendSubscriptionApiRepository(),
     this.checkoutSupported,
     this.loadPlayProducts,
     this.playEvents,
   });
 
+  final SubscriptionApiRepository repository;
   final Future<Map<String, ProductDetails>> Function()? loadPlayProducts;
   final Stream<PlayBillingEvent>? playEvents;
 
@@ -215,9 +216,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     try {
       // Phase 2: no identifier in the URL â€” the token identifies the caller,
       // so the status returned is always this user's own.
-      final res = await AuthHttp.get(
-        Uri.parse('${GeminiService.serverUrl}/me/payment/status'),
-      ).timeout(const Duration(seconds: 10));
+      final res = await widget.repository.paymentStatus();
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         if (data is Map) {

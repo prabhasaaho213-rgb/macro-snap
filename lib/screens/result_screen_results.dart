@@ -31,6 +31,9 @@ extension _ResultResults on _ResultScreenState {
                             height: 208,
                             width: double.infinity,
                             fit: BoxFit.cover,
+                            // Match the preview's decode key so the Hero can
+                            // reuse its image instead of decoding it again.
+                            cacheWidth: scanImageMaxEdge,
                             // The photo lives in the OS temp dir; if Android has
                             // cleared it, show a neutral block instead of throwing
                             // a FileImage error into the widget tree.
@@ -678,7 +681,7 @@ extension _ResultResults on _ResultScreenState {
       // The name the user sees (possibly renamed) is
       // the name that gets logged, so the meal list and
       // the card never disagree.
-      await MealStore.instance.add(
+    await widget.mealRepository.add(
         MealRecord(
           id: id,
           date: loggedAt,

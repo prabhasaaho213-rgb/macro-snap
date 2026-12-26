@@ -17,6 +17,7 @@ import '../core/theme.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../ui/stitch/stitch_widgets.dart';
 import '../services/scan_gate.dart';
+import '../data/scan_analysis_repository.dart';
 import '../services/meal_store.dart';
 import '../services/subscription_service.dart';
 import '../widgets/animations.dart';
@@ -29,7 +30,9 @@ import 'subscription_screen.dart';
 import '../services/crash_reporting.dart';
 
 class ScanScreen extends StatefulWidget {
-  const ScanScreen({super.key});
+  const ScanScreen({super.key, this.allowance = const LocalScanAllowance()});
+
+  final ScanAllowance allowance;
 
   @override
   State<ScanScreen> createState() => _ScanScreenState();
@@ -54,15 +57,15 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   bool _cameraPermanentlyDenied = false;
   // Seed from Home's shared Pro counter. Unknown/free accounts start at zero,
   // so the camera badge never flashes a false daily allowance before refresh.
-  int _scansLeft =
-      ScanGate.remaining.value ??
-      (SubscriptionService.instance.isPro ? ScanGate.dailyLimit : 0);
+  late int _scansLeft;
   String? _capturedImagePath;
   Timer? _previewTimer;
 
   @override
   void initState() {
     super.initState();
+    _scansLeft = widget.allowance.remaining.value ??
+        (SubscriptionService.instance.isPro ? ScanGate.dailyLimit : 0);
     WidgetsBinding.instance.addObserver(this);
     _loadScans();
     // Defer the camera permission request until AFTER the first frame. When
@@ -192,8 +195,8 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   Future<void> _loadScans() async {
     // Ask the server for the authoritative count first (best-effort) so the
     // badge shows today's real allowance, not a stale local estimate.
-    await ScanGate.refreshFromServer();
-    final remaining = await ScanGate.getScansRemaining();
+    await widget.allowance.refreshFromServer();
+    final remaining = await widget.allowance.getScansRemaining();
     if (mounted) setState(() => _scansLeft = remaining);
   }
 
@@ -314,7 +317,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     // the thing sliding out.
     Navigator.push(
       context,
-      habitFlowRoute(ResultScreen(imagePath: path)),
+        habitFlowRoute(ResultScreen(imagePath: path, scanAllowance: widget.allowance)),
     ).whenComplete(() {
       if (!mounted) return;
       setState(() => _capturedImagePath = null);
@@ -374,7 +377,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
 
   Future<void> _capture() async {
     unawaited(HapticFeedback.lightImpact());
-    if (!await ScanGate.canScan()) {
+    if (!await widget.allowance.canScan()) {
       if (mounted) _showLimitDialog();
       return;
     }
@@ -408,7 +411,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _pickFromGallery() async {
-    if (!await ScanGate.canScan()) {
+    if (!await widget.allowance.canScan()) {
       if (mounted) _showLimitDialog();
       return;
     }
@@ -678,6 +681,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                         child: Image.file(
                           File(_capturedImagePath!),
                           fit: BoxFit.cover,
+                          cacheWidth: scanImageMaxEdge,
                           // Keep the preview area dark if the temp file vanished
                           // between capture and paint.
                           errorBuilder: (_, _, _) => const ColoredBox(

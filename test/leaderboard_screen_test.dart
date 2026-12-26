@@ -1,9 +1,86 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macro_snap/screens/leaderboard_screen.dart';
+import 'package:macro_snap/data/leaderboard_repository.dart';
+import 'package:macro_snap/services/leaderboard_remote.dart';
 import 'package:macro_snap/services/leaderboard_service.dart';
 import 'package:macro_snap/services/meal_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakeLeaderboardState extends ChangeNotifier implements LeaderboardState {
+  int loads = 0;
+  int syncs = 0;
+  @override
+  bool get optIn => false;
+  @override
+  bool get hasLocation => false;
+  @override
+  String? get stateKey => null;
+  @override
+  String? get district => null;
+  @override
+  int get todayPoints => 0;
+  @override
+  int get weekPoints => 0;
+  @override
+  int get activeStreak => 0;
+  @override
+  List<({DateTime date, DayPoints points})> get currentWeek => [
+    for (var i = 0; i < 7; i++)
+      (date: DateTime(2026, 1, 5 + i), points: DayPoints()),
+  ];
+  @override
+  DayPoints dayPoints(DateTime day) => DayPoints();
+  @override
+  Future<void> load() async => loads++;
+  @override
+  Future<void> sync() async => syncs++;
+  @override
+  Future<void> setProfile({
+    required bool optIn,
+    String? stateKey,
+    String? district,
+  }) async {}
+}
+
+class _FakeLeaderboardRepository implements LeaderboardRepository {
+  int restores = 0;
+  @override
+  bool get canJoin => false;
+  @override
+  Future<bool> restoreFromServer() async {
+    restores++;
+    return false;
+  }
+
+  @override
+  Future<LeaderboardSyncResult?> syncWithServer() async => null;
+  @override
+  Future<bool> leaveOnServer() async => false;
+  @override
+  Future<LeaderboardBoard?> cachedBoard({
+    required String week,
+    required LeaderboardScope scope,
+    String? stateKey,
+    String? districtKey,
+  }) async => null;
+  @override
+  Future<void> cacheBoard({
+    required String week,
+    required LeaderboardScope scope,
+    required LeaderboardBoard board,
+    String? stateKey,
+    String? districtKey,
+  }) async {}
+  @override
+  Stream<LeaderboardBoard> watch({
+    required String week,
+    required LeaderboardScope scope,
+    String? stateKey,
+    String? districtKey,
+    int limit = LeaderboardRemote.boardLimit,
+  }) => const Stream.empty();
+}
 
 /// The leaderboard screen is reached from Home's Quick Actions, and its numbers
 /// come from [LeaderboardService]. These tests pin the two things that break
@@ -18,6 +95,24 @@ void main() {
       'name': 'Ada',
     });
     await MealStore.instance.reload();
+  });
+
+  testWidgets('leaderboard uses injected state and repository', (tester) async {
+    final state = _FakeLeaderboardState();
+    final repository = _FakeLeaderboardRepository();
+    addTearDown(state.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LeaderboardScreen(state: state, repository: repository),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(state.loads, 1);
+    expect(state.syncs, 1);
+    expect(repository.restores, 1);
+    expect(find.text('Leaderboard'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('leaderboard renders with no points and explains the rules', (

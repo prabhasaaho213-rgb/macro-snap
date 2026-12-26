@@ -4,8 +4,46 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macro_snap/screens/result_screen.dart';
+import 'package:macro_snap/data/scan_analysis_repository.dart';
 import 'package:macro_snap/services/gemini_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakeScanRepository implements ScanAnalysisRepository {
+  _FakeScanRepository(this.onAnalyze);
+
+  Future<NutritionResult> Function(String, Map<String, dynamic>?) onAnalyze;
+
+  @override
+  bool get isAvailable => true;
+
+  @override
+  Future<NutritionResult> analyze(
+    String imagePath, {
+    Map<String, dynamic>? itemNameCorrection,
+  }) => onAnalyze(imagePath, itemNameCorrection);
+}
+
+class _FakeScanAllowance implements ScanAllowance {
+  @override
+  final ValueNotifier<int?> remaining = ValueNotifier<int?>(10);
+  int increments = 0;
+  @override
+  Future<int> incrementScan() async => ++increments;
+  @override
+  Future<bool> canScan() async => true;
+  @override
+  Future<bool> refreshFromServer({bool force = false}) async => true;
+  @override
+  Future<int> getScansRemaining() async => 10 - increments;
+  @override
+  Future<void> recordServerCounts({
+    required int used,
+    int? limit,
+    DateTime? resetAt,
+  }) async {}
+  @override
+  Future<void> markLimitReached({int? used, DateTime? resetAt}) async {}
+}
 
 void main() {
   setUp(() => PrivacyChoices.consentOverride = true);
@@ -28,14 +66,20 @@ void main() {
     );
     final response = Completer<NutritionResult>();
     Map<String, dynamic>? sent;
-    GeminiService.mockAnalyze = (_, correction) {
+    final repository = _FakeScanRepository((_, correction) {
       sent = correction;
       return response.future;
-    };
-    addTearDown(() => GeminiService.mockAnalyze = null);
+    });
+    final allowance = _FakeScanAllowance();
+    addTearDown(allowance.remaining.dispose);
     await tester.pumpWidget(
-      const MaterialApp(
-        home: ResultScreen(imagePath: '', reviewResult: initial),
+      MaterialApp(
+        home: ResultScreen(
+          imagePath: '',
+          reviewResult: initial,
+          scanRepository: repository,
+          scanAllowance: allowance,
+        ),
       ),
     );
     await tester.pump(const Duration(seconds: 3));
@@ -69,9 +113,10 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.pump();
     expect(find.text('Paneer'), findsWidgets);
+    expect(allowance.increments, 1);
     expect(find.text('Tofu'), findsNothing);
 
-    GeminiService.mockAnalyze = (_, _) async => throw Exception('offline');
+    repository.onAnalyze = (_, _) async => throw Exception('offline');
     final nextEdit = find.byTooltip('Edit Paneer and recheck photo');
     await tester.ensureVisible(nextEdit);
     await tester.tap(nextEdit);

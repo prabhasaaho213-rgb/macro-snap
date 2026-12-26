@@ -2,7 +2,7 @@ part of 'leaderboard_screen.dart';
 
 extension _LeaderboardRankings on _LeaderboardScreenState {
   Widget _buildRankings(BuildContext context) {
-    final remote = LeaderboardRemote.instance;
+    final remote = _repository;
     final canJoin = remote.canJoin;
     final joined = _service.optIn && _service.hasLocation;
     final needsLocation =

@@ -2,13 +2,12 @@ import '../widgets/localized_text.dart';
 import 'privacy_request_screen.dart';
 import '../l10n/app_localizations.dart';
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
-import '../services/auth_http.dart';
+import '../data/account_api_repository.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,7 +15,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/theme.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../models/diet_profile.dart';
-import '../services/gemini_service.dart';
 import '../services/badge_service.dart';
 import '../services/meal_store.dart';
 import '../services/meal_sync_service.dart';
@@ -41,7 +39,13 @@ import '../core/site_links.dart';
 
 class PhoneLoginScreen extends StatefulWidget {
   final String? returnRoute;
-  const PhoneLoginScreen({super.key, this.returnRoute});
+  const PhoneLoginScreen({
+    super.key,
+    this.returnRoute,
+    this.repository = const BackendAccountApiRepository(),
+  });
+
+  final AccountApiRepository repository;
 
   @override
   State<PhoneLoginScreen> createState() => _PhoneLoginScreenState();
@@ -395,11 +399,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen>
           .trim();
       try {
         // The token identifies the account — only the chosen nickname travels.
-        await AuthHttp.post(
-          Uri.parse('${GeminiService.serverUrl}/register'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({'name': nickname ?? name}),
-        ).timeout(const Duration(seconds: 15));
+        await widget.repository.register(nickname ?? name);
       } catch (e, st) {
         logError('PhoneLoginScreen._signInWithGoogle (register)', e, st);
       }

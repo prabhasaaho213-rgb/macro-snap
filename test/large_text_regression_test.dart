@@ -8,7 +8,7 @@ import 'package:macro_snap/screens/home_screen.dart';
 import 'package:macro_snap/screens/leaderboard_screen.dart';
 import 'package:macro_snap/screens/onboarding_screen.dart';
 import 'package:macro_snap/screens/phone_login_screen.dart';
-import 'package:macro_snap/screens/referral_screen.dart';
+import 'package:macro_snap/screens/invite_friends_screen.dart';
 import 'package:macro_snap/screens/settings_screen.dart';
 import 'package:macro_snap/screens/subscription_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -99,7 +99,7 @@ void main() {
     'Leaderboard': () => const LeaderboardScreen(),
     'DietPlan': () => const DietPlanScreen(),
     'Settings': () => const SettingsScreen(),
-    'Referral': () => const ReferralScreen(),
+    'InviteFriends': () => const InviteFriendsScreen(),
     'Home': () => const HomeScreen(),
     'Subscription': () => SubscriptionScreen(
       loadPlayProducts: () async => {},

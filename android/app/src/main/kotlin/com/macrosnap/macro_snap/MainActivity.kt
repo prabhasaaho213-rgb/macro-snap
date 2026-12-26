@@ -16,7 +16,9 @@ import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
 import android.provider.Settings
-import androidx.core.view.WindowCompat
+import android.graphics.Color
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import com.android.installreferrer.api.InstallReferrerClient
 import com.android.installreferrer.api.InstallReferrerStateListener
 import com.google.firebase.messaging.FirebaseMessaging
@@ -29,18 +31,11 @@ import java.io.File
 /**
  * Main entry point for MacroSnap.
  *
- * Uses [WindowCompat.setDecorFitsSystemWindows] to enable edge-to-edge
- * rendering on Android 15 (SDK 35) and Android 16 (SDK 36).
+ * Enables edge-to-edge on supported Android versions. Flutter's Scaffold and
+ * SafeArea keep interactive content clear of system bars and display cutouts.
  *
- * The newer [androidx.activity.EdgeToEdge] API requires AndroidX Activity
- * 1.9+, which isn't bundled with Flutter 3.47. This deprecated call
- * achieves the same result and is confirmed working across all API levels.
- * Flutter's rendering pipeline draws under the system bars, and
- * [Scaffold] / [SafeArea] handle insets — so no layout changes needed.
- *
- * Extends [FlutterFragmentActivity] (not [FlutterActivity]) so the `health`
- * plugin can use [registerForActivityResult] when requesting Health Connect
- * permissions — that API contract requires the FragmentActivity base.
+ * Extends [FlutterFragmentActivity] so Health Connect can register its
+ * permission activity results.
  */
 class MainActivity : FlutterFragmentActivity() {
     private var setupJournalBridge: SetupJournalBridge? = null
@@ -62,8 +57,12 @@ class MainActivity : FlutterFragmentActivity() {
     private var stepEventSink: EventChannel.EventSink? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Draw under system bars on Android 15+ (SDK 35+).
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        // Configure transparent system bars on older Android versions too.
+        // MacroSnap uses a dark theme even when the device is in light mode.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
         super.onCreate(savedInstanceState)
         captureNotificationDestination(intent)
     }

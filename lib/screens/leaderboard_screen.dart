@@ -10,9 +10,10 @@ import '../ui/stitch/stitch_tokens.dart';
 import '../ui/stitch/stitch_widgets.dart';
 import '../data/india_districts.dart' show matchesSearch;
 import '../data/leaderboard_locations.dart';
+import '../data/leaderboard_repository.dart';
 import '../services/crash_reporting.dart';
 import '../services/leaderboard_remote.dart';
-import '../services/leaderboard_service.dart';
+import '../services/leaderboard_service.dart' show LeaderboardService;
 import '../services/subscription_service.dart';
 import '../widgets/animations.dart';
 import '../widgets/snap_avatar.dart';
@@ -34,7 +35,14 @@ part 'leaderboard_screen_summary.dart';
 /// the numbers here are never a separate copy that can drift from the meal log,
 /// the habits, the water log, a weigh-in or the step count.
 class LeaderboardScreen extends StatefulWidget {
-  const LeaderboardScreen({super.key});
+  const LeaderboardScreen({
+    super.key,
+    this.repository = const RemoteLeaderboardRepository(),
+    this.state = const LocalLeaderboardState(),
+  });
+
+  final LeaderboardRepository repository;
+  final LeaderboardState state;
 
   @override
   State<LeaderboardScreen> createState() => _LeaderboardScreenState();
@@ -50,7 +58,8 @@ enum _PointsPeriod {
 }
 
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
-  LeaderboardService get _service => LeaderboardService.instance;
+  LeaderboardState get _service => widget.state;
+  LeaderboardRepository get _repository => widget.repository;
 
   /// Which board is on screen. District is the default because it is the one
   /// a user can plausibly top; the other two are a tap away.
@@ -140,7 +149,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     final wasState = _service.stateKey;
     final wasDistrict = _service.district;
     var listening = _service.hasLocation ? _listen() : null;
-    await LeaderboardRemote.instance.restoreFromServer();
+    await _repository.restoreFromServer();
     // The restore is the account's copy of the area and can correct what is on
     // the device; if it did, the board subscribed above is the wrong one.
     final moved =
@@ -170,7 +179,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     try {
       do {
         _pendingPublish = false;
-        await LeaderboardRemote.instance.syncWithServer();
+        await _repository.syncWithServer();
       } while (_pendingPublish);
     } finally {
       _publishing = false;
@@ -188,7 +197,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     await _boardSub?.cancel();
     _boardSub = null;
     if (token != _listenToken) return;
-    final remote = LeaderboardRemote.instance;
+    final remote = _repository;
     final canBrowse =
         remote.canJoin &&
         (_scope == LeaderboardScope.india || _service.hasLocation);
@@ -281,7 +290,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     // Joining writes the board on the SERVER. If that cannot be reached, say
     // so: the join is saved on this device and the next sync retries, but the
     // user must not be left believing they are already ranked.
-    final synced = await LeaderboardRemote.instance.syncWithServer();
+    final synced = await _repository.syncWithServer();
     if (!mounted) return;
     if (synced == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -298,7 +307,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     // The server owns the public row, so it is asked FIRST. If it cannot be
     // reached the local flag stays "joined": believing you left while the
     // board still shows your name is worse than an honest failure.
-    final left = await LeaderboardRemote.instance.leaveOnServer();
+    final left = await _repository.leaveOnServer();
     if (!mounted) return;
     if (!left) {
       ScaffoldMessenger.of(context).showSnackBar(

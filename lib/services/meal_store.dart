@@ -240,27 +240,39 @@ class MealStore {
     List<MealRecord> cloudMeals,
     Set<MealRecord> beforeFetch,
   ) async {
+    final account = _activeAccount;
+    if (account == null || account.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    bool sameAccount() =>
+        _activeAccount == account &&
+        AccountPartition.activeFromPrefs(prefs) == account;
+    if (!sameAccount()) return;
     final cloudIds = cloudMeals.map((m) => m.id).toSet();
-    final pending = await PendingSyncQueue.instance.ids();
+    final pending = await PendingSyncQueue.instance.ids(account: account);
     final deleted = <MealRecord>[];
     for (final meal in List<MealRecord>.from(_meals)) {
+      if (!sameAccount()) return;
       if (!beforeFetch.contains(meal)) continue;
       if (cloudIds.contains(meal.id)) continue;
       if (pending.contains(meal.id)) continue;
-      if (!await PendingSyncQueue.instance.isSynced(meal.id)) continue;
+      if (!await PendingSyncQueue.instance.isSynced(meal.id, account: account)) {
+        continue;
+      }
       if (!await MealSyncService.recordRemoteMealDeletion(
         meal.id,
-        account: _activeAccount,
+        account: account,
       )) {
         continue;
       }
+      if (!sameAccount()) return;
       deleted.add(meal);
     }
     if (deleted.isEmpty) return;
     for (final meal in deleted) {
+      if (!sameAccount()) return;
       if (!_meals.remove(meal)) continue;
       unawaited(MealImageStore.instance.remove(meal.imagePath));
-      await PendingSyncQueue.instance.forget(meal.id);
+      await PendingSyncQueue.instance.forget(meal.id, account: account);
     }
     await _save();
     changeNotifier.value++;

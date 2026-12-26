@@ -16,6 +16,7 @@ class _HealthDashboardController extends ChangeNotifier
   double? _caloriesBurned;
   bool _loadFailed = false;
   DateTime? _lastUpdated;
+  DateTime? _lastHealthPaint;
 
   /// The calendar day the figures belong to. A new day clears them instead of
   /// leaving yesterday's numbers on screen until the first read lands.
@@ -118,7 +119,9 @@ class _HealthDashboardController extends ChangeNotifier
     if (service.active && service.todaySteps != null) {
       _lastUpdated = DateTime.now();
     }
-    notifyListeners();
+    // The tab stays mounted offstage. Sensor events must not rebuild its
+    // entire widget tree while it is hidden.
+    if (healthTabVisible.value && _appInForeground) notifyListeners();
     // Scoring is handled centrally (LeaderboardService listens to the sensor),
     // so this only repaints the number. Doing the store writes here as well
     // meant two prefs writes per sensor tick.
@@ -149,6 +152,8 @@ class _HealthDashboardController extends ChangeNotifier
     // Returning to the tab should show current numbers immediately, not the
     // ones from up to [_pollInterval] ago.
     if (healthTabVisible.value) {
+      // Render the latest sensor value accumulated while the tab was hidden.
+      notifyListeners();
       unawaited(StepCounterService.instance.start());
       // A known permission is enough to start the read now. Refreshing
       // availability and grants continues independently in the background.
@@ -272,12 +277,24 @@ class _HealthDashboardController extends ChangeNotifier
           return;
         }
         if (today.ok) {
+          final changed = _steps != today.steps ||
+              _caloriesBurned != today.caloriesBurned;
           _steps = today.steps;
           _caloriesBurned = today.caloriesBurned;
           _lastUpdated = DateTime.now();
+          final repaintDue = _lastHealthPaint == null ||
+              _lastUpdated!.difference(_lastHealthPaint!) >=
+                  const Duration(seconds: 30);
+          final wasFailed = _loadFailed;
+          _loadFailed = false;
+          if (changed || wasFailed || repaintDue) {
+            _lastHealthPaint = _lastUpdated;
+            notifyListeners();
+          }
+        } else if (!_loadFailed) {
+          _loadFailed = true;
+          notifyListeners();
         }
-        _loadFailed = !today.ok;
-        notifyListeners();
         if (today.readError && !today.ok) {
           // Some devices throw while checking an unsupported activity type.
           // Recheck grants only when no data type could be read. Optional

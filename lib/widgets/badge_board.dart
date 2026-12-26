@@ -5,6 +5,7 @@ import 'dart:collection';
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
+import 'decorative_animation_gate.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../models/app_badge.dart';
 import '../services/badge_service.dart';
@@ -262,48 +263,51 @@ class _BadgeMedallionState extends State<_BadgeMedallion>
   late final AnimationController _shine;
   late final AnimationController _pop;
 
+  late final _gate = DecorativeAnimationGate((_) => _syncShine());
+
   @override
   void initState() {
     super.initState();
-    if (widget.earned) {
-      _shine = AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 2200),
-      )..repeat();
-      _pop = AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 500),
-        value: 1,
-      );
+    _shine = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2200),
+    );
+    _pop = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+      value: 1,
+    );
+  }
+
+  void _syncShine() {
+    if (_gate.enabled && widget.earned) {
+      if (!_shine.isAnimating) _shine.repeat();
     } else {
-      _shine = AnimationController(vsync: this);
-      _pop = AnimationController(vsync: this, value: 1);
+      _shine.stop();
+      _shine.value = 0;
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _gate.update(context);
   }
 
   @override
   void didUpdateWidget(covariant _BadgeMedallion oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // A badge earned while the board is open lights up with a bounce + shine.
-    if (widget.earned && !oldWidget.earned) {
-      _shakeNow();
+    if (widget.earned && !oldWidget.earned && _gate.enabled) {
+      _pop.forward(from: 0);
+    } else if (!widget.earned) {
+      _pop.value = 1;
     }
-  }
-
-  Future<void> _shakeNow() async {
-    _shine.duration = const Duration(milliseconds: 2200);
-    _pop
-      ..value = 0
-      ..forward(from: 0);
-    unawaited(
-      _shine.forward(from: 0).then((_) {
-        if (mounted) _shine.repeat();
-      }),
-    );
+    _syncShine();
   }
 
   @override
   void dispose() {
+    _gate.dispose();
     _shine.dispose();
     _pop.dispose();
     super.dispose();
@@ -395,7 +399,9 @@ class _BadgeMedallionState extends State<_BadgeMedallion>
       );
     }
 
-    return SizedBox(width: 38, height: 38, child: Center(child: result));
+    return RepaintBoundary(
+      child: SizedBox(width: 38, height: 38, child: Center(child: result)),
+    );
   }
 }
 
@@ -414,6 +420,15 @@ class _EarnedCheckState extends State<_EarnedCheck>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulse;
 
+  late final _gate = DecorativeAnimationGate((enabled) {
+    if (enabled) {
+      if (!_pulse.isAnimating) _pulse.repeat(reverse: true);
+    } else {
+      _pulse.stop();
+      _pulse.value = 1;
+    }
+  });
+
   @override
   void initState() {
     super.initState();
@@ -421,26 +436,35 @@ class _EarnedCheckState extends State<_EarnedCheck>
       vsync: this,
       duration: const Duration(milliseconds: 1600),
       value: 1,
-    )..repeat(reverse: true);
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _gate.update(context);
   }
 
   @override
   void dispose() {
+    _gate.dispose();
     _pulse.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _pulse,
-      builder: (context, _) => Icon(
-        Icons.check_circle_rounded,
-        size: 17,
-        color: Color.lerp(
-          widget.accent,
-          widget.accent.withValues(alpha: 0.55),
-          _pulse.value,
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _pulse,
+        builder: (context, _) => Icon(
+          Icons.check_circle_rounded,
+          size: 17,
+          color: Color.lerp(
+            widget.accent,
+            widget.accent.withValues(alpha: 0.55),
+            _pulse.value,
+          ),
         ),
       ),
     );

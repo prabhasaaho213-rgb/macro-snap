@@ -29,9 +29,8 @@ class ProBadge extends StatelessWidget {
     // removed. So the mark is for free accounts only — access is still decided
     // by SubscriptionService at each gate, never by this widget.
     //
-    // isSubscribed covers all three ways to be Pro: a paid Razorpay plan, a
-    // referral window, and the admin lifetime grant (which is stored as a
-    // subscription with the 1900 marker), so the owner stops seeing chips too.
+    // isSubscribed includes verified paid access, still-valid legacy grants,
+    // and the admin lifetime grant, so entitled users do not see the chip.
     //
     // ListenableBuilder, not a bare read: the subscription state arrives
     // asynchronously (local load, then the server check, then the admin claim).

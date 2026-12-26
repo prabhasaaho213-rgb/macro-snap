@@ -1,7 +1,7 @@
 name: macro_snap
 description: "Snap a photo, get your macros instantly."
 publish_to: 'none'
-version: 1.5.87+10614
+version: 1.5.91+10618
 
 environment:
   sdk: ^3.12.2
@@ -19,7 +19,8 @@ dependencies:
   uuid: ^4.5.1
   url_launcher: ^6.3.2
   shared_preferences: ^2.3.0
-  flutter_local_notifications: ^18.0.1
+  flutter_local_notifications:
+    path: third_party/flutter_local_notifications
   timezone: ^0.10.1
   share_plus: ^10.1.4
   # Renders the Play Store link as a scannable QR on the weekly share card.

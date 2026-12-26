@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
 import 'crash_reporting.dart';
+import 'health_record_aggregation.dart';
 
 /// One day's activity, as read from the health platform.
 ///
@@ -334,8 +335,6 @@ class HealthService implements HealthStatusSource {
   Future<bool> requestReadPermissions() async {
     if (!isPlatformSupported) return false;
     final access = await checkAccess();
-    if (access.canReadActivity) return true;
-
     final types = <HealthDataType>[];
     final grants = <HealthDataAccess>[];
     if (access.steps != true) {
@@ -431,7 +430,7 @@ class HealthService implements HealthStatusSource {
           endTime: now,
         );
         if (data.isEmpty) return null;
-        final sums = <String, double>{};
+        final intervals = <HealthInterval>[];
         final seen = <String>{};
         for (final d in data) {
           final v = d.value is NumericHealthValue
@@ -441,13 +440,12 @@ class HealthService implements HealthStatusSource {
             final source = d.sourceId.isNotEmpty ? d.sourceId : d.sourceName;
             final key = d.uuid.isNotEmpty ? d.uuid : '$source|$v|$d';
             if (seen.add(key)) {
-              sums.update(source, (n) => n + v, ifAbsent: () => v);
+              intervals.add(HealthInterval(source, d.dateFrom, d.dateTo, v));
             }
           }
         }
-        // Avoid adding the same activity from multiple fitness apps.
-        if (sums.isEmpty) return null;
-        return sums.values.reduce((a, b) => a > b ? a : b);
+        if (intervals.isEmpty) return null;
+        return aggregateHealthIntervals(intervals, start: startOfDay, end: now);
       } catch (e, st) {
         readError = true;
         debugHealthError('fetchToday(${type.name})', e, st);

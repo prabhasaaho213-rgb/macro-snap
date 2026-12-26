@@ -28,7 +28,7 @@ import 'package:macro_snap/screens/leaderboard_screen.dart';
 import 'package:macro_snap/screens/manual_barcode_entry_screen.dart';
 import 'package:macro_snap/screens/profile_screen.dart';
 import 'package:macro_snap/screens/recent_foods_screen.dart';
-import 'package:macro_snap/screens/referral_screen.dart';
+import 'package:macro_snap/screens/invite_friends_screen.dart';
 import 'package:macro_snap/screens/result_screen.dart';
 import 'package:macro_snap/screens/scan_history_screen.dart';
 import 'package:macro_snap/screens/scan_screen.dart';
@@ -264,7 +264,7 @@ class _ReviewHubState extends State<_ReviewHub> {
       ),
       ('Leaderboard', (_) => const LeaderboardScreen()),
       ('Friends League', (_) => const FriendsLeagueScreen()),
-      ('Invite friends', (_) => const ReferralScreen()),
+      ('Invite friends', (_) => const InviteFriendsScreen()),
       ("What's new", (_) => const UpdatesScreen()),
     ];
     return Scaffold(

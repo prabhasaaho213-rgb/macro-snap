@@ -49,7 +49,7 @@ void setDeviceTimezone(String name) {
   }
 }
 
-/// Stable IDs for the seven dated alarms used after suppressing today.
+/// Stable IDs for the seven weekly alarms used after suppressing today.
 int reminderDayId(int base, int weekday) =>
     0x40000000 | ((base & 0x07ffffff) << 3) | (weekday - 1);
 
@@ -91,6 +91,8 @@ Future<void> scheduleReminderDays({
       body: body,
       when: when,
       details: details,
+      // Weekly repeats keep working when the app is not opened again.
+      matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
       payload: payload,
     );
   }

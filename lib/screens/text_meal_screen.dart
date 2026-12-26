@@ -3,22 +3,24 @@ import '../ui/stitch/stitch_widgets.dart';
 import '../widgets/localized_text.dart';
 import '../services/privacy_choices.dart';
 import '../services/subscription_service.dart';
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:uuid/uuid.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/meal_record.dart';
-import '../services/auth_http.dart';
-import '../services/gemini_service.dart';
-import '../services/meal_store.dart';
+import '../data/text_meal_repository.dart';
 import '../widgets/serving_amount_dialog.dart';
 import '../widgets/animations.dart';
 import 'subscription_screen.dart';
 
 class TextMealScreen extends StatefulWidget {
-  const TextMealScreen({super.key});
+  const TextMealScreen({
+    super.key,
+    this.repository = const BackendTextMealRepository(),
+  });
+
+  final TextMealRepository repository;
   @override
   State<TextMealScreen> createState() => _TextMealScreenState();
 }
@@ -93,45 +95,36 @@ class _TextMealScreenState extends State<TextMealScreen> {
       _error = null;
     });
     try {
-      final response = await AuthHttp.post(
-        Uri.parse('${GeminiService.serverUrl}/analyze/text'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'description': _description.text.trim()}),
-      ).timeout(const Duration(seconds: 40));
-      if (response.statusCode != 200) {
-        if (mounted) {
-          setState(
-            () => _error = response.statusCode == 429
-                ? 'Daily estimate limit reached.'
-                : response.statusCode == 403
-                ? 'A Pro subscription is required for estimates.'
-                : 'Could not estimate this meal. Check your connection or retry.',
-          );
-        }
-        return;
-      }
-      final e =
-          (jsonDecode(response.body) as Map<String, dynamic>)['estimate']
-              as Map<String, dynamic>;
+      final e = await widget.repository.estimate(_description.text.trim());
       if (!mounted) return;
       setState(() {
-        _description.text = e['name'] as String;
-        _calories.text = (e['calories'] as num).round().toString();
-        _protein.text = (e['protein'] as num).toStringAsFixed(1);
-        _carbs.text = (e['carbs'] as num).toStringAsFixed(1);
-        _fat.text = (e['fat'] as num).toStringAsFixed(1);
-        _grams = (e['grams'] as num).round().clamp(1, 5000);
+        _description.text = e.name;
+        _calories.text = e.calories.round().toString();
+        _protein.text = e.protein.toStringAsFixed(1);
+        _carbs.text = e.carbs.toStringAsFixed(1);
+        _fat.text = e.fat.toStringAsFixed(1);
+        _grams = e.grams.round().clamp(1, 5000);
         _baseGrams = _grams;
         for (final pair in [
-          (_calories, 'calories'),
-          (_protein, 'protein'),
-          (_carbs, 'carbs'),
-          (_fat, 'fat'),
+          (_calories, e.calories),
+          (_protein, e.protein),
+          (_carbs, e.carbs),
+          (_fat, e.fat),
         ]) {
-          _perGram[pair.$1] = (e[pair.$2] as num).toDouble() / _grams;
+          _perGram[pair.$1] = pair.$2 / _grams;
         }
         _selectedUnit = 'g';
       });
+    } on TextMealEstimateException catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.statusCode == 429
+              ? 'Daily estimate limit reached.'
+              : e.statusCode == 403
+              ? 'A Pro subscription is required for estimates.'
+              : 'Could not estimate this meal. Check your connection or retry.';
+        });
+      }
     } catch (_) {
       if (mounted) {
         setState(
@@ -164,7 +157,7 @@ class _TextMealScreenState extends State<TextMealScreen> {
     }
     setState(() => _busy = true);
     try {
-      await MealStore.instance.add(
+      await widget.repository.save(
         MealRecord(
           id: const Uuid().v4(),
           date: DateTime.now(),

@@ -8,14 +8,14 @@ import '../ui/stitch/stitch_tokens.dart';
 
 /// App invitations share the public Play Store listing and carry no referral
 /// code or subscription reward.
-class ReferralScreen extends StatefulWidget {
-  const ReferralScreen({super.key});
+class InviteFriendsScreen extends StatefulWidget {
+  const InviteFriendsScreen({super.key});
 
   @override
-  State<ReferralScreen> createState() => _ReferralScreenState();
+  State<InviteFriendsScreen> createState() => _InviteFriendsScreenState();
 }
 
-class _ReferralScreenState extends State<ReferralScreen> {
+class _InviteFriendsScreenState extends State<InviteFriendsScreen> {
   static const _storeUrl =
       'https://play.google.com/store/apps/details?id=com.macrosnap.macro_snap';
 

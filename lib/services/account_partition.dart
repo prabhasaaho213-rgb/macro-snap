@@ -214,20 +214,22 @@ class AccountPartition {
       if (value == null) continue;
       // Re-write through the typed setters: SharedPreferences has no generic
       // set(), and a wrong type would silently corrupt the store.
+      bool written;
       if (value is String) {
-        await p.setString(toKey, value);
+        written = await p.setString(toKey, value);
       } else if (value is int) {
-        await p.setInt(toKey, value);
+        written = await p.setInt(toKey, value);
       } else if (value is bool) {
-        await p.setBool(toKey, value);
+        written = await p.setBool(toKey, value);
       } else if (value is double) {
-        await p.setDouble(toKey, value);
+        written = await p.setDouble(toKey, value);
       } else if (value is List<String>) {
-        await p.setStringList(toKey, value);
+        written = await p.setStringList(toKey, value);
       } else {
         continue;
       }
-      moved.add(fromKey);
+      // A false result means the platform did not persist the copy.
+      if (written) moved.add(fromKey);
     }
     for (final sourceKey in moved) {
       await p.remove(sourceKey);

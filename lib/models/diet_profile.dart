@@ -256,6 +256,13 @@ class DietPlanService extends ChangeNotifier {
           key: json[key],
   };
 
+  static Map<String, int> _fieldTimes(Object? raw) => {
+    if (raw is Map)
+      for (final entry in raw.entries)
+        if (entry.key is String && entry.value is num)
+          entry.key as String: (entry.value as num).toInt(),
+  };
+
   /// Returns the last generated plan only when it was made for this exact
   /// profile. Old plans remain harmlessly stored after a profile edit but are
   /// never shown for a different goal, diet, or set of body measurements.
@@ -434,14 +441,26 @@ class DietPlanService extends ChangeNotifier {
     Map<String, dynamic> data,
     Map<String, dynamic> pending, {
     required bool cloudChecked,
+    Map<String, int>? fieldTimes,
   }) async {
+    final key = AccountPartition.key('diet_profile', suffix);
+    Map<String, int> existingTimes = {};
+    try {
+      final raw = prefs.getString(key);
+      if (raw != null) {
+        existingTimes = _fieldTimes(jsonDecode(raw)['fieldUpdatedAt']);
+      }
+    } catch (_) {
+      // A legacy or malformed cache has no field timestamps.
+    }
+    final times = fieldTimes ?? existingTimes;
     final json = jsonEncode({
       ...data,
+      if (times.isNotEmpty) 'fieldUpdatedAt': times,
       if (cloudChecked) 'cloudProfileChecked': true,
       if (pending.isNotEmpty) 'pendingCloud': pending,
       if (_deferredLegacyReads.contains(suffix)) 'legacyProfilePending': true,
     });
-    final key = AccountPartition.key('diet_profile', suffix);
 
     // The profile is small and account-scoped. Persist it in preferences first
     // so path-provider or file-system failures cannot block onboarding saves.
@@ -567,7 +586,20 @@ class DietPlanService extends ChangeNotifier {
         pending = data;
       }
       if (AccountPartition.activeFromPrefs(prefs) != account) return false;
-      await _cache(prefs, suffix, data, pending, cloudChecked: true);
+      final localTimes = _fieldTimes(stored['fieldUpdatedAt']);
+      final restoredTimes = _fieldTimes(cloud.data?['fieldUpdatedAt']);
+      await _cache(
+        prefs,
+        suffix,
+        data,
+        pending,
+        cloudChecked: true,
+        fieldTimes: {
+          ...restoredTimes,
+          for (final key in pending.keys)
+            if (localTimes.containsKey(key)) key: localTimes[key]!,
+        },
+      );
       if (AccountPartition.activeFromPrefs(prefs) != account) return false;
       _apply(data);
       return pending.isNotEmpty;
@@ -611,6 +643,12 @@ class DietPlanService extends ChangeNotifier {
           if (suffix.isNotEmpty) ...fields,
         };
         final cloudChecked = stored['cloudProfileChecked'] == true;
+        final times = _fieldTimes(stored['fieldUpdatedAt']);
+        final now = DateTime.now().microsecondsSinceEpoch;
+        for (final key in fields.keys) {
+          final previous = times[key] ?? 0;
+          times[key] = now > previous ? now : previous + 1;
+        }
         try {
           await _cache(
             prefs,
@@ -618,6 +656,7 @@ class DietPlanService extends ChangeNotifier {
             data,
             pending,
             cloudChecked: cloudChecked,
+            fieldTimes: times,
           );
         } catch (_) {
           if (recovery == null) rethrow;
@@ -675,16 +714,25 @@ class DietPlanService extends ChangeNotifier {
         final pending = _profileData(
           rawPending is Map<String, dynamic> ? rawPending : null,
         );
-        return (account: account, suffix: suffix, pending: pending);
+        return (
+          account: account,
+          suffix: suffix,
+          pending: pending,
+          times: _fieldTimes(stored['fieldUpdatedAt']),
+        );
       });
       if (snapshot == null) return false;
       final pending = snapshot.pending;
       if (pending.isEmpty) return true;
-      final sync = testSyncCloudProfile ?? MealSyncService.syncDietProfile;
-      final ok = await sync(
-        pending,
-        account: snapshot.account,
-      ).timeout(const Duration(seconds: 10));
+      final override = testSyncCloudProfile;
+      final upload = override != null
+          ? override(pending, account: snapshot.account)
+          : MealSyncService.syncDietProfile(
+              pending,
+              account: snapshot.account,
+              fieldTimes: snapshot.times,
+            );
+      final ok = await upload.timeout(const Duration(seconds: 10));
       if (ok) {
         await _serialize(() async {
           final prefs = await SharedPreferences.getInstance().timeout(
@@ -712,6 +760,9 @@ class DietPlanService extends ChangeNotifier {
             cloudChecked: true,
           );
         });
+        // A remote field may have won the conflict. Refresh the local view
+        // after clearing the uploaded pending fields.
+        if (override == null) unawaited(load(preferCloud: true));
       }
       return ok;
     } catch (e, st) {

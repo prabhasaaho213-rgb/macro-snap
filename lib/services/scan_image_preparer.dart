@@ -2,6 +2,9 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
+/// Shared by upload normalization and the scan/result image cache keys.
+const int scanImageMaxEdge = 1024;
+
 /// Normalizes captured photos before upload to stay inside Vercel's request
 /// body limit while retaining enough detail for food identification.
 ///
@@ -17,10 +20,10 @@ Uint8List prepareScanImageBytes(Uint8List sourceBytes) {
   final longestEdge = oriented.width >= oriented.height
       ? oriented.width
       : oriented.height;
-  final resized = longestEdge > 1024
+  final resized = longestEdge > scanImageMaxEdge
       ? oriented.width >= oriented.height
-            ? img.copyResize(oriented, width: 1024)
-            : img.copyResize(oriented, height: 1024)
+            ? img.copyResize(oriented, width: scanImageMaxEdge)
+            : img.copyResize(oriented, height: scanImageMaxEdge)
       : oriented;
 
   const maxUploadBytes = 4 * 1024 * 1024;

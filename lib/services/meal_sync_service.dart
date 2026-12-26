@@ -11,6 +11,7 @@ import 'account_backup_queue.dart';
 import 'account_partition.dart';
 import 'badge_merge.dart';
 import 'crash_reporting.dart';
+import 'diet_field_merge.dart';
 import 'firebase_identity.dart';
 import 'sync_status_service.dart';
 
@@ -283,13 +284,41 @@ class MealSyncService {
     }
   }
 
-  /// Persists a tombstone discovered while restoring a remotely deleted meal.
-  /// This prevents an older offline device from uploading the deleted copy
-  /// after it reconnects.
+  /// Confirms a deletion observed in a complete restore. A meal may have
+  /// been restored on another device since that read, so never delete it here.
   static Future<bool> recordRemoteMealDeletion(
     String mealId, {
     String? account,
-  }) => removeMeal(mealId, account: account);
+  }) async {
+    final uid = await FirebaseIdentity.currentUid(account: account);
+    if (_isGuestUid(uid)) return false;
+    try {
+      final owner = uid!;
+      final mealRef = _db.collection('meals').doc(mealId);
+      final marker = _db
+          .collection('mealTombstones')
+          .doc(owner)
+          .collection('meals')
+          .doc(mealId);
+      return await _db
+          .runTransaction((tx) async {
+            final meal = await tx.get(mealRef);
+            final tombstone = await tx.get(marker);
+            if (meal.exists) return false;
+            if (!tombstone.exists) {
+              tx.set(marker, {
+                'uid': owner,
+                'deletedAt': DateTime.now().millisecondsSinceEpoch,
+              });
+            }
+            return true;
+          })
+          .timeout(const Duration(seconds: 12));
+    } catch (e, st) {
+      logError('MealSyncService.recordRemoteMealDeletion', e, st);
+      return false;
+    }
+  }
 
   /// Fetch the signed-in user's meals, reporting whether the read succeeded and
   /// whether it was complete (see [restorePageSize]).
@@ -777,15 +806,37 @@ class MealSyncService {
   static Future<bool> syncDietProfile(
     Map<String, dynamic> profileJson, {
     required String account,
+    Map<String, int> fieldTimes = const {},
   }) async {
     final uid = await FirebaseIdentity.currentUid(account: account);
     if (_isGuestUid(uid)) return false;
     try {
-      await _db.collection('dietProfiles').doc(uid).set({
-        ...profileJson,
-        'uid': uid,
-        'updatedAt': DateTime.now(),
-      }, SetOptions(merge: true));
+      final ref = _db.collection('dietProfiles').doc(uid);
+      await _db.runTransaction((tx) async {
+        final existing = (await tx.get(ref)).data() ?? <String, dynamic>{};
+        final rawTimes = existing['fieldUpdatedAt'];
+        final times = <String, int>{
+          if (rawTimes is Map)
+            for (final entry in rawTimes.entries)
+              if (entry.key is String && entry.value is num)
+                entry.key as String: (entry.value as num).toInt(),
+        };
+        final merged = mergeDietFields(
+          remote: existing,
+          remoteTimes: times,
+          legacyTime: _timestampMicros(existing['updatedAt']),
+          local: profileJson,
+          localTimes: fieldTimes,
+        );
+        if (merged.fields.isNotEmpty) {
+          tx.set(ref, {
+            ...merged.fields,
+            'uid': uid,
+            'updatedAt': FieldValue.serverTimestamp(),
+            'fieldUpdatedAt': merged.times,
+          }, SetOptions(merge: true));
+        }
+      });
       SyncStatusService.instance.reportSuccess();
       return true;
     } catch (e, st) {
