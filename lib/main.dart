@@ -73,6 +73,14 @@ Future<void> main() async {
   await runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
+      // Keep Flutter's window mode consistent with Android's edge-to-edge
+      // configuration, including on devices older than Android 15.
+      unawaited(
+        _guardStartup(
+          () => SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge),
+          'edge-to-edge mode',
+        ),
+      );
 
       // ── First frame first ─────────────────────────────────────────
       // Startup work used to be awaited *before* `runApp`, so the app showed

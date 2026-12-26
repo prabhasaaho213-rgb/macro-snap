@@ -169,8 +169,8 @@ void main() {
       // Step 1: cancel the existing daily reminder for today.
       expect(_cancelIds(), contains(HabitReminderService.notificationId(h)));
 
-      // Step 2: create a date-specific one-off for tomorrow. The plugin
-      // ignores the scheduled date whenever a repeat component is supplied.
+      // Step 2: create weekly repeats starting tomorrow. The Android plugin
+      // patch preserves the supplied first date before repeating.
       // NOTE: the service computes dates in tz.local (UTC in tests), so the
       // expectation must be built in UTC too — comparing against local
       // DateTime.now() would be off by a day during early-morning local hours.
@@ -200,9 +200,8 @@ void main() {
       );
       expect(
         args['matchDateTimeComponents'],
-        isNull,
-        reason:
-            'a shifted schedule must be one-off because repeating components ignore the target date',
+        DateTimeComponents.dayOfWeekAndTime.index,
+        reason: 'weekly repeats must continue after the first seven days',
       );
     },
   );

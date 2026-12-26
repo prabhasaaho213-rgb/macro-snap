@@ -175,6 +175,10 @@ class ModerationUser {
   final bool suspended;
 }
 
+class AdminDashboardAccessDenied implements Exception {
+  const AdminDashboardAccessDenied();
+}
+
 class AdminDashboardService {
   static const _timeout = Duration(seconds: 10);
   static final _activitySent = <String, DateTime>{};
@@ -338,7 +342,8 @@ class AdminDashboardService {
   static Future<AdminDashboardSnapshot> fetch() async {
     final response = await AuthHttp.get(
       _url('/admin/dashboard'),
-    ).timeout(_timeout);
+    ).timeout(const Duration(seconds: 30));
+    if (response.statusCode == 403) throw const AdminDashboardAccessDenied();
     if (response.statusCode != 200) {
       throw StateError('Dashboard data unavailable');
     }

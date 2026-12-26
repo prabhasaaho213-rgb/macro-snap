@@ -150,6 +150,7 @@ kotlin {
 }
 
 dependencies {
+    implementation("androidx.activity:activity:1.12.4")
     implementation(platform("com.google.firebase:firebase-bom:34.19.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-messaging")

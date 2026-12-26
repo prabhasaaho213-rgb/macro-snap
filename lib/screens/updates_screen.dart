@@ -55,8 +55,31 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   static const List<_UpdateEntry> _changelog = [
     _UpdateEntry(
       version: UpdatesScreen.latestVersion,
-      date: '2026-12-24',
+      date: '2026-12-25',
       isLatest: true,
+      notes: [
+        'Reduced decorative animation work during page transitions.',
+        'The admin dashboard can show saved install totals while Play reports refresh.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.89',
+      date: '2026-12-25',
+      notes: ['Improved Android system bar and display cutout handling.'],
+    ),
+    _UpdateEntry(
+      version: '1.5.88',
+      date: '2026-12-25',
+      notes: [
+        'Restored meals and account profiles are protected during sync.',
+        'Subscription checks retain your status during service outages and account changes.',
+        'Habit reminders keep repeating, and Health Connect combines separate activity periods.',
+        'Diet profile edits merge by field across devices.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.87',
+      date: '2026-12-24',
       notes: [
         'Daily reminders repeat reliably and notification actions refresh habit progress.',
         'Edited meal nutrition, barcode retries, and synced achievements are more reliable.',

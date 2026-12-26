@@ -59,8 +59,11 @@ class StepCounterService extends ChangeNotifier {
   static const String _lastTotalPref = 'sensor_steps_last_total';
   static const String _lastAtPref = 'sensor_steps_last_at';
 
-  /// The persisted key for [base] in the ACTIVE account's partition. Resolved
-  /// per call rather than cached: the account can change between two reads.
+  String? _partitionAccount;
+  Future<void> _writeTail = Future<void>.value();
+  final Map<String, int> _writeRevisions = {};
+
+  /// The persisted key for [base] in the active account's partition.
   static String _key(SharedPreferences prefs, String base) =>
       AccountPartition.key(
         base,
@@ -265,6 +268,8 @@ class StepCounterService extends ChangeNotifier {
   /// previous person's walking as their own leaderboard points. Rebasing means
   /// each account only scores the steps taken while it was the active one.
   Future<void> resetForNewAccount() async {
+    final prefs = await SharedPreferences.getInstance();
+    _partitionAccount = AccountPartition.activeFromPrefs(prefs);
     _carried = 0;
     _baseline = _lastTotal;
     _todaySteps = 0;
@@ -294,6 +299,7 @@ class StepCounterService extends ChangeNotifier {
   Future<void> _restore() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      _partitionAccount = AccountPartition.activeFromPrefs(prefs);
       if (prefs.getString(_key(prefs, _dayPref)) == _dayStamp()) {
         // −1 means "no reading yet today", which is different from a genuine
         // baseline of 0 (the counter really can start at 0 right after boot).
@@ -423,18 +429,36 @@ class StepCounterService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _persist() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_key(prefs, _dayPref), _day ?? _dayStamp());
-      await prefs.setInt(_key(prefs, _baselinePref), _baseline ?? -1);
-      await prefs.setInt(_key(prefs, _carriedPref), _carried);
-      await prefs.setInt(_key(prefs, _todayPref), _todaySteps ?? 0);
-      await prefs.setInt(_key(prefs, _lastTotalPref), _lastTotal ?? -1);
-      await prefs.setInt(_key(prefs, _lastAtPref), _lastAtMs ?? -1);
-    } catch (e, st) {
-      logError('StepCounterService.persist', e, st);
-    }
+  Future<void> _persist() {
+    final account = _partitionAccount;
+    if (account == null) return Future<void>.value();
+    final suffix = AccountPartition.suffix(account);
+    final day = _day ?? _dayStamp();
+    final baseline = _baseline ?? -1;
+    final carried = _carried;
+    final today = _todaySteps ?? 0;
+    final total = _lastTotal ?? -1;
+    final at = _lastAtMs ?? -1;
+    final revision = (_writeRevisions[account] ?? 0) + 1;
+    _writeRevisions[account] = revision;
+    final write = _writeTail.then((_) async {
+      // A newer snapshot for this partition already contains these steps.
+      if (_writeRevisions[account] != revision) return;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        String key(String base) => AccountPartition.key(base, suffix);
+        await prefs.setString(key(_dayPref), day);
+        await prefs.setInt(key(_baselinePref), baseline);
+        await prefs.setInt(key(_carriedPref), carried);
+        await prefs.setInt(key(_todayPref), today);
+        await prefs.setInt(key(_lastTotalPref), total);
+        await prefs.setInt(key(_lastAtPref), at);
+      } catch (e, st) {
+        logError('StepCounterService.persist', e, st);
+      }
+    });
+    _writeTail = write;
+    return write;
   }
 
   static String _dayStamp([DateTime? at]) {

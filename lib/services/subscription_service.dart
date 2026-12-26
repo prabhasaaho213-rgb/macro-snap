@@ -138,10 +138,12 @@ class SubscriptionService extends ChangeNotifier {
     if (Firebase.apps.isEmpty) return null;
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return null;
+    bool sameUser() => FirebaseAuth.instance.currentUser?.uid == user.uid;
 
     final fresh = !_claimsRefreshed;
     try {
       final token = await user.getIdTokenResult(fresh);
+      if (!sameUser()) return null;
       _claimsRefreshed = true;
       final known = token.claims?['admin'] == true;
       _adminKnown = known;
@@ -152,6 +154,7 @@ class SubscriptionService extends ChangeNotifier {
       if (fresh) {
         try {
           final cached = await user.getIdTokenResult(false);
+          if (!sameUser()) return null;
           _claimsRefreshed = true;
           final known = cached.claims?['admin'] == true;
           _adminKnown = known;
@@ -199,6 +202,7 @@ class SubscriptionService extends ChangeNotifier {
           // again — a stale cached claim from the previous user must not be
           // what decides the new one's Pro.
           _claimsRefreshed = false;
+          _adminKnown = null;
           unawaited(refreshAdminState());
         },
         onError: (Object e, StackTrace st) =>
@@ -213,18 +217,26 @@ class SubscriptionService extends ChangeNotifier {
   /// Applies the current claim: grant lifetime Pro to the admin, otherwise let
   /// [load] strip a marker that no longer belongs to this account.
   Future<void> refreshAdminState() async {
-    if (await isAdmin()) {
-      await _ensureAdminGrant();
+    final prefs = await SharedPreferences.getInstance();
+    final account = AccountPartition.activeFromPrefs(prefs);
+    final admin = await isAdmin();
+    if (AccountPartition.activeFromPrefs(prefs) != account) return;
+    if (admin) {
+      await _ensureAdminGrant(expectedAccount: account);
     } else {
       await load();
     }
   }
 
   /// Idempotent: grants the lifetime marker only when it isn't already set.
-  Future<void> _ensureAdminGrant() async {
+  Future<void> _ensureAdminGrant({String? expectedAccount}) async {
     final p = await SharedPreferences.getInstance();
+    if (expectedAccount != null &&
+        AccountPartition.activeFromPrefs(p) != expectedAccount) {
+      return;
+    }
     if (_subscribed && p.getString(_subscribedAtKey) == _lifetimeDate) return;
-    await _grantLifetimeAdmin();
+    await _grantLifetimeAdmin(expectedAccount: expectedAccount);
   }
 
   /// Pro truth for paywall GATES: Pro right now (paid, a time-limited grant, or
@@ -269,10 +281,11 @@ class SubscriptionService extends ChangeNotifier {
       }
     }
     final admin = resolveAdmin ? await _adminClaim() : null;
+    if (AccountPartition.activeFromPrefs(p) != active) return;
     if (admin == true) {
       // Owner: force lifetime Pro, regardless of any previous paid state.
       if (at != _lifetimeDate) {
-        await _grantLifetimeAdmin();
+        await _grantLifetimeAdmin(expectedAccount: active);
       }
       subscribed = true;
       at = _lifetimeDate;
@@ -317,11 +330,21 @@ class SubscriptionService extends ChangeNotifier {
   /// Marker timestamp shown for the admin's lifetime subscription.
   static final String _lifetimeDate = '1900-01-01T00:00:00.000';
 
-  Future<void> _grantLifetimeAdmin() async {
+  Future<void> _grantLifetimeAdmin({String? expectedAccount}) async {
     final p = await SharedPreferences.getInstance();
+    bool current() =>
+        expectedAccount == null ||
+        AccountPartition.activeFromPrefs(p) == expectedAccount;
+    if (!current()) return;
     await p.setBool(_subscribedKey, true);
+    if (!current()) return;
     await p.setString(_subscribedAtKey, _lifetimeDate);
-    await p.setString(_subscribedOwnerKey, AccountPartition.activeFromPrefs(p));
+    if (!current()) return;
+    await p.setString(
+      _subscribedOwnerKey,
+      expectedAccount ?? AccountPartition.activeFromPrefs(p),
+    );
+    if (!current()) return;
     _subscribed = true;
     _subscribedAt = _lifetimeDate;
     notifyListeners();
@@ -348,25 +371,35 @@ class SubscriptionService extends ChangeNotifier {
   /// subscription or an expired time-limited grant stops showing the Pro look
   /// right away.
   Future<void> verifyServerSubscription() async {
+    final p = await SharedPreferences.getInstance();
+    final accountId = AccountPartition.activeFromPrefs(p);
+    final uid = Firebase.apps.isEmpty
+        ? null
+        : FirebaseAuth.instance.currentUser?.uid;
+    bool sameAccount() =>
+        AccountPartition.activeFromPrefs(p) == accountId &&
+        (uid == null || FirebaseAuth.instance.currentUser?.uid == uid);
     // The admin's lifetime Pro is claim-based; don't let the server override it.
     if (await isAdmin()) {
-      await _ensureAdminGrant();
+      if (sameAccount()) await _ensureAdminGrant(expectedAccount: accountId);
       return;
     }
 
     // Always ask the backend on resume. A cached users/{uid}.subscribed flag
     // cannot distinguish a Play renewal from an expired subscription, while
     // the backend checks the current Play expiry and grants.
-    final p = await SharedPreferences.getInstance();
     final email = p.getString('email');
-    final accountId = AccountPartition.activeFromPrefs(p);
     if ((email == null || email.isEmpty) && accountId.isEmpty) {
       return; // Guest — nothing to verify.
     }
     try {
       final uri = Uri.parse('${GeminiService.serverUrl}/subscription/status');
-      final res = await AuthHttp.get(uri).timeout(const Duration(seconds: 8));
-      if (res.statusCode != 200) return;
+      if (!sameAccount()) return;
+      final res = await AuthHttp.get(
+        uri,
+        expectedUid: uid,
+      ).timeout(const Duration(seconds: 8));
+      if (res.statusCode != 200 || !sameAccount()) return;
       final data = jsonDecode(res.body) as Map<String, dynamic>;
       if (data['subscribed'] == true) {
         // Remember the end date of a server-granted time-limited window
@@ -380,11 +413,12 @@ class SubscriptionService extends ChangeNotifier {
         } else {
           await p.remove(_proUntilKey);
         }
+        if (!sameAccount()) return;
         final proUntilChanged = _proUntil != until;
         _proUntil = until;
         _paid = until == null;
         if (!_subscribed) {
-          await activate();
+          await activate(expectedAccount: accountId);
         } else if (proUntilChanged) {
           notifyListeners();
         }
@@ -393,7 +427,7 @@ class SubscriptionService extends ChangeNotifier {
         // no active Pro at all (cancelled subscription, expired time-limited grant
         // window). Non-200 answers return earlier and network errors land
         // in the catch below, so a bad connection never downgrades anyone.
-        await _deactivate();
+        await _deactivate(expectedAccount: accountId);
       }
     } catch (_) {
       // Offline or server unreachable — keep the local state as-is, but
@@ -418,12 +452,22 @@ class SubscriptionService extends ChangeNotifier {
     await activate();
   }
 
-  Future<void> activate() async {
+  Future<void> activate({String? expectedAccount}) async {
     final now = DateTime.now().toIso8601String();
     final p = await SharedPreferences.getInstance();
+    bool current() =>
+        expectedAccount == null ||
+        AccountPartition.activeFromPrefs(p) == expectedAccount;
+    if (!current()) return;
     await p.setString(_subscribedAtKey, now);
+    if (!current()) return;
     await p.setBool(_subscribedKey, true);
-    await p.setString(_subscribedOwnerKey, AccountPartition.activeFromPrefs(p));
+    if (!current()) return;
+    await p.setString(
+      _subscribedOwnerKey,
+      expectedAccount ?? AccountPartition.activeFromPrefs(p),
+    );
+    if (!current()) return;
     _subscribed = true;
     _subscribedAt = now;
     notifyListeners();
@@ -443,13 +487,21 @@ class SubscriptionService extends ChangeNotifier {
   /// said the account is free (cancelled subscription, expired time-limited grant
   /// window). Only reached from a successful 200 /subscription/status
   /// answer — network failures keep the local state untouched.
-  Future<void> _deactivate() async {
+  Future<void> _deactivate({String? expectedAccount}) async {
     if (!_subscribed && _proUntil == null) return;
     final p = await SharedPreferences.getInstance();
+    bool current() =>
+        expectedAccount == null ||
+        AccountPartition.activeFromPrefs(p) == expectedAccount;
+    if (!current()) return;
     await p.remove(_subscribedKey);
+    if (!current()) return;
     await p.remove(_subscribedAtKey);
+    if (!current()) return;
     await p.remove(_proUntilKey);
+    if (!current()) return;
     await p.remove(_subscribedOwnerKey);
+    if (!current()) return;
     _subscribed = false;
     _paid = false;
     _subscribedAt = null;

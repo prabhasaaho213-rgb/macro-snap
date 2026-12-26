@@ -79,14 +79,21 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   }
 
   Future<AdminDashboardSnapshot> _fetch() =>
-      _inFlight ??= AdminDashboardService.fetch()
-          .then((data) {
-            _lastSnapshot = data;
-            return data;
-          })
-          .whenComplete(() {
-            _inFlight = null;
-          });
+      _inFlight ??= _loadSnapshot().whenComplete(() {
+        _inFlight = null;
+      });
+
+  Future<AdminDashboardSnapshot> _loadSnapshot() async {
+    try {
+      final data = await AdminDashboardService.fetch();
+      _lastSnapshot = data;
+      return data;
+    } on AdminDashboardAccessDenied {
+      // A real denial must never leave private metrics visible as stale data.
+      _lastSnapshot = null;
+      rethrow;
+    }
+  }
 
   Future<void> _refresh() async {
     final request = _fetch();

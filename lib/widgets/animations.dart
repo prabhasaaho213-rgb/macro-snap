@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'decorative_animation_gate.dart';
 import 'package:flutter/material.dart';
 import '../ui/stitch/stitch_tokens.dart';
 
@@ -375,19 +376,41 @@ class _ShimmerLoadingState extends State<ShimmerLoading>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _anim;
+  late final _gate = DecorativeAnimationGate((_) => _sync());
+
+  void _sync() {
+    if (widget.isLoading && _gate.enabled) {
+      if (!_controller.isAnimating) _controller.repeat();
+    } else {
+      _controller.stop();
+    }
+  }
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: widget.duration)
-      ..repeat();
+    _controller = AnimationController(vsync: this, duration: widget.duration);
     _anim = Tween<double>(begin: -1.5, end: 2.5).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeInOutSine),
     );
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _gate.update(context);
+  }
+
+  @override
+  void didUpdateWidget(covariant ShimmerLoading oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _controller.duration = widget.duration;
+    _sync();
+  }
+
+  @override
   void dispose() {
+    _gate.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -396,36 +419,38 @@ class _ShimmerLoadingState extends State<ShimmerLoading>
   Widget build(BuildContext context) {
     if (!widget.isLoading) return widget.child;
 
-    return AnimatedBuilder(
-      animation: _anim,
-      builder: (context, _) {
-        return ShaderMask(
-          blendMode: BlendMode.srcATop,
-          shaderCallback: (bounds) => LinearGradient(
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-            colors: const [
-              Colors.transparent,
-              Colors.transparent,
-              Color(0x44FFFFFF),
-              Color(0x88FFFFFF),
-              Color(0x44FFFFFF),
-              Colors.transparent,
-              Colors.transparent,
-            ],
-            stops: [
-              0.0,
-              (_anim.value - 0.4).clamp(0.0, 1.0),
-              (_anim.value - 0.2).clamp(0.0, 1.0),
-              _anim.value.clamp(0.0, 1.0),
-              (_anim.value + 0.2).clamp(0.0, 1.0),
-              (_anim.value + 0.4).clamp(0.0, 1.0),
-              1.0,
-            ],
-          ).createShader(bounds),
-          child: widget.child,
-        );
-      },
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _anim,
+        builder: (context, _) {
+          return ShaderMask(
+            blendMode: BlendMode.srcATop,
+            shaderCallback: (bounds) => LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: const [
+                Colors.transparent,
+                Colors.transparent,
+                Color(0x44FFFFFF),
+                Color(0x88FFFFFF),
+                Color(0x44FFFFFF),
+                Colors.transparent,
+                Colors.transparent,
+              ],
+              stops: [
+                0.0,
+                (_anim.value - 0.4).clamp(0.0, 1.0),
+                (_anim.value - 0.2).clamp(0.0, 1.0),
+                _anim.value.clamp(0.0, 1.0),
+                (_anim.value + 0.2).clamp(0.0, 1.0),
+                (_anim.value + 0.4).clamp(0.0, 1.0),
+                1.0,
+              ],
+            ).createShader(bounds),
+            child: widget.child,
+          );
+        },
+      ),
     );
   }
 }

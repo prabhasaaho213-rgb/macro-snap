@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/haptics.dart';
+import 'decorative_animation_gate.dart';
 import '../ui/stitch/stitch_tokens.dart';
 
 /// A slide or tap control that opens the checkout confirmation flow.
@@ -36,11 +37,13 @@ class _GlowSubscribeSliderState extends State<GlowSubscribeSlider>
   bool _confirming = false;
   bool _reduceMotion = false;
   bool _focused = false;
+  late final _gate = DecorativeAnimationGate((_) => _updateShine());
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    _gate.update(context);
     _updateShine();
   }
 
@@ -51,7 +54,7 @@ class _GlowSubscribeSliderState extends State<GlowSubscribeSlider>
   }
 
   void _updateShine() {
-    if (widget.onConfirm != null && !_reduceMotion) {
+    if (widget.onConfirm != null && !_reduceMotion && _gate.enabled) {
       if (!_shine.isAnimating) _shine.repeat();
     } else {
       _shine.stop();
@@ -90,6 +93,7 @@ class _GlowSubscribeSliderState extends State<GlowSubscribeSlider>
 
   @override
   void dispose() {
+    _gate.dispose();
     _progress.dispose();
     _shine.dispose();
     super.dispose();
@@ -163,135 +167,137 @@ class _GlowSubscribeSliderState extends State<GlowSubscribeSlider>
                       _reset();
                     }
                   : null,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(32),
-                child: AnimatedBuilder(
-                  animation: Listenable.merge([_progress, _shine]),
-                  builder: (context, _) {
-                    final p = _progress.value;
-                    return Stack(
-                      children: [
-                        Positioned.fill(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: StitchTokens.surfaceContainer,
-                              borderRadius: BorderRadius.circular(32),
-                              border: Border.all(
-                                color: _focused
-                                    ? StitchTokens.primary
-                                    : enabled
-                                    ? const Color(0xFFA94820)
-                                    : StitchTokens.outlineVariant,
-                                width: _focused ? 2 : 1,
-                              ),
-                            ),
-                          ),
-                        ),
-                        if (p > 0)
+              child: RepaintBoundary(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(32),
+                  child: AnimatedBuilder(
+                    animation: Listenable.merge([_progress, _shine]),
+                    builder: (context, _) {
+                      final p = _progress.value;
+                      return Stack(
+                        children: [
                           Positioned.fill(
-                            child: Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: FractionallySizedBox(
-                                widthFactor: p,
-                                heightFactor: 1,
-                                child: const DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: [
-                                        Color(0xFF7E2A0E),
-                                        Color(0xFFE45215),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        if (enabled && !_reduceMotion && !_dragging)
-                          PositionedDirectional(
-                            start:
-                                _shine.value * (constraints.maxWidth + 100) -
-                                100,
-                            top: -18,
-                            bottom: -18,
-                            width: 80,
-                            child: IgnorePointer(
-                              child: Transform.rotate(
-                                angle: .35,
-                                child: const DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: [
-                                        Colors.transparent,
-                                        Color(0x24FFFFFF),
-                                        Colors.transparent,
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 54),
-                          child: Padding(
-                            padding: const EdgeInsetsDirectional.fromSTEB(
-                              54,
-                              12,
-                              16,
-                              12,
-                            ),
-                            child: Center(
-                              child: Text(
-                                widget.label,
-                                textAlign: TextAlign.center,
-                                style: StitchTokens.labelLg.copyWith(
-                                  color: enabled
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: StitchTokens.surfaceContainer,
+                                borderRadius: BorderRadius.circular(32),
+                                border: Border.all(
+                                  color: _focused
                                       ? StitchTokens.primary
-                                      : StitchTokens.onSurfaceVariant,
+                                      : enabled
+                                      ? const Color(0xFFA94820)
+                                      : StitchTokens.outlineVariant,
+                                  width: _focused ? 2 : 1,
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                        Positioned.fill(
-                          child: Padding(
-                            padding: const EdgeInsets.all(6),
-                            child: Align(
-                              alignment: AlignmentDirectional(-1 + 2 * p, 0),
-                              child: Container(
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: enabled
-                                      ? StitchTokens.primaryContainer
-                                      : StitchTokens.surfaceContainerHighest,
-                                  boxShadow: enabled
-                                      ? const [
-                                          BoxShadow(
-                                            color: Color(0x66FF6B2B),
-                                            blurRadius: 14,
-                                          ),
-                                        ]
-                                      : null,
+                          if (p > 0)
+                            Positioned.fill(
+                              child: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: FractionallySizedBox(
+                                  widthFactor: p,
+                                  heightFactor: 1,
+                                  child: const DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          Color(0xFF7E2A0E),
+                                          Color(0xFFE45215),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                                child: Icon(
-                                  rtl
-                                      ? Icons.arrow_back_rounded
-                                      : Icons.arrow_forward_rounded,
-                                  color: enabled
-                                      ? StitchTokens.onPrimaryContainer
-                                      : StitchTokens.onSurfaceVariant,
-                                  size: 22,
+                              ),
+                            ),
+                          if (enabled && !_reduceMotion && !_dragging)
+                            PositionedDirectional(
+                              start:
+                                  _shine.value * (constraints.maxWidth + 100) -
+                                  100,
+                              top: -18,
+                              bottom: -18,
+                              width: 80,
+                              child: IgnorePointer(
+                                child: Transform.rotate(
+                                  angle: .35,
+                                  child: const DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          Colors.transparent,
+                                          Color(0x24FFFFFF),
+                                          Colors.transparent,
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 54),
+                            child: Padding(
+                              padding: const EdgeInsetsDirectional.fromSTEB(
+                                54,
+                                12,
+                                16,
+                                12,
+                              ),
+                              child: Center(
+                                child: Text(
+                                  widget.label,
+                                  textAlign: TextAlign.center,
+                                  style: StitchTokens.labelLg.copyWith(
+                                    color: enabled
+                                        ? StitchTokens.primary
+                                        : StitchTokens.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
-                    );
-                  },
+                          Positioned.fill(
+                            child: Padding(
+                              padding: const EdgeInsets.all(6),
+                              child: Align(
+                                alignment: AlignmentDirectional(-1 + 2 * p, 0),
+                                child: Container(
+                                  width: 42,
+                                  height: 42,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: enabled
+                                        ? StitchTokens.primaryContainer
+                                        : StitchTokens.surfaceContainerHighest,
+                                    boxShadow: enabled
+                                        ? const [
+                                            BoxShadow(
+                                              color: Color(0x66FF6B2B),
+                                              blurRadius: 14,
+                                            ),
+                                          ]
+                                        : null,
+                                  ),
+                                  child: Icon(
+                                    rtl
+                                        ? Icons.arrow_back_rounded
+                                        : Icons.arrow_forward_rounded,
+                                    color: enabled
+                                        ? StitchTokens.onPrimaryContainer
+                                        : StitchTokens.onSurfaceVariant,
+                                    size: 22,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ),
             );

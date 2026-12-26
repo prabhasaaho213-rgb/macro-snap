@@ -186,10 +186,20 @@ class NotificationService with WidgetsBindingObserver {
     final now = DateTime.now();
     if (_lastResumeRearm != null &&
         now.difference(_lastResumeRearm!) < _resumeRearmCooldown) {
+      // Background actions can change habits even during the alarm cooldown.
+      unawaited(_reloadHabitsAfterResume());
       return; // App-switcher flick — alarms were just re-armed.
     }
     _lastResumeRearm = now;
     unawaited(_rearmAfterResume());
+  }
+
+  Future<void> _reloadHabitsAfterResume() async {
+    try {
+      await HabitStore.instance.reload();
+    } catch (e, st) {
+      logError('NotificationService.resume.habits', e, st);
+    }
   }
 
   Future<void> _rearmAfterResume() async {

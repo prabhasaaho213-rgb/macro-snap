@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -80,29 +82,61 @@ void main() {
     expect(SubscriptionService.instance.isSubscribed, isTrue);
   });
 
-  test('a stale trial marker does not keep Pro — subscribed:false downgrades', () async {
-    // Trials are removed for everyone. A trial_ends_at marker left by an old
-    // install (load() wipes it) must never keep Pro alive once the server
-    // authoritatively answers subscribed:false.
+  test('a late status response cannot downgrade the next account', () async {
     SharedPreferences.setMockInitialValues({
-      'email': 'user@example.com',
+      'account_identifier': 'a@example.com',
+      'email': 'a@example.com',
       'subscribed': true,
-      'trial_ends_at': DateTime.now().add(const Duration(days: 5)).toIso8601String(),
+      'subscribed_owner': 'a@example.com',
     });
     await SubscriptionService.instance.load();
-
+    final started = Completer<void>();
+    final response = Completer<http.Response>();
+    AuthHttp.client = MockClient((_) {
+      started.complete();
+      return response.future;
+    });
+    final checking = SubscriptionService.instance.verifyServerSubscription();
+    await started.future;
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('trial_ends_at'), isNull, reason: 'the marker is dropped on load');
-
-    routeTo(status: http.Response('{"subscribed": false}', 200));
-    await SubscriptionService.instance.verifyServerSubscription();
-
-    expect(
-      SubscriptionService.instance.isSubscribed,
-      isFalse,
-      reason: 'a stale trial marker must not survive subscribed:false',
-    );
+    await prefs.setString('account_identifier', 'b@example.com');
+    response.complete(http.Response('{"subscribed": false}', 200));
+    await checking;
+    expect(prefs.getBool('subscribed'), isTrue);
   });
+
+  test(
+    'a stale trial marker does not keep Pro — subscribed:false downgrades',
+    () async {
+      // Trials are removed for everyone. A trial_ends_at marker left by an old
+      // install (load() wipes it) must never keep Pro alive once the server
+      // authoritatively answers subscribed:false.
+      SharedPreferences.setMockInitialValues({
+        'email': 'user@example.com',
+        'subscribed': true,
+        'trial_ends_at': DateTime.now()
+            .add(const Duration(days: 5))
+            .toIso8601String(),
+      });
+      await SubscriptionService.instance.load();
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(
+        prefs.getString('trial_ends_at'),
+        isNull,
+        reason: 'the marker is dropped on load',
+      );
+
+      routeTo(status: http.Response('{"subscribed": false}', 200));
+      await SubscriptionService.instance.verifyServerSubscription();
+
+      expect(
+        SubscriptionService.instance.isSubscribed,
+        isFalse,
+        reason: 'a stale trial marker must not survive subscribed:false',
+      );
+    },
+  );
 
   test(
     'subscribed:true stores pro_until so Settings can show the end date',
