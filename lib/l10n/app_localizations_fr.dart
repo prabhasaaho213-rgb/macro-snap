@@ -2502,4 +2502,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get unexpectedAppError =>
       'Une erreur est survenue. Si l’application fonctionne mal, redémarrez-la.';
+
+  @override
+  String get aiFeaturesPrivacyTitle => 'Fonctionnalités IA et confidentialité';
+
+  @override
+  String get allowBothAiFeatures => 'Autoriser les deux';
 }

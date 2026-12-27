@@ -2491,4 +2491,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get unexpectedAppError =>
       'Algo deu errado. Se o aplicativo falhar, reinicie-o.';
+
+  @override
+  String get aiFeaturesPrivacyTitle => 'Recursos de IA e privacidade';
+
+  @override
+  String get allowBothAiFeatures => 'Permitir ambos';
 }

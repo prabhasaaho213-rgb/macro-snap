@@ -1097,5 +1097,7 @@
   "privacyExportSubtitle": "Lokale Daten als JSON teilen",
   "privacyExportError": "Daten konnten nicht exportiert werden. Versuche es erneut.",
   "releaseOpenError": "Die Versionsseite konnte nicht geöffnet werden.",
-  "unexpectedAppError": "Etwas ist schiefgelaufen. Starte die App bei Problemen neu."
+  "unexpectedAppError": "Etwas ist schiefgelaufen. Starte die App bei Problemen neu.",
+  "aiFeaturesPrivacyTitle": "KI-Funktionen und Datenschutz",
+  "allowBothAiFeatures": "Beides erlauben"
 }

@@ -2495,4 +2495,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get unexpectedAppError =>
       'Algo salió mal. Si la aplicación falla, reiníciala.';
+
+  @override
+  String get aiFeaturesPrivacyTitle => 'Funciones de IA y privacidad';
+
+  @override
+  String get allowBothAiFeatures => 'Permitir ambas';
 }

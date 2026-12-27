@@ -141,6 +141,23 @@ class DishItem {
         )
         .toList(),
   );
+
+  /// Keep per-100 g nutrition unchanged while scaling component weights.
+  DishItem withPortion(double amount) {
+    final scale = grams > 0 ? amount / grams : 1.0;
+    return copyWith(
+      grams: amount,
+      volumeMl: volumeMl == null ? null : amount.round(),
+      ingredients: [
+        for (final i in ingredients)
+          DishIngredient(
+            name: i.name,
+            grams: i.grams * scale,
+            healthScore: i.healthScore,
+          ),
+      ],
+    );
+  }
 }
 
 // Total weight of all dishes, used when the server did not send one at the
@@ -150,6 +167,10 @@ int _dishSum(List<DishItem> dishes) {
   final sum = dishes.fold<double>(0, (s, d) => s + d.grams);
   if (sum <= 0) return 100;
   return sum.clamp(5, 3000).toInt();
+}
+
+class RecheckUnavailableException implements Exception {
+  const RecheckUnavailableException();
 }
 
 class NutritionResult {
@@ -164,6 +185,8 @@ class NutritionResult {
   /// being the local defaults). The server is the authority on the Pro-scan
   /// allowance, so only a server-sent count may be trusted — see ScanGate.
   final bool serverScansKnown;
+  final bool correctionTargetOnly;
+  final String? scanReceipt;
 
   /// When the free allowance resets (next IST midnight, UTC), as sent by the
   /// server; null when the server did not send one.
@@ -177,6 +200,8 @@ class NutritionResult {
     this.scansLimit = AppLimits.proScansPerDay,
     this.grams = 100,
     this.serverScansKnown = false,
+    this.correctionTargetOnly = false,
+    this.scanReceipt,
     this.serverResetAt,
   });
 
@@ -273,6 +298,8 @@ class NutritionResult {
       scansLimit: scansLimit,
       grams: g,
       serverScansKnown: serverScansKnown,
+      correctionTargetOnly: correctionTargetOnly,
+      scanReceipt: scanReceipt,
       serverResetAt: serverResetAt,
     );
   }
@@ -295,6 +322,8 @@ class NutritionResult {
       // the numbers it reports be trusted over the local estimate.
       serverScansKnown:
           json.containsKey('scans_used') && json.containsKey('scans_limit'),
+      correctionTargetOnly: json['correction_target_only'] == true,
+      scanReceipt: json['scan_receipt'] as String?,
       serverResetAt: DateTime.tryParse(json['reset_at'] as String? ?? ''),
       // Total weight of everything visible, estimated by the server and
       // clamped there to 5–3000 g. When the server did not send one (an older
@@ -378,7 +407,7 @@ class GeminiService {
       // AuthHttp identifies the user with their Firebase ID token — no phone
       // is sent (the backend ignores client identifiers entirely).
       final response = await AuthHttp.multipart(
-        Uri.parse('$_serverUrl/analyze'),
+        Uri.parse('$_serverUrl/analyze${itemNameCorrection == null ? '' : '/recheck'}'),
         fileField: 'image',
         filePath: imagePath,
         fields: itemNameCorrection == null
@@ -408,6 +437,10 @@ class GeminiService {
 
       if (response.statusCode == 401) {
         throw Exception('Please sign in again to use AI scans.');
+      }
+
+      if (response.statusCode == 409) {
+        throw const RecheckUnavailableException();
       }
 
       if (response.statusCode == 429) {

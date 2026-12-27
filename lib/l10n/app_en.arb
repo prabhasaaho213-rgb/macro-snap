@@ -1193,5 +1193,7 @@
   "privacyExportSubtitle": "Share locally available records as JSON",
   "privacyExportError": "Could not export data. Please retry.",
   "releaseOpenError": "Could not open the release page.",
-  "unexpectedAppError": "Something went wrong. If the app misbehaves, restart it."
+  "unexpectedAppError": "Something went wrong. If the app misbehaves, restart it.",
+  "aiFeaturesPrivacyTitle": "AI features and privacy",
+  "allowBothAiFeatures": "Allow both"
 }

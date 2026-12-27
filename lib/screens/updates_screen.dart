@@ -55,12 +55,12 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   static const List<_UpdateEntry> _changelog = [
     _UpdateEntry(
       version: UpdatesScreen.latestVersion,
-      date: '2026-12-26',
+      date: '2026-12-27',
       isLatest: true,
       notes: [
-        'Improved account registration error reporting.',
-        'Improved scan, meal, diet and subscription service reliability and testability.',
-        'Refined leaderboard data access and retained existing subscription access.',
+        'Photo rechecks update the selected item and its nutrition without using another daily scan.',
+        'Improved recovery when a scan or recheck fails.',
+        'Added admin alerts for verified first Google Play subscription payments.',
       ],
     ),
     _UpdateEntry(

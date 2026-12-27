@@ -288,13 +288,7 @@ class _ResultScreenState extends State<ResultScreen>
         // Low confidence / unidentified results still use one AI scan attempt,
         // but do not become meal or leaderboard evidence. Mirror the server's
         // count so the daily cap stays consistent across photo and barcode.
-        if (result.serverScansKnown) {
-          await widget.scanAllowance.recordServerCounts(
-            used: result.scansUsed,
-            limit: result.scansLimit,
-            resetAt: result.serverResetAt,
-          );
-        }
+        unawaited(_recordScanCounts(result, countLocally: false));
         if (!mounted) return;
         setState(() {
           _result = result;
@@ -307,14 +301,7 @@ class _ResultScreenState extends State<ResultScreen>
         // Good identification — the scan counts. The SERVER is the authority
         // (it has already incremented its own per-IST-day counter), so mirror
         // the numbers it reported; the local counter stays a display estimate.
-        await widget.scanAllowance.incrementScan();
-        if (result.serverScansKnown) {
-          await widget.scanAllowance.recordServerCounts(
-            used: result.scansUsed,
-            limit: result.scansLimit,
-            resetAt: result.serverResetAt,
-          );
-        }
+        unawaited(_recordScanCounts(result));
         // Re-check after the async count — the screen may have been
         // closed while the count was being persisted.
         if (!mounted) return;
@@ -415,6 +402,12 @@ class _ResultScreenState extends State<ResultScreen>
     if (_isRechecking || previous == null || index >= previous.dishes.length) {
       return;
     }
+    if (previous.scanReceipt == null || previous.scanReceipt!.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Free recheck is unavailable for this result. Please take a new scan.'),
+      ));
+      return;
+    }
     if (!await PrivacyChoices.ensureAiConsent(context) || !mounted) return;
     setState(() => _isRechecking = true);
     try {
@@ -424,49 +417,94 @@ class _ResultScreenState extends State<ResultScreen>
           'index': index,
           'name': name,
           'dishes': [for (final dish in previous.dishes) dish.name],
+          'targetOnly': true,
+          'receipt': previous.scanReceipt,
         },
       );
       if (!mounted) return;
+      // Older servers return the full plate. New servers return just the
+      // corrected dish, so unrelated model names/order cannot block a recheck.
+      final targetIndex = result.correctionTargetOnly ? 0 : index;
       if (result.confidence < 0.5 ||
-          result.dishes.length != previous.dishes.length ||
-          result.dishes[index].name.trim().toLowerCase() !=
+          result.dishes.length !=
+              (result.correctionTargetOnly ? 1 : previous.dishes.length) ||
+          targetIndex >= result.dishes.length ||
+          result.dishes[targetIndex].name.trim().toLowerCase() !=
               name.toLowerCase()) {
         throw Exception('The corrected item could not be verified.');
       }
-      await widget.scanAllowance.incrementScan();
-      if (result.serverScansKnown) {
-        await widget.scanAllowance.recordServerCounts(
-          used: result.scansUsed,
-          limit: result.scansLimit,
-          resetAt: result.serverResetAt,
-        );
-      }
+      final corrected = result.dishes[targetIndex];
+      final oldName = RegExp(RegExp.escape(previous.dishes[index].name),
+          caseSensitive: false);
+      final description = previous.dishes.length == 1
+          ? result.description
+          : oldName.hasMatch(previous.description)
+              ? previous.description.replaceAll(oldName, name)
+              : '';
+      final updated = NutritionResult(
+        dishes: [
+          for (var i = 0; i < previous.dishes.length; i++)
+            (i == index ? corrected.copyWith(name: name) : previous.dishes[i])
+                .withPortion(previous.amountFor(i)),
+        ],
+        description: description,
+        confidence: result.confidence,
+        grams: _grams,
+        scansUsed: result.scansUsed,
+        scansLimit: result.scansLimit,
+        serverScansKnown: result.serverScansKnown,
+        serverResetAt: result.serverResetAt,
+        scanReceipt: previous.scanReceipt,
+      );
       if (!mounted) return;
       setState(() {
         final preserved = Map<int, MilkDrinkChoice>.of(_milkDrinkChoices)
           ..remove(index);
         _result = _prepareMilkDrinkChoices(
-          result.withGrams(_grams),
+          updated,
           preservedChoices: preserved,
+          confirmedNames: {index},
         );
         _grams = _result!.grams;
         if (previous.dishes.length == 1) _titleOverride = null;
         _healthOverride = null;
         _showLowConfidenceWarning = false;
       });
+      // A local preferences failure must never discard a successful recheck.
+      unawaited(_recordScanCounts(result, countLocally: false));
     } catch (error, stack) {
       logError('ResultScreen.recheck', error, stack);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: LocalizedText(AppText.uiCouldNotRecheckThePhotoYourPrevious66f25a,
-            ),
+          SnackBar(
+            content: error is RecheckUnavailableException
+                ? const Text('Free recheck expired or its limit was reached. Take a new scan.')
+                : const LocalizedText(AppText.uiCouldNotRecheckThePhotoYourPrevious66f25a),
             behavior: SnackBarBehavior.floating,
           ),
         );
       }
     } finally {
       if (mounted) setState(() => _isRechecking = false);
+    }
+  }
+
+  Future<void> _recordScanCounts(
+    NutritionResult result, {
+    bool countLocally = true,
+  }) async {
+    try {
+      if (result.serverScansKnown) {
+        await widget.scanAllowance.recordServerCounts(
+          used: result.scansUsed,
+          limit: result.scansLimit,
+          resetAt: result.serverResetAt,
+        );
+      } else if (countLocally) {
+        await widget.scanAllowance.incrementScan();
+      }
+    } catch (error, stack) {
+      logError('ResultScreen.scanCounts', error, stack);
     }
   }
 
@@ -555,9 +593,11 @@ class _ResultScreenState extends State<ResultScreen>
   NutritionResult _prepareMilkDrinkChoices(
     NutritionResult result, {
     Map<int, MilkDrinkChoice> preservedChoices = const {},
+    Set<int> confirmedNames = const {},
   }) {
     _milkDrinkChoices.clear();
     for (var index = 0; index < result.dishes.length; index++) {
+      if (confirmedNames.contains(index)) continue;
       final dish = result.dishes[index];
       if (!MilkDrinkEstimate.isAmbiguousCandidate(dish.name)) continue;
       final amount = result.amountFor(index).round().clamp(10, 2000);
@@ -569,20 +609,25 @@ class _ResultScreenState extends State<ResultScreen>
         _milkDrinkChoices[entry.key] = entry.value;
       }
     }
-    return _applyMilkDrinkChoices(result);
+    return _applyMilkDrinkChoices(result, skip: preservedChoices.keys.toSet());
   }
 
-  NutritionResult _applyMilkDrinkChoices(NutritionResult result) {
+  NutritionResult _applyMilkDrinkChoices(
+    NutritionResult result, {
+    Set<int> skip = const {},
+    Set<int>? only,
+  }) {
     if (_milkDrinkChoices.isEmpty) return result;
     final dishes = <DishItem>[];
     var totalAmount = 0.0;
     for (var index = 0; index < result.dishes.length; index++) {
       final dish = result.dishes[index];
       final choice = _milkDrinkChoices[index];
-      if (choice == null) {
+      if (choice == null || skip.contains(index) ||
+          (only != null && !only.contains(index))) {
         final amount = result.amountFor(index);
         totalAmount += amount;
-        dishes.add(dish.copyWith(grams: amount));
+        dishes.add(dish.withPortion(amount));
         continue;
       }
       totalAmount += choice.volumeMl;
@@ -618,6 +663,7 @@ class _ResultScreenState extends State<ResultScreen>
       grams: totalAmount.round().clamp(5, 3000),
       serverScansKnown: result.serverScansKnown,
       serverResetAt: result.serverResetAt,
+      scanReceipt: result.scanReceipt,
     );
   }
 
@@ -628,7 +674,7 @@ class _ResultScreenState extends State<ResultScreen>
       _milkDrinkChoices[index] = choice;
       final result = _result;
       if (result != null) {
-        _result = _applyMilkDrinkChoices(result);
+        _result = _applyMilkDrinkChoices(result, only: {index});
         _grams = _result!.grams;
       }
     });
@@ -641,7 +687,17 @@ class _ResultScreenState extends State<ResultScreen>
     setState(() {
       _grams = g;
       final r = _result;
-      if (r != null) _result = r.withGrams(g);
+      if (r != null) {
+        final scaled = r.withGrams(g);
+        _result = scaled;
+        for (final entry in _milkDrinkChoices.entries.toList()) {
+          _milkDrinkChoices[entry.key] = MilkDrinkChoice(
+            kind: entry.value.kind,
+            withSugar: entry.value.withSugar,
+            volumeMl: scaled.amountFor(entry.key).round().clamp(1, 3000),
+          );
+        }
+      }
     });
   }
 
@@ -712,6 +768,7 @@ class _ResultScreenState extends State<ResultScreen>
         grams: r.grams,
         serverScansKnown: r.serverScansKnown,
         serverResetAt: r.serverResetAt,
+        scanReceipt: r.scanReceipt,
       );
     });
   }

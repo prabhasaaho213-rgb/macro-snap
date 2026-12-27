@@ -2462,4 +2462,10 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get unexpectedAppError =>
       'कुछ गलत हुआ। ऐप ठीक से न चले तो उसे फिर शुरू करें।';
+
+  @override
+  String get aiFeaturesPrivacyTitle => 'AI सुविधाएँ और गोपनीयता';
+
+  @override
+  String get allowBothAiFeatures => 'दोनों की अनुमति दें';
 }

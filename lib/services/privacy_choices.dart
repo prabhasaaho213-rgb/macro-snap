@@ -9,7 +9,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 class PrivacyChoices {
   @visibleForTesting
   static bool? consentOverride;
+  @visibleForTesting
+  static String? consentKeyOverride;
   static String? get _key {
+    if (consentKeyOverride != null) return consentKeyOverride;
     try {
       final uid = FirebaseAuth.instance.currentUser?.uid;
       return uid == null ? null : 'gemini_consent_v1_$uid';
@@ -40,9 +43,50 @@ class PrivacyChoices {
     if (key != null) await (await SharedPreferences.getInstance()).setBool('assistant_$key', value);
   }
 
-  static Future<bool> ensureAssistantConsent(BuildContext context) async {
+  // Offer both choices together only before either preference has been set.
+  // Existing declines and individual choices must never be overwritten.
+  static Future<bool?> _offerBothIfNew(BuildContext context) async {
+    if (consentOverride != null) return null;
+    final key = _key;
+    if (key == null) return false;
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.containsKey(key) || prefs.containsKey('assistant_$key')) return null;
+    if (!context.mounted || _key != key) return false;
+    final accepted = await showDialog<bool>(context: context, builder: (ctx) {
+      final strings = AppLocalizations.of(ctx) ?? lookupAppLocalizations(const Locale('en'));
+      return AlertDialog(
+        title: Text(strings.aiFeaturesPrivacyTitle),
+        content: SingleChildScrollView(child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: const [
+            LocalizedText(AppText.toEstimateNutritionMacrosnapSendsTheMealPhotoOrDescriptionToItsServerAndGoogleGeminiYouCanDeclineAndLogNutritionManuallyChangeThisChoiceInSettingsPrivacyChoices),
+            SizedBox(height: 16),
+            LocalizedText(AppText.guruAndAiMealPlansSendYourMessagesAndRelevantNutritionActivityAndProfileDetailsThroughMacrosnapToGoogleGeminiYouCanDeclineOrChangeThisChoiceInSettingsPrivacyChoices),
+          ],
+        )),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const LocalizedText(AppText.decline)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(strings.allowBothAiFeatures)),
+        ],
+      );
+    });
+    if (_key != key || accepted == null) return false;
+    final savedNutrition = await prefs.setBool(key, accepted);
+    final savedAssistant = await prefs.setBool('assistant_$key', accepted);
+    return accepted && savedNutrition && savedAssistant && _key == key;
+  }
+
+  static Future<bool> ensureAssistantConsent(BuildContext context, {bool offerBoth = true}) async {
     if (await assistantAllowed()) return true;
     if (!context.mounted) return false;
+    final key = _key;
+    if (key == null) return false;
+    if (offerBoth) {
+      final combined = await _offerBothIfNew(context);
+      if (combined != null) return combined;
+      if (!context.mounted) return false;
+    }
     final accepted = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       title: const LocalizedText(AppText.aiCoachingAndMealPlans),
       content: const LocalizedText(AppText.guruAndAiMealPlansSendYourMessagesAndRelevantNutritionActivityAndProfileDetailsThroughMacrosnapToGoogleGeminiYouCanDeclineOrChangeThisChoiceInSettingsPrivacyChoices),
@@ -51,13 +95,21 @@ class PrivacyChoices {
         FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const LocalizedText(AppText.allowAiProcessing)),
       ],
     ));
-    if (accepted == true) await setAssistantAllowed(true);
-    return accepted == true;
+    if (accepted != true || _key != key) return false;
+    final saved = await (await SharedPreferences.getInstance()).setBool('assistant_$key', true);
+    return saved && _key == key;
   }
 
-  static Future<bool> ensureAiConsent(BuildContext context) async {
+  static Future<bool> ensureAiConsent(BuildContext context, {bool offerBoth = true}) async {
     if (await allowed()) return true;
     if (!context.mounted) return false;
+    final key = _key;
+    if (key == null) return false;
+    if (offerBoth) {
+      final combined = await _offerBothIfNew(context);
+      if (combined != null) return combined;
+      if (!context.mounted) return false;
+    }
     final accepted = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       title: const LocalizedText(AppText.aiNutritionProcessing),
       content: const LocalizedText(AppText.toEstimateNutritionMacrosnapSendsTheMealPhotoOrDescriptionToItsServerAndGoogleGeminiYouCanDeclineAndLogNutritionManuallyChangeThisChoiceInSettingsPrivacyChoices),
@@ -66,8 +118,9 @@ class PrivacyChoices {
         FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const LocalizedText(AppText.allowAiProcessing)),
       ],
     ));
-    if (accepted == true) await setAllowed(true);
-    return accepted == true;
+    if (accepted != true || _key != key) return false;
+    final saved = await (await SharedPreferences.getInstance()).setBool(key, true);
+    return saved && _key == key;
   }
 }
 
@@ -96,7 +149,7 @@ class _PrivacyChoicesScreenState extends State<PrivacyChoicesScreen> {
         subtitle: const LocalizedText(AppText.sendMealPhotosOrDescriptionsToGoogleGeminiForEstimates),
         value: _allowed ?? false, onChanged: _allowed == null ? null : (v) async {
           if (v) {
-            if (!await PrivacyChoices.ensureAiConsent(context)) return;
+            if (!await PrivacyChoices.ensureAiConsent(context, offerBoth: false)) return;
           } else {
             await PrivacyChoices.setAllowed(false);
           }
@@ -108,7 +161,7 @@ class _PrivacyChoicesScreenState extends State<PrivacyChoicesScreen> {
         value: _assistantAllowed ?? false,
         onChanged: _assistantAllowed == null ? null : (v) async {
           if (v) {
-            if (!await PrivacyChoices.ensureAssistantConsent(context)) return;
+            if (!await PrivacyChoices.ensureAssistantConsent(context, offerBoth: false)) return;
           } else {
             await PrivacyChoices.setAssistantAllowed(false);
           }

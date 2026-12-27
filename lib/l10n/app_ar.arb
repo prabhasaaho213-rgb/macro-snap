@@ -1097,5 +1097,7 @@
   "privacyExportSubtitle": "مشاركة السجلات المحلية بصيغة JSON",
   "privacyExportError": "تعذر تصدير البيانات. حاول مجددًا.",
   "releaseOpenError": "تعذر فتح صفحة الإصدار.",
-  "unexpectedAppError": "حدث خطأ. إذا لم يعمل التطبيق جيدًا، فأعد تشغيله."
+  "unexpectedAppError": "حدث خطأ. إذا لم يعمل التطبيق جيدًا، فأعد تشغيله.",
+  "aiFeaturesPrivacyTitle": "ميزات الذكاء الاصطناعي والخصوصية",
+  "allowBothAiFeatures": "السماح بكليهما"
 }

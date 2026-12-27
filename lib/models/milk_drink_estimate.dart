@@ -45,6 +45,7 @@ class MilkDrinkNutrition {
 
 abstract final class MilkDrinkEstimate {
   static bool isAmbiguousCandidate(String name) {
+    if (isSelectedName(name)) return false;
     final normalized = name.toLowerCase().replaceAll(RegExp(r'[^a-z]+'), ' ');
     final mentionsAllOptions =
         normalized.contains('milk') &&

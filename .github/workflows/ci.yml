@@ -29,6 +29,9 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      - name: Check translation keys
+        run: python3 tool/check_l10n_keys.py
+
       - name: Analyze
         run: flutter analyze
 

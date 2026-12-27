@@ -1097,5 +1097,7 @@
   "privacyExportSubtitle": "Partager les données locales au format JSON",
   "privacyExportError": "Impossible d’exporter les données. Réessayez.",
   "releaseOpenError": "Impossible d’ouvrir la page de version.",
-  "unexpectedAppError": "Une erreur est survenue. Si l’application fonctionne mal, redémarrez-la."
+  "unexpectedAppError": "Une erreur est survenue. Si l’application fonctionne mal, redémarrez-la.",
+  "aiFeaturesPrivacyTitle": "Fonctionnalités IA et confidentialité",
+  "allowBothAiFeatures": "Autoriser les deux"
 }

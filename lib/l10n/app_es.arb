@@ -1097,5 +1097,7 @@
   "privacyExportSubtitle": "Compartir registros locales como JSON",
   "privacyExportError": "No se pudieron exportar los datos. Inténtalo de nuevo.",
   "releaseOpenError": "No se pudo abrir la página de la versión.",
-  "unexpectedAppError": "Algo salió mal. Si la aplicación falla, reiníciala."
+  "unexpectedAppError": "Algo salió mal. Si la aplicación falla, reiníciala.",
+  "aiFeaturesPrivacyTitle": "Funciones de IA y privacidad",
+  "allowBothAiFeatures": "Permitir ambas"
 }

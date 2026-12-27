@@ -2462,4 +2462,10 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get unexpectedAppError =>
       'حدث خطأ. إذا لم يعمل التطبيق جيدًا، فأعد تشغيله.';
+
+  @override
+  String get aiFeaturesPrivacyTitle => 'ميزات الذكاء الاصطناعي والخصوصية';
+
+  @override
+  String get allowBothAiFeatures => 'السماح بكليهما';
 }

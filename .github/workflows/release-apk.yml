@@ -135,6 +135,9 @@ jobs:
       # Gates run BEFORE the signed artifacts, so a tag can never publish a
       # build that fails static analysis or the test suite. Codemagic already
       # runs both; this workflow used to publish whatever compiled.
+      - name: Check translation keys
+        run: python3 tool/check_l10n_keys.py
+
       - name: Analyze
         run: flutter analyze
 

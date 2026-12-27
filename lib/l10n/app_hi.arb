@@ -1097,5 +1097,7 @@
   "privacyExportSubtitle": "स्थानीय रिकॉर्ड JSON के रूप में साझा करें",
   "privacyExportError": "डेटा निर्यात नहीं हो सका। फिर कोशिश करें।",
   "releaseOpenError": "रिलीज़ पेज नहीं खुल सका।",
-  "unexpectedAppError": "कुछ गलत हुआ। ऐप ठीक से न चले तो उसे फिर शुरू करें।"
+  "unexpectedAppError": "कुछ गलत हुआ। ऐप ठीक से न चले तो उसे फिर शुरू करें।",
+  "aiFeaturesPrivacyTitle": "AI सुविधाएँ और गोपनीयता",
+  "allowBothAiFeatures": "दोनों की अनुमति दें"
 }

@@ -4575,6 +4575,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong. If the app misbehaves, restart it.'**
   String get unexpectedAppError;
+
+  /// No description provided for @aiFeaturesPrivacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI features and privacy'**
+  String get aiFeaturesPrivacyTitle;
+
+  /// No description provided for @allowBothAiFeatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow both'**
+  String get allowBothAiFeatures;
 }
 
 class _AppLocalizationsDelegate

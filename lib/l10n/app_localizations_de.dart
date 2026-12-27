@@ -2499,4 +2499,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get unexpectedAppError =>
       'Etwas ist schiefgelaufen. Starte die App bei Problemen neu.';
+
+  @override
+  String get aiFeaturesPrivacyTitle => 'KI-Funktionen und Datenschutz';
+
+  @override
+  String get allowBothAiFeatures => 'Beides erlauben';
 }
