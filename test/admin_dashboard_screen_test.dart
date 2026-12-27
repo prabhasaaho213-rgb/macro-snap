@@ -11,6 +11,7 @@ import 'package:macro_snap/core/theme.dart';
 import 'package:macro_snap/screens/admin_dashboard_screen.dart';
 import 'package:macro_snap/services/admin_dashboard_service.dart';
 import 'package:macro_snap/services/auth_http.dart';
+import 'package:macro_snap/widgets/admin_gemini_usage_card.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -31,7 +32,49 @@ class _AdminToken extends Fake implements IdTokenResult {
   Map<String, dynamic> get claims => {'admin': true};
 }
 
+http.Response _usageResponse() => http.Response(
+  jsonEncode({
+    'model': 'gemini-3.5-flash-lite',
+    'today': '2026-12-27',
+    'current': {
+      'requests': 8,
+      'failures': 1,
+      'rateLimited': 1,
+      'inputTokens': 100,
+      'outputTokens': 20,
+      'estimatedUsd': 0.01,
+      'unpricedRequests': 1,
+      'operations': {'scan': 8},
+    },
+    'week': {'requests': 12, 'estimatedUsd': 0.02},
+    'alerts': [
+      {'kind': 'rate_limited', 'level': 'warning', 'value': 1},
+    ],
+  }),
+  200,
+);
+
 void main() {
+  testWidgets('Gemini usage displays model, costs and rate-limit alerts', (
+    tester,
+  ) async {
+    final original = AuthHttp.client;
+    addTearDown(() => AuthHttp.client = original);
+    AuthHttp.client = MockClient((request) async {
+      expect(request.url.path, '/admin/gemini-usage');
+      return _usageResponse();
+    });
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: AdminGeminiUsageCard(revision: 0)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Model · gemini-3.5-flash-lite'), findsOneWidget);
+    expect(find.textContaining('8 requests'), findsOneWidget);
+    expect(find.textContaining('rate-limit responses'), findsOneWidget);
+  });
+
   testWidgets('visible dashboard refreshes revenue after a payment', (
     tester,
   ) async {
@@ -49,7 +92,8 @@ void main() {
       return settingsOpened;
     });
     addTearDown(() => messenger.setMockMethodCallHandler(alerts, null));
-    AuthHttp.client = MockClient((_) async {
+    AuthHttp.client = MockClient((request) async {
+      if (request.url.path == '/admin/gemini-usage') return _usageResponse();
       requests++;
       return http.Response(
         jsonEncode({
@@ -81,6 +125,7 @@ void main() {
   ) async {
     final original = AuthHttp.client;
     AuthHttp.client = MockClient((request) async {
+      if (request.url.path == '/admin/gemini-usage') return _usageResponse();
       expect(request.url.path, '/admin/dashboard');
       return http.Response(
         jsonEncode({
@@ -129,49 +174,51 @@ void main() {
       final original = AuthHttp.client;
       addTearDown(() => AuthHttp.client = original);
       AuthHttp.client = MockClient(
-        (_) async => http.Response(
-          jsonEncode({
-            'activeDays': 30,
-            'googlePlay': {
-              'totalUsers': 40,
-              'activeUsers': 11,
-              'freeUsers': 29,
-              'proUsers': 11,
-            },
-            'grossRevenuePaise': 9000,
-            'recordedPayments': 9,
-            'activeSubscribers': 17,
-            'activeProUsers': 25,
-            'playConsole': {
-              'asOf': '2026-11-26',
-              'totals': {'1m': 7, '3m': 20, '6m': 43, 'lifetime': 75},
-            },
-            'asOf': '2026-11-30T05:00:00Z',
-            'periods': {
-              '1m': {
-                'totalUsers': 2,
-                'grossRevenuePaise': 1300,
-                'recordedPayments': 1,
-              },
-              '3m': {
-                'totalUsers': 5,
-                'grossRevenuePaise': 2600,
-                'recordedPayments': 2,
-              },
-              '6m': {
-                'totalUsers': 8,
-                'grossRevenuePaise': 3300,
-                'recordedPayments': 3,
-              },
-              'lifetime': {
-                'totalUsers': 40,
-                'grossRevenuePaise': 9000,
-                'recordedPayments': 9,
-              },
-            },
-          }),
-          200,
-        ),
+        (request) async => request.url.path == '/admin/gemini-usage'
+            ? _usageResponse()
+            : http.Response(
+                jsonEncode({
+                  'activeDays': 30,
+                  'googlePlay': {
+                    'totalUsers': 40,
+                    'activeUsers': 11,
+                    'freeUsers': 29,
+                    'proUsers': 11,
+                  },
+                  'grossRevenuePaise': 9000,
+                  'recordedPayments': 9,
+                  'activeSubscribers': 17,
+                  'activeProUsers': 25,
+                  'playConsole': {
+                    'asOf': '2026-11-26',
+                    'totals': {'1m': 7, '3m': 20, '6m': 43, 'lifetime': 75},
+                  },
+                  'asOf': '2026-11-30T05:00:00Z',
+                  'periods': {
+                    '1m': {
+                      'totalUsers': 2,
+                      'grossRevenuePaise': 1300,
+                      'recordedPayments': 1,
+                    },
+                    '3m': {
+                      'totalUsers': 5,
+                      'grossRevenuePaise': 2600,
+                      'recordedPayments': 2,
+                    },
+                    '6m': {
+                      'totalUsers': 8,
+                      'grossRevenuePaise': 3300,
+                      'recordedPayments': 3,
+                    },
+                    'lifetime': {
+                      'totalUsers': 40,
+                      'grossRevenuePaise': 9000,
+                      'recordedPayments': 9,
+                    },
+                  },
+                }),
+                200,
+              ),
       );
       await tester.pumpWidget(const MaterialApp(home: AdminDashboardScreen()));
       await tester.pumpAndSettle();

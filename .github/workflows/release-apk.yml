@@ -22,7 +22,7 @@ jobs:
 
       - name: Fetch pinned backend source
         env:
-          BACKEND_SOURCE_REF: 62b02a5f476329e0e710823d8db4d1be16a06b3b
+          BACKEND_SOURCE_REF: 7b0169576c3cf65bf552dd456b08a26efeed6208
         run: |
           BACKEND_DIR="$RUNNER_TEMP/macrosnap-backend"
           git init "$BACKEND_DIR"
@@ -191,7 +191,7 @@ jobs:
       - name: Create full source ZIP
         env:
           APP_VERSION: ${{ steps.version.outputs.app_version }}
-          BACKEND_SOURCE_REF: 62b02a5f476329e0e710823d8db4d1be16a06b3b
+          BACKEND_SOURCE_REF: 7b0169576c3cf65bf552dd456b08a26efeed6208
         run: |
           SOURCE_PATH="MacroSnap-$APP_VERSION-source.zip"
           python3 tools/make_source_zip.py \

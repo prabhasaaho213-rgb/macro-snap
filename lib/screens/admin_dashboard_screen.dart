@@ -10,6 +10,7 @@ import '../ui/stitch/stitch_tokens.dart';
 import '../ui/stitch/stitch_widgets.dart';
 import '../services/admin_dashboard_service.dart';
 import '../widgets/animations.dart';
+import '../widgets/admin_gemini_usage_card.dart';
 import 'settings_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
@@ -29,6 +30,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   bool _visible = false;
   bool _foreground = true;
   bool _alertsBlocked = false;
+  int _usageRevision = 0;
 
   @override
   void initState() {
@@ -99,6 +101,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     final request = _fetch();
     setState(() {
       _snapshot = request;
+      _usageRevision++;
     });
     try {
       await request;
@@ -509,6 +512,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               ),
             ),
           ],
+          const SizedBox(height: StitchTokens.gutterLg),
+          AdminGeminiUsageCard(revision: _usageRevision),
           const SizedBox(height: StitchTokens.gutterLg),
           const LocalizedText(
             AppText.uiAdminTools,

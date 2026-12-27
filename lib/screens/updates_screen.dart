@@ -55,8 +55,15 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   static const List<_UpdateEntry> _changelog = [
     _UpdateEntry(
       version: UpdatesScreen.latestVersion,
-      date: '2026-12-27',
+      date: '2026-11-29',
       isLatest: true,
+      notes: [
+        'The admin dashboard now shows Gemini usage, estimated costs and usage warnings.',
+      ],
+    ),
+    _UpdateEntry(
+      version: '1.5.92',
+      date: '2026-12-27',
       notes: [
         'Photo rechecks update the selected item and its nutrition without using another daily scan.',
         'Improved recovery when a scan or recheck fails.',
