@@ -211,7 +211,12 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
       return;
     }
 
-    setState(() => _lookingUp = false);
+    // Do not reopen manual entry repeatedly if the same unknown code stays
+    // in the camera frame after the user cancels.
+    setState(() {
+      _lookingUp = false;
+      _lastFailedCode = code;
+    });
     await _enterManually(code);
   }
 
@@ -340,6 +345,11 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
             ),
           ),
           const Spacer(),
+          if (_lastFailedCode != null)
+            TextButton(
+              onPressed: () => setState(() => _lastFailedCode = null),
+              child: const LocalizedText(AppText.uiRetry),
+            ),
           TextButton.icon(
             onPressed: _enterManually,
             icon: const Icon(Icons.keyboard_rounded, size: 18),
@@ -554,7 +564,10 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
         await ScanGate.consumeBarcodeScan();
       } catch (error) {
         if (!mounted) return;
-        setState(() => _scanning = true);
+        setState(() {
+          _lastFailedCode = barcode.isEmpty ? null : barcode;
+          _scanning = true;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(error.toString()),

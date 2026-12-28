@@ -100,11 +100,11 @@ class _AdminGeminiUsageCardState extends State<AdminGeminiUsageCard> {
                   '${data.today['failures']} failed · ${data.today['rateLimited']} rate limited',
                   style: StitchTokens.bodyMd,
                 ),
-                if (data.json['dailyRequestTarget'] != null)
-                  Text(
-                    'Daily request alert target: ${data.json['dailyRequestTarget']}',
-                    style: StitchTokens.bodyMd,
-                  ),
+                const SizedBox(height: 12),
+                _DailyRequestProgress(
+                  requests: data.today['requests'] as num?,
+                  target: data.json['dailyRequestTarget'] as num?,
+                ),
                 if (data.json['dailyUsdTarget'] != null)
                   Text(
                     'Daily cost alert target: \$${data.json['dailyUsdTarget']}',
@@ -160,5 +160,73 @@ class _AdminGeminiUsageCardState extends State<AdminGeminiUsageCard> {
       default:
         return level;
     }
+  }
+}
+
+/// Progress against the configured app alert target, not a Google quota.
+class _DailyRequestProgress extends StatelessWidget {
+  const _DailyRequestProgress({required this.requests, required this.target});
+  final num? requests;
+  final num? target;
+
+  @override
+  Widget build(BuildContext context) {
+    final limit = target?.toDouble();
+    final count = requests?.toDouble();
+    if (limit == null ||
+        !limit.isFinite ||
+        limit <= 0 ||
+        count == null ||
+        !count.isFinite ||
+        count < 0) {
+      return Text(
+        'Daily request target unavailable',
+        style: StitchTokens.labelSm,
+      );
+    }
+    final ratio = count / limit;
+    final percent = ratio * 100;
+    final percentage = percent > 0 && percent < 1
+        ? '<1%'
+        : '${percent.round()}%';
+    final color = ratio >= 1
+        ? StitchTokens.error
+        : ratio >= 0.8
+        ? StitchTokens.emberOrange
+        : StitchTokens.secondary;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Daily request target · ${requests!.toInt()} / ${target!.toInt()}',
+                style: StitchTokens.labelSm,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              percentage,
+              style: StitchTokens.bodyMd.copyWith(
+                color: color,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(StitchTokens.radiusFull),
+          child: LinearProgressIndicator(
+            value: ratio.clamp(0.0, 1.0).toDouble(),
+            minHeight: 8,
+            color: color,
+            backgroundColor: StitchTokens.surfaceContainerHighest,
+            semanticsLabel: 'Daily request target usage, $percentage of target',
+          ),
+        ),
+      ],
+    );
   }
 }

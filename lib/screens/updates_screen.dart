@@ -55,10 +55,12 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   static const List<_UpdateEntry> _changelog = [
     _UpdateEntry(
       version: UpdatesScreen.latestVersion,
-      date: '2026-11-29',
+      date: '2026-12-28',
       isLatest: true,
       notes: [
-        'The admin dashboard now shows Gemini usage, estimated costs and usage warnings.',
+        'The admin Gemini usage card now shows daily request progress and percentage.',
+        'Barcode lookup retries no longer reopen manual entry repeatedly.',
+        'Improved leaderboard updates when changing districts or syncing late activity.',
       ],
     ),
     _UpdateEntry(
@@ -113,7 +115,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
     ),
     _UpdateEntry(
       version: '1.5.81',
-      date: '2026-11-29',
+      date: '2026-12-28',
       notes: [
         'Includes the setup saving fixes, with local writes retried and stalled legacy or cloud operations kept out of the setup flow.',
       ],
@@ -317,7 +319,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
     ),
     _UpdateEntry(
       version: '1.5.31',
-      date: '2026-11-29',
+      date: '2026-12-28',
       notes: [
         'Deleting your account no longer says "failed" when it actually finished: a slow reply is checked once more before you are told',
         'Leaderboard movement stops at 30,000 steps a day, and a finished day can no longer have its steps raised later',

@@ -32,12 +32,13 @@ class _AdminToken extends Fake implements IdTokenResult {
   Map<String, dynamic> get claims => {'admin': true};
 }
 
-http.Response _usageResponse() => http.Response(
+http.Response _usageResponse({int requests = 8, num? target}) => http.Response(
   jsonEncode({
     'model': 'gemini-3.5-flash-lite',
+    'dailyRequestTarget': target,
     'today': '2026-12-27',
     'current': {
-      'requests': 8,
+      'requests': requests,
       'failures': 1,
       'rateLimited': 1,
       'inputTokens': 100,
@@ -73,6 +74,59 @@ void main() {
     expect(find.text('Model · gemini-3.5-flash-lite'), findsOneWidget);
     expect(find.textContaining('8 requests'), findsOneWidget);
     expect(find.textContaining('rate-limit responses'), findsOneWidget);
+  });
+
+  testWidgets('Gemini daily usage shows target percentage and caps the bar', (
+    tester,
+  ) async {
+    final original = AuthHttp.client;
+    addTearDown(() => AuthHttp.client = original);
+    var requests = 8;
+    AuthHttp.client = MockClient(
+      (_) async => _usageResponse(requests: requests, target: 10),
+    );
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: AdminGeminiUsageCard(revision: 0)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('80%'), findsOneWidget);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+          .value,
+      closeTo(0.8, 0.001),
+    );
+
+    requests = 12;
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: AdminGeminiUsageCard(revision: 1)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('120%'), findsOneWidget);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+          .value,
+      1.0,
+    );
+  });
+
+  testWidgets('Gemini daily usage handles a disabled target', (tester) async {
+    final original = AuthHttp.client;
+    addTearDown(() => AuthHttp.client = original);
+    AuthHttp.client = MockClient((_) async => _usageResponse());
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: AdminGeminiUsageCard(revision: 0)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Daily request target unavailable'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 
   testWidgets('visible dashboard refreshes revenue after a payment', (

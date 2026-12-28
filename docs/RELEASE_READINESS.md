@@ -86,8 +86,10 @@ retest before changing major Firebase Admin versions.
 - The 1.5.81 AAB (10607) was uploaded and saved in the production release
   review queue. Submission and publication were still pending at verification.
 - `macrosnap_pro_monthly` and `macrosnap_pro_yearly` have active auto-renewing
-  base plans. India prices are INR 99 and INR 999 respectively, with Play
-  regional pricing configured for other selected markets.
+  base plans. India prices for new subscribers are INR 149 and INR 1,599
+  respectively, with Play regional pricing for other selected markets.
+  Existing subscribers retain their previous prices until explicitly migrated.
+  The app displays the localized price returned by Google Play Billing.
 - Play real-time notifications use `projects/macrosnap-cfde3/topics/macrosnap-play-rtdn`.
   A Play test notification reached the authenticated production endpoint,
   confirmed by the `Authenticated Play test notification received` log.
@@ -131,3 +133,8 @@ Set `GEMINI_INPUT_USD_PER_MILLION` and `GEMINI_OUTPUT_USD_PER_MILLION` to the
 verified model's rates in the backend. The `gemini_usage` log event includes
 token counts and a cost estimate when rates are configured. Review aggregate
 usage and project quotas before setting a production budget.
+
+## Consolidated review
+
+See [the December 28 review](OPEN_REVIEW_2026-12-28.md) for the current
+findings, local fixes, verification results, and remaining release checks.
