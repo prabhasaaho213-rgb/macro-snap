@@ -35,6 +35,7 @@ class HabitsTab extends StatefulWidget {
 
 class _HabitsTabState extends State<HabitsTab> {
   HabitStore get store => HabitStore.instance;
+  bool _visible = false;
   bool _subscribed = false;
   bool _isAdmin = false;
   bool _previousAllDone = false; // Track to detect transition to all-complete
@@ -46,6 +47,14 @@ class _HabitsTabState extends State<HabitsTab> {
   bool get _unlimitedHabits => _subscribed || _isAdmin;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final wasVisible = _visible;
+    _visible = TickerMode.valuesOf(context).enabled;
+    if (_visible && !wasVisible) unawaited(_checkSub());
+  }
+
+  @override
   void initState() {
     super.initState();
     store.addListener(_onChanged);
@@ -53,10 +62,10 @@ class _HabitsTabState extends State<HabitsTab> {
     // claim). Re-check when it arrives, otherwise the habit limit kept its
     // lock on a Pro account until the tab was rebuilt from scratch.
     SubscriptionService.instance.addListener(_checkSub);
-    _checkSub();
   }
 
   Future<void> _checkSub() async {
+    if (!_visible || !mounted) return;
     // Resolve the admin flag FIRST (pure prefs read — instant) and store it on
     // the field immediately, so the owner is never gated even during the async
     // subscription-state load that follows (a defensive guard on top of
@@ -66,10 +75,9 @@ class _HabitsTabState extends State<HabitsTab> {
     if (!mounted) return;
     final subscribed = SubscriptionService.instance.isSubscribed;
     if (isAdmin == _isAdmin && subscribed == _subscribed) return;
-    setState(() {
-      _isAdmin = isAdmin;
-      _subscribed = subscribed;
-    });
+    _isAdmin = isAdmin;
+    _subscribed = subscribed;
+    if (_visible) setState(() {});
   }
 
   @override
@@ -80,10 +88,9 @@ class _HabitsTabState extends State<HabitsTab> {
   }
 
   void _onChanged() {
-    if (mounted) {
-      _checkSub();
-      setState(() {});
-    }
+    // Habit and water changes do not change subscription status. Avoid
+    // reloading it on every tap and rebuilding a hidden tab.
+    if (mounted && _visible) setState(() {});
   }
 
   @override
@@ -133,19 +140,26 @@ class _HabitsTabState extends State<HabitsTab> {
                 title: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    LocalizedText(AppText.uiDAILYMISSIONSd0b610,
+                    LocalizedText(
+                      AppText.uiDAILYMISSIONSd0b610,
                       style: StitchTokens.labelSm.copyWith(
                         color: StitchTokens.onSurfaceVariant,
                       ),
                     ),
-                    LocalizedText(AppText.habits, style: StitchTokens.headlineLg),
+                    LocalizedText(
+                      AppText.habits,
+                      style: StitchTokens.headlineLg,
+                    ),
                   ],
                 ),
                 actions: [
                   FilledButton.icon(
                     onPressed: () => _onCreateTap(context),
                     icon: const Icon(Icons.add_rounded, size: 16),
-                    label: LocalizedText(AppText.newHabit, style: StitchTokens.labelLg),
+                    label: LocalizedText(
+                      AppText.newHabit,
+                      style: StitchTokens.labelLg,
+                    ),
                     style: FilledButton.styleFrom(
                       backgroundColor: StitchTokens.emberOrange,
                       foregroundColor: StitchTokens.onPrimaryContainer,
@@ -190,7 +204,11 @@ class _HabitsTabState extends State<HabitsTab> {
               // ─── ─── NO HABITS YET ─── SHOW INLINE CREATE ─────
               if (!hasHabits) ...[
                 const SizedBox(height: 14),
-                AnimatedEntrance(delayMs: 150, child: _waterCard()),
+                AnimatedEntrance(
+                  animate: false,
+                  delayMs: 150,
+                  child: _waterCard(),
+                ),
                 const SizedBox(height: 24),
                 _emptyState(),
               ]
@@ -200,25 +218,38 @@ class _HabitsTabState extends State<HabitsTab> {
 
                 // ─── 1. Make It Count (Hero Card) ──────────────
                 AnimatedEntrance(
+                  animate: false,
                   delayMs: 0,
                   child: _heroCard(progress, completed, active.length),
                 ),
                 const SizedBox(height: StitchTokens.gutterLg),
 
                 // ─── 4. Water Intake ────────────────────────────
-                AnimatedEntrance(delayMs: 150, child: _waterCard()),
+                AnimatedEntrance(
+                  animate: false,
+                  delayMs: 150,
+                  child: _waterCard(),
+                ),
                 const SizedBox(height: StitchTokens.gutterLg),
 
                 // ─── 5. Consistency Map ─────────────────────────
-                AnimatedEntrance(delayMs: 200, child: _consistencyMapCard()),
+                AnimatedEntrance(
+                  animate: false,
+                  delayMs: 200,
+                  child: _consistencyMapCard(),
+                ),
                 const SizedBox(height: StitchTokens.gutterLg),
                 // ─── 2. Missions ────────────────────────
                 AnimatedEntrance(
+                  animate: false,
                   delayMs: 50,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      LocalizedText(AppText.uiMissions, style: StitchTokens.titleLg),
+                      LocalizedText(
+                        AppText.uiMissions,
+                        style: StitchTokens.titleLg,
+                      ),
                       const SizedBox(height: StitchTokens.gutterSm),
                       if (active.isEmpty)
                         _emptyState()

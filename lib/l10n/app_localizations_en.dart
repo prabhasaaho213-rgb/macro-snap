@@ -1101,10 +1101,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiYourLoggedScansWillAppearHere678b5e =>
-      'Your logged scans will appear here';
+      'Your successful scans will appear here.';
 
   @override
-  String get uiReLogc33535 => 'Re-log';
+  String get uiReLogc33535 => 'Log meal';
 
   @override
   String get uiCouldNotPrepareThatPhotoTryAnother407b7a =>
@@ -1446,12 +1446,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String uiPhrase8142d5e91a58(String value0) {
-    return 'Scan meals and barcodes with up to $value0 Pro scans each day.';
+    return 'AI scans and typed estimates share $value0 uses per day. Barcode lookups are separate.';
   }
 
   @override
   String uiPhrase2e46d8960f35(String value0) {
-    return 'Get up to $value0 AI meal and barcode scans each day, Guru nutrition coaching, and health tracking. Cancel anytime.';
+    return 'Get up to $value0 shared AI scans daily, 3 Guru chats daily and 4 AI diet plans monthly. Cancel anytime.';
   }
 
   @override
@@ -1720,8 +1720,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiLabelb34695e55127 => 'Start using MacroSnap';
 
   @override
-  String get uiLabel21c021cbc8a3 =>
-      'Up to 10 AI meal and barcode scans per day';
+  String get uiLabel21c021cbc8a3 => 'Up to 8 AI scans and estimates per day';
 
   @override
   String get uiLabel15e982cac19a => 'Guru chat and AI meal plans';
@@ -1902,7 +1901,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiLabela2e20a335700 => 'Delete account';
 
   @override
-  String get uiLabelb743932eb79d => '10 meal and barcode scans daily';
+  String get uiLabelb743932eb79d => '8 shared AI scans daily';
 
   @override
   String get uiLabel52c2241e1cf1 => 'Guru nutrition AI';

@@ -1123,10 +1123,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get uiYourLoggedScansWillAppearHere678b5e =>
-      'Vos analyses enregistrées apparaîtront ici';
+      'Vos analyses réussies apparaîtront ici.';
 
   @override
-  String get uiReLogc33535 => 'Se reconnecter';
+  String get uiReLogc33535 => 'Ajouter le repas';
 
   @override
   String get uiCouldNotPrepareThatPhotoTryAnother407b7a =>
@@ -1469,12 +1469,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String uiPhrase8142d5e91a58(String value0) {
-    return 'Scannez les repas et les codes-barres avec jusqu\'à $value0 Pro scanne chaque jour.';
+    return 'Les scans et estimations textuelles par IA partagent $value0 utilisations par jour. Les recherches de codes-barres sont séparées.';
   }
 
   @override
   String uiPhrase2e46d8960f35(String value0) {
-    return 'Accédez chaque jour aux analyses de repas et de codes-barres $value0 AI, au coaching nutritionnel Guru et au suivi de la santé. Annulez à tout moment.';
+    return 'Jusqu’à $value0 scans IA par jour, 3 chats Guru par jour et 4 plans alimentaires IA par mois. Annulez à tout moment.';
   }
 
   @override
@@ -1750,7 +1750,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get uiLabel21c021cbc8a3 =>
-      'Jusqu\'à 10 analyses de repas et de codes-barres IA par jour';
+      'Jusqu’à 8 scans et estimations IA par jour';
 
   @override
   String get uiLabel15e982cac19a => 'Chat Guru et plans de repas IA';
@@ -1935,8 +1935,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get uiLabela2e20a335700 => 'Supprimer le compte';
 
   @override
-  String get uiLabelb743932eb79d =>
-      '10 analyses de repas et de codes-barres par jour';
+  String get uiLabelb743932eb79d => '8 scans IA partagés par jour';
 
   @override
   String get uiLabel52c2241e1cf1 => 'Guru nutrition IA';

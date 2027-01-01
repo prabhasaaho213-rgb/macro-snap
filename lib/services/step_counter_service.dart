@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'account_partition.dart';
 import 'crash_reporting.dart';
 import 'step_limit.dart';
+import 'step_update_batcher.dart';
 
 /// Today's step count from the phone's own step sensor.
 ///
@@ -44,7 +46,7 @@ import 'step_limit.dart';
 /// The detector reports one step at a time while Android delivers events.
 /// Neither sensor can recover steps taken before tracking started, and
 /// Android can pause delivery while the app is in the background.
-class StepCounterService extends ChangeNotifier {
+class StepCounterService extends ChangeNotifier with WidgetsBindingObserver {
   StepCounterService._();
   static final StepCounterService instance = StepCounterService._();
 
@@ -58,6 +60,17 @@ class StepCounterService extends ChangeNotifier {
   static const String _todayPref = 'sensor_steps_today';
   static const String _lastTotalPref = 'sensor_steps_last_total';
   static const String _lastAtPref = 'sensor_steps_last_at';
+
+  late final StepUpdateBatcher _updates = StepUpdateBatcher(
+    onDisplay: notifyListeners,
+    onPersist: _persist,
+  );
+  bool _observingLifecycle = false;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) unawaited(_updates.flush());
+  }
 
   String? _partitionAccount;
   Future<void> _writeTail = Future<void>.value();
@@ -184,6 +197,10 @@ class StepCounterService extends ChangeNotifier {
     _failed = false;
     _unavailable = false;
     await _restore();
+    if (!_observingLifecycle) {
+      WidgetsBinding.instance.addObserver(this);
+      _observingLifecycle = true;
+    }
     _sub = _channel.receiveBroadcastStream().listen(
       (event) {
         if (event is Map && event['step'] == 1) {
@@ -204,6 +221,11 @@ class StepCounterService extends ChangeNotifier {
     await _starting;
     _granted = false;
     await _cancelSensor();
+    await _updates.flush();
+    if (_observingLifecycle) {
+      WidgetsBinding.instance.removeObserver(this);
+      _observingLifecycle = false;
+    }
     notifyListeners();
   }
 
@@ -268,6 +290,7 @@ class StepCounterService extends ChangeNotifier {
   /// previous person's walking as their own leaderboard points. Rebasing means
   /// each account only scores the steps taken while it was the active one.
   Future<void> resetForNewAccount() async {
+    await _updates.flush();
     final prefs = await SharedPreferences.getInstance();
     _partitionAccount = AccountPartition.activeFromPrefs(prefs);
     _carried = 0;
@@ -394,10 +417,7 @@ class StepCounterService extends ChangeNotifier {
     if (steps != _todaySteps) changed = true;
     _todaySteps = steps;
 
-    if (changed) {
-      unawaited(_persist());
-      notifyListeners();
-    }
+    if (changed) _updates.changed();
   }
 
   void _onError(Object error, StackTrace st) {
@@ -425,8 +445,7 @@ class StepCounterService extends ChangeNotifier {
     _carried = steps;
     if (_todaySteps == steps) return;
     _todaySteps = steps;
-    unawaited(_persist());
-    notifyListeners();
+    _updates.changed();
   }
 
   Future<void> _persist() {

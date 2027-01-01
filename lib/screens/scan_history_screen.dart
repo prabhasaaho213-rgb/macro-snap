@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../models/meal_record.dart';
 import '../services/meal_store.dart';
+import '../services/scan_history_store.dart';
+import 'package:uuid/uuid.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../ui/stitch/stitch_widgets.dart';
 import '../widgets/meal_photo.dart';
@@ -17,9 +19,21 @@ final RegExp _photoScanId = RegExp(
   caseSensitive: false,
 );
 bool isScanHistoryMeal(MealRecord meal) =>
+    meal.category != 'recent' && meal.category != 'Text meal' && meal.category != 'manual' && (meal.category == 'scan_history' ||
     meal.items.isNotEmpty ||
     meal.id.startsWith('barcode_') ||
-    _photoScanId.hasMatch(meal.id);
+    _photoScanId.hasMatch(meal.id));
+
+/// Prefer the logged version of a scan when both versions are present.
+List<MealRecord> mergeScanHistory(
+  Iterable<MealRecord> saved, Iterable<MealRecord> logged,
+) {
+  final byId = <String, MealRecord>{
+    for (final meal in saved) meal.id: meal,
+    for (final meal in logged.where(isScanHistoryMeal)) meal.id: meal,
+  };
+  return byId.values.toList()..sort((a, b) => b.date.compareTo(a.date));
+}
 
 class ScanHistoryScreen extends StatefulWidget {
   const ScanHistoryScreen({super.key});
@@ -30,7 +44,12 @@ class ScanHistoryScreen extends StatefulWidget {
 
 class _ScanHistoryState extends State<ScanHistoryScreen> {
   final _store = MealStore.instance;
-  late final Future<void> _loaded = _store.load();
+  late final Future<List<MealRecord>> _loaded = _load();
+
+  Future<List<MealRecord>> _load() async {
+    await _store.load();
+    return ScanHistoryStore.load();
+  }
   bool _saving = false;
 
   Future<void> _relog(MealRecord meal) async {
@@ -40,10 +59,10 @@ class _ScanHistoryState extends State<ScanHistoryScreen> {
       final now = DateTime.now();
       await _store.add(
         MealRecord(
-          id: now.microsecondsSinceEpoch.toString(),
+          id: const Uuid().v4(),
           date: now,
           name: meal.name,
-          category: meal.category,
+          category: 'recent',
           calories: meal.calories,
           protein: meal.protein,
           carbs: meal.carbs,
@@ -52,6 +71,7 @@ class _ScanHistoryState extends State<ScanHistoryScreen> {
           serving: meal.serving,
           items: meal.items,
           servingGrams: meal.servingGrams,
+          tastiness: meal.tastiness,
         ),
       );
       if (mounted) {
@@ -78,12 +98,16 @@ class _ScanHistoryState extends State<ScanHistoryScreen> {
     appBar: AppBar(
       title: const LocalizedText(AppText.uiScanHistoryfdd344, style: StitchTokens.headlineMd),
       actions: [
-        ListenableBuilder(
-          listenable: _store.changeNotifier,
-          builder: (context, _) => Center(
-            child: LocalizedPhrase(AppPhrase.uiPhrase421c5425cb21, [(_store.allMeals.where(isScanHistoryMeal).length).toString()],
-              style: StitchTokens.numberSm.copyWith(
-                color: StitchTokens.onSurfaceVariant,
+        FutureBuilder<List<MealRecord>>(
+          future: _loaded,
+          builder: (context, snapshot) => ListenableBuilder(
+            listenable: _store.changeNotifier,
+            builder: (context, _) => Center(
+              child: LocalizedPhrase(AppPhrase.uiPhrase421c5425cb21,
+                [mergeScanHistory(snapshot.data ?? [], _store.allMeals).length.toString()],
+                style: StitchTokens.numberSm.copyWith(
+                  color: StitchTokens.onSurfaceVariant,
+                ),
               ),
             ),
           ),
@@ -98,7 +122,7 @@ class _ScanHistoryState extends State<ScanHistoryScreen> {
         ),
       ],
     ),
-    body: FutureBuilder<void>(
+    body: FutureBuilder<List<MealRecord>>(
       future: _loaded,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
@@ -110,8 +134,9 @@ class _ScanHistoryState extends State<ScanHistoryScreen> {
         return ListenableBuilder(
           listenable: _store.changeNotifier,
           builder: (context, _) {
-            final meals = _store.allMeals.where(isScanHistoryMeal).toList()
-              ..sort((a, b) => b.date.compareTo(a.date));
+            // Saved scans take the same ID as their first log entry. Prefer
+            // the logged record when present so the history shows final edits.
+            final meals = mergeScanHistory(snapshot.data ?? [], _store.allMeals);
             if (meals.isEmpty) {
               return const Center(
                 child: LocalizedText(AppText.uiYourLoggedScansWillAppearHere678b5e),
@@ -172,6 +197,15 @@ class _ScanHistoryState extends State<ScanHistoryScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(meal.name, style: StitchTokens.titleMd),
+                                if (meal.items.length > 1)
+                                  Text(
+                                    meal.items.map((item) => item.name).join(', '),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: StitchTokens.bodyMd.copyWith(
+                                      color: StitchTokens.onSurfaceVariant,
+                                    ),
+                                  ),
                                 LocalizedPhrase(AppPhrase.uiPhrasebb11f0797dcb, [(labels.formatTimeOfDay(TimeOfDay.fromDateTime(time))).toString(), meal.calories.toString(), (meal.protein.round()).toString()],
                                   style: StitchTokens.numberSm.copyWith(
                                     color: StitchTokens.onSurfaceVariant,

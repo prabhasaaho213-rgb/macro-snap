@@ -123,6 +123,7 @@ class AccountPartition {
     'badges',
     'weight_log',
     'recent_foods',
+    'scan_history',
     'guru_chat',
     'guru_chat_updated',
     'pending_sync',

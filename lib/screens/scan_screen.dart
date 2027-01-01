@@ -30,9 +30,14 @@ import 'subscription_screen.dart';
 import '../services/crash_reporting.dart';
 
 class ScanScreen extends StatefulWidget {
-  const ScanScreen({super.key, this.allowance = const LocalScanAllowance()});
+  const ScanScreen({
+    super.key,
+    this.allowance = const LocalScanAllowance(),
+    this.waitForTabVisibility = false,
+  });
 
   final ScanAllowance allowance;
+  final bool waitForTabVisibility;
 
   @override
   State<ScanScreen> createState() => _ScanScreenState();
@@ -60,23 +65,36 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
   late int _scansLeft;
   String? _capturedImagePath;
   Timer? _previewTimer;
+  Timer? _activationTimer;
+  Timer? _resumeTimer;
+  bool _activated = false;
+  Future<void>? _scanLoad;
+
+  void _scheduleFirstActivation() {
+    if (_activated || _activationTimer != null) return;
+    _activationTimer = Timer(const Duration(milliseconds: 220), () {
+      _activationTimer = null;
+      if (!mounted || (widget.waitForTabVisibility && !scanTabVisible.value)) {
+        return;
+      }
+      _activated = true;
+      unawaited(_loadScans());
+      if (SubscriptionService.instance.isPro) unawaited(_startCamera());
+    });
+  }
 
   @override
   void initState() {
     super.initState();
-    _scansLeft = widget.allowance.remaining.value ??
+    _scansLeft =
+        widget.allowance.remaining.value ??
         (SubscriptionService.instance.isPro ? ScanGate.dailyLimit : 0);
     WidgetsBinding.instance.addObserver(this);
-    _loadScans();
-    // Defer the camera permission request until AFTER the first frame. When
-    // requested from initState (mid widget-mount), Android can suppress the
-    // system "Allow camera?" dialog — the tab opened with no prompt and no
-    // camera. Post-frame the prompt reliably appears.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && SubscriptionService.instance.isPro) {
-        unawaited(_startCamera());
-      }
-    });
+    // A prebuilt hidden tab must never request camera permission. Start
+    // native work only after the visible tab transition has settled.
+    if (!widget.waitForTabVisibility || scanTabVisible.value) {
+      _scheduleFirstActivation();
+    }
     // Refresh scan count when data changes (e.g. after subscribing)
     MealStore.instance.changeNotifier.addListener(_onDataChanged);
     SubscriptionService.instance.addListener(_onAccessChanged);
@@ -90,19 +108,32 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     final controller = _controller;
     final hasCamera = controller != null && controller.value.isInitialized;
     if (!scanTabVisible.value) {
+      _activationTimer?.cancel();
+      _activationTimer = null;
+      _resumeTimer?.cancel();
       if (hasCamera) controller.pausePreview();
       // Leaving the tab drops the torch: coming back to a camera that is
       // silently lighting the room reads as a bug, not as a saved setting.
       if (_torchOn) _setTorch(false);
       return;
     }
-    // The tab now stays mounted, so re-read the allowance on return — it used
-    // to refresh only because the whole screen was rebuilt each visit.
-    _loadScans();
-    if (hasCamera) controller.resumePreview();
-    if (!hasCamera && SubscriptionService.instance.isPro && !_cameraError) {
-      unawaited(_startCamera());
+    if (!_activated) {
+      _scheduleFirstActivation();
+      return;
     }
+    // Native camera and allowance work can contend with the tab transition.
+    // Resume once it settles, and cancel if another tab is selected first.
+    _resumeTimer?.cancel();
+    _resumeTimer = Timer(const Duration(milliseconds: 220), () {
+      if (!mounted || !scanTabVisible.value) return;
+      unawaited(_loadScans());
+      final live = _controller;
+      if (live != null && live.value.isInitialized) {
+        unawaited(live.resumePreview());
+      } else if (SubscriptionService.instance.isPro && !_cameraError) {
+        unawaited(_startCamera());
+      }
+    });
   }
 
   void _onAccessChanged() {
@@ -119,12 +150,14 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       _previewTimer?.cancel();
     } else {
       setState(() {});
-      if (scanTabVisible.value) unawaited(_startCamera());
+      if (_activated && scanTabVisible.value) unawaited(_startCamera());
     }
   }
 
   void _onDataChanged() {
-    _loadScans();
+    if (_activated && (!widget.waitForTabVisibility || scanTabVisible.value)) {
+      unawaited(_loadScans());
+    }
   }
 
   /// Flips the torch on or off. Best-effort: a device that refuses
@@ -146,8 +179,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     _setTorch(!_torchOn);
   }
 
-  /// Hands the user to the barcode scanner and re-reads the allowance on the
-  /// way back, since a barcode log can also change what is left today.
+  /// Opens the barcode scanner. Database lookups do not use the AI allowance.
   Future<void> _openBarcode() async {
     if (_openingBarcode) return;
     _openingBarcode = true;
@@ -173,6 +205,8 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _activationTimer?.cancel();
+    _resumeTimer?.cancel();
     _previewTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     MealStore.instance.changeNotifier.removeListener(_onDataChanged);
@@ -184,24 +218,46 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (_controller == null || !_controller!.value.isInitialized) return;
-    if (state == AppLifecycleState.resumed) {
-      _controller?.resumePreview();
-    } else if (state == AppLifecycleState.paused) {
-      _controller?.pausePreview();
+    if (state != AppLifecycleState.resumed) {
+      _activationTimer?.cancel();
+      _activationTimer = null;
+      _resumeTimer?.cancel();
+      final live = _controller;
+      if (live != null && live.value.isInitialized) {
+        unawaited(live.pausePreview());
+      }
+      return;
+    }
+    if (widget.waitForTabVisibility && !scanTabVisible.value) return;
+    if (!_activated) {
+      _scheduleFirstActivation();
+      return;
+    }
+    final live = _controller;
+    if (live != null && live.value.isInitialized) {
+      unawaited(live.resumePreview());
     }
   }
 
-  Future<void> _loadScans() async {
-    // Ask the server for the authoritative count first (best-effort) so the
-    // badge shows today's real allowance, not a stale local estimate.
-    await widget.allowance.refreshFromServer();
-    final remaining = await widget.allowance.getScansRemaining();
-    if (mounted) setState(() => _scansLeft = remaining);
+  Future<void> _loadScans() => _scanLoad ??= _readScans().whenComplete(() {
+    _scanLoad = null;
+  });
+
+  Future<void> _readScans() async {
+    try {
+      await widget.allowance.refreshFromServer();
+      final remaining = await widget.allowance.getScansRemaining();
+      if (mounted && remaining != _scansLeft) {
+        setState(() => _scansLeft = remaining);
+      }
+    } catch (error, stack) {
+      logError('ScanScreen._readScans', error, stack);
+    }
   }
 
   Future<void> _startCamera() async {
     if (!mounted ||
+        (widget.waitForTabVisibility && !scanTabVisible.value) ||
         _cameraStarting ||
         _controller != null ||
         !SubscriptionService.instance.isPro) {
@@ -215,12 +271,28 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
       if (mounted) setState(() => _cameraError = true);
     } finally {
       _cameraStarting = false;
+      // A rapid leave/re-enter can happen while an obsolete native camera
+      // initialization is being disposed. Retry once it has finished.
+      if (mounted &&
+          _controller == null &&
+          !_cameraError &&
+          SubscriptionService.instance.isPro &&
+          (!widget.waitForTabVisibility || scanTabVisible.value)) {
+        _resumeTimer?.cancel();
+        _resumeTimer = Timer(const Duration(milliseconds: 220), () {
+          if (mounted) unawaited(_startCamera());
+        });
+      }
     }
   }
 
   Future<void> _initCamera() async {
     final status = await Permission.camera.request();
-    if (!mounted || !SubscriptionService.instance.isPro) return;
+    if (!mounted ||
+        !SubscriptionService.instance.isPro ||
+        (widget.waitForTabVisibility && !scanTabVisible.value)) {
+      return;
+    }
     if (status.isPermanentlyDenied) {
       // request() will NEVER re-show the dialog from this state — the only
       // way out is the system Settings screen.
@@ -243,14 +315,34 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
         if (mounted) setState(() => _cameraError = true);
         return;
       }
+      if (!mounted ||
+          !SubscriptionService.instance.isPro ||
+          (widget.waitForTabVisibility && !scanTabVisible.value)) {
+        return;
+      }
       final controller = CameraController(
         _cameras.first,
         ResolutionPreset.high,
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.jpeg,
       );
-      await controller.initialize();
-      if (mounted && SubscriptionService.instance.isPro) {
+      try {
+        await controller.initialize();
+      } catch (error, stack) {
+        try {
+          await controller.dispose();
+        } catch (disposeError, disposeStack) {
+          logError(
+            'ScanScreen.disposeFailedCamera',
+            disposeError,
+            disposeStack,
+          );
+        }
+        Error.throwWithStackTrace(error, stack);
+      }
+      if (mounted &&
+          SubscriptionService.instance.isPro &&
+          (!widget.waitForTabVisibility || scanTabVisible.value)) {
         setState(() {
           _controller = controller;
           _initialized = true;
@@ -258,12 +350,13 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
           _cameraPermanentlyDenied = false;
         });
         // The tab may have been left while the camera was still opening.
-        if (!scanTabVisible.value) unawaited(controller.pausePreview());
+        // The visibility check above also covers a tab change during init.
       } else {
         // Screen went away mid-initialize — don't leak the camera.
         await controller.dispose();
       }
-    } catch (e) {
+    } catch (error, stack) {
+      logError('ScanScreen._initCamera', error, stack);
       if (mounted) setState(() => _cameraError = true);
     }
   }
@@ -317,7 +410,9 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     // the thing sliding out.
     Navigator.push(
       context,
-        habitFlowRoute(ResultScreen(imagePath: path, scanAllowance: widget.allowance)),
+      habitFlowRoute(
+        ResultScreen(imagePath: path, scanAllowance: widget.allowance),
+      ),
     ).whenComplete(() {
       if (!mounted) return;
       setState(() => _capturedImagePath = null);
@@ -463,7 +558,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
         content: Text(
           isPro
               ? 'You’ve used all ${ScanGate.dailyLimit} Pro scans for today. Your allowance resets at midnight.'
-              : 'Choose a MacroSnap Pro plan to scan meals and barcodes. Pro includes up to ${ScanGate.dailyLimit} scans each day.',
+              : 'Choose a MacroSnap Pro plan for AI scans and barcode lookups. AI scans have a separate daily allowance.',
           textAlign: TextAlign.center,
         ),
         actions: [
@@ -531,6 +626,19 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: StitchTokens.gutterLg),
+                      TextButton.icon(
+                        onPressed: () => Navigator.push(
+                          context,
+                          habitFlowRoute(const TextMealScreen()),
+                        ),
+                        icon: const Icon(Icons.edit_note_rounded),
+                        label: Text(
+                          (AppLocalizations.of(context) ??
+                                  lookupAppLocalizations(const Locale('en')))
+                              .scanTextMode,
+                        ),
+                      ),
+                      _historyButton(),
                       GradientButton(
                         label: appLabel(context, AppText.uiViewProPlans04a50a),
                         onPressed: () => Navigator.push(
@@ -625,6 +733,19 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                   onPressed: _pickFromGallery,
                   icon: const Icon(Icons.photo_library_rounded),
                   label: const LocalizedText(AppText.uiChooseFromGalleryaa682b),
+                ),
+                _historyButton(),
+                TextButton.icon(
+                  onPressed: () => Navigator.push(
+                    context,
+                    habitFlowRoute(const TextMealScreen()),
+                  ),
+                  icon: const Icon(Icons.edit_note_rounded),
+                  label: Text(
+                    (AppLocalizations.of(context) ??
+                            lookupAppLocalizations(const Locale('en')))
+                        .scanTextMode,
+                  ),
                 ),
               ],
             ),
@@ -763,6 +884,16 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
     );
   }
 
+  void _openScanHistory() {
+    Navigator.push(context, habitFlowRoute(const ScanHistoryScreen()));
+  }
+
+  Widget _historyButton() => TextButton.icon(
+    onPressed: _openScanHistory,
+    icon: const Icon(Icons.history_rounded),
+    label: const LocalizedText(AppText.uiScanHistoryfdd344),
+  );
+
   Widget _buildLiveCamera() {
     final strings =
         AppLocalizations.of(context) ??
@@ -831,10 +962,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                       IconButton.filledTonal(
                         tooltip: appLabel(context, AppText.uiScanHistoryfdd344),
                         icon: const Icon(Icons.history_rounded),
-                        onPressed: () => Navigator.push(
-                          context,
-                          habitFlowRoute(const ScanHistoryScreen()),
-                        ),
+                        onPressed: _openScanHistory,
                       ),
                     ],
                   ),
@@ -845,6 +973,7 @@ class _ScanScreenState extends State<ScanScreen> with WidgetsBindingObserver {
                       AppText.uiChooseFromGallery763abb,
                     ),
                   ),
+                  _historyButton(),
                 ],
               ),
             ),

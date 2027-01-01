@@ -155,7 +155,7 @@ class ReminderRegistry {
       next: (sub) => ReminderCopy.daysAfter(sub, 27),
       copy: (_) async => (
         title: 'Pro expires in 3 days',
-        body: 'Renew to keep Pro access, including up to 10 daily AI scans.',
+        body: 'Renew to keep Pro access, including up to 8 daily AI scans.',
       ),
     ),
     // Pro expired (id 3) — subscribers only; skip if past.

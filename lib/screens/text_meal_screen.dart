@@ -3,6 +3,8 @@ import '../ui/stitch/stitch_widgets.dart';
 import '../widgets/localized_text.dart';
 import '../services/privacy_choices.dart';
 import '../services/subscription_service.dart';
+import '../services/scan_gate.dart';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:uuid/uuid.dart';
@@ -96,6 +98,15 @@ class _TextMealScreenState extends State<TextMealScreen> {
     });
     try {
       final e = await widget.repository.estimate(_description.text.trim());
+      if (e.scansUsed != null && e.scansLimit != null) {
+        unawaited(
+          ScanGate.recordServerCounts(
+            used: e.scansUsed!,
+            limit: e.scansLimit,
+            resetAt: e.resetAt,
+          ),
+        );
+      }
       if (!mounted) return;
       setState(() {
         _description.text = e.name;
@@ -118,8 +129,12 @@ class _TextMealScreenState extends State<TextMealScreen> {
     } on TextMealEstimateException catch (e) {
       if (mounted) {
         setState(() {
-          _error = e.statusCode == 429
-              ? 'Daily estimate limit reached.'
+          _error = e.code == 'ai_budget_reached'
+              ? 'Your monthly AI allowance has been reached.'
+              : e.code == 'scan_limit_reached'
+              ? 'You have used all 8 AI scans for today.'
+              : e.statusCode == 429
+              ? 'Daily AI allowance reached.'
               : e.statusCode == 403
               ? 'A Pro subscription is required for estimates.'
               : 'Could not estimate this meal. Check your connection or retry.';
@@ -140,10 +155,6 @@ class _TextMealScreenState extends State<TextMealScreen> {
   }
 
   Future<void> _save() async {
-    if (!SubscriptionService.instance.isPro) {
-      setState(() => _error = 'A Pro subscription is required.');
-      return;
-    }
     final values = [
       _calories,
       _protein,
@@ -195,35 +206,6 @@ class _TextMealScreenState extends State<TextMealScreen> {
     final strings =
         AppLocalizations.of(context) ??
         lookupAppLocalizations(const Locale('en'));
-    if (!SubscriptionService.instance.isPro) {
-      return Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(StitchTokens.pageMargin),
-              child: StitchSurface.hero(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const LocalizedText(
-                      AppText.uiAProSubscriptionIsRequiredForEstimates,
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: () => Navigator.push(
-                        context,
-                        habitFlowRoute(const SubscriptionScreen()),
-                      ),
-                      child: const LocalizedText(AppText.uiViewProPlans04a50a),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
     return Scaffold(
       backgroundColor: StitchTokens.surface,
       body: SafeArea(
@@ -247,24 +229,7 @@ class _TextMealScreenState extends State<TextMealScreen> {
                       ),
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: StitchTokens.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(
-                        StitchTokens.radiusFull,
-                      ),
-                    ),
-                    child: Text(
-                      'PRO',
-                      style: StitchTokens.labelSm.copyWith(
-                        color: StitchTokens.emberOrange,
-                      ),
-                    ),
-                  ),
+                  const SizedBox(width: 48),
                 ],
               ),
             ),
@@ -338,7 +303,16 @@ class _TextMealScreenState extends State<TextMealScreen> {
                               child: _actionButton(
                                 strings.estimateAction,
                                 Icons.auto_awesome_rounded,
-                                _busy ? null : _estimate,
+                                _busy
+                                    ? null
+                                    : SubscriptionService.instance.isPro
+                                    ? _estimate
+                                    : () => Navigator.push(
+                                        context,
+                                        habitFlowRoute(
+                                          const SubscriptionScreen(),
+                                        ),
+                                      ),
                                 primary: true,
                               ),
                             ),

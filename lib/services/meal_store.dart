@@ -18,6 +18,22 @@ import 'meal_sync_service.dart';
 import 'pending_sync_queue.dart';
 import 'crash_reporting.dart';
 
+// Large histories are decoded and encoded off the UI isolate. Small snapshots
+// stay on the current isolate to avoid the overhead of starting another one.
+({List<MealRecord> meals, int skipped}) _decodeMealSnapshot(String raw) {
+  final data = jsonDecode(raw);
+  if (data is! List) return (meals: <MealRecord>[], skipped: 0);
+  final parsed = data
+      .whereType<Map>()
+      .map((e) => MealRecord.tryFromJson(Map<String, dynamic>.from(e)))
+      .toList();
+  final meals = parsed.whereType<MealRecord>().toList();
+  return (meals: meals, skipped: parsed.length - meals.length);
+}
+
+String _encodeMealSnapshot(List<MealRecord> meals) =>
+    jsonEncode(meals.map((meal) => meal.toJson()).toList());
+
 class MealStore {
   static final MealStore _instance = MealStore._();
   static MealStore get instance => _instance;
@@ -405,17 +421,12 @@ class MealStore {
   Future<List<MealRecord>> _parseSnapshot(File file) async {
     final raw = await file.readAsString();
     if (raw.trim().isEmpty) return [];
-    final data = jsonDecode(raw);
-    if (data is! List) return [];
-    final parsed = data
-        .whereType<Map>()
-        .map((e) => MealRecord.tryFromJson(Map<String, dynamic>.from(e)))
-        .toList();
-    final meals = parsed.whereType<MealRecord>().toList();
-    // A skipped record used to vanish without a trace: the meal was simply
-    // missing next launch and nothing explained it. Report the count so a bad
-    // writer becomes visible.
-    final skipped = parsed.length - meals.length;
+    final decoded = raw.length > 64 * 1024
+        ? await compute(_decodeMealSnapshot, raw)
+        : _decodeMealSnapshot(raw);
+    final meals = decoded.meals;
+    // A skipped record used to vanish without a trace.
+    final skipped = decoded.skipped;
     if (skipped > 0) {
       logError(
         'MealStore.load: skipped $skipped unreadable meal record(s)',
@@ -467,7 +478,10 @@ class MealStore {
     try {
       final dir = await getApplicationDocumentsDirectory();
       final file = File('${dir.path}/$_fileName');
-      final json = jsonEncode(_meals.map((m) => m.toJson()).toList());
+      final snapshot = List<MealRecord>.of(_meals);
+      final json = snapshot.length > 100
+          ? await compute(_encodeMealSnapshot, snapshot)
+          : _encodeMealSnapshot(snapshot);
       final tmp = File('${file.path}.tmp');
       await tmp.writeAsString(json, flush: true);
       if (await file.exists()) {

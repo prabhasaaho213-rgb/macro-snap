@@ -556,7 +556,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
 
   Widget _buildBenefitsCard(BuildContext context) {
     // Keep these claims tied to entitlements the app actually enforces.
-    // Photo and barcode scans share the ten-per-day server cap. StepLimit
+    // Photo scans, rechecks and typed estimates share the daily cap. StepLimit
     // removes the recorded-step cap for Pro; avoid describing that as
     // unlimited custom targets. The old
     // Free-plan comparison also advertised cloud backup and streak tracking,
@@ -566,19 +566,22 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         icon: Icons.bolt_rounded,
         color: StitchTokens.emberOrange,
         title: appLabel(context, AppText.uiLabelb743932eb79d),
-        detail: 'Photo and barcode scans share one daily allowance',
+        detail:
+            'Photo scans, rechecks and typed AI estimates share the daily allowance. Barcode lookups are separate.',
       ),
       (
         icon: Icons.auto_awesome_rounded,
         color: StitchTokens.primary,
         title: appLabel(context, AppText.uiLabel52c2241e1cf1),
-        detail: 'Instant meal ideas tailored to your remaining macros',
+        detail:
+            'Up to 3 Guru chats per day, tailored to your remaining macros.',
       ),
       (
         icon: Icons.speed_rounded,
         color: StitchTokens.secondary,
         title: appLabel(context, AppText.uiLabel853f5b499b65),
-        detail: 'Full body composition tracking and custom meal plans',
+        detail:
+            'Body composition tracking and up to 4 AI diet plans per month.',
       ),
       (
         icon: Icons.directions_walk_rounded,

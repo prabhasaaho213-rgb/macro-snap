@@ -1119,10 +1119,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get uiYourLoggedScansWillAppearHere678b5e =>
-      'Ihre protokollierten Scans werden hier angezeigt';
+      'Deine erfolgreichen Scans erscheinen hier.';
 
   @override
-  String get uiReLogc33535 => 'Erneut anmelden';
+  String get uiReLogc33535 => 'Mahlzeit erfassen';
 
   @override
   String get uiCouldNotPrepareThatPhotoTryAnother407b7a =>
@@ -1466,12 +1466,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String uiPhrase8142d5e91a58(String value0) {
-    return 'Scannen Sie Mahlzeiten und Barcodes mit bis zu $value0 Pro-Scans pro Tag.';
+    return 'KI-Scans und Texteingaben teilen sich $value0 Nutzungen pro Tag. Barcode-Abfragen sind separat.';
   }
 
   @override
   String uiPhrase2e46d8960f35(String value0) {
-    return 'Erhalten Sie täglich bis zu $value0 KI-Mahlzeiten- und Barcode-Scans, Guru-Ernährungscoaching und Gesundheitsverfolgung. Jederzeit kündbar.';
+    return 'Bis zu $value0 KI-Scans täglich, 3 Guru-Chats täglich und 4 KI-Ernährungspläne monatlich. Jederzeit kündbar.';
   }
 
   @override
@@ -1747,8 +1747,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Beginnen Sie mit der Verwendung von MacroSnap';
 
   @override
-  String get uiLabel21c021cbc8a3 =>
-      'Bis zu 10 AI-Mahlzeiten- und Barcode-Scans pro Tag';
+  String get uiLabel21c021cbc8a3 => 'Bis zu 8 KI-Scans und Schätzungen täglich';
 
   @override
   String get uiLabel15e982cac19a => 'Guru-Chat und KI-Speisepläne';
@@ -1932,7 +1931,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get uiLabela2e20a335700 => 'Konto löschen';
 
   @override
-  String get uiLabelb743932eb79d => 'Täglich 10 Mahlzeiten- und Barcode-Scans';
+  String get uiLabelb743932eb79d => '8 gemeinsame KI-Scans täglich';
 
   @override
   String get uiLabel52c2241e1cf1 => 'Guru-Ernährungs-KI';

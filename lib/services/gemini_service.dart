@@ -444,6 +444,10 @@ class GeminiService {
       }
 
       if (response.statusCode == 429) {
+        final body = _jsonBody(response.body);
+        if (body?['error'] == 'ai_budget_reached') {
+          throw Exception('Your monthly AI allowance has been reached.');
+        }
         // Rate limiting is temporary and the user's action is different from
         // "check your connection": just wait.
         throw Exception('Too many scans at once. Wait a minute and try again.');

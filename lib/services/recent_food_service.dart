@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
 import '../models/meal_record.dart';
 import 'account_backup_queue.dart';
 import '../services/account_partition.dart';
@@ -61,7 +62,9 @@ class RecentFood {
 
   /// Convert to a MealRecord for logging.
   MealRecord toMealRecord() => MealRecord(
-    id: id,
+    // Each reuse is a new log entry. Reusing the saved ID overwrites the
+    // previous occurrence during cloud sync.
+    id: const Uuid().v4(),
     date: DateTime.now(),
     name: name,
     category: 'recent',

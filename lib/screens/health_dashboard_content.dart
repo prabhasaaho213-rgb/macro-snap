@@ -46,6 +46,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
           children: [
             const SizedBox(height: 8),
             AnimatedEntrance(
+              animate: false,
               delayMs: 40,
               child: _buildIconCard(
                 context,
@@ -117,10 +118,7 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
   /// the step hero, the eaten/burned row, the step target, the Health Connect
   /// state and the streak — with the sync caveats demoted to single lines.
   Widget _buildDashboard(BuildContext context, bool isDark) {
-    final steps = _health._stepsNow ?? 0;
-    final cals = _health._caloriesShown;
     final goal = _stepGoal;
-    final progress = (steps / goal).clamp(0.0, 1.0);
     final eaten = MealStore.instance.todayCalories;
     final connected = _health._hasReadPermission;
 
@@ -142,35 +140,34 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AnimatedEntrance(
-              delayMs: 20,
-              child: _buildStepsHero(
-                context,
-                isDark,
-                steps: steps,
-                progress: progress,
-              ),
-            ),
-            if (StepLimit.reached(steps)) ...[
-              const SizedBox(height: StitchTokens.gutterMd),
-              AnimatedEntrance(
-                delayMs: 55,
-                child: _buildStepLimitCard(context, isDark),
-              ),
-            ],
+            _sensorSection(() {
+              final steps = _health._stepsNow ?? 0;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildStepsHero(
+                    context,
+                    isDark,
+                    steps: steps,
+                    progress: (steps / goal).clamp(0.0, 1.0),
+                  ),
+                  if (StepLimit.reached(steps)) ...[
+                    const SizedBox(height: StitchTokens.gutterMd),
+                    _buildStepLimitCard(context, isDark),
+                  ],
+                ],
+              );
+            }),
             const SizedBox(height: StitchTokens.gutterLg),
-            AnimatedEntrance(
-              delayMs: 120,
-              child: _buildBalanceCard(
-                context,
-                burned: cals,
-                eaten: eaten,
-                mealCount: MealStore.instance.todayMeals.length,
-                estimated: _health._usesPhoneCalorieEstimate,
-              ),
-            ),
+            _sensorSection(() => _buildBalanceCard(
+              context,
+              burned: _health._caloriesShown,
+              eaten: eaten,
+              mealCount: MealStore.instance.todayMeals.length,
+              estimated: _health._usesPhoneCalorieEstimate,
+            )),
             const SizedBox(height: StitchTokens.gutterLg),
-            ListenableBuilder(
+            _sensorSection(() => ListenableBuilder(
               listenable: LeaderboardService.instance,
               builder: (context, _) => StepsHistoryCard(
                 days: LeaderboardService.instance.stepDays,
@@ -178,17 +175,19 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
                 todaySteps: _health._stepsNow,
                 weightKg: DietPlanService.instance.profile?.weightKg,
               ),
-            ),
+            )),
             const SizedBox(height: StitchTokens.gutterMd),
-            AnimatedEntrance(delayMs: 160, child: _buildStepTargetRow()),
+            AnimatedEntrance(animate: false, delayMs: 160, child: _buildStepTargetRow()),
             const SizedBox(height: StitchTokens.gutterMd),
             AnimatedEntrance(
+              animate: false,
               delayMs: 190,
               child: _buildStreakCard(context, isDark),
             ),
             if (_health._available) ...[
               const SizedBox(height: StitchTokens.gutterMd),
               AnimatedEntrance(
+                animate: false,
                 delayMs: 210,
                 child: connected
                     ? _buildHealthConnectRow()
@@ -211,27 +210,37 @@ extension _HealthDashboardContent on _HealthDashboardScreenState {
               ),
             ],
             const SizedBox(height: StitchTokens.gutterMd),
-            Text(
-              _health._lastUpdated == null
-                  ? appLabel(context, AppText.uiLabelb234bb456806)
-                  : _updatedLabel(),
-              textAlign: TextAlign.center,
-              style: StitchTokens.labelSm.copyWith(
-                color: StitchTokens.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: StitchTokens.gutterXs),
-            Text(
-              _stepSourceLabel(),
-              textAlign: TextAlign.center,
-              style: StitchTokens.labelSm.copyWith(color: StitchTokens.outline),
-            ),
+            _sensorSection(() => Column(
+              children: [
+                Text(
+                  _health._lastUpdated == null
+                      ? appLabel(context, AppText.uiLabelb234bb456806)
+                      : _updatedLabel(),
+                  textAlign: TextAlign.center,
+                  style: StitchTokens.labelSm.copyWith(
+                    color: StitchTokens.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: StitchTokens.gutterXs),
+                Text(
+                  _stepSourceLabel(),
+                  textAlign: TextAlign.center,
+                  style: StitchTokens.labelSm.copyWith(color: StitchTokens.outline),
+                ),
+              ],
+            )),
             const SizedBox(height: StitchTokens.gutterLg),
           ],
         ),
       ),
     );
   }
+
+  /// Rebuild sensor-dependent sections without rebuilding the static cards.
+  Widget _sensorSection(Widget Function() builder) => ValueListenableBuilder<int>(
+    valueListenable: _health._sensorRevision,
+    builder: (context, _, _) => builder(),
+  );
 
   /// The mock's step-target row: the goal, the way to change it, and the
   /// source caveat beneath, so the number is never a dead end.

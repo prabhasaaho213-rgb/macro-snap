@@ -6,13 +6,15 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:uuid/uuid.dart';
 import '../core/haptics.dart';
 import '../ui/stitch/stitch_tokens.dart';
 import '../models/meal_record.dart';
 import '../services/barcode_db.dart';
 import '../services/barcode_lookup.dart';
+import '../services/food_catalog.dart';
 import '../services/meal_store.dart';
-import '../services/scan_gate.dart';
+import '../services/scan_history_store.dart';
 import '../services/subscription_service.dart';
 import '../widgets/animations.dart';
 import 'manual_barcode_entry_screen.dart';
@@ -27,10 +29,10 @@ const double _barcodeReticleHeight = 128;
 /// weight — logging the raw per-100 g numbers was wrong for every packet that
 /// is not eaten a whole 100 g at a time. Pure, so the arithmetic is testable
 /// without a camera.
-MealRecord mealFromBarcode(BarcodeFood food, int grams, {DateTime? now}) {
+MealRecord mealFromBarcode(BarcodeFood food, int grams, {DateTime? now, String? id}) {
   final ratio = grams / 100.0;
   return MealRecord(
-    id: 'barcode_${(now ?? DateTime.now()).millisecondsSinceEpoch}',
+    id: id ?? 'barcode_${(now ?? DateTime.now()).millisecondsSinceEpoch}',
     date: now ?? DateTime.now(),
     name: food.name,
     category: food.brand,
@@ -59,6 +61,27 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
     with WidgetsBindingObserver {
   final _camera = MobileScannerController();
   BarcodeFood? _found;
+  String? _historyId;
+  DateTime? _historyDate;
+  late final Future<String> _historyAccountKey = ScanHistoryStore.captureAccountKey();
+  bool _logging = false;
+
+  void _rememberBarcode(BarcodeFood food) {
+    _historyId = 'barcode_${const Uuid().v4()}';
+    _historyDate = DateTime.now();
+    _saveBarcodeHistory(food);
+  }
+
+  void _saveBarcodeHistory(BarcodeFood food) {
+    final id = _historyId;
+    final date = _historyDate;
+    final grams = _gramsOrNull;
+    if (id == null || date == null || grams == null) return;
+    unawaited(ScanHistoryStore.save(
+      mealFromBarcode(food, grams, now: date, id: id),
+      accountKey: _historyAccountKey,
+    ));
+  }
   bool _scanning = true;
 
   /// Set while a barcode is being resolved. Also stops the scanner for that
@@ -92,7 +115,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
   }
 
   Future<void> _checkScanAccess() async {
-    final allowed = await ScanGate.canScan();
+    final allowed = SubscriptionService.instance.isPro;
     if (!mounted) return;
     setState(() {
       _scanAccessChecked = true;
@@ -113,6 +136,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
 
   @override
   void dispose() {
+    if (_found case final food?) _saveBarcodeHistory(food);
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_camera.dispose());
     _gramsCtrl.dispose();
@@ -162,17 +186,15 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
 
     BarcodeFood? food;
     try {
-      // A missing product does not consume a scan. Charge only when a
-      // lookup succeeds or the user completes manual entry.
+      // Database lookups never use the AI allowance.
       food = await BarcodeService.lookup(code);
-      if (food != null) await ScanGate.consumeBarcodeScan();
     } catch (error) {
       if (!mounted) return;
       _lastFailedCode = code;
-      final message = error.toString();
       final accessEnded =
-          message.contains('required to scan') ||
-          message.contains('Daily Pro scan limit');
+          error is BarcodeCatalogException && error.statusCode == 403;
+      final rateLimited =
+          error is BarcodeCatalogException && error.statusCode == 429;
       setState(() {
         _lookingUp = false;
         _scanning = !accessEnded;
@@ -182,7 +204,9 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
         SnackBar(
           content: Text(
             accessEnded
-                ? 'Scanning requires Pro and is limited to ${ScanGate.dailyLimit} per day.'
+                ? 'Barcode lookup requires Pro.'
+                : rateLimited
+                ? 'Too many barcode lookups. Please wait a minute and retry.'
                 : appLabel(context, AppText.uiLabel80c9a552aaf6),
           ),
           behavior: SnackBarBehavior.floating,
@@ -208,16 +232,22 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
         _found = food;
         _lookingUp = false;
       });
+      _rememberBarcode(food);
       return;
     }
 
-    setState(() => _lookingUp = false);
+    // Do not reopen manual entry repeatedly if the same unknown code stays
+    // in the camera frame after the user cancels.
+    setState(() {
+      _lookingUp = false;
+      _lastFailedCode = code;
+    });
     await _enterManually(code);
   }
 
   Future<void> _log() async {
     final food = _found;
-    if (food == null) return;
+    if (food == null || _logging) return;
     final grams = _gramsOrNull;
     if (grams == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -228,8 +258,21 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
       );
       return;
     }
-    unawaited(MealStore.instance.add(mealFromBarcode(food, grams)));
-    if (mounted) Navigator.pop(context);
+    setState(() => _logging = true);
+    try {
+      await MealStore.instance.add(mealFromBarcode(
+        food, grams, id: _historyId,
+      ));
+      _saveBarcodeHistory(food);
+      if (mounted) Navigator.pop(context);
+    } catch (error) {
+      if (mounted) {
+        setState(() => _logging = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not save meal. Please try again.')),
+        );
+      }
+    }
   }
 
   @override
@@ -340,6 +383,11 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
             ),
           ),
           const Spacer(),
+          if (_lastFailedCode != null)
+            TextButton(
+              onPressed: () => setState(() => _lastFailedCode = null),
+              child: const LocalizedText(AppText.uiRetry),
+            ),
           TextButton.icon(
             onPressed: _enterManually,
             icon: const Icon(Icons.keyboard_rounded, size: 18),
@@ -539,8 +587,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
     );
   }
 
-  /// Manual entry is part of the barcode scan flow and uses the shared daily
-  /// Pro allowance too.
+  /// Manual product entry does not use the AI allowance.
   Future<void> _enterManually([String barcode = '']) async {
     if (!mounted) return;
     setState(() => _scanning = false);
@@ -549,33 +596,16 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
       habitFlowRoute<BarcodeFood>(ManualBarcodeEntryScreen(barcode: barcode)),
     );
     if (!mounted) return;
-    if (manual != null) {
-      try {
-        await ScanGate.consumeBarcodeScan();
-      } catch (error) {
-        if (!mounted) return;
-        setState(() => _scanning = true);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(error.toString()),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-        return;
-      }
-    }
-    if (!mounted) return;
     setState(() {
       _found = manual;
       _pendingCode = null;
       // Cancel means "back to scanning", not a dead end.
       _scanning = manual == null;
     });
+    if (manual != null) _rememberBarcode(manual);
   }
 
   Widget _buildProGate() {
-    final isPro = SubscriptionService.instance.isPro;
-    final limitReached = isPro && ScanGate.remaining.value == 0;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -585,17 +615,13 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen>
             const Icon(Icons.lock_outline_rounded, size: 42),
             const SizedBox(height: 16),
             Text(
-              limitReached
-                  ? appLabel(context, AppText.uiLabelcb42314955f4)
-                  : appLabel(context, AppText.uiLabelf354303f4cb8),
+              appLabel(context, AppText.uiLabelf354303f4cb8),
               style: StitchTokens.titleLg,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
-              limitReached
-                  ? 'You can scan up to ${ScanGate.dailyLimit} meals each day. Your limit resets at midnight.'
-                  : 'Choose a MacroSnap Pro plan to scan barcodes. Pro includes up to ${ScanGate.dailyLimit} scans each day.',
+              'Choose a MacroSnap Pro plan to look up barcodes. Database lookups do not use AI scans.',
               style: StitchTokens.bodyMd.copyWith(
                 color: StitchTokens.onSurfaceVariant,
               ),

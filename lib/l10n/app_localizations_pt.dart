@@ -1119,10 +1119,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get uiYourLoggedScansWillAppearHere678b5e =>
-      'Suas verificações registradas aparecerão aqui';
+      'Suas análises concluídas aparecerão aqui.';
 
   @override
-  String get uiReLogc33535 => 'Registrar novamente';
+  String get uiReLogc33535 => 'Registrar refeição';
 
   @override
   String get uiCouldNotPrepareThatPhotoTryAnother407b7a =>
@@ -1465,12 +1465,12 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String uiPhrase8142d5e91a58(String value0) {
-    return 'Digitalize refeições e códigos de barras com até digitalizações $value0 Pro todos os dias.';
+    return 'Os escaneamentos e estimativas de texto com IA compartilham $value0 usos por dia. Consultas de código de barras são separadas.';
   }
 
   @override
   String uiPhrase2e46d8960f35(String value0) {
-    return 'Obtenha até $value0 leituras de refeições e códigos de barras com IA todos os dias, treinamento nutricional Guru e monitoramento de saúde. Cancele a qualquer momento.';
+    return 'Até $value0 escaneamentos de IA por dia, 3 conversas Guru por dia e 4 planos de dieta por mês. Cancele quando quiser.';
   }
 
   @override
@@ -1744,7 +1744,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get uiLabel21c021cbc8a3 =>
-      'Até 10 leituras de refeições e códigos de barras de IA por dia';
+      'Até 8 escaneamentos e estimativas de IA por dia';
 
   @override
   String get uiLabel15e982cac19a =>
@@ -1928,8 +1928,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get uiLabela2e20a335700 => 'Excluir conta';
 
   @override
-  String get uiLabelb743932eb79d =>
-      '10 leituras de refeições e códigos de barras diariamente';
+  String get uiLabelb743932eb79d => '8 usos de escaneamento de IA por dia';
 
   @override
   String get uiLabel52c2241e1cf1 => 'Guru nutrição IA';

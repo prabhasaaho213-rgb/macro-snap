@@ -8,7 +8,7 @@ import 'gemini_service.dart';
 import '../core/app_limits.dart';
 import 'subscription_service.dart';
 
-/// Pro-only daily scan access shared by AI photo and barcode scans.
+/// Pro-only daily AI allowance for photo scans, rechecks and typed estimates.
 ///
 /// THE SERVER IS THE AUTHORITY. The backend enforces [dailyLimit] scans per
 /// IST day for an active Pro user and returns the real
@@ -148,7 +148,7 @@ class ScanGate {
         resetAt: resetAt,
       );
 
-  /// Reserves a barcode scan from the shared server-side daily allowance.
+  /// Legacy compatibility call. Database lookups no longer consume AI scans.
   /// A successful lookup must not count separately in the local counter.
   static Future<void> consumeBarcodeScan() async {
     final response = await AuthHttp.post(

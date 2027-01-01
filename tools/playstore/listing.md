@@ -7,7 +7,7 @@ read by the same person deciding whether to install.
 ## Short description (80 characters max)
 
 ```
-Photo → calories for Indian food. Pro: 10 daily scans, ₹99/month.
+Photo → calories for Indian food. Pro: 8 daily AI scans.
 ```
 
 Alternates, if the above reads too price-led:
@@ -31,8 +31,7 @@ YOU ADJUST THE PORTION, NOT THE APP
 Every scan opens with an editable serving — the weight the app estimated, which
 you can change with the + / − control before saving. Because portions are the
 biggest source of error in any photo estimate, the number that counts is the one
-you confirm. Pro includes photo analysis and barcode lookup for packaged foods,
-with a shared daily scan allowance.
+you confirm. Pro includes photo analysis and barcode lookup for packaged foods. Photo scans, rechecks and typed estimates share the daily AI allowance. Barcode lookups are separate.
 
 WHAT YOU GET FREE
 • Log meals manually and track calories and nutrition
@@ -40,14 +39,13 @@ WHAT YOU GET FREE
 • A health score per plate, so "is this a good meal" is one glance
 • BMI and weight tracking, with your own history
 
-WHAT PRO ADDS — ₹99/MONTH OR ₹999/YEAR
-• Up to 10 combined AI photo and barcode scans per day
-• A one-day Indian meal plan built around your goal, activity level and diet
-  preference (fully vegetarian by default)
-• Guru, the in-app assistant that answers questions about your own day
+WHAT PRO ADDS
+• Up to 8 shared AI photo scans, rechecks and typed estimates per day
+• Up to 4 AI meal plans per month built around your goals and diet preferences
+• Up to 3 Guru chats per day with the in-app nutrition assistant
 
 PRICING — NO SURPRISES
-• Pro: ₹99/month or ₹999/year. There is no introductory ₹1 month.
+• Pro pricing is shown by Google Play before purchase. Target India pricing is ₹149/month and ₹1,599/year; confirm the live base plans before publishing this copy.
 • Cancel any time from subscription settings. If you cancel, Pro stays on
   until the end of the billing period you already paid for.
 
@@ -81,7 +79,7 @@ they are the only three the code actually enforces:
 
 | Pro benefit | Enforced by |
 |---|---|
-| Up to 10 combined AI photo and barcode scans per day | `lib/services/scan_gate.dart` plus server quotas for `/analyze` and `/scan/consume` |
+| Up to 8 shared AI photo scans, rechecks and typed estimates per day | Server quotas for `/analyze` and `/analyze/text` |
 | AI meal plan | `POST /generate-diet-plan` → `403 pro_required` |
 | Guru assistant | `POST /chat` → `403 pro_required` |
 
@@ -168,13 +166,11 @@ on the store page under the price and is subject to the same rule as the
 description.
 
 ```
-Up to 10 combined AI photo and barcode scans per day, a one-day Indian meal
-plan, and Guru — your in-app assistant. ₹99/month or ₹999/year. Cancel anytime.
+Up to 8 shared AI photo scans, rechecks and typed estimates per day, a one-day Indian meal
+plans and Guru — your in-app assistant. Cancel anytime.
 ```
 
-**3. Price and plans.** Verify the live Razorpay plans are ₹99 monthly and
-₹999 yearly, matching `lib/services/currency_service.dart` (`proMonthlyInr = 99`,
-`proYearlyInr = 999`). There is no intro price or trial.
+**3. Price and plans.** Set the India base-plan prices in Play Console to ₹149 monthly and ₹1,599 yearly, then verify the live products. The app displays prices returned by Google Play. Existing subscriber price cohorts may differ.
 
 ## Reviews
 

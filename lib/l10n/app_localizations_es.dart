@@ -1116,10 +1116,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get uiYourLoggedScansWillAppearHere678b5e =>
-      'Sus escaneos registrados aparecerán aquí';
+      'Tus escaneos correctos aparecerán aquí.';
 
   @override
-  String get uiReLogc33535 => 'Volver a iniciar sesión';
+  String get uiReLogc33535 => 'Registrar comida';
 
   @override
   String get uiCouldNotPrepareThatPhotoTryAnother407b7a =>
@@ -1462,12 +1462,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String uiPhrase8142d5e91a58(String value0) {
-    return 'Escanee comidas y códigos de barras con hasta $value0 Pro cada día.';
+    return 'Los escaneos y las estimaciones de texto con IA comparten $value0 usos al día. Las consultas de códigos de barras son independientes.';
   }
 
   @override
   String uiPhrase2e46d8960f35(String value0) {
-    return 'Obtenga hasta $value0 escaneos de códigos de barras y comidas con IA todos los días, asesoramiento nutricional de Guru y seguimiento de la salud. Cancele en cualquier momento.';
+    return 'Hasta $value0 escaneos de IA al día, 3 chats Guru al día y 4 planes de dieta al mes. Cancela cuando quieras.';
   }
 
   @override
@@ -1742,7 +1742,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get uiLabel21c021cbc8a3 =>
-      'Hasta 10 escaneos de códigos de barras y comidas con IA por día';
+      'Hasta 8 escaneos y estimaciones de IA al día';
 
   @override
   String get uiLabel15e982cac19a => 'Chat gurú y planes de comidas con IA';
@@ -1927,8 +1927,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get uiLabela2e20a335700 => 'Eliminar cuenta';
 
   @override
-  String get uiLabelb743932eb79d =>
-      '10 escaneos de comidas y códigos de barras diariamente';
+  String get uiLabelb743932eb79d => '8 usos de escaneo de IA al día';
 
   @override
   String get uiLabel52c2241e1cf1 => 'Gurú de la nutrición IA';

@@ -47,7 +47,7 @@ void main() {
     );
     // 05:30 UTC is 11:00 IST, still the same IST day.
     expect(ScanGate.istDayKey(DateTime.utc(2026, 10, 17, 5, 30)), '2026-10-17');
-    expect(ScanGate.dailyLimit, 10);
+    expect(ScanGate.dailyLimit, 8);
   });
 
   test('free accounts cannot scan even with an unspent allowance', () async {

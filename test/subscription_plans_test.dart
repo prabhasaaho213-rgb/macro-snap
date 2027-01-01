@@ -49,7 +49,7 @@ void main() {
     );
     expect(find.text('Choose payment method'), findsNothing);
     expect(find.textContaining('Subscribe for'), findsNothing);
-    expect(find.text('10 meal and barcode scans daily'), findsOneWidget);
+    expect(find.text('8 shared AI scans daily'), findsOneWidget);
     expect(find.text('Unlimited habits & private leagues'), findsOneWidget);
     expect(find.text('CURRENT PLAN'), findsNothing);
     expect(find.text('Free'), findsNothing);

@@ -43,6 +43,15 @@ class StitchHomeDashboard extends StatefulWidget {
 class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
   String _name = userNameNotifier.value;
   bool _guruUnlocked = false;
+  bool _visible = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The shell keeps visited tabs mounted. Inherited TickerMode changes
+    // rebuild this page when it becomes visible again.
+    _visible = TickerMode.valuesOf(context).enabled;
+  }
 
   @override
   void initState() {
@@ -89,17 +98,23 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
   }
 
   void _onChanged() {
-    if (mounted) setState(() {});
+    if (mounted && _visible) setState(() {});
   }
 
   void _onNameChanged() {
     final newName = userNameNotifier.value;
-    if (mounted && newName != _name) setState(() => _name = newName);
+    if (!mounted || newName == _name) return;
+    _name = newName;
+    if (_visible) setState(() {});
   }
 
   void _onSubscriptionChanged() {
     if (!mounted) return;
-    setState(() => _guruUnlocked = SubscriptionService.instance.isSubscribed);
+    final unlocked = SubscriptionService.instance.isSubscribed;
+    if (_guruUnlocked != unlocked) {
+      _guruUnlocked = unlocked;
+      if (_visible) setState(() {});
+    }
     unawaited(_resolveGuruUnlock());
   }
 
@@ -131,12 +146,21 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
   Widget build(BuildContext context) {
     final profile = DietPlanService.instance.profile;
     final targetCalories = profile?.targetCalories ?? 2000;
-    final consumed = MealStore.instance.todayCalories;
+    final meals = MealStore.instance.todayMeals;
+    var consumed = 0;
+    var protein = 0.0;
+    var carbs = 0.0;
+    var fats = 0.0;
+    for (final meal in meals) {
+      consumed += meal.calories;
+      protein += meal.protein;
+      carbs += meal.carbs;
+      fats += meal.fats;
+    }
     final progress = targetCalories <= 0
         ? 0.0
         : (consumed / targetCalories).clamp(0.0, 1.0);
     final left = (targetCalories - consumed).round();
-    final meals = MealStore.instance.todayMeals;
 
     return Scaffold(
       backgroundColor: StitchTokens.surface,
@@ -144,65 +168,80 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
         bottom: false,
         child: Stack(
           children: [
-            ListView(
+            ListView.builder(
               padding: const EdgeInsets.only(bottom: 96),
               physics: const BouncingScrollPhysics(),
-              children: [
-                _header(context),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: StitchTokens.pageMargin,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              itemCount: meals.length + 2,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _calorieHero(
-                        consumed: consumed,
-                        target: targetCalories,
-                        left: left,
-                        progress: progress,
-                        profile: profile,
-                      ),
-                      const SizedBox(height: StitchTokens.gutterLg),
-                      _quickActions(context),
-                      const SizedBox(height: StitchTokens.gutterLg),
-                      StitchSectionTitle(
-                        title: appLabel(context, AppText.uiTodaySMealse42a6c),
-                        trailing: appStrings(context).uiPhrase8632d180d8ca(meals.length.toString()),
-                      ),
-                      if (meals.isEmpty)
-                        StitchSurface.interactive(
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.restaurant_outlined,
-                                color: StitchTokens.primary,
-                              ),
-                              const SizedBox(width: StitchTokens.gutterMd),
-                              Expanded(
-                                child: Text(
-                                  appLabel(context, AppText.uiLabel50bf8851c631),
-                                  style: StitchTokens.titleMd,
+                      _header(context),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: StitchTokens.pageMargin,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _calorieHero(
+                              consumed: consumed,
+                              target: targetCalories,
+                              left: left,
+                              progress: progress,
+                              profile: profile,
+                              protein: protein,
+                              carbs: carbs,
+                              fats: fats,
+                            ),
+                            const SizedBox(height: StitchTokens.gutterLg),
+                            _quickActions(context),
+                            const SizedBox(height: StitchTokens.gutterLg),
+                            StitchSectionTitle(
+                              title: appLabel(context, AppText.uiTodaySMealse42a6c),
+                              trailing: appStrings(context).uiPhrase8632d180d8ca(meals.length.toString()),
+                            ),
+                            if (meals.isEmpty)
+                              StitchSurface.interactive(
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.restaurant_outlined, color: StitchTokens.primary),
+                                    const SizedBox(width: StitchTokens.gutterMd),
+                                    Expanded(
+                                      child: Text(
+                                        appLabel(context, AppText.uiLabel50bf8851c631),
+                                        style: StitchTokens.titleMd,
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: () => openShellTab(1),
+                                      child: Text(appLabel(context, AppText.scan)),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              TextButton(
-                                onPressed: () => openShellTab(1),
-                                child: Text(appLabel(context, AppText.scan)),
-                              ),
-                            ],
-                          ),
-                        )
-                      else
-                        for (final meal in meals) ...[
-                          _mealTile(context, meal),
-                          const SizedBox(height: StitchTokens.gutterSm),
-                        ],
-                      const SizedBox(height: StitchTokens.gutterLg),
-                      _bmiCard(context),
+                          ],
+                        ),
+                      ),
                     ],
+                  );
+                }
+                if (index <= meals.length) {
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      StitchTokens.pageMargin, 0, StitchTokens.pageMargin, StitchTokens.gutterSm,
+                    ),
+                    child: _mealTile(context, meals[index - 1]),
+                  );
+                }
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    StitchTokens.pageMargin, StitchTokens.gutterLg, StitchTokens.pageMargin, 0,
                   ),
-                ),
-              ],
+                  child: _bmiCard(context),
+                );
+              },
             ),
             Positioned(
               right: StitchTokens.pageMargin,
@@ -262,23 +301,26 @@ class _StitchHomeDashboardState extends State<StitchHomeDashboard> {
     required int left,
     required double progress,
     required DietProfile? profile,
+    required double protein,
+    required double carbs,
+    required double fats,
   }) {
     final macroMeters = [
       StitchMacroMeter(
         label: appLabel(context, AppText.protein),
-        value: MealStore.instance.todayProtein,
+        value: protein,
         target: profile?.targetProtein ?? 150,
         color: StitchTokens.macroProtein,
       ),
       StitchMacroMeter(
         label: appLabel(context, AppText.carbs),
-        value: MealStore.instance.todayCarbs,
+        value: carbs,
         target: profile?.targetCarbs ?? 250,
         color: StitchTokens.macroCarbs,
       ),
       StitchMacroMeter(
         label: appLabel(context, AppText.fats),
-        value: MealStore.instance.todayFats,
+        value: fats,
         target: profile?.targetFats ?? 67,
         color: StitchTokens.macroFats,
       ),

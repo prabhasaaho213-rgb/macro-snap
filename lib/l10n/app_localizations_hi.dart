@@ -1105,10 +1105,10 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get uiYourLoggedScansWillAppearHere678b5e =>
-      'आपके लॉग किए गए स्कैन यहां दिखाई देंगे';
+      'आपके सफल स्कैन यहां दिखाई देंगे।';
 
   @override
-  String get uiReLogc33535 => 'पुन: प्रवेश करें';
+  String get uiReLogc33535 => 'भोजन दर्ज करें';
 
   @override
   String get uiCouldNotPrepareThatPhotoTryAnother407b7a =>
@@ -1452,12 +1452,12 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String uiPhrase8142d5e91a58(String value0) {
-    return 'प्रत्येक दिन $value0 प्रो स्कैन तक भोजन और बारकोड को स्कैन करें।';
+    return 'AI स्कैन और लिखित अनुमान के लिए रोज़ कुल $value0 उपयोग मिलते हैं। बारकोड खोज अलग है।';
   }
 
   @override
   String uiPhrase2e46d8960f35(String value0) {
-    return 'प्रत्येक दिन $value0 AI भोजन और बारकोड स्कैन, गुरु पोषण कोचिंग और स्वास्थ्य ट्रैकिंग प्राप्त करें। किसी भी समय रद्द करें.';
+    return 'रोज़ $value0 AI स्कैन, 3 Guru चैट और हर महीने 4 AI डाइट प्लान पाएँ। कभी भी रद्द करें।';
   }
 
   @override
@@ -1728,7 +1728,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get uiLabelb34695e55127 => 'मैक्रोस्नैप का उपयोग प्रारंभ करें';
 
   @override
-  String get uiLabel21c021cbc8a3 => 'प्रति दिन 10 एआई भोजन और बारकोड स्कैन तक';
+  String get uiLabel21c021cbc8a3 => 'रोज़ अधिकतम 8 AI स्कैन और अनुमान';
 
   @override
   String get uiLabel15e982cac19a => 'गुरु चैट और एआई भोजन योजना';
@@ -1910,7 +1910,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get uiLabela2e20a335700 => 'खाता हटा दो';
 
   @override
-  String get uiLabelb743932eb79d => 'प्रतिदिन 10 भोजन और बारकोड स्कैन';
+  String get uiLabelb743932eb79d => 'रोज़ 8 साझा AI स्कैन';
 
   @override
   String get uiLabel52c2241e1cf1 => 'गुरु पोषण ए.आई';

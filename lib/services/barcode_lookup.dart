@@ -46,7 +46,8 @@ class BarcodeService {
   static Future<BarcodeFood?> lookup(String barcode) async {
     final local = BarcodeDb.lookup(barcode);
     if (local != null) return local;
-    return await remoteLookup(barcode) ?? await FoodCatalog.lookup(barcode);
+    if (!isProductBarcode(barcode)) return null;
+    return FoodCatalog.lookup(barcode);
   }
 
   static Future<BarcodeFood?> remoteLookup(

@@ -5,10 +5,8 @@ pricing, free scans, referral rewards, or old release files.
 
 ## Product behavior in this source
 
-- Pro is ₹99/month or ₹999/year through Razorpay. There is no free trial or
-  introductory ₹1 month.
-- Free accounts have no AI photo or barcode scans. Pro accounts have up to 10
-  combined photo and barcode scans per IST day; the server enforces the limit.
+- Target India pricing is ₹149/month or ₹1,599/year. Configure and verify the Google Play base plans in Play Console. There is no introductory trial.
+- Pro accounts have 8 shared photo scans, rechecks and typed AI estimates per IST day, 3 Guru chats per day and 4 AI diet plans per month. Barcode database lookups are outside the AI allowance and rate-limited.
 - AI diet plans and Guru are Pro-gated. Manual meal logging and ordinary habit
   tracking remain available without Pro.
 - The Settings “Invite friends” action shares the public Play Store link. It
@@ -30,10 +28,7 @@ source tree alone cannot prove that the production settings match.
 3. **Firestore rules.** Compare the published rules with `app/firestore.rules`.
    Verify cross-account reads and writes are denied, and that the account's
    own meal, habit, and profile data still syncs.
-4. **Razorpay plans and notifications.** In Razorpay, verify the recurring
-   monthly and yearly prices are ₹99 and ₹999. Use test mode to exercise a new
-   subscription, renewal, cancellation, and webhook retry. Confirm the admin
-   notification and revenue dashboard update from a verified webhook.
+4. **Play plans and notifications.** Verify the monthly and yearly base-plan prices in Play Console. Use license testers to exercise purchase, renewal, cancellation and notification delivery. Confirm the admin dashboard updates.
 5. **Play listing and privacy links.** Review the live listing against
    `tools/playstore/listing.md`; make sure it does not promise free scans,
    unlimited scans, or referral Pro. Open the privacy and account-deletion

@@ -37,7 +37,7 @@ void main() {
       'email': 'user@example.com',
       'subscribed': true,
       'subscribed_at': '2026-01-01T00:00:00.000',
-      'pro_until': '2026-12-31T00:00:00.000',
+      'pro_until': DateTime.now().add(const Duration(days: 30)).toIso8601String(),
     });
     await SubscriptionService.instance.load();
     expect(SubscriptionService.instance.isSubscribed, isTrue);

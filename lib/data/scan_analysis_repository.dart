@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../services/gemini_service.dart';
 import '../services/scan_gate.dart';
 
-/// Access and usage accounting for the shared photo/barcode allowance.
+/// Access and usage accounting for the shared photo, recheck and typed-estimate allowance.
 abstract interface class ScanAllowance {
   ValueListenable<int?> get remaining;
   Future<bool> canScan();

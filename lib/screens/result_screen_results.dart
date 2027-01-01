@@ -640,7 +640,7 @@ extension _ResultResults on _ResultScreenState {
     _rebuild(() => _loggingMeal = true);
     try {
       unawaited(Haptics.medium());
-      final id = const Uuid().v4();
+      final id = _historyEligible ? _scanHistoryId : const Uuid().v4();
       final loggedAt = DateTime.now();
       // Keep the photo for the next 24 hours so the
       // logged meal card and the history can show what
@@ -681,49 +681,10 @@ extension _ResultResults on _ResultScreenState {
       // The name the user sees (possibly renamed) is
       // the name that gets logged, so the meal list and
       // the card never disagree.
-    await widget.mealRepository.add(
-        MealRecord(
-          id: id,
-          date: loggedAt,
-          name: _cardTitle,
-          category: '',
-          calories: r.calories,
-          protein: r.protein,
-          carbs: r.carbs,
-          fats: r.fats,
-          fiber: r.fiber,
-          serving: r.description,
-          // The scan's per-item breakdown rides on
-          // the record, so reopening this meal later
-          // shows item names, gram weights and the
-          // per-dish cards exactly as the scan did.
-          items: [
-            for (final (index, d) in r.dishes.indexed)
-              MealItem(
-                name: d.name,
-                serving: d.portionDescription,
-                grams: r.amountFor(index),
-                calories: d.caloriesPer100g,
-                protein: d.proteinPer100g,
-                carbs: d.carbsPer100g,
-                fats: d.fatsPer100g,
-                fiber: d.fiberPer100g,
-                ingredients: [
-                  for (final i in d.ingredients)
-                    MealIngredient(
-                      name: i.name,
-                      grams: d.grams > 0
-                          ? i.grams * r.amountFor(index) / d.grams
-                          : i.grams,
-                    ),
-                ],
-              ),
-          ],
-          servingGrams: r.grams,
-          tastiness: _cardTastiness?.id,
-          imagePath: keptImage,
-        ),
+      await widget.mealRepository.add(
+        _recordForResult(r, id, loggedAt, imagePath: keptImage),
       );
+      _saveScanHistory();
       // Ambiguous drinks are added to Recent Foods only after the user has
       // confirmed the type, sugar and volume and then logged the meal.
       for (final dish in r.dishes) {

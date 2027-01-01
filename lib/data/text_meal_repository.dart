@@ -21,15 +21,21 @@ class TextMealEstimate {
     required this.carbs,
     required this.fat,
     required this.grams,
+    this.scansUsed,
+    this.scansLimit,
+    this.resetAt,
   });
 
   final String name;
   final double calories, protein, carbs, fat, grams;
+  final int? scansUsed, scansLimit;
+  final DateTime? resetAt;
 }
 
 class TextMealEstimateException implements Exception {
-  const TextMealEstimateException(this.statusCode);
+  const TextMealEstimateException(this.statusCode, [this.code]);
   final int statusCode;
+  final String? code;
 }
 
 class BackendTextMealRepository implements TextMealRepository {
@@ -50,11 +56,19 @@ class BackendTextMealRepository implements TextMealRepository {
       description,
     ).timeout(const Duration(seconds: 40));
     if (response.statusCode != 200) {
-      throw TextMealEstimateException(response.statusCode);
+      String? code;
+      try {
+        final data = jsonDecode(response.body);
+        if (data is Map<String, dynamic>) code = data['error'] as String?;
+      } on FormatException {
+        // Non-JSON error responses still carry a useful HTTP status.
+      } on TypeError {
+        // Ignore an unexpected error payload.
+      }
+      throw TextMealEstimateException(response.statusCode, code);
     }
-    final data =
-        (jsonDecode(response.body) as Map<String, dynamic>)['estimate']
-            as Map<String, dynamic>;
+    final responseData = jsonDecode(response.body) as Map<String, dynamic>;
+    final data = responseData['estimate'] as Map<String, dynamic>;
     return TextMealEstimate(
       name: data['name'] as String,
       calories: (data['calories'] as num).toDouble(),
@@ -62,6 +76,9 @@ class BackendTextMealRepository implements TextMealRepository {
       carbs: (data['carbs'] as num).toDouble(),
       fat: (data['fat'] as num).toDouble(),
       grams: (data['grams'] as num).toDouble(),
+      scansUsed: (responseData['scans_used'] as num?)?.toInt(),
+      scansLimit: (responseData['scans_limit'] as num?)?.toInt(),
+      resetAt: DateTime.tryParse(responseData['reset_at'] as String? ?? ''),
     );
   }
 

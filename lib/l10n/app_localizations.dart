@@ -2191,13 +2191,13 @@ abstract class AppLocalizations {
   /// No description provided for @uiYourLoggedScansWillAppearHere678b5e.
   ///
   /// In en, this message translates to:
-  /// **'Your logged scans will appear here'**
+  /// **'Your successful scans will appear here.'**
   String get uiYourLoggedScansWillAppearHere678b5e;
 
   /// No description provided for @uiReLogc33535.
   ///
   /// In en, this message translates to:
-  /// **'Re-log'**
+  /// **'Log meal'**
   String get uiReLogc33535;
 
   /// No description provided for @uiCouldNotPrepareThatPhotoTryAnother407b7a.
@@ -2671,13 +2671,13 @@ abstract class AppLocalizations {
   /// No description provided for @uiPhrase8142d5e91a58.
   ///
   /// In en, this message translates to:
-  /// **'Scan meals and barcodes with up to {value0} Pro scans each day.'**
+  /// **'AI scans and typed estimates share {value0} uses per day. Barcode lookups are separate.'**
   String uiPhrase8142d5e91a58(String value0);
 
   /// No description provided for @uiPhrase2e46d8960f35.
   ///
   /// In en, this message translates to:
-  /// **'Get up to {value0} AI meal and barcode scans each day, Guru nutrition coaching, and health tracking. Cancel anytime.'**
+  /// **'Get up to {value0} shared AI scans daily, 3 Guru chats daily and 4 AI diet plans monthly. Cancel anytime.'**
   String uiPhrase2e46d8960f35(String value0);
 
   /// No description provided for @uiPhrase7aeb0b235730.
@@ -3205,7 +3205,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiLabel21c021cbc8a3.
   ///
   /// In en, this message translates to:
-  /// **'Up to 10 AI meal and barcode scans per day'**
+  /// **'Up to 8 AI scans and estimates per day'**
   String get uiLabel21c021cbc8a3;
 
   /// No description provided for @uiLabel15e982cac19a.
@@ -3565,7 +3565,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiLabelb743932eb79d.
   ///
   /// In en, this message translates to:
-  /// **'10 meal and barcode scans daily'**
+  /// **'8 shared AI scans daily'**
   String get uiLabelb743932eb79d;
 
   /// No description provided for @uiLabel52c2241e1cf1.

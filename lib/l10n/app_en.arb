@@ -346,8 +346,8 @@
   "uiCouldNotSaveMealPleaseTryAgainbee054": "Could not save meal. Please try again.",
   "uiScanHistoryfdd344": "Scan history",
   "uiCouldNotLoadHistoryc4dfa2": "Could not load history",
-  "uiYourLoggedScansWillAppearHere678b5e": "Your logged scans will appear here",
-  "uiReLogc33535": "Re-log",
+  "uiYourLoggedScansWillAppearHere678b5e": "Your successful scans will appear here.",
+  "uiReLogc33535": "Log meal",
   "uiCouldNotPrepareThatPhotoTryAnother407b7a": "Could not prepare that photo. Try another image.",
   "uiScanningRequiresPro9c6fda": "Scanning requires Pro",
   "uiCameraUnavailable06cc3b": "Camera unavailable",
@@ -759,7 +759,7 @@
       }
     }
   },
-  "uiPhrase8142d5e91a58": "Scan meals and barcodes with up to {value0} Pro scans each day.",
+  "uiPhrase8142d5e91a58": "AI scans and typed estimates share {value0} uses per day. Barcode lookups are separate.",
   "@uiPhrase8142d5e91a58": {
     "placeholders": {
       "value0": {
@@ -767,7 +767,7 @@
       }
     }
   },
-  "uiPhrase2e46d8960f35": "Get up to {value0} AI meal and barcode scans each day, Guru nutrition coaching, and health tracking. Cancel anytime.",
+  "uiPhrase2e46d8960f35": "Get up to {value0} shared AI scans daily, 3 Guru chats daily and 4 AI diet plans monthly. Cancel anytime.",
   "@uiPhrase2e46d8960f35": {
     "placeholders": {
       "value0": {
@@ -869,7 +869,7 @@
   "uiLabel5caef3292fa5": "Edit age and sex for calorie estimates",
   "uiLabel318c1da8d9da": "Previous step",
   "uiLabelb34695e55127": "Start using MacroSnap",
-  "uiLabel21c021cbc8a3": "Up to 10 AI meal and barcode scans per day",
+  "uiLabel21c021cbc8a3": "Up to 8 AI scans and estimates per day",
   "uiLabel15e982cac19a": "Guru chat and AI meal plans",
   "uiLabelfb7099ad8e81": "Check again",
   "uiLabel44365ddf6a75": "By continuing you agree to MacroSnap Terms & ",
@@ -929,7 +929,7 @@
   "uiLabel693f0c8eb905": "Diet & calorie targets",
   "uiLabel8547c08a5dbe": "Manage your nutrition goals",
   "uiLabela2e20a335700": "Delete account",
-  "uiLabelb743932eb79d": "10 meal and barcode scans daily",
+  "uiLabelb743932eb79d": "8 shared AI scans daily",
   "uiLabel52c2241e1cf1": "Guru nutrition AI",
   "uiLabel853f5b499b65": "BMI calculator & AI diet plans",
   "uiLabelc9aa80d78edb": "Unlimited habits & private leagues",

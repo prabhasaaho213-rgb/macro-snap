@@ -20,6 +20,7 @@ import '../data/scan_analysis_repository.dart';
 import '../services/gemini_service.dart';
 import '../services/meal_image_store.dart';
 import '../services/recent_food_service.dart';
+import '../services/scan_history_store.dart';
 import '../services/scan_error_copy.dart';
 import '../services/scan_gate.dart';
 import '../services/scan_image_preparer.dart' show scanImageMaxEdge;
@@ -76,6 +77,11 @@ class _ResultScreenState extends State<ResultScreen>
   String? _error;
   NutritionResult? _result;
   bool _loggingMeal = false;
+  late final Future<String> _historyAccountKey = ScanHistoryStore.captureAccountKey();
+  final String _scanHistoryId = const Uuid().v4();
+  final DateTime _scanHistoryDate = DateTime.now();
+  bool _historyEligible = false;
+
 
   /// Current total serving in grams. Starts at 100 g (the baseline the AI
   /// reports per-100g values against) and is replaced by the weight the
@@ -334,6 +340,7 @@ class _ResultScreenState extends State<ResultScreen>
 
         // The analysis is done but the "magic trick" is not: pop the detected
         // dish names onto the photo one by one, and only then show the results.
+        _historyEligible = true;
         setState(() {
           _result = result;
           // Start at the weight the AI saw in the photo (two eggs ≈ 100 g).
@@ -345,6 +352,7 @@ class _ResultScreenState extends State<ResultScreen>
               : 'Found ${result.dishes.length} items!';
           _analysisSub = 'Calculating your macros...';
         });
+        _saveScanHistory();
         await Future.delayed(
           ScanAnimationView.revealDuration(result.dishes.length),
         );
@@ -359,7 +367,7 @@ class _ResultScreenState extends State<ResultScreen>
       // Scan limit reached is not a recognition failure — show the clear
       // upsell message.
       if (e.toString().contains('Daily Pro scan limit')) {
-        // The backend owns the shared photo and barcode allowance.
+        // The backend owns the shared AI scan allowance.
         await widget.scanAllowance.markLimitReached();
         if (!mounted) return;
         setState(() {
@@ -404,7 +412,7 @@ class _ResultScreenState extends State<ResultScreen>
     }
     if (previous.scanReceipt == null || previous.scanReceipt!.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Free recheck is unavailable for this result. Please take a new scan.'),
+        content: Text('Recheck is unavailable for this result. Please take a new scan.'),
       ));
       return;
     }
@@ -470,15 +478,21 @@ class _ResultScreenState extends State<ResultScreen>
         _healthOverride = null;
         _showLowConfidenceWarning = false;
       });
+      _saveScanHistory();
       // A local preferences failure must never discard a successful recheck.
       unawaited(_recordScanCounts(result, countLocally: false));
     } catch (error, stack) {
       logError('ResultScreen.recheck', error, stack);
       if (mounted) {
+        final message = error.toString();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: error is RecheckUnavailableException
-                ? const Text('Free recheck expired or its limit was reached. Take a new scan.')
+                ? const Text('Recheck expired or its limit was reached. Take a new scan.')
+                : message.contains('Daily Pro scan limit reached')
+                ? const Text('Your daily scan allowance has been used.')
+                : message.contains('monthly AI allowance')
+                ? const Text('Your monthly AI allowance has been reached.')
                 : const LocalizedText(AppText.uiCouldNotRecheckThePhotoYourPrevious66f25a),
             behavior: SnackBarBehavior.floating,
           ),
@@ -520,6 +534,8 @@ class _ResultScreenState extends State<ResultScreen>
 
   /// Retry the scan with the same image.
   void _retryScan() {
+    _saveScanHistory();
+    _historyEligible = false;
     setState(() {
       _showLowConfidenceWarning = false;
       _isAnalyzing = true;
@@ -780,8 +796,55 @@ class _ResultScreenState extends State<ResultScreen>
   /// Routing through a real member keeps the lint honest instead of silencing it.
   void _rebuild(VoidCallback fn) => setState(fn);
 
+  void _saveScanHistory() {
+    final result = _result;
+    if (!_historyEligible || result == null) return;
+    unawaited(ScanHistoryStore.save(_recordForResult(
+      result, _scanHistoryId, _scanHistoryDate,
+    ), accountKey: _historyAccountKey));
+  }
+
+  MealRecord _recordForResult(
+    NutritionResult r, String id, DateTime date, {String? imagePath}
+  ) => MealRecord(
+    id: id,
+    date: date,
+    name: _cardTitle,
+    category: _historyEligible ? 'scan_history' : 'manual',
+    calories: r.calories,
+    protein: r.protein,
+    carbs: r.carbs,
+    fats: r.fats,
+    fiber: r.fiber,
+    serving: r.description,
+    items: [
+      for (final (index, d) in r.dishes.indexed)
+        MealItem(
+          name: d.name,
+          serving: d.portionDescription,
+          grams: r.amountFor(index),
+          calories: d.caloriesPer100g,
+          protein: d.proteinPer100g,
+          carbs: d.carbsPer100g,
+          fats: d.fatsPer100g,
+          fiber: d.fiberPer100g,
+          ingredients: [
+            for (final i in d.ingredients)
+              MealIngredient(
+                name: i.name,
+                grams: d.grams > 0 ? i.grams * r.amountFor(index) / d.grams : i.grams,
+              ),
+          ],
+        ),
+    ],
+    servingGrams: r.grams,
+    tastiness: _cardTastiness?.id,
+    imagePath: imagePath,
+  );
+
   @override
   void dispose() {
+    _saveScanHistory();
     _animController.stop();
     _animController.dispose();
     // Clean up temp image file

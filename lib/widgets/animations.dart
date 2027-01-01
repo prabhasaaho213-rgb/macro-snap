@@ -273,12 +273,14 @@ class AnimatedEntrance extends StatefulWidget {
   final Widget child;
   final int delayMs;
   final Offset? slideOffset;
+  final bool animate;
 
   const AnimatedEntrance({
     super.key,
     required this.child,
     this.delayMs = 0,
     this.slideOffset,
+    this.animate = true,
   });
 
   @override
@@ -287,34 +289,40 @@ class AnimatedEntrance extends StatefulWidget {
 
 class _AnimatedEntranceState extends State<AnimatedEntrance>
     with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
+  AnimationController? _controller;
 
   @override
   void initState() {
     super.initState();
+    if (!widget.animate) return;
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 500),
     );
     Future.delayed(Duration(milliseconds: widget.delayMs), () {
-      if (mounted) _controller.forward();
+      if (mounted) _controller?.forward();
     });
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.animate || MediaQuery.maybeOf(context)?.disableAnimations == true) {
+      return widget.child;
+    }
+    final controller = _controller;
+    if (controller == null) return widget.child;
     final offset = widget.slideOffset ?? const Offset(0, 0.04);
     return SlideTransition(
       position: Tween<Offset>(begin: offset, end: Offset.zero).animate(
-        CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
+        CurvedAnimation(parent: controller, curve: Curves.easeOutCubic),
       ),
-      child: FadeTransition(opacity: _controller, child: widget.child),
+      child: FadeTransition(opacity: controller, child: widget.child),
     );
   }
 }

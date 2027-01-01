@@ -414,7 +414,7 @@ extension _HabitsSheets on _HabitsTabState {
               ),
               const SizedBox(height: 8),
               Text(
-                'Free users get ${HabitStore.freeHabitLimit} habits.\nGo Pro for unlimited habits and up to 10 meal or barcode scans a day.',
+                'Free users get ${HabitStore.freeHabitLimit} habits.\nGo Pro for unlimited habits and up to 8 shared AI scans a day.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,

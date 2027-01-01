@@ -4,6 +4,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:macro_snap/screens/scan_screen.dart';
 import 'package:macro_snap/screens/text_meal_screen.dart';
+import 'package:macro_snap/data/text_meal_repository.dart';
+import 'package:macro_snap/models/meal_record.dart';
 import 'package:macro_snap/services/auth_http.dart';
 import 'package:macro_snap/services/subscription_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,24 +30,43 @@ void main() {
     AuthHttp.client = http.Client();
   });
 
-  testWidgets('free scan screen hides typed meal and offers Pro plans', (
+  testWidgets('free scan screen offers manual logging and Pro plans', (
     tester,
   ) async {
     await setAccess(false);
     await tester.pumpWidget(const MaterialApp(home: ScanScreen()));
     await tester.pump();
-    expect(find.text('Type a meal'), findsNothing);
+    expect(find.text('Text log'), findsOneWidget);
     expect(find.text('View Pro plans'), findsOneWidget);
   });
 
-  testWidgets('direct typed meal route requires Pro', (tester) async {
+  testWidgets('free users can save manual nutrition without an AI request', (
+    tester,
+  ) async {
     await setAccess(false);
-    await tester.pumpWidget(const MaterialApp(home: TextMealScreen()));
-    expect(find.byType(TextField), findsNothing);
-    expect(
-      find.text('A Pro subscription is required for estimates.'),
-      findsOneWidget,
+    MealRecord? saved;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TextMealScreen(
+          repository: BackendTextMealRepository(
+            saveMeal: (meal) async {
+              saved = meal;
+            },
+          ),
+        ),
+      ),
     );
+    final fields = find.byType(TextField);
+    expect(fields, findsNWidgets(5));
+    for (final (index, value) in ['Rice', '130', '3', '28', '1'].indexed) {
+      await tester.ensureVisible(fields.at(index));
+      await tester.enterText(fields.at(index), value);
+    }
+    await tester.ensureVisible(find.text('Log meal'));
+    await tester.tap(find.text('Log meal'));
+    await tester.pump();
+    expect(saved?.name, 'Rice');
+    expect(saved?.calories, 130);
   });
 
   testWidgets('Pro users can still enter a typed meal', (tester) async {

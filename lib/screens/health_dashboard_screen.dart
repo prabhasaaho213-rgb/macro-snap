@@ -33,17 +33,42 @@ part 'health_dashboard_cards.dart';
 /// Phone steps arrive as sensor events. Health Connect is polled while this
 /// tab is visible and can also be refreshed by pulling down.
 class HealthDashboardScreen extends StatefulWidget {
-  const HealthDashboardScreen({super.key, this.reviewOpenGoal = false});
+  const HealthDashboardScreen({
+    super.key,
+    this.reviewOpenGoal = false,
+    this.waitForTabVisibility = false,
+  });
 
   /// Opens only the goal component in the local Stitch review build.
   final bool reviewOpenGoal;
+  final bool waitForTabVisibility;
 
   @override
   State<HealthDashboardScreen> createState() => _HealthDashboardScreenState();
 }
 
-class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
+class _HealthDashboardScreenState extends State<HealthDashboardScreen>
+    with WidgetsBindingObserver {
   final _health = _HealthDashboardController();
+  Timer? _startTimer;
+  bool _started = false;
+
+  void _onVisibilityChanged() {
+    _startTimer?.cancel();
+    if (!healthTabVisible.value || _started) return;
+    // Let the tab reveal finish before requesting permissions or starting
+    // native health queries. Cancel if the user immediately leaves the tab.
+    _startTimer = Timer(const Duration(milliseconds: 220), () {
+      final lifecycle = WidgetsBinding.instance.lifecycleState;
+      if (mounted &&
+          healthTabVisible.value &&
+          !_started &&
+          (lifecycle == null || lifecycle == AppLifecycleState.resumed)) {
+        _started = true;
+        _health.start();
+      }
+    });
+  }
 
   /// The daily step goal the ring fills toward. Kept in [StepGoalService]
   /// (prefs-backed) so the target — and the streak that depends on it — is
@@ -59,13 +84,32 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _pickGoal();
       });
+    } else if (widget.waitForTabVisibility) {
+      WidgetsBinding.instance.addObserver(this);
+      healthTabVisible.addListener(_onVisibilityChanged);
+      _onVisibilityChanged();
     } else {
+      _started = true;
       _health.start();
     }
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _onVisibilityChanged();
+    } else {
+      _startTimer?.cancel();
+    }
+  }
+
+  @override
   void dispose() {
+    _startTimer?.cancel();
+    if (widget.waitForTabVisibility) {
+      WidgetsBinding.instance.removeObserver(this);
+      healthTabVisible.removeListener(_onVisibilityChanged);
+    }
     _health.dispose();
     super.dispose();
   }
@@ -104,11 +148,13 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
                       ),
                       const SizedBox(width: 8),
                       const Expanded(
-                        child: LocalizedText(AppText.dailyStepTarget,
+                        child: LocalizedText(
+                          AppText.dailyStepTarget,
                           style: StitchTokens.headlineMd,
                         ),
                       ),
-                      LocalizedText(AppText.health,
+                      LocalizedText(
+                        AppText.health,
                         style: StitchTokens.labelSm.copyWith(
                           color: StitchTokens.secondary,
                         ),
@@ -142,7 +188,9 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
                       child: const LocalizedText(AppText.uiMoreTargetsce9b6d),
                     ),
                   if (StepLimit.isFree)
-                    LocalizedPhrase(AppPhrase.uiPhrase23beaa633f97, [(_thousands(StepLimit.freeDaily)).toString()],
+                    LocalizedPhrase(
+                      AppPhrase.uiPhrase23beaa633f97,
+                      [(_thousands(StepLimit.freeDaily)).toString()],
                       style: StitchTokens.bodyMd.copyWith(
                         color: StitchTokens.onSurfaceVariant,
                       ),
@@ -196,7 +244,9 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
           child: Row(
             children: [
               Expanded(
-                child: LocalizedPhrase(AppPhrase.uiPhrasebcc7ab3bb6a9, [(_thousands(option)).toString()],
+                child: LocalizedPhrase(
+                  AppPhrase.uiPhrasebcc7ab3bb6a9,
+                  [(_thousands(option)).toString()],
                   style: StitchTokens.monoLg.copyWith(
                     color: selected
                         ? StitchTokens.secondary
@@ -240,7 +290,13 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       backgroundColor: StitchTokens.surface,
-      appBar: _stitchHeader(context),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(80),
+        child: ListenableBuilder(
+          listenable: _health,
+          builder: (context, _) => _stitchHeader(context),
+        ),
+      ),
       body: ListenableBuilder(
         listenable: _health,
         builder: (context, _) => _buildBody(context, isDark),
@@ -268,7 +324,8 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          LocalizedText(AppText.uiACTIVITYENERGYd3083b,
+          LocalizedText(
+            AppText.uiACTIVITYENERGYd3083b,
             style: StitchTokens.labelSm.copyWith(
               color: StitchTokens.onSurfaceVariant,
             ),

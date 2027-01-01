@@ -9,6 +9,10 @@ class _HealthDashboardController extends ChangeNotifier
   static const Duration _pollInterval = Duration(seconds: 5);
 
   bool _initialized = false;
+  // Sensor readings change much more often than the rest of the dashboard.
+  // Keep their listeners separate from the full dashboard notification.
+  final _sensorRevision = ValueNotifier<int>(0);
+  bool _lastSensorActive = false;
   late final HealthConnectionMonitor _healthMonitor = HealthConnectionMonitor(
     HealthService.instance,
   );
@@ -24,6 +28,7 @@ class _HealthDashboardController extends ChangeNotifier
   Future<void>? _loadingToday;
 
   Timer? _pollTimer;
+  Timer? _tabRefreshTimer;
   bool _appInForeground = true;
 
   HealthConnectionStatus get _healthStatus => _healthMonitor.status;
@@ -80,20 +85,21 @@ class _HealthDashboardController extends ChangeNotifier
   bool get _connected => _sensorActive || _hasReadPermission;
 
   void start() {
+    _lastSensorActive = StepCounterService.instance.active;
     WidgetsBinding.instance.addObserver(this);
     healthTabVisible.addListener(_onTabVisibilityChanged);
     // The "Eaten" figure is read from the meal store, so a meal logged from
     // another tab must repaint this one.
-    MealStore.instance.changeNotifier.addListener(notifyListeners);
+    MealStore.instance.changeNotifier.addListener(_onStoreChanged);
     // The target and the streak are redrawn from the same store that owns
     // them, so changing the goal in the picker repaints this screen without
     // any state being copied twice.
-    StepGoalService.instance.addListener(notifyListeners);
+    StepGoalService.instance.addListener(_onStoreChanged);
     // Pro can be confirmed after this screen is built (the claim and the server
     // check both answer late). Without this listener the free step ceiling
     // stayed applied — and every target above 5,000 stayed locked — for a Pro
     // account until the tab was rebuilt.
-    SubscriptionService.instance.addListener(notifyListeners);
+    SubscriptionService.instance.addListener(_onStoreChanged);
     StepCounterService.instance.addListener(_onSensorChanged);
     unawaited(_initialize());
   }
@@ -104,13 +110,21 @@ class _HealthDashboardController extends ChangeNotifier
   void dispose() {
     _disposed = true;
     _pollTimer?.cancel();
+    _tabRefreshTimer?.cancel();
     healthTabVisible.removeListener(_onTabVisibilityChanged);
-    MealStore.instance.changeNotifier.removeListener(notifyListeners);
-    StepGoalService.instance.removeListener(notifyListeners);
-    SubscriptionService.instance.removeListener(notifyListeners);
+    MealStore.instance.changeNotifier.removeListener(_onStoreChanged);
+    StepGoalService.instance.removeListener(_onStoreChanged);
+    SubscriptionService.instance.removeListener(_onStoreChanged);
     StepCounterService.instance.removeListener(_onSensorChanged);
     WidgetsBinding.instance.removeObserver(this);
+    _sensorRevision.dispose();
     super.dispose();
+  }
+
+  void _onStoreChanged() {
+    if (!_disposed && healthTabVisible.value && _appInForeground) {
+      notifyListeners();
+    }
   }
 
   void _onSensorChanged() {
@@ -119,9 +133,17 @@ class _HealthDashboardController extends ChangeNotifier
     if (service.active && service.todaySteps != null) {
       _lastUpdated = DateTime.now();
     }
-    // The tab stays mounted offstage. Sensor events must not rebuild its
-    // entire widget tree while it is hidden.
-    if (healthTabVisible.value && _appInForeground) notifyListeners();
+    final activeChanged = _lastSensorActive != service.active;
+    _lastSensorActive = service.active;
+    // Connection changes can replace the entire dashboard. Ordinary step
+    // updates only rebuild the widgets that display changing values.
+    if (healthTabVisible.value && _appInForeground) {
+      if (activeChanged) {
+        notifyListeners();
+      } else {
+        _sensorRevision.value++;
+      }
+    }
     // Scoring is handled centrally (LeaderboardService listens to the sensor),
     // so this only repaints the number. Doing the store writes here as well
     // meant two prefs writes per sensor tick.
@@ -132,8 +154,11 @@ class _HealthDashboardController extends ChangeNotifier
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final wasForeground = _appInForeground;
     _appInForeground = state == AppLifecycleState.resumed;
+    if (!_appInForeground) _tabRefreshTimer?.cancel();
     _syncPolling();
     if (!wasForeground && _appInForeground) {
+      // Store changes received in the background are rendered on resume.
+      if (healthTabVisible.value && !_disposed) notifyListeners();
       // Returning from Android app permissions must retry the phone sensor
       // even if neither source was connected before leaving the screen.
       unawaited(StepCounterService.instance.start());
@@ -149,16 +174,17 @@ class _HealthDashboardController extends ChangeNotifier
 
   void _onTabVisibilityChanged() {
     _syncPolling();
-    // Returning to the tab should show current numbers immediately, not the
-    // ones from up to [_pollInterval] ago.
+    _tabRefreshTimer?.cancel();
     if (healthTabVisible.value) {
-      // Render the latest sensor value accumulated while the tab was hidden.
+      // Render cached sensor data immediately. Native queries wait until the
+      // reveal finishes and are cancelled if the user leaves in the meantime.
       notifyListeners();
-      unawaited(StepCounterService.instance.start());
-      // A known permission is enough to start the read now. Refreshing
-      // availability and grants continues independently in the background.
-      if (_hasReadPermission) unawaited(_loadToday());
-      unawaited(_refreshHealthConnection(force: true));
+      _tabRefreshTimer = Timer(const Duration(milliseconds: 220), () {
+        if (_disposed || !healthTabVisible.value || !_appInForeground) return;
+        unawaited(StepCounterService.instance.start());
+        if (_hasReadPermission) unawaited(_loadToday());
+        unawaited(_refreshHealthConnection(force: true));
+      });
     }
   }
 
@@ -277,12 +303,13 @@ class _HealthDashboardController extends ChangeNotifier
           return;
         }
         if (today.ok) {
-          final changed = _steps != today.steps ||
-              _caloriesBurned != today.caloriesBurned;
+          final changed =
+              _steps != today.steps || _caloriesBurned != today.caloriesBurned;
           _steps = today.steps;
           _caloriesBurned = today.caloriesBurned;
           _lastUpdated = DateTime.now();
-          final repaintDue = _lastHealthPaint == null ||
+          final repaintDue =
+              _lastHealthPaint == null ||
               _lastUpdated!.difference(_lastHealthPaint!) >=
                   const Duration(seconds: 30);
           final wasFailed = _loadFailed;

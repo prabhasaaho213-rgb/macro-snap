@@ -40,7 +40,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.text('Up to 10 AI meal and barcode scans per day'),
+      find.text('Up to 8 AI scans and estimates per day'),
       findsOneWidget,
     );
 

@@ -5,6 +5,8 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/app_nav.dart';
@@ -17,6 +19,7 @@ import '../services/habit_store.dart';
 import '../services/meal_store.dart';
 import '../services/subscription_service.dart';
 import '../widgets/animations.dart';
+import '../widgets/tab_page_reveal.dart';
 import '../widgets/notification_prompt.dart';
 import '../widgets/play_update_banner.dart';
 import '../widgets/github_update_banner.dart';
@@ -41,12 +44,16 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _currentIndex = 0;
+  int _tabDirection = 1;
   bool _dashboardAllowed = false;
   String? _dashboardUid;
   int _accessCheck = 0;
   StreamSubscription<User?>? _authSubscription;
   Timer? _accessRetry;
   Timer? _launchPromptTimer;
+  Timer? _tabWarmupTimer;
+  int _warmupGeneration = 0;
+  final Set<int> _activePointers = {};
   bool _verifyingSubscriptionOnResume = false;
 
   int get _tabCount =>
@@ -71,6 +78,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       _onPendingNotificationDestinationChanged,
     );
     WidgetsBinding.instance.addObserver(this);
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_trackWarmupPointer);
     if (Firebase.apps.isNotEmpty) {
       _authSubscription = FirebaseAuth.instance.idTokenChanges().listen((user) {
         unawaited(_updateDashboardAccess(user));
@@ -84,6 +92,50 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         const Duration(milliseconds: 1100),
         () => unawaited(_maybeShowLaunchPrompts()),
       );
+      _scheduleTabWarmup();
+    });
+  }
+
+  // Build passive tabs one at a time after interaction settles. Camera and
+  // health permission requests remain gated on the tab actually being shown.
+  // Admin is deliberately excluded because mounting it starts a network fetch.
+  void _trackWarmupPointer(PointerEvent event) {
+    if (event is PointerDownEvent) {
+      _activePointers.add(event.pointer);
+      _tabWarmupTimer?.cancel();
+      _warmupGeneration++;
+    } else if (event is PointerUpEvent || event is PointerCancelEvent) {
+      _activePointers.remove(event.pointer);
+      if (_activePointers.isEmpty) _scheduleTabWarmup();
+    }
+  }
+
+  void _scheduleTabWarmup() {
+    _tabWarmupTimer?.cancel();
+    final generation = ++_warmupGeneration;
+    if (!mounted || _activePointers.isNotEmpty) return;
+    if ([2, 3, 1].every(_mountedTabs.contains)) return;
+    _tabWarmupTimer = Timer(const Duration(milliseconds: 1600), () {
+      if (!mounted ||
+          generation != _warmupGeneration ||
+          _activePointers.isNotEmpty) {
+        return;
+      }
+      final lifecycle = WidgetsBinding.instance.lifecycleState;
+      if (lifecycle != null && lifecycle != AppLifecycleState.resumed) return;
+      if (ModalRoute.of(context)?.isCurrent == false ||
+          SchedulerBinding.instance.schedulerPhase != SchedulerPhase.idle) {
+        _scheduleTabWarmup();
+        return;
+      }
+      final next = [
+        2,
+        3,
+        1,
+      ].where((i) => !_mountedTabs.contains(i)).firstOrNull;
+      if (next == null) return;
+      setState(() => _mountedTabs.add(next));
+      _scheduleTabWarmup();
     });
   }
 
@@ -95,6 +147,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     // Light impact makes a tab change perceptible on the navigation bar.
     Haptics.light();
     setState(() {
+      _tabDirection = index > _currentIndex ? 1 : -1;
       _currentIndex = index;
       _mountedTabs.add(index);
     });
@@ -106,6 +159,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     scanTabVisible.value = index == 1;
     // Lets the Health tab poll only while it is the visible tab.
     healthTabVisible.value = index == 3;
+    _scheduleTabWarmup();
   }
 
   void _onShellTabChanged() {
@@ -201,7 +255,14 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && Firebase.apps.isNotEmpty) {
+    if (state != AppLifecycleState.resumed) {
+      _tabWarmupTimer?.cancel();
+      _warmupGeneration++;
+      _activePointers.clear();
+      return;
+    }
+    _scheduleTabWarmup();
+    if (Firebase.apps.isNotEmpty) {
       unawaited(_updateDashboardAccess(FirebaseAuth.instance.currentUser));
       if (FirebaseAuth.instance.currentUser != null) {
         unawaited(_verifySubscriptionOnResume());
@@ -223,6 +284,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _tabWarmupTimer?.cancel();
+    _warmupGeneration++;
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(
+      _trackWarmupPointer,
+    );
     WidgetsBinding.instance.removeObserver(this);
     _accessRetry?.cancel();
     _launchPromptTimer?.cancel();
@@ -372,7 +438,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             // Feature rows
             _proFeature(
               Icons.photo_camera_rounded,
-              'Up to 10 AI meal and barcode scans per day',
+              'Up to 8 shared AI scans per day',
               isDark,
             ),
             const SizedBox(height: 12),
@@ -507,9 +573,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   /// logs, so activity and intake live in one place.
   late final List<Widget> _tabPages = const [
     StitchHomeDashboard(),
-    ScanScreen(),
+    ScanScreen(waitForTabVisibility: true),
     HabitsTab(),
-    HealthDashboardScreen(),
+    HealthDashboardScreen(waitForTabVisibility: true),
     AdminDashboardScreen(),
   ];
 
@@ -528,7 +594,15 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
               offstage: i != _currentIndex,
               child: TickerMode(
                 enabled: i == _currentIndex,
-                child: _tabPages[i],
+                child: TabPageReveal(
+                  active: i == _currentIndex,
+                  direction: _tabDirection,
+                  // A cold tab must build its subtree first. Animating that
+                  // same frame competes with layout and plugin startup. Warm
+                  // tabs still animate when they become active.
+                  animateOnMount: false,
+                  child: _tabPages[i],
+                ),
               ),
             ),
       ],

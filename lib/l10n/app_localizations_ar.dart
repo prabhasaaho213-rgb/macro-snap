@@ -1103,10 +1103,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get uiYourLoggedScansWillAppearHere678b5e =>
-      'ستظهر عمليات الفحص المسجلة هنا';
+      'ستظهر عمليات الفحص الناجحة هنا.';
 
   @override
-  String get uiReLogc33535 => 'إعادة التسجيل';
+  String get uiReLogc33535 => 'تسجيل الوجبة';
 
   @override
   String get uiCouldNotPrepareThatPhotoTryAnother407b7a =>
@@ -1448,12 +1448,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String uiPhrase8142d5e91a58(String value0) {
-    return 'قم بمسح الوجبات والرموز الشريطية ضوئيًا باستخدام ما يصل إلى عمليات مسح $value0 Pro كل يوم.';
+    return 'تتشارك عمليات المسح والتقدير النصي بالذكاء الاصطناعي حد $value0 استخدامات يوميًا. البحث بالباركود منفصل.';
   }
 
   @override
   String uiPhrase2e46d8960f35(String value0) {
-    return 'احصل على ما يصل إلى $value0 من وجبات الطعام ومسح الباركود كل يوم، وتدريب Guru على التغذية، وتتبع الصحة. إلغاء في أي وقت.';
+    return 'حتى $value0 عمليات مسح بالذكاء الاصطناعي يوميًا و3 محادثات مع Guru يوميًا و4 خطط غذائية شهريًا. ألغِ في أي وقت.';
   }
 
   @override
@@ -1727,7 +1727,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get uiLabel21c021cbc8a3 =>
-      'ما يصل إلى 10 عمليات مسح للوجبات والرموز الشريطية باستخدام الذكاء الاصطناعي يوميًا';
+      'حتى 8 عمليات مسح وتقدير بالذكاء الاصطناعي يوميًا';
 
   @override
   String get uiLabel15e982cac19a => 'دردشة المعلم وخطط وجبات الذكاء الاصطناعي';
@@ -1908,7 +1908,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get uiLabela2e20a335700 => 'حذف الحساب';
 
   @override
-  String get uiLabelb743932eb79d => '10 عمليات مسح للوجبات والباركود يوميًا';
+  String get uiLabelb743932eb79d => '8 عمليات مسح مشتركة يوميًا';
 
   @override
   String get uiLabel52c2241e1cf1 => 'جورو التغذية منظمة العفو الدولية';

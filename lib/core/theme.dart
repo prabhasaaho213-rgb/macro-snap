@@ -32,35 +32,93 @@ class OpaqueSlidePageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    // Incoming page: enters from the right EDGE and eases to rest, so a pop
-    // is the same motion reversed and the page leaves the screen completely.
-    //
-    // It used to travel only 18% of the width: on a pop the page stopped a
-    // fifth of the way across and was then removed, which read as a stutter
-    // or a half-finished animation — the broken back gesture reported on
-    // Settings and Profile.
-    final enter = Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
-        .animate(
-          CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-            reverseCurve: Curves.easeInCubic,
-          ),
-        );
-    // The page underneath: drifts left as it is covered, and slides back as
-    // the top page is popped. This is what makes the push feel layered instead
-    // of like a sheet swapping in place.
-    final exit = Tween<Offset>(begin: Offset.zero, end: const Offset(-0.25, 0))
-        .animate(
-          CurvedAnimation(
-            parent: secondaryAnimation,
-            curve: Curves.easeOutCubic,
-            reverseCurve: Curves.easeInCubic,
-          ),
-        );
+    return _SlidePageMotion(
+      animation: animation,
+      secondaryAnimation: secondaryAnimation,
+      child: child,
+    );
+  }
+}
+
+/// Owns the curved animations for the lifetime of the route transition.
+/// Route builders can be called repeatedly during a push or pop.
+class _SlidePageMotion extends StatefulWidget {
+  const _SlidePageMotion({
+    required this.animation,
+    required this.secondaryAnimation,
+    required this.child,
+  });
+
+  final Animation<double> animation;
+  final Animation<double> secondaryAnimation;
+  final Widget child;
+
+  @override
+  State<_SlidePageMotion> createState() => _SlidePageMotionState();
+}
+
+class _SlidePageMotionState extends State<_SlidePageMotion> {
+  late CurvedAnimation _primary;
+  late CurvedAnimation _secondary;
+  late Animation<Offset> _enter;
+  late Animation<Offset> _exit;
+
+  void _connect() {
+    _primary = CurvedAnimation(
+      parent: widget.animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    _secondary = CurvedAnimation(
+      parent: widget.secondaryAnimation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    _enter = Tween<Offset>(
+      begin: const Offset(1, 0),
+      end: Offset.zero,
+    ).animate(_primary);
+    _exit = Tween<Offset>(
+      begin: Offset.zero,
+      end: const Offset(-0.25, 0),
+    ).animate(_secondary);
+  }
+
+  void _disconnect() {
+    _primary.dispose();
+    _secondary.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _connect();
+  }
+
+  @override
+  void didUpdateWidget(covariant _SlidePageMotion oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animation != widget.animation ||
+        oldWidget.secondaryAnimation != widget.secondaryAnimation) {
+      _disconnect();
+      _connect();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disconnect();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.maybeOf(context)?.disableAnimations == true) {
+      return widget.child;
+    }
     return SlideTransition(
-      position: enter,
-      child: SlideTransition(position: exit, child: child),
+      position: _enter,
+      child: SlideTransition(position: _exit, child: widget.child),
     );
   }
 }
