@@ -202,7 +202,7 @@ class ReminderRegistry {
         final prefs = await SharedPreferences.getInstance();
         suppressed =
             prefs.getString(spec.suppressMarkerKey!) ==
-            ReminderCopy.dateStr(DateTime.now());
+            ReminderCopy.dateStr(tz.TZDateTime.now(tz.local));
       } catch (_) {
         // A missing marker should not prevent scheduling.
       }
@@ -426,7 +426,7 @@ class ReminderRegistry {
   ) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final today = ReminderCopy.dateStr(DateTime.now());
+      final today = ReminderCopy.dateStr(tz.TZDateTime.now(tz.local));
       if (prefs.getString(markerKey) == today) return;
 
       await _suppressReminder(id, hour, minute);

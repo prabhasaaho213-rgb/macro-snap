@@ -402,7 +402,7 @@ void main() {
       // Mark today's streak nudge as already-suppressed (first meal logged).
       await prefs.setString(
         'streak_reminder_suppressed_date',
-        ReminderCopy.dateStr(DateTime.now()),
+        ReminderCopy.dateStr(tz.TZDateTime.now(tz.local)),
       );
 
       final registry = ReminderRegistry(FlutterLocalNotificationsPlugin());
@@ -424,12 +424,8 @@ void main() {
         reason: 'streak reminder must still be armed',
       );
       final when = DateTime.parse(streakEntry.first.$2);
-      final now = DateTime.now();
-      final tomorrow = DateTime(
-        now.year,
-        now.month,
-        now.day,
-      ).add(const Duration(days: 1));
+      final now = tz.TZDateTime.now(tz.local);
+      final tomorrow = tz.TZDateTime(tz.local, now.year, now.month, now.day + 1);
       expect(when.year, tomorrow.year);
       expect(when.month, tomorrow.month);
       expect(
